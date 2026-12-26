@@ -1499,27 +1499,29 @@ function openMenu() {
         el('li', { cls: 'item' }, [el('label', { for: 'vol-mute', text: 'Mute' }), mute]),
       ]);
     })(),
-    // the look's pieces, each on or off for this device (quality.js), to compare
-    el(
-      'ul',
-      { cls: 'items' },
-      LOOK_SWITCHES.map(([id, label]) => {
-        const cb = el('input', { type: 'checkbox', id: 'look-' + id });
-        cb.checked = lookOn(id);
-        cb.addEventListener('change', () => {
-          SET.off[id] = !cb.checked;
-          saveSettings();
-          guard('redrawing', () => {
-            buildStatic();
-            buildDynamic();
-          });
-          lookChanged(id);
-        });
-        return el('li', { cls: 'item' }, [el('label', { for: 'look-' + id, text: label }), cb]);
-      }),
-    ),
+    // pieces of the look being tried out, each on or off for this device (quality.js), to compare
+    LOOK_SWITCHES.length
+      ? el(
+          'ul',
+          { cls: 'items' },
+          LOOK_SWITCHES.map(([id, label]) => {
+            const cb = el('input', { type: 'checkbox', id: 'look-' + id });
+            cb.checked = lookOn(id);
+            cb.addEventListener('change', () => {
+              SET.off[id] = !cb.checked;
+              saveSettings();
+              guard('redrawing', () => {
+                buildStatic();
+                buildDynamic();
+              });
+              lookChanged(id);
+            });
+            return el('li', { cls: 'item' }, [el('label', { for: 'look-' + id, text: label }), cb]);
+          }),
+        )
+      : null,
     el('h3', { text: 'Tinker' }),
-    el('p', { cls: 'note', text: 'Switch whole systems off, or change the numbers while you play.' }),
+    el('p', { cls: 'note', text: 'Change the numbers while you play.' }),
     godPanel(),
     errors.length || V.S.godMode
       ? el('div', { cls: 'row' }, [
@@ -1707,7 +1709,7 @@ window.__g = {
     return V.S;
   },
   sound: soundState,
-  SET, // the look's switches, for the measuring tools (bench.py)
+  SET, // this device's settings, for the measuring tools (bench.py)
   P,
   V,
   VIEW,

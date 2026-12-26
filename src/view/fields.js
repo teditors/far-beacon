@@ -4,14 +4,12 @@
    hay) or lying fallow, each bounded by what its people build with: a drystone wall in the cold and the wet, a hedge in
    temperate lands, a low mud-brick wall in the heat, a post-and-rail fence on the steppe, with a gap for a gate on the
    side toward the town. View only: the rules know nothing of them, and they never block the way.
-   One mesh for all the fields' ground and one instanced mesh for each kind of boundary: four draw calls at most.
-   Switch: the look's `fields` (Settings). */
+   One mesh for all the fields' ground and one instanced mesh for each kind of boundary: four draw calls at most. */
 import { R, mulberry } from './ctx.js';
-import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { climateOf } from './buildings.js';
 
-LOOK_SWITCHES.push(['fields', 'Fields round the towns']);
-const fieldsOn = () => lookOn('fields') && lookOn('light') && !Q.lite;
+const fieldsOn = () => !Q.lite;
 
 // crops by climate: [colour of the rows, colour between, chance]
 const CROPS = {

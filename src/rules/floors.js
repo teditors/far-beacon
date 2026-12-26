@@ -1,18 +1,16 @@
 /* Odd levels of the locked place, from content/floors.js. Rolled at world creation into the locked place's list of
-   levels; the level generator is wrapped to build them. Switch: s.off.floors (at creation; at runtime, their modifiers). */
+   levels; the level generator is wrapped to build them. */
 import { C, byId, idx, on, say, stream } from './core.js';
 import './interiors.js';
 import { GENERATORS, areaRec } from './areas.js';
 import { makeCreature } from './combat.js';
 import { genItem } from './items.js';
 import { SOURCES } from './stats.js';
-import { SWITCHES } from './hooks.js';
 
 const F = () => C.floorKinds;
 const kindOf = (id) => byId(F().list, id) || (F().rare.id === id ? F().rare : null);
 
 on('worldBorn', (s, d) => {
-  if (d.off.floors) return;
   const r = stream(s.seed, 'floors');
   for (const k in s.sites) {
     const st = s.sites[k];
@@ -52,7 +50,7 @@ function applyQuirk(s, rec, m, r, cid) {
 }
 // Whether a dungeon's level is an odd one: an id from content/floors.js, or null. Never the bottom level.
 function rollQuirk(s, name, last) {
-  if (s.off.floors || last) return null;
+  if (last) return null;
   const r = stream(s.seed, name),
     roll = r(),
     pick = r();
@@ -82,5 +80,4 @@ on('did', (s, d) => {
   if (k.reveal) for (const i in s.sites) s.sites[i].seen = true;
   say(s, k.text, k.guards ? 'bad' : 'good');
 });
-SWITCHES.push(['floors', 'Odd levels below']);
 export { applyQuirk, rollQuirk, kindOf as quirkOf };

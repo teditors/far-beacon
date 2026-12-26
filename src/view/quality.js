@@ -94,6 +94,8 @@ try {
   // settings from before commission 6 named the old levels: old Low is Fallback now, old Medium is the new Low
   if (old.quality && old.qv !== 2) old.quality = { low: 'fallback', medium: 'low', high: 'high' }[old.quality];
   old.qv = 2;
+  // sound had a switch of its own until v0.20: whoever had it off is muted instead
+  if (old.off && old.off.sound) (old.mute = true), delete old.off.sound;
   Object.assign(SET, old);
 } catch (e) {
   /* storage is optional */
@@ -114,8 +116,9 @@ function setQuality(name) {
   Object.assign(Q, QUALITY[name]);
   saveSettings();
 }
-/* The look's own switches (commission 5): each visual or sound piece registers [id, label] here and asks on(id). They
-   are settings of this device, like the quality, not of the run: a piece of the look never changes the game. */
+/* Switches for pieces of the look being tried out: a piece registers [id, label] here and asks lookOn(id), and Settings
+   lists it. They are settings of this device, not of the run. When a piece is merged for good its switch goes, so
+   there are none on the main game. */
 const LOOK_SWITCHES = [];
 const lookOn = (id) => !SET.off[id];
 // functions (id) told when a look switch is changed, for pieces that keep running state (the sound)

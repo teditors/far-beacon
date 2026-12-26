@@ -6,12 +6,9 @@ import { P, kit, kitMat } from './kit.js';
 import { addOutline } from './outline.js';
 import { surface } from './paint.js';
 import { fire } from './fx.js';
-import { LOOK_SWITCHES, lookOn } from './quality.js';
 import { feline } from './themeflag.js';
 import { catBeacon } from './catworld.js';
 
-LOOK_SWITCHES.push(['landmarks', 'Landmarks in the style']);
-const marksOn = () => lookOn('landmarks') && lookOn('light');
 const mesh = (k, tex) => {
   const m = new THREE.Mesh(k.build(), kitMat({ map: tex ? surface(tex) : null }));
   addOutline(m, 2, 80); // outlined (C6), gone by 80 m so far lines never crawl (C7.1)
@@ -235,7 +232,7 @@ const L = {
   },
 };
 function landmark(kind, S, st) {
-  if (!marksOn() || !L[kind]) return null;
+  if (!L[kind]) return null;
   return L[kind](S, st);
 }
-export { landmark, marksOn };
+export { landmark };

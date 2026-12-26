@@ -3,9 +3,9 @@
    in caves and ruins and shadows on the ground of regions already walked as well as those still to come. Seas and
    doors cannot be added (a sea is chosen before any land is made; a door belongs to the plot), and the troubles stay
    as they were. Wayfarers come by themselves, in every region built from now on. New worlds are marked (s.deep), so
-   this happens once. Switch: s.off.deepen. */
+   this happens once. */
 import { on, say } from './core.js';
-import { AFTER_LOAD, SWITCHES } from './hooks.js';
+import { AFTER_LOAD } from './hooks.js';
 import { rollDeeps } from './deeps.js';
 import { rollSky } from './sky.js';
 import { genOf } from './worldset.js';
@@ -14,7 +14,7 @@ on('worldBorn', (s) => {
   s.deep = 1;
 });
 AFTER_LOAD.push((s) => {
-  if (s.deep || (s.off && s.off.deepen) || !s.world || !s.player) return;
+  if (s.deep || !s.world || !s.player) return;
   s.deep = 1;
   const ev = { off: s.off || {}, set: genOf(s) };
   if (s.deeps === undefined) rollDeeps(s, ev);
@@ -32,4 +32,3 @@ AFTER_LOAD.push((s) => {
       'good',
     );
 });
-SWITCHES.push(['deepen', 'Old worlds gain dungeons and sky places']);

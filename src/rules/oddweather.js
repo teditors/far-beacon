@@ -1,15 +1,15 @@
 /* Odd weather from content/weather.js. Whether a storm is odd is worked out from the seed and the time it ends, so
-   nothing new is stored except the fallen stars it leaves. Switch: s.off.oddweather. */
+   nothing new is stored except the fallen stars it leaves. */
 import { C, H, W, byId, idx, on, say, stormMakers, stream } from './core.js';
 import { indoors } from './areas.js';
 import { dirTo, inShelter } from './map.js';
 import { genItem } from './items.js';
 import { SYSTEMS } from './systems.js';
-import { SWITCHES, NOTES } from './hooks.js';
+import { NOTES } from './hooks.js';
 
 const X = () => C.oddWeather;
 function oddStorm(s) {
-  if (!s.weather.storm || s.off.oddweather || s.off.weather) return null;
+  if (!s.weather.storm) return null;
   const r = stream(s.seed, 'oddweather:' + Math.round(s.weather.changeAt));
   return r() < X().chance ? X().list[Math.floor(r() * X().list.length)] : null;
 }
@@ -48,7 +48,6 @@ function fallStar(s) {
     return;
   }
 }
-SWITCHES.push(['oddweather', 'Odd weather']);
 NOTES.push((s) =>
   (s.oddSeen || []).length
     ? [{ label: 'Strange weather seen', text: s.oddSeen.map((id) => byId(X().list, id).name).join(', ') + '.' }]

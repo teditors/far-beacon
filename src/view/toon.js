@@ -6,14 +6,11 @@
      looking like a cartoon. The bands are one tiny texture, rewritten when the look's bands change.
    - Fog in steps: the fog's fade is drawn in five soft steps instead of one smooth ramp. Every material's fog goes
      through one shared piece of shader (patched once, here); the frame turns the steps on by handing the fog a
-     negative near distance (run.js), which nothing else reads, so it costs no extra uniform and no recompiling.
-   Switches: `toon`, `fogbands`. */
-import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
+     negative near distance (run.js), which nothing else reads, so it costs no extra uniform and no recompiling. */
+import { Q } from './quality.js';
 
-LOOK_SWITCHES.push(['toon', 'Soft bands of light on people, creatures and things']);
-LOOK_SWITCHES.push(['fogbands', 'Distance fading in steps']);
-const toonOn = () => !!Q.toon && lookOn('toon') && lookOn('light');
-const fogBandsOn = () => !!Q.fogBands && lookOn('fogbands') && lookOn('look') && lookOn('light');
+const toonOn = () => !!Q.toon;
+const fogBandsOn = () => !!Q.fogBands;
 
 /* ---------- bands ---------- */
 const W = 64;

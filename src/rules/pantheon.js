@@ -1,7 +1,6 @@
-/* Rolled gods: a gift, a cost and sometimes a vow, from content/pantheon.js, kept near a budget. Switch: s.off.godslots
-   (the world's hand-written god from content/gods.js comes back). The rolled god is stored as ids in s.godRoll. */
+/* Rolled gods: a gift, a cost and sometimes a vow, from content/pantheon.js, kept near a budget. The rolled god is stored as ids in s.godRoll. */
 import { C, byId, godMakers, on, say, siteHereKind, stream } from './core.js';
-import { NOTES, SWITCHES } from './hooks.js';
+import { NOTES } from './hooks.js';
 
 const P = () => C.pantheon;
 const statsOf = (list) => new Set(list.flatMap((e) => e.mods.map((m) => m.stat)));
@@ -51,7 +50,7 @@ function rollGod(seed) {
 // The world's god, built from its rolled parts: the same shape as an entry of content/gods.js.
 function rolledGod(s) {
   const g = s.godRoll;
-  if (!g || s.off.godslots) return null;
+  if (!g) return null;
   const T = P(),
     gifts = g.gifts.map((id) => byId(T.gifts, id)),
     costs = g.costs.map((id) => byId(T.costs, id)),
@@ -80,7 +79,7 @@ function rolledGod(s) {
 godMakers.push(rolledGod);
 
 on('worldBorn', (s, d) => {
-  if (!d.off.godslots) s.godRoll = rollGod(s.seed);
+  s.godRoll = rollGod(s.seed);
 });
 // Vows: every action the player takes is announced as 'did'; one a vow forbids breaks it.
 on('did', (s, d) => {
@@ -94,7 +93,6 @@ on('did', (s, d) => {
   s.pactBroken = true;
   say(s, 'You have broken your vow. ' + g.name + ' turns away from you: the gift is gone, and the cost is not.', 'bad');
 });
-SWITCHES.push(['godslots', 'Rolled gods']);
 NOTES.push((s) => {
   const g = rolledGod(s);
   if (!g || !s.known.god) return [];

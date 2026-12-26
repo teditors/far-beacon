@@ -4,9 +4,6 @@
    Everything here is per vertex (Lambert materials), the cheapest light three.js has, so it costs nothing on Low. */
 import { lerp } from './ctx.js';
 import { hemi, sun } from './scene.js';
-import { lookOn, LOOK_SWITCHES } from './quality.js';
-
-LOOK_SWITCHES.push(['light', 'Warm sun and cool shade']);
 
 const C = (h) => new THREE.Color(h);
 const PAL = {
@@ -24,17 +21,6 @@ const tmp = C(0);
    now; storm: whether a storm blows; sight: whether the traveller sees in the dark; lk: the look in force (C6, mood.js),
    whose sun, shade and bounce colours replace the fixed ones here. */
 function lightOutdoors(h, day, dusk, skyC, storm, sight, lk) {
-  if (!lookOn('light')) {
-    // the old light, to compare
-    hemi.color.setHex(0xdfe7ee);
-    hemi.groundColor.setHex(0x5a554c);
-    hemi.intensity = lerp(0.22, 0.78, day);
-    sun.color.setHex(0xfff1dc);
-    sun.intensity = lerp(0.03, 0.9, day) * (storm ? 0.4 : 1);
-    const sa = ((h - 6) / 14) * Math.PI;
-    sun.position.set(-Math.cos(sa) * 300, Math.max(20, Math.sin(sa) * 300), 120);
-    return;
-  }
   const sa = ((h - 6) / 14) * Math.PI,
     sy = Math.sin(sa),
     up = Math.max(0, sy); // how high the sun stands, 0 to 1
@@ -74,6 +60,6 @@ function lightOutdoors(h, day, dusk, skyC, storm, sight, lk) {
 // Underground and in levels: no sun; a faint light from above in the level's own glow.
 function lightIndoors() {
   sun.intensity = 0;
-  hemi.groundColor.setHex(lookOn('light') ? 0x2a2420 : 0x5a554c);
+  hemi.groundColor.setHex(0x2a2420);
 }
 export { lightOutdoors, lightIndoors, PAL };

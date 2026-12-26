@@ -6,8 +6,7 @@
    over a region, marked on the ground by a shadow (a site of kind 'shadow' put in the region's map as it is built).
    Fly over the shadow and up. Their levels are areas of kind 'sky' (ids '<sky id>.<level>'), built when first reached
    (GENERATORS.sky); the open air around them is terrain VOID, which nothing walks on.
-   A world with sky places always has one way to fly within reach: in a town's shop, or with the deepest dungeon's prize.
-   Switch: s.off.sky (at creation: no sky places; in play, flying items still fly). */
+   A world with sky places always has one way to fly within reach: in a town's shop, or with the deepest dungeon's prize. */
 import { C, H, W, WALL, FLOOR, VOID, byId, clamp, emit, idx, on, say, srand, stream } from './core.js';
 import './worldgen.js';
 import {
@@ -34,7 +33,7 @@ import { restHour } from './actions.js';
 import { gainXp, roll } from './progress.js';
 import { stat, SOURCES } from './stats.js';
 import { SYSTEMS } from './systems.js';
-import { ACTIONS, COSTS, ENTRANCES, LOOKS, NOTES, PLACES, SWITCHES, TALK } from './hooks.js';
+import { ACTIONS, COSTS, ENTRANCES, LOOKS, NOTES, PLACES, TALK } from './hooks.js';
 import { makeArtifact } from './artifacts.js';
 import { genOf } from './worldset.js';
 import { jumpRegion } from './godmode.js';
@@ -121,7 +120,6 @@ SYSTEMS.push({
 /* ---------- sky places, rolled at world creation ---------- */
 // Roll a world's places in the sky: when it is made, and once for a world made before there were any (deepen.js).
 function rollSky(s, ev) {
-  if (ev.off.sky) return;
   const set = ev.set || genOf(s),
     r = stream(s.seed, 'sky');
   if (!(r() < set.sky)) return;
@@ -365,7 +363,7 @@ GENERATORS.sky = (s, rec) => {
     it.tier = C.tiers.max;
     const prize = { water: 0, fuel: 0, items: [it], coin: 40 + lvl * 15, store: true, skyPrize: k.id };
     if (kd.id === 'castle') prize.items.push(makeItem(s, 'bridle', null, null, true));
-    if (kd.id === 'moon' && !s.off.artifacts) prize.items.push(makeArtifact(s, stream(s.seed, 'sky:art:' + k.id), []));
+    if (kd.id === 'moon') prize.items.push(makeArtifact(s, stream(s.seed, 'sky:art:' + k.id), []));
     depots[far] = prize;
     if (sp.length) {
       const lord = put(sp[sp.length - 1], spot(2) ?? far, kd.tier + 1);
@@ -604,7 +602,6 @@ NOTES.push((s) => {
     },
   ];
 });
-SWITCHES.push(['sky', 'Places in the sky (new worlds)']);
 
 // A sky place of a given kind over a region (for a plot that needs one where the world rolled none).
 function addSky(s, kind, rec, r) {

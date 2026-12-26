@@ -4,8 +4,7 @@
    A plot is a list of steps (talk, kill, take, bring, free, lead, use, choose) over roles placed in the world when it
    is made (a den, a camp, a black stone, a beast, raiders, someone held captive, an item). Plots can be linked: the cure
    for a sickness may lie in the great beast's hoard, a feud sets one town against you, finishing one trouble tells you
-   of the next. State: s.plots (a list), s.track (the plot whose next step is on the top panel), s.curses.
-   Switch: s.off.plots (at creation: the old story alone, as before). */
+   of the next. State: s.plots (a list), s.track (the plot whose next step is on the top panel), s.curses. */
 import { C, H, W, byId, clock, emit, idx, on, say, srand, stream } from './core.js';
 import {
   HOME,
@@ -35,7 +34,7 @@ import { ELDER_TALK, PLOT_HOOKS, beastOf, findHere, findSite, hasItem, keyRuin, 
 import { gainXp } from './progress.js';
 import { road, spot, waterAt } from './plot.js';
 import { SOURCES } from './stats.js';
-import { ACTIONS, NOTES, OBJECTIVES, RUMOURS, SWITCHES } from './hooks.js';
+import { ACTIONS, NOTES, OBJECTIVES, RUMOURS } from './hooks.js';
 import { chainOf, hold, route } from './route.js';
 import { deepsOf, levelId, levelRec, placeStairs } from './deeps.js';
 import { addSky, skiesOf, skyLevelId, skyLevelRec } from './sky.js';
@@ -110,9 +109,9 @@ const dist = (s, a, b) => {
 // are chosen (a door for realm, a sea for sea, places in the sky for sky unless the role makes its own).
 const canWhere = (s, w, R) =>
   w === 'land' ||
-  (w === 'deep' && !s.off.deeps) ||
-  (w === 'sky' && !s.off.sky && (skiesOf(s).some((k) => !k.plot && k.kind !== 'city') || R.make)) ||
-  (w === 'sea' && !s.off.sea && !!s.world.sea) ||
+  w === 'deep' ||
+  (w === 'sky' && (skiesOf(s).some((k) => !k.plot && k.kind !== 'city') || R.make)) ||
+  (w === 'sea' && !!s.world.sea) ||
   (w === 'realm' && doorsOf(s).length > 0);
 function whereOf(s, p, R, r) {
   if (!R.where) return 'land';
@@ -457,11 +456,10 @@ const carrying = (s, p, key) => s.player.items.find((i) => i.plot === p.id && i.
 
 // Can this world hold a plot that needs one of the new kinds of place?
 const canNeed = (s, need) =>
-  need === 'sky' ? !s.off.sky : need === 'sea' ? !!s.world.sea && !s.off.sea : need === 'realm' ? doorsOf(s).length > 0 : true;
+  need === 'sky' ? true : need === 'sea' ? !!s.world.sea : need === 'realm' ? doorsOf(s).length > 0 : true;
 
 /* ---------- at world creation ---------- */
 on('worldBorn', (s, d) => {
-  if (d.off.plots) return;
   const r = stream(s.seed, 'plots'),
     X = P(),
     pickW = (list, w) => {
@@ -895,7 +893,7 @@ function relicSideDone(s) {
 SOURCES.push({
   id: 'plots',
   fn(s, out) {
-    if (s.off.plots || !s.plots) return;
+    if (!s.plots) return;
     const here = outdoorRec(s);
     if (s.curses && here && s.curses[here.id]) for (const m of P().curse.mods) out.push(m);
     // a town you angered sells dear; one you helped sells cheap
@@ -909,7 +907,7 @@ SOURCES.push({
   },
 });
 ACTIONS.push((s, st, a) => {
-  if (s.combat || s.off.plots) return;
+  if (s.combat) return;
   for (const { p, st: step } of plotHere(s)) {
     const who = step.who && p.roles[step.who];
     a.push({
@@ -934,7 +932,6 @@ on('did', (s, d) => {
 });
 // Townsfolk talk of other towns' troubles you have not heard yet, and point the way (the town goes on your map).
 RUMOURS.push((s, out) => {
-  if (s.off.plots) return;
   const here = townId(curTown(s));
   for (const p of plotsOf(s)) {
     if (p.known || p.main || p.kind === 'relic' || p.done || p.giver === here) continue;
@@ -954,7 +951,6 @@ RUMOURS.push((s, out) => {
     });
   }
 });
-SWITCHES.push(['plots', 'Many plots (new worlds)']);
 NOTES.push((s) =>
   plotsOf(s)
     .filter((p) => p.known && p.kind !== 'relic')

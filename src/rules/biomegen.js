@@ -1,9 +1,9 @@
 /* Generated biomes from content/biomeparts.js. Each world makes a few biomes of its own from slots and gives them
    to some of its regions. A generated biome has the same shape as a hand-written one, with gen: true and an id
    'g<seed>_<n>'; it is rebuilt from the seed whenever needed (a new world, a loaded save) and added to C.biomes so
-   that every lookup finds it. Nothing about it is stored but its id. Switch: s.off.biomegen (at creation only). */
+   that every lookup finds it. Nothing about it is stored but its id. */
 import { C, byId, stream } from './core.js';
-import { LOADERS, NOTES, SKETCHERS, SWITCHES } from './hooks.js';
+import { LOADERS, NOTES, SKETCHERS } from './hooks.js';
 
 const G = () => C.biomeGen;
 const ofSeed = (seed) => 'g' + (seed >>> 0) + '_';
@@ -110,7 +110,6 @@ function ensureBiomes(seed) {
 }
 
 SKETCHERS.push((seed, world, off) => {
-  if (off.biomegen) return;
   ensureBiomes(seed);
   const r = stream(seed, 'biomegen:sketch'),
     X = G();
@@ -126,7 +125,6 @@ SKETCHERS.push((seed, world, off) => {
 LOADERS.push((s) => {
   if (s.world && s.world.sketch.some((e) => isGen(e.biome))) ensureBiomes(s.seed);
 });
-SWITCHES.push(['biomegen', 'Generated biomes (new worlds)']);
 NOTES.push((s) => {
   const ids = [...new Set(s.world.sketch.map((e) => e.biome).filter(isGen))].filter((id) =>
     Object.values(s.areas).some((a) => a.biome === id && a.visited),

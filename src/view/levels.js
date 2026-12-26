@@ -7,7 +7,6 @@
      planks  boarded walls on posts  coral   rounded pillars of coral and shell */
 import { P, kit } from './kit.js';
 import { surface } from './paint.js';
-import { lookOn } from './quality.js';
 
 const KITS = {
   stone: { wall: 'stone', floor: 'stone', floorRep: 2 },
@@ -56,10 +55,9 @@ function tileModel(name, ts, h) {
 // Levels are lit per vertex like everything else (Lambert); their floors and ceilings get a vertex every two metres, so
 // that a lantern's pool of light can fall across them (one big square would only be lit at its corners).
 const levelMat = (o) => new THREE.MeshLambertMaterial(o);
-const levelsOn = () => lookOn('towns') && lookOn('light');
 // The kit a level's look names, or null to keep the plain blocks.
 function levelKit(look) {
-  if (!levelsOn() || !look) return null;
+  if (!look) return null;
   return KITS[look.kit] ? Object.assign({ name: look.kit }, KITS[look.kit]) : Object.assign({ name: 'stone' }, KITS.stone);
 }
 // Wall tiles as instances of the kit's tile; `list` is [[x, z], ...] in metres, the tile's middle.

@@ -6,7 +6,7 @@ import { GENERATORS, HOME, ensureTown, ensureAround, sketchOf, wrap } from './ar
 import { crossings, makeSketch, worldNoise } from './world.js';
 import { C, H, VERSION, W, byId, clamp, emit, idx, say, stream } from './core.js';
 import { rollYear, yearTuning } from './year.js';
-import { SKETCHERS, TUNERS } from './hooks.js';
+import { SKETCHERS, TUNERS, liveOff } from './hooks.js';
 import { makeItem } from './items.js';
 import { dirTo } from './map.js';
 import { makeQuest } from './quest.js';
@@ -262,7 +262,7 @@ GENERATORS.region = (s, rec) => {
 /* World generation */
 function newGame(seed, off, set) {
   seed = seed >>> 0 || 1;
-  off = Object.assign({}, off); // switches that also apply while the world is made (see s.off)
+  off = liveOff(off); // switches that also apply while the world is made (see s.off)
   set = settings(set); // the new world screen's choices (content/worldset.js); defaults for anything not given
   const year = rollYear(seed, off),
     tun = yearTuning(JSON.parse(JSON.stringify(C.tun)), year);
@@ -281,12 +281,10 @@ function newGame(seed, off, set) {
   let biome = pickWith(rnd('biome'))(C.biomes.filter((b) => !b.gen && !b.sea)),
     god = pickWith(rnd('god'))(C.gods),
     civ = {};
-  {
-    const pick = pickWith(rnd('people'));
-    for (const ax of AXES) civ[ax] = pick(C.civ[ax]).id;
-    const st = byId(C.civ.style, civ.style);
-    civ.name = pick(st.a) + pick(st.b) + pick(st.c);
-  }
+  const pick = pickWith(rnd('people'));
+  for (const ax of AXES) civ[ax] = pick(C.civ[ax]).id;
+  const st = byId(C.civ.style, civ.style);
+  civ.name = pick(st.a) + pick(st.b) + pick(st.c);
   const habit = byId(C.civ.habit, civ.habit),
     age = byId(C.civ.age, civ.age),
     doom = byId(C.civ.doom, civ.doom);
@@ -318,14 +316,12 @@ function newGame(seed, off, set) {
   sites[idx(sx, sy)] = { kind: 'well', seen: true };
   sites[idx(gx, gy)] = { kind: 'beacon' };
   sites[idx(townP.x, townP.y)] = { kind: 'town' };
-  {
-    const F = C.quest.floors;
-    sites[idx(vaultP.x, vaultP.y)] = {
-      kind: 'vault',
-      open: false,
-      floors: [F[Math.floor(rV() * F.length)], F[Math.floor(rV() * F.length)], 'guard'],
-    };
-  }
+  const F = C.quest.floors;
+  sites[idx(vaultP.x, vaultP.y)] = {
+    kind: 'vault',
+    open: false,
+    floors: [F[Math.floor(rV() * F.length)], F[Math.floor(rV() * F.length)], 'guard'],
+  };
   const place = makePlacer(rS, terrain, sites);
   // A spring is guaranteed partway along each leg of the quest, so no leg is a blind gamble on water.
   for (const [a, b] of [

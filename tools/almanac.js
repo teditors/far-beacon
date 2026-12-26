@@ -152,7 +152,7 @@ section('Biomes', ['biomes'], () => {
 
 section('Gods', ['gods'], () => {
   line(
-    'The hand-written gods. Each world has one shrine. With rolled gods on (the default), these are only used when that switch is off.',
+    'The hand-written gods. Each world has one shrine. They are the fallback under the rolled gods below, for saves older than those.',
   );
   line();
   table(

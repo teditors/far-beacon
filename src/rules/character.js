@@ -70,15 +70,13 @@ function spawn(s, ch) {
     s.player.items.push(it);
     autoEquip(s, it);
   }
-  {
-    const p = s.player;
-    p.level = 1;
-    p.xp = 0;
-    p.hpMax = Math.max(8, byId(C.classes, ch.cls).hd + amod(scores(ch).con) + 4);
-    p.hp = p.hpMax;
-    p.manaMax = manaMax(s);
-    p.mana = p.manaMax;
-  }
+  const p = s.player;
+  p.level = 1;
+  p.xp = 0;
+  p.hpMax = Math.max(8, byId(C.classes, ch.cls).hd + amod(scores(ch).con) + 4);
+  p.hp = p.hpMax;
+  p.manaMax = manaMax(s);
+  p.mana = p.manaMax;
   s.combat = null;
   s.player.coin = 10;
   s.pact = null;

@@ -1,4 +1,4 @@
-/* Systems that run as time passes (Lego rule 4: each can be switched off). */
+/* Systems that run as time passes (Lego rule 4). */
 import { indoors, isDark } from './areas.js';
 import { biomeOf, clamp, clock, say, srand, stormOf } from './core.js';
 import { aOrAn } from './core.js';
@@ -7,15 +7,11 @@ import { isCursed, itemName } from './items.js';
 import { phase } from './map.js';
 import { stat } from './stats.js';
 
-/* Systems: each reads state, changes its own part, and can be switched off (rule 4). */
+/* Systems: each reads state, and changes its own part (rule 4). */
 const SYSTEMS = [
   {
     id: 'weather',
     fn(s) {
-      if (s.off.weather) {
-        s.weather.storm = false;
-        return;
-      }
       if (s.time >= s.weather.changeAt) {
         const was = stormOf(s).name; // the storm that is passing, named before the weather changes
         s.weather.storm = !s.weather.storm;
@@ -101,7 +97,7 @@ const SYSTEMS = [
       if (p.stamina <= 0) {
         p.stamina = 0;
         if (s.over) return;
-        if ((p.water <= 0 && !s.off.thirst) || (p.warmth <= 0 && !s.off.warmth)) {
+        if (p.water <= 0 || p.warmth <= 0) {
           s.over = { won: false, cause: p.water <= 0 ? 'thirst' : 'cold' };
           say(
             s,

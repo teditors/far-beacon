@@ -1,13 +1,13 @@
 /* Town cultures from content/towns.js: a trade, a custom and, rarely, something stranger, rolled into
    s.townCulture = { trade, custom, rare }. Their numbers act through the stat stack (town.* stats); their goods are
-   added to the shop at world creation; their elder says more on the first talk. Switch: s.off.towns. */
+   added to the shop at world creation; their elder says more on the first talk. */
 import { C, W, byId, godOf, on, say, stream } from './core.js';
 import { learn, AXES } from './civ.js';
 import { genItem, makeItem } from './items.js';
 import { mark, findSite } from './quest.js';
 import { curTown, inTown, mapOf, townArea, withTown } from './areas.js';
 import { SOURCES } from './stats.js';
-import { NOTES, SWITCHES, TOWN_MAKERS } from './hooks.js';
+import { NOTES, TOWN_MAKERS } from './hooks.js';
 
 const T = () => C.townCulture;
 const cultureOf = (s) => {
@@ -16,7 +16,7 @@ const cultureOf = (s) => {
 };
 const partsOf = (s) => {
   const c = cultureOf(s);
-  if (!c || s.off.towns) return [];
+  if (!c) return [];
   return [byId(T().trades, c.trade), byId(T().customs, c.custom), c.rare ? byId(T().rares, c.rare) : null].filter(Boolean);
 };
 const describe = (s) => {
@@ -64,10 +64,10 @@ function rollCulture(s, r) {
   }
 }
 on('worldBorn', (s, d) => {
-  if (!d.off.towns) rollCulture(s, stream(s.seed, 'townCulture'));
+  rollCulture(s, stream(s.seed, 'townCulture'));
 });
 TOWN_MAKERS.push((s, t, r) => {
-  if (!s.off.towns) rollCulture(s, r);
+  rollCulture(s, r);
 });
 
 SOURCES.push({
@@ -80,7 +80,7 @@ SOURCES.push({
 // Told at the gate, the first time.
 on('did', (s, d) => withTown(s, curTown(s), () => cultureTalk(s, d)));
 function cultureTalk(s, d) {
-  if (!s.townCulture || s.off.towns) return;
+  if (!s.townCulture) return;
   if (inTown(s) && !s.townCulture.told) {
     s.townCulture.told = true;
     say(s, describe(s), 'good');
@@ -128,9 +128,6 @@ function cultureTalk(s, d) {
   }
 }
 
-SWITCHES.push(['towns', 'Town cultures']);
-NOTES.push((s) =>
-  s.townCulture && s.townCulture.told && !s.off.towns ? [{ label: 'The people of ' + s.town.name, text: describe(s) }] : [],
-);
+NOTES.push((s) => (s.townCulture && s.townCulture.told ? [{ label: 'The people of ' + s.town.name, text: describe(s) }] : []));
 
 export { partsOf as townParts };

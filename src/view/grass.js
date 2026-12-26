@@ -4,13 +4,12 @@
    metres you walk, and drawn instanced: two draw calls in all. How much grows is the land's own: lush in temperate
    and wet lands and on flower meadows, sparse and straw-coloured in hot ones, none on snow, water, roads, bare rock,
    high mountains or in towns.
-   Quality: none on Low; a ring of `Q.grass` metres on Medium and High (High denser). Switch: `grass`. */
+   Quality: none on Low; a ring of `Q.grass` metres on Medium and High (High denser). */
 import { R, mulberry } from './ctx.js';
-import { Q, LOOK_SWITCHES, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { frontLit, swaying } from './kit.js';
 
-LOOK_SWITCHES.push(['grass', 'Grass and flowers underfoot']);
-const grassOn = () => lookOn('grass') && lookOn('light') && Q.grass > 0;
+const grassOn = () => Q.grass > 0;
 
 // a tuft: seven single-triangle blades leaning out, dark at the foot, light at the tip (made once)
 let TUFT = null,

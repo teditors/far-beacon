@@ -1,6 +1,8 @@
 /* Hooks that let a self-contained piece plug itself in without editing the shared files.
    - NOTES: functions (s) => [{ label, text }] describing this world; the Journal screen shows them all.
-   - SWITCHES: [id, label] pairs added to the Tinker panel's on/off switches.
+   - SWITCHES: [id, label] pairs for the Tinker panel's on/off switches (s.off[id]). A piece has one while it is being
+     tried out, to compare the game with and without it; when it is merged for good the switch goes, and its checks
+     with it. What stays: `felineroll` (theme.js).
    A piece also adds stat sources with SOURCES.push (stats.js), systems with SYSTEMS.push (systems.js), and listens for
    'worldBorn' (emitted at the end of newGame, with { rnd, off }) to roll and announce what it adds to a new world. */
 const NOTES = [];
@@ -50,6 +52,12 @@ const MOVES = [];
 const ITEM_NAMES = [];
 const ITEM_VALUES = [];
 const SWITCHES = [];
+// Keep only the switches there still are: a piece merged for good is always on, whatever an old save had chosen.
+const liveOff = (off) => {
+  const o = {};
+  for (const [id] of SWITCHES) if (off && off[id]) o[id] = true;
+  return o;
+};
 const worldNotes = (s) => NOTES.flatMap((fn) => fn(s) || []);
 export {
   AFTER_LOAD,
@@ -61,6 +69,7 @@ export {
   PLACES,
   NOTES,
   SWITCHES,
+  liveOff,
   SKETCHERS,
   LOADERS,
   TUNERS,

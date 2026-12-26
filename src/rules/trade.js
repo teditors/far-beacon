@@ -1,12 +1,12 @@
 /* Trade, from content/trade.js: every town has a market. It sells cheap what its country or its people make, buys dear
    what they do not, and the year moves some prices; buy furs in the cold north, sell them in the salt flats. Prices are
    worked out when asked (nothing stored but what each town has left to sell and what you carry), so they follow the
-   town's culture and the year. Materials from crafting sell in every town. Switch: s.off.trade. */
+   town's culture and the year. Materials from crafting sell in every town. */
 import { C, byId, stream } from './core.js';
 import { areaRec, curTown, townArea, townId } from './areas.js';
 import { say } from './core.js';
 import { stat } from './stats.js';
-import { NOTES, SWITCHES, WEIGHTS } from './hooks.js';
+import { NOTES, WEIGHTS } from './hooks.js';
 
 const X = () => C.trade;
 const goods = (s) => (s.player.goods = s.player.goods || {});
@@ -52,7 +52,7 @@ function stockOf(s, t, id) {
 }
 // The market of the town you are in: [{ id, name, buy, sell, have, stock, made }].
 function market(s) {
-  if (s.off.trade || areaRec(s).kind !== 'town') return [];
+  if (areaRec(s).kind !== 'town') return [];
   const t = curTown(s);
   return X().goods.map((g) => ({
     id: g.id,
@@ -88,7 +88,7 @@ function sellGood(s, id) {
 }
 // Materials from crafting: any town buys them at their value.
 function sellMat(s, id) {
-  if (s.over || s.off.trade || areaRec(s).kind !== 'town' || !C.crafting) return false;
+  if (s.over || areaRec(s).kind !== 'town' || !C.crafting) return false;
   const m = byId(C.crafting.mats, id),
     have = s.player.mats || {};
   if (!m || !(have[id] > 0)) return false;
@@ -112,7 +112,6 @@ WEIGHTS.push((s) => {
   for (const k in g) w += (g[k] || 0) * ((goodOf(k) || {}).wt || 0);
   return w;
 });
-SWITCHES.push(['trade', 'Trade between towns']);
 NOTES.push((s) => {
   const g = s.player.goods || {},
     have = Object.keys(g).filter((k) => g[k] > 0);

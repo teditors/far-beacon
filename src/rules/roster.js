@@ -1,6 +1,6 @@
 /* The roster, from content/roster.js: many more races and classes (and hybrids of the usual races), many more of them
    offered per world, and what makes them play differently: fight moves, starting goods, gains each hour and on each
-   kill. Switch: s.off.roster (at creation: the old three-and-three offer; in play: moves, ticks and kill gains stop). */
+   kill. */
 import { C, byId, clamp, on, say, srand, stream } from './core.js';
 import { spawn } from './character.js';
 import { enemyTurn, foe, spOf, strike } from './combat.js';
@@ -8,7 +8,7 @@ import { roll } from './progress.js';
 import { makeItem } from './items.js';
 import { SYSTEMS } from './systems.js';
 import { waterCap } from './stats.js';
-import { ACTIONS, NOTES, SWITCHES } from './hooks.js';
+import { ACTIONS, NOTES } from './hooks.js';
 
 const X = () => C.roster;
 const OLD_USUAL = ['human', 'dwarf', 'elf', 'halfling', 'orc'];
@@ -46,7 +46,6 @@ const kind = (e) => (e.hybrid ? 'hybrid' : e.exotic ? 'exotic' : 'usual');
 
 /* ---------- the offer ---------- */
 on('worldBorn', (s, d) => {
-  if (d.off.roster) return;
   const r = stream(s.seed, 'roster'),
     W8 = X().offer.weights,
     draw = (list, n) => {
@@ -65,7 +64,7 @@ on('worldBorn', (s, d) => {
   const set = d.set || {},
     nr = r0 + Math.floor(r() * (r1 - r0 + 1)),
     nc = c0 + Math.floor(r() * (c1 - c0 + 1)),
-    may = (e, only) => !(d.off.exotics && e.exotic) && !e.kin && (!only || only.includes(e.id)); // the new world screen may choose; kin come with their places
+    may = (e, only) => !e.kin && (!only || only.includes(e.id)); // the new world screen may choose; kin come with their places
   s.offer = {
     races: draw(
       C.races.filter((e) => may(e, set.races)),
@@ -87,7 +86,6 @@ on('worldBorn', (s, d) => {
 
 /* ---------- setting out: starting goods, and a sworn class ---------- */
 function setOut(s) {
-  if (s.off.roster) return;
   const p = s.player;
   for (const e of [byId(C.races, s.char.race), byId(C.classes, s.char.cls)]) {
     const st = e.start;
@@ -134,7 +132,6 @@ SYSTEMS.push({
   },
 });
 on('killed', (s) => {
-  if (s.off.roster) return;
   for (const e of parts(s))
     if (e.onKill) {
       gain(s, e.onKill);
@@ -143,7 +140,7 @@ on('killed', (s) => {
 });
 
 /* ---------- fight moves ---------- */
-const movesOf = (s) => (s.off.roster ? [] : byId(C.classes, s.char.cls).moves || []);
+const movesOf = (s) => byId(C.classes, s.char.cls).moves || [];
 function classMove(s, id) {
   if (!s.combat || s.over) return false;
   const mv = movesOf(s).find((m) => m.id === id) || movesOf(s)[0];
@@ -192,24 +189,19 @@ ACTIONS.push((s, st, a) => {
   if (!s.combat) return;
   for (const m of movesOf(s)) a.push({ id: 'classMove', arg: m.id, label: m.label, hint: m.hint });
 });
-SWITCHES.push(['roster', 'Many races and classes']);
-NOTES.push((s) =>
-  s.off.roster
-    ? []
-    : [
-        {
-          label: 'Peoples and callings of this world',
-          text:
-            s.offer.races.length +
-            ' races and ' +
-            s.offer.classes.length +
-            ' classes: ' +
-            s.offer.races.map((id) => byId(C.races, id).name).join(', ') +
-            '; ' +
-            s.offer.classes.map((id) => byId(C.classes, id).name).join(', ') +
-            '.',
-        },
-      ],
-);
+NOTES.push((s) => [
+  {
+    label: 'Peoples and callings of this world',
+    text:
+      s.offer.races.length +
+      ' races and ' +
+      s.offer.classes.length +
+      ' classes: ' +
+      s.offer.races.map((id) => byId(C.races, id).name).join(', ') +
+      '; ' +
+      s.offer.classes.map((id) => byId(C.classes, id).name).join(', ') +
+      '.',
+  },
+]);
 
 export { classMove };

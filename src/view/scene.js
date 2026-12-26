@@ -2,27 +2,27 @@
 import { $, FR, G, HALF, P, R, TOWN_TS, TS, V, clamp, setGeometry } from './ctx.js';
 const clampI = (i, n) => (i < 0 ? 0 : i > n ? n : i);
 import { EW, MARGIN, PAD, SINK, makeTerrainG } from './terrain.js';
-import { LOOK_SWITCHES, Q, SET, lookOn } from './quality.js';
+import { Q, SET } from './quality.js';
 import { PF, perfBuild } from './perf.js';
 import { groundMaterial, paintOn, surface, surfaceOf } from './paint.js';
-import { groundsMaterial, groundsOn, kindsOf, macroAt, specialKind } from './grounds.js';
+import { groundsMaterial, kindsOf, macroAt, specialKind } from './grounds.js';
 import { climateOf } from './buildings.js';
 import { roadsGroup, roadsOn } from './roads.js';
 import { fieldsGroup } from './fields.js';
-import { hamletGroup, townGroup, townsOn } from './buildings.js';
+import { hamletGroup, townGroup } from './buildings.js';
 import { levelFloor, levelKit, levelMat, levelWalls } from './levels.js';
-import { ruinGroup, ruinsOn } from './ruins.js';
+import { ruinGroup } from './ruins.js';
 import * as FX from './fx.js';
 import { landmark } from './landmarks.js';
 import { makeGrass } from './grass.js';
-import { seaSheet, waterMesh, waterOn } from './water.js';
+import { seaSheet, waterMesh } from './water.js';
 import { blob, fire, water } from './fx.js';
-import { actorsOn, clearActors, creatureActor, markKilled, personActor, settleActors, shiftActors, track } from './actors.js';
+import { clearActors, creatureActor, markKilled, personActor, settleActors, shiftActors, track } from './actors.js';
 R.on('killed', (s, d) => d && d.c && markKilled(d.c.id));
 import { kitMat } from './kit.js';
 import { toonMat } from './toon.js';
 import { smoothNormals } from './outline.js';
-import { makeLOD, plantsOn, treeMat, treeModel, updateLOD } from './plants.js';
+import { makeLOD, treeMat, treeModel, updateLOD } from './plants.js';
 import { thingsGroup } from './things.js';
 import { TH, feline } from './themeflag.js';
 import { catBed, cardboard } from './catworld.js';
@@ -45,8 +45,7 @@ sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 700 });
 sun.shadow.bias = -0.0015;
 sun.shadow.normalBias = 0.4;
-const shadowsOn = () => !!Q.shadows && lookOn('light') && lookOn('shadows');
-LOOK_SWITCHES.push(['shadows', 'Real-time shadows (High only)']);
+const shadowsOn = () => !!Q.shadows;
 function setShadows() {
   const on = shadowsOn();
   renderer.shadowMap.enabled = on;
@@ -65,10 +64,8 @@ let staticGroup = null,
 // A plain painted surface. With the look's light on (light.js) it is a Lambert material, lit per vertex: smooth, and
 // the cheapest light there is. Faceted shapes (roofs, rocks) get their facets from their geometry instead (facet()).
 const std = (color, extra) =>
-  lookOn('light')
-    ? toonMat(Object.assign({ color, vertexColors: false }, extra || {})) ||
-      new THREE.MeshLambertMaterial(Object.assign({ color }, extra || {}))
-    : new THREE.MeshStandardMaterial(Object.assign({ color, flatShading: true, roughness: 1 }, extra || {}));
+  toonMat(Object.assign({ color, vertexColors: false }, extra || {})) ||
+  new THREE.MeshLambertMaterial(Object.assign({ color }, extra || {}));
 // Shapes with few sides (a four-sided roof, a six-sided tower, a rock) read as cut faces, not as a blur: each face gets
 // its own normals. Run over a finished group; shared geometry (marked kept) is left alone.
 const FACETED = {
@@ -79,7 +76,6 @@ const FACETED = {
   DodecahedronGeometry: 99,
 };
 function facet(group) {
-  if (!lookOn('light')) return group;
   group.traverse((o) => {
     const g = o.geometry;
     if (!o.isMesh || !g || g.faceted || g.kept) return;
@@ -137,22 +133,6 @@ const dispose = (g) => {
     }
   });
 };
-// A tree: a six-sided cone with no base, which is never seen (6 triangles instead of 18). Shared by every build.
-const TREE = (() => {
-  const g = new THREE.ConeGeometry(1, 1, 6, 1, true),
-    p = g.attributes.position,
-    ix = g.index.array,
-    keep = [];
-  for (let i = 0; i < ix.length; i += 3) {
-    const tip = (k) => p.getY(k) > 0.49 && Math.abs(p.getX(k)) + Math.abs(p.getZ(k)) < 1e-6;
-    if (!(tip(ix[i]) && tip(ix[i + 1])) && !(tip(ix[i + 1]) && tip(ix[i + 2])) && !(tip(ix[i]) && tip(ix[i + 2])))
-      keep.push(ix[i], ix[i + 1], ix[i + 2]);
-  }
-  g.setIndex(keep);
-  g.dispose = () => {}; // shared: never thrown away with a scene
-  g.kept = true;
-  return g;
-})();
 // The ground's grain: soft speckles and a few darker strokes, tiled. Made once.
 const GRAIN = (() => {
   const n = 64,
@@ -222,38 +202,22 @@ const BUILD = {
   // someone at a small fire in the wilds (only the ashes, once they have gone on)
   wayfarer(S, st) {
     const g = new THREE.Group();
-    if (fxOn()) {
-      // a small fire, and someone sitting by it (gone on: only the ashes)
-      if (st.gone) g.add(box(1.4, 0.15, 1.4, std(0x3a3027), 0, 0.08, 0));
-      else {
-        g.add(fire(0.9));
-        const who = person(0x6a5a40, 0x8a7a5a, st.who ? String(st.who).length : 3);
-        who.position.set(2.2, 0, 0.6);
-        who.rotation.y = -1.9;
-        g.add(who);
-        // Super Feline Mode (C9.6): a stray curled up by the fire, closer to it than is wise
-        if (feline()) {
-          const cat = new THREE.Mesh(curledCat(FURS[(st.who ? String(st.who).length : 3) % FURS.length]), kitMat());
-          cat.position.set(-1.1, 0, 0.9);
-          cat.scale.setScalar(1.3);
-          cat.rotation.y = 0.8;
-          g.add(cat);
-        }
-      }
-      return g;
-    }
-    g.add(box(1.4, 0.3, 1.4, std(0x3a3027), 0, 0.15, 0));
-    if (!st.gone) {
-      const f = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.4, 6), glow(0xffa040, 0.9));
-      f.position.y = 0.9;
-      const who = new THREE.Group(),
-        body = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 2.2, 8), std(0x6a5a40)),
-        head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), std(0xd9b896));
-      body.position.y = 1.1;
-      head.position.y = 2.5;
-      who.add(body, head);
+    // a small fire, and someone sitting by it (gone on: only the ashes)
+    if (st.gone) g.add(box(1.4, 0.15, 1.4, std(0x3a3027), 0, 0.08, 0));
+    else {
+      g.add(fire(0.9));
+      const who = person(0x6a5a40, 0x8a7a5a, st.who ? String(st.who).length : 3);
       who.position.set(2.2, 0, 0.6);
-      g.add(f, who);
+      who.rotation.y = -1.9;
+      g.add(who);
+      // Super Feline Mode (C9.6): a stray curled up by the fire, closer to it than is wise
+      if (feline()) {
+        const cat = new THREE.Mesh(curledCat(FURS[(st.who ? String(st.who).length : 3) % FURS.length]), kitMat());
+        cat.position.set(-1.1, 0, 0.9);
+        cat.scale.setScalar(1.3);
+        cat.rotation.y = 0.8;
+        g.add(cat);
+      }
     }
     return g;
   },
@@ -315,8 +279,7 @@ const BUILD = {
   },
   hamlet(S, st, at) {
     // a few small houses round a well, in the region's own style when the towns are (buildings.js)
-    if (townsOn() && at)
-      return cachedModel('hamlet' + S.seed + ':' + at.seed, () => hamletGroup(S, at.biome, at.seed).add(BUILD.well()));
+    if (at) return cachedModel('hamlet' + S.seed + ':' + at.seed, () => hamletGroup(S, at.biome, at.seed).add(BUILD.well()));
     const g = new THREE.Group(),
       wall = std(0xb8a888),
       roof = std(0x6a4a32);
@@ -361,11 +324,7 @@ const BUILD = {
       g.add(t);
     }
     fire.position.y = 0.7;
-    g.add(
-      fxOn() ? FX.fire(1.3) : fire,
-      box(0.15, 4, 0.15, std(0x3a2a1a), 2, 2, 1),
-      box(1.4, 0.9, 0.05, glow(0xb03a2a, 1, true), 2.7, 3.4, 1),
-    );
+    g.add(FX.fire(1.3), box(0.15, 4, 0.15, std(0x3a2a1a), 2, 2, 1), box(1.4, 0.9, 0.05, glow(0xb03a2a, 1, true), 2.7, 3.4, 1));
     return g;
   },
   siege(s) {
@@ -482,7 +441,7 @@ const BUILD = {
     return g;
   },
   ruin(s, site, at) {
-    if (ruinsOn() && at)
+    if (at)
       return cachedModel('ruin' + s.seed + ':' + at.seed, () =>
         feline() ? cardboard(ruinGroup(s, at.seed), at.seed) : ruinGroup(s, at.seed),
       ); // laid block by block and aged (ruins.js); cardboard in Super Feline Mode (C9)
@@ -555,7 +514,7 @@ const BUILD = {
 /* Built models of places (towns, ruins, hamlets) kept between builds: after a border is crossed most of the same places
    are still in view, so they are reused rather than built again. A model's geometry and materials are shared by every
    copy and survive dispose(); the oldest are let go when there are too many. The key holds whatever the model is made
-   from (the world's seed, the site, the quality and the look's switches). */
+   from (the world's seed, the site, the quality and the theme). */
 const MODELS = new Map();
 const noop = () => {};
 function cachedModel(key, make) {
@@ -586,7 +545,7 @@ function interiorGroup(map, rec, ts, id) {
     T = map.terrain,
     at = (t) => (t + 0.5) * ts - size / 2,
     isWall = (x, y) => x < 0 || y < 0 || x >= R.W || y >= R.H || T[y * R.W + x] === R.WALL;
-  if (town && townsOn()) {
+  if (town) {
     // built in its own style (buildings.js), with the hearth smoke over it as before
     return cachedModel('town' + V.S.seed + ':' + (id || 'town') + ':' + (V.S.realm || ''), () => {
       const g = townGroup(V.S, id || 'town', map, ts);
@@ -717,9 +676,7 @@ function skyGround(map, ts, at, look, LK) {
   g.add(slab, under);
   if (look.water) {
     // a town that floats: the sea all round, a little below the decks
-    const sea = waterOn()
-      ? seaSheet(R.W * ts * 6, 0x2f6f9a)
-      : new THREE.Mesh(new THREE.PlaneGeometry(R.W * ts * 6, R.W * ts * 6).rotateX(-Math.PI / 2), std(0x2f6f9a));
+    const sea = seaSheet(R.W * ts * 6, 0x2f6f9a);
     sea.position.y = -0.9;
     under.visible = false;
     g.add(sea);
@@ -728,24 +685,10 @@ function skyGround(map, ts, at, look, LK) {
 }
 // Things inside that can change: people, stairs, traps, and anything lying on the floor.
 function person(color, hat, seed, outfit) {
-  if (actorsOn()) {
-    // a jointed person who breathes, looks about and walks (actors.js), each dressed and built their own way
-    const g = new THREE.Group();
-    g.add(personActor(color, hat, seed || color, outfit));
-    if (fxOn()) g.add(blob(0.5));
-    return g;
-  }
-  const g = new THREE.Group(),
-    body = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 1.5, 8), std(color)),
-    head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 10, 8), std(0xd9b896));
-  body.position.y = 0.75;
-  head.position.y = 1.75;
-  g.add(body, head);
-  if (hat) {
-    const h = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.45, 8), std(hat));
-    h.position.y = 2.1;
-    g.add(h);
-  }
+  // a jointed person who breathes, looks about and walks (actors.js), each dressed and built their own way
+  const g = new THREE.Group();
+  g.add(personActor(color, hat, seed || color, outfit));
+  g.add(blob(0.5));
   return g;
 }
 const FOLK = [0x6a6a5a, 0x7a5a3a, 0x4a5a7a, 0x8a6a4a, 0x5a6a4a, 0x8a4a3a, 0x6a5a7a, 0xa08a60];
@@ -760,8 +703,7 @@ function interiorSite(st, ts, inTown, k) {
       box(0.4, 0.4, 0.4, std(0xc9a227), -0.4, 1.1, -1.1),
     );
   else if (st.kind === 'well') g.add(BUILD.well());
-  else if (st.kind === 'folk')
-    g.add(person(actorsOn() ? FOLK[hashStr(st.name || '') % FOLK.length] : 0x6a6a5a, 0, hashStr(st.name || '')));
+  else if (st.kind === 'folk') g.add(person(FOLK[hashStr(st.name || '') % FOLK.length], 0, hashStr(st.name || '')));
   else if (st.kind === 'grave') g.add(box(0.5, 1, 0.2, std(0x8a8a86), 0, 0.5, 0), box(1.2, 0.15, 2, std(0x5a5650), 0, 0.08, 0.9));
   else if (R.C.townLife && R.byId(R.C.townLife.services, st.kind)) {
     // a person at the door of their trade, and a painted sign above it
@@ -1004,12 +946,11 @@ function* buildLand(S, timed) {
         (springsNear[k] = springsNear[k] || []).push(sp);
       }
   for (const k in springsNear) springsNear[k] = [...new Set(springsNear[k])];
-  const painted = lookOn('light'),
-    bed = new THREE.Color(),
+  const bed = new THREE.Color(),
     MUD = new THREE.Color(0x3a3226);
   // The colour of the ground at a point: each biome's own palette, mixed where two biomes meet.
   const here = { forest: 0, water: 0, special: 0, spec: 'earth', cold: false, road: 0 },
-    chars = groundsOn() && paintOn(), // the ground with character (grounds.js), and roads of their own (C8.3, C8.4)
+    chars = paintOn(), // the ground with character (grounds.js), and roads of their own (C8.3, C8.4)
     roadsDrawn = roadsOn();
   const colourAt = (x, z) => {
     const l = T.level(x, z),
@@ -1062,12 +1003,10 @@ function* buildLand(S, timed) {
       const d = Math.hypot(dx, dz);
       if (d < 34) c.lerp(lush, (1 - d / 34) * 0.8);
     }
-    if (painted) {
-      // the storybook palette: the land's colours a little richer than life
-      const L = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b,
-        f = 1 + 0.35 * clamp((0.85 - L) / 0.35, 0, 1); // pale snow and salt stay pale
-      c.setRGB(L + (c.r - L) * f, L + (c.g - L) * f, L + (c.b - L) * f);
-    }
+    // the storybook palette: the land's colours a little richer than life
+    const L = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b,
+      f = 1 + 0.35 * clamp((0.85 - L) / 0.35, 0, 1); // pale snow and salt stay pale
+    c.setRGB(L + (c.r - L) * f, L + (c.g - L) * f, L + (c.b - L) * f);
     return c;
   };
   // One ground mesh from a height grid. The coarse one leaves out the middle, where the fine one lies.
@@ -1083,9 +1022,8 @@ function* buildLand(S, timed) {
       col = new Float32Array(cnt * 3),
       keep = HALF - g.cell * 1.5,
       inner = (x, z) => Math.abs(x) < keep && Math.abs(z) < keep;
-    const smooth = lookOn('light'),
-      painted = paintOn(),
-      NR = smooth ? new Float32Array(cnt * 3) : null,
+    const painted = paintOn(),
+      NR = new Float32Array(cnt * 3),
       SF = painted ? new Float32Array(cnt * 4) : null,
       SF2 = painted && chars ? new Float32Array(cnt * 4) : null,
       MAC = SF2 ? new Float32Array(cnt * 4) : null,
@@ -1106,32 +1044,30 @@ function* buildLand(S, timed) {
         if (hollow && Math.abs(x) < keep - g.cell && Math.abs(z) < keep - g.cell) continue; // never drawn
         const c = colourAt(x, z);
         let shade = 1;
-        if (smooth) {
-          // a smooth normal from the slope across the neighbouring points, so the land shows no triangles
-          const hx = H(ix + 1, iz) - H(ix - 1, iz),
-            hz = H(ix, iz + 1) - H(ix, iz - 1),
-            d = 2 * g.cell,
-            nl = Math.hypot(hx, d, hz);
-          NR[k * 3] = -hx / nl;
-          NR[k * 3 + 1] = d / nl;
-          NR[k * 3 + 2] = -hz / nl;
-          // painted shading baked into the colour: hollows a little darker, crests a little lighter, and steep ground
-          // toward bare earth, as a painter would lay it in
-          const around = (H(ix + 2, iz) + H(ix - 2, iz) + H(ix, iz + 2) + H(ix, iz - 2)) / 4,
-            bulge = clamp((g.h[k] - around) / (g.cell * 0.9), -1, 1),
-            steep = 1 - d / nl;
-          shade = 1 + bulge * 0.16 - steep * 0.22;
-          if (painted) {
-            // what kind of ground this is, for its painted grain (paint.js)
-            if (SF2) {
-              kindsOf(c, steep, here, k8);
-              MAC.set(macroAt(x, z, m4), k * 4);
-              SF.set(k8.subarray(0, 4), k * 4);
-              SF2.set(k8.subarray(4, 8), k * 4);
-            } else {
-              surfaceOf(c, steep, sw);
-              SF.set(sw, k * 4);
-            }
+        // a smooth normal from the slope across the neighbouring points, so the land shows no triangles
+        const hx = H(ix + 1, iz) - H(ix - 1, iz),
+          hz = H(ix, iz + 1) - H(ix, iz - 1),
+          d = 2 * g.cell,
+          nl = Math.hypot(hx, d, hz);
+        NR[k * 3] = -hx / nl;
+        NR[k * 3 + 1] = d / nl;
+        NR[k * 3 + 2] = -hz / nl;
+        // painted shading baked into the colour: hollows a little darker, crests a little lighter, and steep ground
+        // toward bare earth, as a painter would lay it in
+        const around = (H(ix + 2, iz) + H(ix - 2, iz) + H(ix, iz + 2) + H(ix, iz - 2)) / 4,
+          bulge = clamp((g.h[k] - around) / (g.cell * 0.9), -1, 1),
+          steep = 1 - d / nl;
+        shade = 1 + bulge * 0.16 - steep * 0.22;
+        if (painted) {
+          // what kind of ground this is, for its painted grain (paint.js)
+          if (SF2) {
+            kindsOf(c, steep, here, k8);
+            MAC.set(macroAt(x, z, m4), k * 4);
+            SF.set(k8.subarray(0, 4), k * 4);
+            SF2.set(k8.subarray(4, 8), k * 4);
+          } else {
+            surfaceOf(c, steep, sw);
+            SF.set(sw, k * 4);
           }
         }
         col[k * 3] = c.r * shade;
@@ -1171,15 +1107,11 @@ function* buildLand(S, timed) {
     yield;
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     // with the old light, no vertex normals: flat shading takes each face's from the screen
-    if (smooth) geo.setAttribute('normal', new THREE.BufferAttribute(NR, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(NR, 3));
     if (painted) geo.setAttribute('surf', new THREE.BufferAttribute(SF, 4));
     if (SF2) geo.setAttribute('surf2', new THREE.BufferAttribute(SF2, 4));
     if (MAC) geo.setAttribute('mac', new THREE.BufferAttribute(MAC, 4));
-    const mat = smooth
-      ? SF2
-        ? groundsMaterial()
-        : groundMaterial()
-      : new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 });
+    const mat = SF2 ? groundsMaterial() : groundMaterial();
     if (Q.grain && !painted) {
       // a fine pattern of light and dark in the ground, about every six metres, so near ground reads as ground
       const tex = GRAIN.clone();
@@ -1237,7 +1169,6 @@ function* buildLand(S, timed) {
     rocks = pal.map(() => []),
     trees = pal.map(() => []),
     treesNear = pal.map(() => []),
-    shaped = plantsOn(),
     tints = pal.map(() => ({ n: [], f: [] }));
   // every town in view (a world may have several); V.townAt is the one in the player's region, which can be walked into
   const townHalf = (R.W * TOWN_TS) / 2,
@@ -1308,43 +1239,32 @@ function* buildLand(S, timed) {
           wd = tr.w * (0.7 + r() * 0.6),
           ry = r() * 6.28;
         if (nearSite(px, pz)) continue;
-        if (shaped) {
-          // a shaped tree stands from its foot, leans a little, and is a shade lighter or darker than its neighbours
-          const lean = (r() - 0.5) * 0.08,
-            band = Math.ceil(Q.treeNear / TS),
-            near = Q.treeNear > 0 && x >= -band && y >= -band && x < R.W + band && y < R.H + band, // could come near
-            shade = 0.85 + r() * 0.3;
-          e.set(lean, ry, -lean);
-          q.setFromEuler(e);
-          sc.set(wd, hgt, wd);
-          v.set(px, T.height(px, pz) - 0.3, pz);
-          m.compose(v, q, sc);
-          const list = near ? treesNear[bi] : trees[bi];
-          for (let i = 0; i < 16; i++) list.push(m.elements[i]);
-          (near ? tints[bi].n : tints[bi].f).push(shade, shade * (0.95 + r() * 0.1), shade * 0.95);
-          continue;
-        }
-        e.set(0, ry, 0);
+        // a shaped tree stands from its foot, leans a little, and is a shade lighter or darker than its neighbours
+        const lean = (r() - 0.5) * 0.08,
+          band = Math.ceil(Q.treeNear / TS),
+          near = Q.treeNear > 0 && x >= -band && y >= -band && x < R.W + band && y < R.H + band, // could come near
+          shade = 0.85 + r() * 0.3;
+        e.set(lean, ry, -lean);
         q.setFromEuler(e);
         sc.set(wd, hgt, wd);
-        v.set(px, T.height(px, pz) + hgt / 2 - 0.3, pz);
+        v.set(px, T.height(px, pz) - 0.3, pz);
         m.compose(v, q, sc);
-        for (let i = 0; i < 16; i++) trees[bi].push(m.elements[i]);
+        const list = near ? treesNear[bi] : trees[bi];
+        for (let i = 0; i < 16; i++) list.push(m.elements[i]);
+        (near ? tints[bi].n : tints[bi].f).push(shade, shade * (0.95 + r() * 0.1), shade * 0.95);
       }
     }
   }
-  {
-    // grass and flowers round the player (grass.js), re-scattered as they walk (treesNear)
-    const gr = makeGrass(
-      group,
-      T,
-      pal.map((p) => p.lush),
-      towns,
-      townHalf,
-      S.seed,
-    );
-    if (gr) group.userData.grass = gr;
-  }
+  // grass and flowers round the player (grass.js), re-scattered as they walk (treesNear)
+  const gr = makeGrass(
+    group,
+    T,
+    pal.map((p) => p.lush),
+    towns,
+    townHalf,
+    S.seed,
+  );
+  if (gr) group.userData.grass = gr;
   part('trees');
   const instances = (geom, mat, list, tint) => {
     if (!list.length) return;
@@ -1359,11 +1279,9 @@ function* buildLand(S, timed) {
     const rock = rockGeo();
     instances(rock, std(p.cols[2].clone().multiplyScalar(0.85)), rocks[bi]);
     const forest = land.biomes[bi].forest;
-    if (shaped) {
-      instances(treeModel(forest, true), treeMat(forest), trees[bi], tints[bi].f);
-      const lod = makeLOD(group, forest, treesNear[bi], tints[bi].n);
-      if (lod) (group.userData.lods = group.userData.lods || []).push(lod);
-    } else instances(TREE, std(forest.tree.color), trees[bi]);
+    instances(treeModel(forest, true), treeMat(forest), trees[bi], tints[bi].f);
+    const lod = makeLOD(group, forest, treesNear[bi], tints[bi].n);
+    if (lod) (group.userData.lods = group.userData.lods || []).push(lod);
   });
   for (const site of land.sites) {
     if (site.st.kind !== 'spring') yield;
@@ -1424,8 +1342,6 @@ function treesNear(force) {
   for (const rec of lods) updateLOD(rec, x, z, Q.treeNear, force);
   if (staticGroup.userData.grass) staticGroup.userData.grass.update(x, z, force);
 }
-const fxOn = () => lookOn('fx') && lookOn('light');
-LOOK_SWITCHES.push(['fx', 'Fire, water and shadows']);
 // each townsperson's own id: the rules keep the same object for them as they move about (two may share a name)
 const FOLK_IDS = new WeakMap();
 let folkN = 0;
@@ -1451,14 +1367,13 @@ function buildDynamic() {
     if (V.townAt && V.townId && V.S.areas[V.townId]) drawArea(V.townId, 'town');
     if (V.townAt && V.townId) drawHouses(); // inside a building, and the rooms seen through the open doors near you (C7)
     // the creatures of the regions round about, near the borders (built ahead by the rules; never built here)
-    if (actorsOn())
-      for (let dy = -1; dy <= 1; dy++)
-        for (let dx = -1; dx <= 1; dx++) {
-          if (!dx && !dy) continue;
-          const nid = R.regionId(V.S, R.wrap(rec.cx + dx, V.S.world.cols), R.wrap(rec.cy + dy, V.S.world.rows));
-          if (nid !== rec.id && V.S.areas[nid] && V.S.areas[nid].map !== undefined && R.mapOf(V.S, nid))
-            drawArea(nid, 'region', { x: dx * 2 * HALF, z: dy * 2 * HALF });
-        }
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nid = R.regionId(V.S, R.wrap(rec.cx + dx, V.S.world.cols), R.wrap(rec.cy + dy, V.S.world.rows));
+        if (nid !== rec.id && V.S.areas[nid] && V.S.areas[nid].map !== undefined && R.mapOf(V.S, nid))
+          drawArea(nid, 'region', { x: dx * 2 * HALF, z: dy * 2 * HALF });
+      }
   }
   facet(dynGroup);
   settleActors(dynGroup);
@@ -1541,12 +1456,7 @@ function drawArea(id, kind, nb, L) {
       const st = map.sites[k];
       if (st.kind !== 'spring') continue;
       const [x, y, z] = at(+k),
-        w = fxOn()
-          ? water(4.6, st.known && st.foul)
-          : new THREE.Mesh(
-              new THREE.CircleGeometry(4.6, 16).rotateX(-Math.PI / 2),
-              new THREE.MeshBasicMaterial({ color: st.known && st.foul ? 0x6f6a35 : 0x3f8fc0 }),
-            );
+        w = water(4.6, st.known && st.foul);
       w.position.set(x, y + 0.3, z);
       dynGroup.add(w);
       for (let i = 0; i < 7; i++) {
@@ -1554,13 +1464,9 @@ function drawArea(id, kind, nb, L) {
           d = 5.5 + (i % 3) * 1.6,
           rx = x + Math.cos(a) * d,
           rz = z + Math.sin(a) * d,
-          c = plantsOn()
-            ? new THREE.Mesh(treeModel(REEDS, false), treeMat(REEDS))
-            : new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.4 + (i % 3), 5), std(0x587a40));
-        if (plantsOn()) {
-          c.scale.set(1.3, 2.2 + (i % 3) * 0.6, 1.3);
-          c.position.set(rx, ground(rx, rz) - 0.2, rz);
-        } else c.position.set(rx, ground(rx, rz) + 1.1, rz);
+          c = new THREE.Mesh(treeModel(REEDS, false), treeMat(REEDS));
+        c.scale.set(1.3, 2.2 + (i % 3) * 0.6, 1.3);
+        c.position.set(rx, ground(rx, rz) - 0.2, rz);
         dynGroup.add(c);
       }
     }
@@ -1574,7 +1480,7 @@ function drawArea(id, kind, nb, L) {
       else if (st.kind === 'folk') g.rotation.y = (+k * 2.4) % 6.28;
       dynGroup.add(g);
       let who = null; // the person's figure, within the group of their place
-      if (actorsOn()) g.traverse((o) => (who = who || (o.userData.actor ? o : null)));
+      g.traverse((o) => (who = who || (o.userData.actor ? o : null)));
       if (who)
         track(
           g,
@@ -1631,7 +1537,6 @@ function drawArea(id, kind, nb, L) {
     const sp = R.spOf(V.S, c),
       g = new THREE.Group(),
       col = sp.rare === 'gilded' ? 0xd9a520 : sp.rare === 'docile' ? 0x7fae7a : R.biomeOf(V.S).creatureTint,
-      mat = std(col),
       k = (sp.rare === 'elder' ? 1.45 : 1) * (0.9 + c.tier * 0.12),
       // its eyes tell its temper at a glance: red hunts you, orange guards its ground, yellow keeps to itself
       eye = new THREE.MeshBasicMaterial({
@@ -1639,43 +1544,8 @@ function drawArea(id, kind, nb, L) {
           sp.rare === 'docile' ? 0x9fe39f : sp.temper === 'hunter' ? 0xff3b2f : sp.temper === 'skittish' ? 0xffe06a : 0xff9a2a,
         fog: false,
       });
-    if (actorsOn()) {
-      g.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare));
-      if (fxOn()) g.add(blob({ hound: 0.9, brute: 1.4, wight: 0.7, serpent: 1.1 }[sp.form] || 1));
-    } else if (sp.form === 'hound')
-      g.add(
-        box(0.6, 0.7, 1.7, mat, 0, 0.8, 0),
-        box(0.5, 0.5, 0.6, mat, 0, 1.15, 1),
-        box(0.15, 0.8, 0.15, mat, -0.2, 0.4, 0.6),
-        box(0.15, 0.8, 0.15, mat, 0.2, 0.4, 0.6),
-        box(0.15, 0.8, 0.15, mat, -0.2, 0.4, -0.6),
-        box(0.15, 0.8, 0.15, mat, 0.2, 0.4, -0.6),
-        box(0.3, 0.08, 0.05, eye, 0, 1.25, 1.31),
-      );
-    else if (sp.form === 'brute')
-      g.add(
-        box(1.8, 1.9, 1.5, mat, 0, 1.8, 0),
-        box(0.9, 0.8, 0.9, mat, 0, 3, 0.3),
-        box(0.55, 1.7, 0.55, mat, -1.2, 1.5, 0.2),
-        box(0.55, 1.7, 0.55, mat, 1.2, 1.5, 0.2),
-        box(0.6, 0.9, 0.6, mat, -0.5, 0.45, 0),
-        box(0.6, 0.9, 0.6, mat, 0.5, 0.45, 0),
-        box(0.5, 0.1, 0.05, eye, 0, 3.1, 0.76),
-      );
-    else if (sp.form === 'wight') {
-      const pale = new THREE.MeshBasicMaterial({ color: 0xcfe9e4, transparent: true, opacity: 0.8, fog: false });
-      g.add(
-        box(0.5, 1.6, 0.3, pale, 0, 1.5, 0),
-        box(0.35, 0.4, 0.35, pale, 0, 2.55, 0),
-        box(0.14, 1.3, 0.14, pale, -0.4, 1.6, 0.1),
-        box(0.14, 1.3, 0.14, pale, 0.4, 1.6, 0.1),
-        box(0.25, 0.06, 0.05, eye, 0, 2.6, 0.19),
-      );
-    } else {
-      for (let i = 0; i < 6; i++)
-        g.add(box(0.4 - i * 0.03, 0.3, 0.75, mat, Math.sin(i * 1.1) * 0.45, 0.2 + (i === 0 ? 0.5 : 0), 1.6 - i * 0.7));
-      g.add(box(0.25, 0.06, 0.05, eye, Math.sin(0) * 0.45, 0.75, 1.99));
-    }
+    g.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare));
+    g.add(blob({ hound: 0.9, brute: 1.4, wight: 0.7, serpent: 1.1 }[sp.form] || 1));
     g.scale.setScalar(k * (sp.form === 'wight' ? 0.85 : 1.1));
     let x, y, z;
     if (fighting) {
@@ -1699,22 +1569,20 @@ function drawArea(id, kind, nb, L) {
         y = Math.min(y, ground(x + ox, z + oz));
     g.position.set(x, y, z);
     dynGroup.add(g);
-    if (actorsOn()) {
-      // walks from where it was drawn; in a fight it lunges, and flinches when hurt
-      const hurt = HP.has(c.id) && c.hp < HP.get(c.id);
-      HP.set(c.id, c.hp);
-      track(g, g.children[0], {
-        key: 'c:' + c.id,
-        speed: 4.5,
-        fight: fighting,
-        hurt,
-        roam: indoor ? 0.8 : 7,
-        // outdoors its feet keep to the ground as it goes (the lowest point under its body, as when it stands)
-        ground: indoor
-          ? null
-          : (gx, gz) => Math.min(ground(gx + 1.2, gz), ground(gx - 1.2, gz), ground(gx, gz + 1.2), ground(gx, gz - 1.2)),
-      });
-    }
+    // walks from where it was drawn; in a fight it lunges, and flinches when hurt
+    const hurt = HP.has(c.id) && c.hp < HP.get(c.id);
+    HP.set(c.id, c.hp);
+    track(g, g.children[0], {
+      key: 'c:' + c.id,
+      speed: 4.5,
+      fight: fighting,
+      hurt,
+      roam: indoor ? 0.8 : 7,
+      // outdoors its feet keep to the ground as it goes (the lowest point under its body, as when it stands)
+      ground: indoor
+        ? null
+        : (gx, gz) => Math.min(ground(gx + 1.2, gz), ground(gx - 1.2, gz), ground(gx, gz + 1.2), ground(gx, gz - 1.2)),
+    });
   }
   if (camp !== null && feline()) {
     // Super Feline Mode (C9): a cat bed where the tent stood, a warm laptop and the fire (a sunbeam, they say)
@@ -1727,22 +1595,18 @@ function drawArea(id, kind, nb, L) {
     cat.scale.setScalar(3);
     cat.rotation.y = 2.2;
     dynGroup.add(bed, cat);
-    if (fxOn()) {
-      const f = fire(1);
-      f.position.set(x - 3.5, ground(x - 3.5, z + 3) + 0.05, z + 3);
-      dynGroup.add(f);
-    }
+    const f = fire(1);
+    f.position.set(x - 3.5, ground(x - 3.5, z + 3) + 0.05, z + 3);
+    dynGroup.add(f);
   } else if (camp !== null) {
     const [x, y, z] = at(camp, 5, 3),
       t = new THREE.Mesh(new THREE.ConeGeometry(3, 3.6, 4), std(0xd9a24a));
     t.position.set(x, y + 1.8, z);
-    if (fxOn()) {
-      // your camp: the tent of cloth, and a fire before it that lights up the night
-      t.material = kitMat({ vertexColors: false, color: 0xd9a24a, map: surface('cloth') });
-      const f = fire(1);
-      f.position.set(x - 3.5, ground(x - 3.5, z + 3) + 0.05, z + 3);
-      dynGroup.add(f);
-    }
+    // your camp: the tent of cloth, and a fire before it that lights up the night
+    t.material = kitMat({ vertexColors: false, color: 0xd9a24a, map: surface('cloth') });
+    const f = fire(1);
+    f.position.set(x - 3.5, ground(x - 3.5, z + 3) + 0.05, z + 3);
+    dynGroup.add(f);
     const sm = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.6, 150, 8, 1, true), glow(0xf2f2ee, 0.38));
     sm.material.side = THREE.DoubleSide;
     sm.position.set(x + 3, y + 76, z - 2);

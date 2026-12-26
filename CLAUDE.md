@@ -49,8 +49,11 @@ Since v0.12 every feature is a **piece**: one idea that works on its own, the wa
 
 - Its data in its own file in `src/content/`, its rules in its own module in `src/rules/`, hooked in through
   `src/rules/hooks.js`, events and generator wrappers rather than edits scattered through other files.
-- A switch in `s.off` (listed in the Tinker panel), so it can be turned off to compare, and `NO=<switch>` in the
-  playtest. If a piece only acts when a world is made, `newGame(seed, off)` takes the switches.
+- While it is on trial (on a commission branch), a switch in `s.off` (listed in the Tinker panel), so it can be turned
+  off to compare, and `NO=<switch>` in the playtest. If a piece only acts when a world is made, `newGame(seed, off)`
+  takes the switches. Pieces of the look use `LOOK_SWITCHES` and `lookOn(id)` in `src/view/quality.js` the same way.
+- **When it is merged into `main`, the switch is removed**: its entry, every check of it, any code that only ran with
+  it off, and the tests of it off. Super Feline Mode is the exception: it stays a choice, with its `felineroll` switch.
 - A block in `tests/pieces.test.js` checking its own promises, and its menus in the generated `ALMANAC.md`
   (`node tools/almanac.js`).
 - An entry in `JOURNAL.md`, newest first: what it is, what it changes in play, its commits and switch, choices made,
@@ -66,7 +69,7 @@ Since v0.12 every feature is a **piece**: one idea that works on its own, the wa
   the rules.
 - Numbers go through the modifier stack `stat(s, name, base)`. A new race, god, item or ground type should be a name
   plus modifiers in `src/content/`.
-- Systems talk through `emit` / `on`. A system can be switched off (`s.off`), and tuning lives in `s.tun`.
+- Systems talk through `emit` / `on`. Tuning lives in `s.tun`.
 - **Saves must keep loading.** Any change to the shape of `s` bumps `VERSION` in `src/rules/core.js` and adds a
   migration in `src/rules/save.js`. Before bumping, run `node tools/once/make-fixtures.js` to freeze saves in the old
   format into `tests/fixtures/`. The state test loads every fixture, upgrades it, and plays on.

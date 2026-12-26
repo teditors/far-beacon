@@ -1,6 +1,6 @@
 /* Crafting, from content/crafting.js: materials from what you kill, search and gather (hide, bone, salvage, herbs;
    wood is fuel), and recipes for what keeps you alive: waterskins, torches, bandages, salves, a fur cloak, a shelter.
-   Materials are counts in s.player.mats (optional) and weigh something. Switch: s.off.crafting. */
+   Materials are counts in s.player.mats (optional) and weigh something. */
 import { C, byId, on, say, srand } from './core.js';
 import { areaRec, inOverworld } from './areas.js';
 import { autoEquip } from './equipment.js';
@@ -9,7 +9,7 @@ import { siteHere } from './map.js';
 import { advance } from './systems.js';
 import { gainXp } from './progress.js';
 import { SOURCES } from './stats.js';
-import { NOTES, SWITCHES, WEIGHTS } from './hooks.js';
+import { NOTES, WEIGHTS } from './hooks.js';
 
 const X = () => C.crafting;
 for (const b of X().bases)
@@ -20,7 +20,6 @@ for (const b of X().bases)
 const mats = (s) => (s.player.mats = s.player.mats || {});
 const matOf = (id) => byId(X().mats, id);
 function addMats(s, got, why) {
-  if (s.off.crafting) return;
   const m = mats(s),
     parts = [];
   for (const k in got) {
@@ -32,13 +31,12 @@ function addMats(s, got, why) {
 const has = (s, needs) => Object.keys(needs).every((k) => (k === 'fuel' ? s.player.fuel : mats(s)[k] || 0) >= needs[k]);
 // What you could make here: [{ recipe, ok }].
 function recipes(s) {
-  if (s.off.crafting) return [];
   return X().recipes.map((r) => ({ r, ok: has(s, r.needs) && (r.makes !== 'shelter' || canShelter(s)) }));
 }
 const canShelter = (s) => inOverworld(s) && !siteHere(s);
 function craft(s, id) {
   const r = byId(X().recipes, id);
-  if (s.over || s.combat || s.off.crafting || !r || !has(s, r.needs)) return false;
+  if (s.over || s.combat || !r || !has(s, r.needs)) return false;
   if (r.makes === 'shelter' && !canShelter(s)) {
     say(s, 'There is no room for a shelter here.');
     return false;
@@ -73,7 +71,6 @@ on('killed', (s, d) => {
   addMats(s, got, 'You take from the carcass: ');
 });
 on('did', (s, d) => {
-  if (s.off.crafting) return;
   if (d.id === 'search' && d.site && X().search[d.site]) addMats(s, X().search[d.site], 'Among it all: ');
   if (d.id === 'gather' && srand(s) < X().herbChance) addMats(s, { herbs: 1 }, 'And with the wood, ');
 });
@@ -90,7 +87,6 @@ WEIGHTS.push((s) => {
   for (const k in m) w += (m[k] || 0) * ((matOf(k) || {}).wt || 0);
   return w;
 });
-SWITCHES.push(['crafting', 'Crafting']);
 NOTES.push((s) => {
   const m = s.player.mats || {},
     have = Object.keys(m).filter((k) => m[k] > 0);

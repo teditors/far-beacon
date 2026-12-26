@@ -6,7 +6,7 @@
    updateFx() moves the flames and the ripples each frame; things removed from the scene are forgotten. */
 import { P as PT, kit, kitMat } from './kit.js';
 import { surface } from './paint.js';
-import { waterMat, waterOn } from './water.js';
+import { waterMat } from './water.js';
 
 const live = [];
 const NIGHT = { value: 0 };
@@ -19,7 +19,6 @@ const canvasTex = (draw, n) => {
   return t;
 };
 let HALO_T = null,
-  RIPPLE_T = null,
   BLOB_M = null,
   FLAME_M = null;
 const haloTex = () =>
@@ -32,36 +31,6 @@ const haloTex = () =>
     g.fillStyle = r;
     g.fillRect(0, 0, n, n);
   }));
-const rippleTex = () => {
-  if (RIPPLE_T) return RIPPLE_T;
-  RIPPLE_T = canvasTex((g, n) => {
-    g.fillStyle = '#808080';
-    g.fillRect(0, 0, n, n);
-    // soft light and dark arcs, wrapping
-    for (let i = 0; i < 40; i++) {
-      const x = (i * 37) % n,
-        y = (i * 53) % n,
-        rr = 6 + (i % 5) * 4;
-      g.strokeStyle = i % 2 ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.18)';
-      g.lineWidth = 1.5;
-      for (const [ox, oy] of [
-        [0, 0],
-        [n, 0],
-        [0, n],
-        [-n, 0],
-        [0, -n],
-      ]) {
-        g.beginPath();
-        g.arc(x + ox, y + oy, rr, 0.2, 1.6);
-        g.stroke();
-      }
-    }
-  }, 128);
-  RIPPLE_T.wrapS = RIPPLE_T.wrapT = THREE.RepeatWrapping;
-  RIPPLE_T.repeat.set(2, 2);
-  return RIPPLE_T;
-};
-
 // A campfire: stones, logs, three flames and a halo, about a metre across.
 function fire(scale) {
   const g = new THREE.Group(),
@@ -109,41 +78,27 @@ function fire(scale) {
 }
 // A pool of water, r metres across, murky if foul.
 function water(r, foul) {
-  if (waterOn()) {
-    // the same water as rivers and the sea (water.js): rippling, mirroring the sky, clear at the rim
-    const geo = new THREE.CircleGeometry(r, 20, 0, Math.PI * 2).rotateX(-Math.PI / 2),
-      n = geo.attributes.position.count,
-      wa = new Float32Array(n * 3),
-      col = new Float32Array(n * 3),
-      c = new THREE.Color(foul ? 0x5f5a2a : 0x3a86b8);
-    for (let i = 0; i < n; i++) {
-      const d = Math.hypot(geo.attributes.position.getX(i), geo.attributes.position.getZ(i)) / r;
-      wa.set([d > 0.99 ? 0.5 : 1, foul ? 0.6 : 0.3, 0], i * 3);
-      col.set([c.r, c.g, c.b], i * 3);
-    }
-    geo.setAttribute('wa', new THREE.BufferAttribute(wa, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const g = new THREE.Group(),
-      rim = new THREE.Mesh(
-        new THREE.RingGeometry(r * 0.96, r * 1.12, 20).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: foul ? 0x4a4628 : 0x6a7a5a, transparent: true, opacity: 0.7, depthWrite: false }),
-      ),
-      m = new THREE.Mesh(geo, waterMat());
-    rim.position.y = -0.02;
-    m.renderOrder = 2;
-    g.add(m, rim);
-    return g;
+  // the same water as rivers and the sea (water.js): rippling, mirroring the sky, clear at the rim
+  const geo = new THREE.CircleGeometry(r, 20, 0, Math.PI * 2).rotateX(-Math.PI / 2),
+    n = geo.attributes.position.count,
+    wa = new Float32Array(n * 3),
+    col = new Float32Array(n * 3),
+    c = new THREE.Color(foul ? 0x5f5a2a : 0x3a86b8);
+  for (let i = 0; i < n; i++) {
+    const d = Math.hypot(geo.attributes.position.getX(i), geo.attributes.position.getZ(i)) / r;
+    wa.set([d > 0.99 ? 0.5 : 1, foul ? 0.6 : 0.3, 0], i * 3);
+    col.set([c.r, c.g, c.b], i * 3);
   }
-  const m = new THREE.Mesh(
-    new THREE.CircleGeometry(r, 20).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: foul ? 0x6f6a35 : 0x4a9ac8, map: rippleTex() }),
-  );
-  const rim = new THREE.Mesh(
-    new THREE.RingGeometry(r * 0.96, r * 1.12, 20).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: foul ? 0x4a4628 : 0x6a7a5a, transparent: true, opacity: 0.7, depthWrite: false }),
-  );
+  geo.setAttribute('wa', new THREE.BufferAttribute(wa, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const g = new THREE.Group(),
+    rim = new THREE.Mesh(
+      new THREE.RingGeometry(r * 0.96, r * 1.12, 20).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: foul ? 0x4a4628 : 0x6a7a5a, transparent: true, opacity: 0.7, depthWrite: false }),
+    ),
+    m = new THREE.Mesh(geo, waterMat());
   rim.position.y = -0.02;
-  const g = new THREE.Group();
+  m.renderOrder = 2;
   g.add(m, rim);
   return g;
 }
@@ -180,7 +135,6 @@ let t = 0;
 function updateFx(dt, night, still) {
   t += dt;
   NIGHT.value = night;
-  if (RIPPLE_T && !still) RIPPLE_T.offset.set(t * 0.02, t * 0.013);
   for (let i = live.length - 1; i >= 0; i--) {
     const f = live[i];
     if (!inScene(f.g)) {

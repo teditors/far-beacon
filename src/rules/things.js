@@ -4,11 +4,10 @@
    the thing's tile and its place in that tile's list, so it never changes). A thing taken becomes an item (base
    'th_<kind>', with item.thing saying its grade, age, people's mark and secret); dropped, it lies where it was dropped,
    as any item does. Pieces add things to their own kinds of place with MAKERS[kind] (the interiors piece: houses),
-   may stop a taking (TAKE_CHECKS: the theft piece), and may finish a thing as it is made (FINISH: secret value).
-   Switch: s.off.things (no things anywhere, nothing to take). */
+   may stop a taking (TAKE_CHECKS: the theft piece), and may finish a thing as it is made (FINISH: secret value). */
 import { C, W, H, WALL, FLOOR, VOID, byId, idx, say, stream } from './core.js';
 import { areaRec, mapOf } from './areas.js';
-import { ACTIONS, NOTES, SWITCHES } from './hooks.js';
+import { ACTIONS, NOTES } from './hooks.js';
 import { ITEM_NAMES, ITEM_VALUES } from './hooks.js';
 import { makeItem, weight } from './items.js';
 import { carryCap } from './stats.js';
@@ -309,7 +308,6 @@ MAKERS.region = (s, rec, map, r) => {
 /* ---------- a place's things, and what is left of them ---------- */
 const CACHE = new Map();
 function thingsIn(s, areaId) {
-  if (s.off.things) return [];
   const rec = s.areas[areaId];
   if (!rec || !MAKERS[rec.kind]) return [];
   const key = areaId + '|' + s.seed + '|' + (s.realm || ''),
@@ -371,7 +369,7 @@ ITEM_VALUES.push((it) => (it.thing ? thingValue(it.thing.k, it.thing) : undefine
 
 /* ---------- taking ---------- */
 function takeThing(s, id) {
-  if (s.over || s.combat || s.off.things) return false;
+  if (s.over || s.combat) return false;
   const t = thingsInReach(s).find((x) => x.id === id);
   if (!t) return false;
   const kd = kindOf(t.k),
@@ -395,16 +393,14 @@ function takeThing(s, id) {
   return true;
 }
 ACTIONS.push((s, st, a) => {
-  if (s.combat || s.off.things) return;
+  if (s.combat) return;
   const near = thingsInReach(s);
   for (const t of near.slice(0, 3)) {
     const kd = kindOf(t.k);
     a.push({ id: 'takeThing', arg: t.id, label: 'Take the ' + plainName(t.k, t, peopleName(s)), hint: kd.wt + ' wt' });
   }
 });
-SWITCHES.push(['things', 'Things in rooms, ruins and levels']);
 NOTES.push((s) => {
-  if (s.off.things) return [];
   const n = Object.values(s.taken || {}).reduce((a, l) => a + l.length, 0);
   return n ? [{ label: 'Things', text: 'You have picked up ' + n + ' thing' + (n === 1 ? '' : 's') + ' on your travels.' }] : [];
 });

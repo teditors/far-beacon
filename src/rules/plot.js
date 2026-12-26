@@ -1,11 +1,10 @@
 /* The plot across the world: at world creation the quest's places are moved out of the home region, each to a
    different region around it: the town, the locked place, where the relic must go (the beacon, or the shrine), and
    the ruin or beast that holds the key. You still set out from the well at home. Works for any world size: it uses
-   the regions next to home, and reuses them only if there are too few. Switch: s.off.plot (at creation). */
+   the regions next to home, and reuses them only if there are too few. */
 import { H, W, idx, on, say, stream } from './core.js';
 import { HOME, buildArea, homePos, regionId, wrap, wrapDelta, worldPos } from './areas.js';
 import { dirFrom } from './map.js';
-import { SWITCHES } from './hooks.js';
 
 const HOME_TOWN_CHANCE = 0.25;
 function neighbours(s) {
@@ -60,7 +59,6 @@ function flatten(m, x, y, hw, hd) {
 }
 
 on('worldBorn', (s, d) => {
-  if (d.off.plot) return;
   const r = stream(s.seed, 'plot'),
     near = neighbours(s);
   if (!near.length) return; // a world of one region: everything stays home
@@ -283,5 +281,4 @@ function waterAt(s, gx, gy, known) {
         return;
       }
 }
-SWITCHES.push(['plot', 'The plot across the world (new worlds)']);
 export { spot, flatten, regionMap, waterAt, road };

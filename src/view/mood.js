@@ -1,13 +1,9 @@
 /* The look in the frame (commission 6): each frame, the look in force (look.js, from content/looks.js) for where the
    traveller stands, the hour and the weather, blended across a border between two biomes as the sky already was.
    NOW.look is what the light (light.js), the sky (sky.js), the fog (run.js) and the finish (post.js) read; it is null
-   when the switch is off or indoors, and they then do as they did in commission 5. Switch: `look`. */
+   indoors, and they then do as they did in commission 5. */
 import { R, V } from './ctx.js';
 import { COLS, NUMS, lookContext, lookFor } from './look.js';
-import { LOOK_SWITCHES, lookOn } from './quality.js';
-
-LOOK_SWITCHES.push(['look', 'Palettes rolled from the land, the hour and the world']);
-const lookOnNow = () => lookOn('look') && lookOn('light');
 
 const NOW = { look: null, ctx: null };
 const C = (a) => new THREE.Color(a[0], a[1], a[2]);
@@ -19,7 +15,7 @@ for (const k of COLS) TC[k] = new THREE.Color();
    read (near a border the look shades from one into the next); storm: what falls in a storm (sky.js kindOf), or null.
    Returns NOW.look, or null. */
 function updateLook(day, dusk, at, storm) {
-  if (!lookOnNow() || !V.S || R.isDark(V.S) || R.levelLook(V.S)) return (NOW.look = null);
+  if (!V.S || R.isDark(V.S) || R.levelLook(V.S)) return (NOW.look = null);
   const S = V.S,
     base = V.base;
   let look;
@@ -48,4 +44,4 @@ function updateLook(day, dusk, at, storm) {
   NOW.look = look;
   return look;
 }
-export { NOW, updateLook, lookOnNow, C };
+export { NOW, updateLook, C };

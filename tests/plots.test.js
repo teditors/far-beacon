@@ -166,8 +166,6 @@ for (let seed = 1; seed <= 120; seed++) {
   if (s.curses && Object.keys(s.curses).some((a) => R.plotsOf(s).find((p) => p.id === s.curses[a]).done))
     problems.push('seed ' + seed + ': a curse outlived its plot');
 }
-// switching plots off gives the old story alone
-if (R.plotsOf(R.newGame(7, { plots: true })).length) problems.push('NO=plots still made plots');
 const away = ['deepking', 'tyrant', 'drowned', 'beyond']; // always below, above, under or beyond: tests/c4.test.js
 const kinds = R.C.plots.kinds.filter((k) => k.id !== 'relic' && !away.includes(k.id)).map((k) => k.id);
 for (const k of kinds) if (!done[k]) problems.push('no ' + k + ' plot was finished in 120 worlds (seen ' + (seen[k] || 0) + ')');

@@ -141,7 +141,6 @@ const done = [];
   }
   need(worlds >= 10, 'only ' + worlds + ' of 12 worlds have dungeons');
   need(themes.size >= 5, 'only ' + themes.size + ' dungeon themes in 12 worlds');
-  need(!R.newGame(3, { deeps: true }).deeps, 'NO=deeps still rolled dungeons');
   need(!R.newGame(3, {}, { dungeons: 0 }).deeps.length, 'a world with dungeons set to none has some');
   // up and out again, to the stair you came down
   const s = R.newGame(4),
@@ -438,10 +437,7 @@ const done = [];
     'could not walk into the town of another world',
   );
   R.setGodMode(s, false);
-  need(
-    !R.newGame(5, { realms: true }, { doors: 1 }).doors && !R.newGame(5, {}, { doors: 0 }).doors,
-    'doors with doors switched off',
-  );
+  need(!R.newGame(5, {}, { doors: 0 }).doors, 'doors in a world with doors set to none');
   done.push('other worlds (' + worlds + ' of 300 worlds, ' + many + ' with more than one door)');
 }
 // The plot goes below, above, under and beyond: each new trouble can be finished by following its route (teleporting

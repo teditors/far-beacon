@@ -1,5 +1,13 @@
 # Commission 9
 
+**On merging (v0.20):** Andrew merged all of it, and asked for the option switches of everything already incorporated
+to go, except Super Feline Mode's. Removed: 42 switches of the run (Tinker) and 25 of the look (Settings), every check
+of them, the code that only ran with one off (the flat old light, plain cones for trees, box creatures, unlit water),
+and the tests of pieces switched off. The rules' dice are untouched: the world snapshot and the bot's games are the
+same as before. `liveOff` (hooks.js) turns a retired switch back on in an old save; whoever had sound off by its switch
+is muted instead. `felineroll` stays. The machinery stays too, for new pieces on trial. The "Switch" columns and lines
+in the older parts of this journal are history.
+
 The brief (COMMISSION.md): Super Feline Mode. The same game, but every word, face, foe and sound is about cats, so that
 nobody could doubt the developer has a troubling obsession with them. A theme layer rather than edits everywhere; a
 switch; a rare roll that makes a world feline whether asked or not. Pieces, newest first below.

@@ -18,10 +18,6 @@ import { toonOn } from './toon.js';
 // fieldstones: rounded and softly banded with the toon bands on (C6), cut-faced otherwise
 const ROUND = () => toonOn();
 import { surface } from './paint.js';
-import { LOOK_SWITCHES, lookOn } from './quality.js';
-
-LOOK_SWITCHES.push(['ruins', 'Ruins with character']);
-const ruinsOn = () => lookOn('ruins') && lookOn('light');
 
 function dice(seed) {
   let a = seed | 0;
@@ -277,15 +273,12 @@ function ruinGroup(S, seed) {
   if (doom === 'quiet')
     for (const [dx, dz] of doors)
       Z.wood.add(P.box(1.6, 2.4, 0.12), 0x5a4030, { x: dx + 1.4, y: 1.25, z: dz + 0.7, ry: -1.2 }, { uv: 1 });
-  // their sign on a stele by the door, in their colour
-  {
-    const [dx, dz] = doors[0] || [0, 5],
-      x = dx + 3,
-      z = dz + 1.6;
-    Z.stone.add(P.box(1.1, 2.6, 0.45), Z.colAt(1, r), { x, y: 1.3, z }, { uv: 1.5 });
-    Z.cloth.add(P.blob(0.36, 0), affinity.color, { x, y: 1.9, z: z + 0.25, sz: 0.3 }, { flat: true });
-    Z.cloth.add(P.box(0.7, 0.12, 0.05), affinity.color, { x, y: 1.25, z: z + 0.24 });
-  }
+  const [dx, dz] = doors[0] || [0, 5],
+    x = dx + 3,
+    z = dz + 1.6;
+  Z.stone.add(P.box(1.1, 2.6, 0.45), Z.colAt(1, r), { x, y: 1.3, z }, { uv: 1.5 });
+  Z.cloth.add(P.blob(0.36, 0), affinity.color, { x, y: 1.9, z: z + 0.25, sz: 0.3 }, { flat: true });
+  Z.cloth.add(P.box(0.7, 0.12, 0.05), affinity.color, { x, y: 1.25, z: z + 0.24 });
   const dh = Math.min(2.4, H * age.stand - 0.4);
   if (dh > 1 && civ.habit !== 'cistern')
     for (const [dx, dz] of doors) Z.dark.add(P.box(1.7, dh, 0.3), 0x0b0c0e, { x: dx, y: dh / 2, z: dz - 0.2 });
@@ -303,4 +296,4 @@ function ruinGroup(S, seed) {
   g.scale.y = 1; // height already follows age
   return g;
 }
-export { ruinGroup, ruinsOn };
+export { ruinGroup };

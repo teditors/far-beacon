@@ -2,11 +2,10 @@
    floating town), taking a thing is theft. For now it is simple: you are always seen, and made to put it back, and a
    window says so. A real crime system (being seen or not, a price, a bad name in the town) can replace this piece:
    it is one check on taking (TAKE_CHECKS in things.js) and the 'caught' event the view shows.
-   Where nobody lives (ruins, caves, dungeons, the wild, an empty house), things are free to take.
-   Switch: s.off.theft (take anything anywhere). */
+   Where nobody lives (ruins, caves, dungeons, the wild, an empty house), things are free to take. */
 import { W, emit, say, srand } from './core.js';
 import { curTown, mapOf } from './areas.js';
-import { NOTES, SWITCHES } from './hooks.js';
+import { NOTES } from './hooks.js';
 import { TAKE_CHECKS } from './things.js';
 
 const HOUSEHOLD = [
@@ -32,7 +31,7 @@ function ownerOf(s, rec) {
   return b.kind === 'inn' ? 'the innkeeper' : 'someone';
 }
 TAKE_CHECKS.push((s, t, rec, name) => {
-  if (s.off.theft || !t.own) return false;
+  if (!t.own) return false;
   const who = ownerOf(s, rec);
   s.stats.caught = (s.stats.caught || 0) + 1;
   say(s, 'You lift the ' + name + ', and ' + who + ' sees you. You put it back.', 'bad');
@@ -49,9 +48,8 @@ TAKE_CHECKS.push((s, t, rec, name) => {
   });
   return true;
 });
-SWITCHES.push(['theft', 'Taking from houses is theft']);
 NOTES.push((s) =>
-  s.off.theft || !s.stats.caught
+  !s.stats.caught
     ? []
     : [
         {

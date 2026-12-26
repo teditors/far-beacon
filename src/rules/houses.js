@@ -9,13 +9,12 @@
    drawn at the ring's outer side), and inner walls part it into rooms by size and kind. Nothing of it is stored: the
    layout and its things are made from the seed when wanted (layoutOf), and a house is forgotten when you leave it,
    unless you put something down there. What a room holds follows from the building, its trade, the town's culture,
-   size and climate, the year, and its wealth; now and then a house stands empty, its things old and free to take.
-   Switch: s.off.interiors (buildings are solid again). */
+   size and climate, the year, and its wealth; now and then a house stands empty, its things old and free to take. */
 import { C, W, H, WALL, FLOOR, byId, idx, say, stream } from './core.js';
 import { GENERATORS, enterArea, leaveArea, mapOf, townById, areaRec } from './areas.js';
-import { MOVES, NOTES, SWITCHES, PLACES } from './hooks.js';
-import { THING_MAKERS, furnish, mergeSpec, thingKind } from './things.js';
-import { abandonSpec, doorOf, furnishByUse, planFor, roomsOn, survivor } from './rooms.js';
+import { MOVES, NOTES, PLACES } from './hooks.js';
+import { THING_MAKERS, mergeSpec, thingKind } from './things.js';
+import { abandonSpec, doorOf, furnishByUse, planFor, survivor } from './rooms.js';
 import { godOf } from './core.js';
 
 const HS = 3; // house tiles to a town tile
@@ -119,7 +118,7 @@ function buildingsOf(s, townId) {
   BUILT.set(T, out);
   return out;
 }
-const interiorsOn = (s, townId) => !s.off.interiors && !tents(s, townId);
+const interiorsOn = (s, townId) => !tents(s, townId);
 // The building whose door is town tile (x, y), in the town the traveller is in.
 function buildingAtDoor(s, x, y) {
   const rec = areaRec(s);
@@ -135,7 +134,7 @@ const kindBonus = { elder: 0.8, inn: 0.3, shop: 0.4, temple: 0.5, mapmaker: 0.4,
    wall: [tile, dx, dy]), entry, exit (the tile outside the door), things, grade, empty, ox, oy (the town tile at the
    house map's corner), side }. Made from the seed, the same every time. */
 function layoutOf(s, rec) {
-  const key = rec.id + '|' + s.seed + '|' + (s.realm || '') + '|' + (s.off.things ? 0 : 1);
+  const key = rec.id + '|' + s.seed + '|' + (s.realm || '');
   if (LAYOUTS.has(key)) return LAYOUTS.get(key);
   const b = buildingsOf(s, rec.town).find((x) => x.id === rec.id) || rec.b,
     r = stream(s.seed, 'house:' + rec.id),
@@ -179,17 +178,16 @@ function layoutOf(s, rec) {
     empty = kind === 'house' && r() < 0.07 + (s.year === 'lean' ? 0.06 : 0),
     wealth = (wealthBase[t.size] !== undefined ? wealthBase[t.size] : 0.7) + (kindBonus[kind] || 0) + (r() - 0.5) * 0.9,
     grade = Math.max(0, Math.min(2, Math.round(wealth))),
-    lost = cul.rare === 'unfallen',
-    byUse = roomsOn(s);
+    lost = cul.rare === 'unfallen';
   // the rooms: the building's kind lists them, the first by the door; a house has as many as its size allows (with
   // rooms by use, C8.5: a dwelling's rooms follow its wealth)
-  const list = byUse ? planFor(kind, grade) : X().buildings[kind] || X().buildings.house,
+  const list = planFor(kind, grade),
     // part it into rooms of five to eight tiles a side, both ways for a big building, as many as its kind has rooms
     spanX = fx1 - fx0 - 1, // walkable tiles across
     spanY = fy1 - fy0 - 1,
     want = Math.max(1, list.length),
     // rooms by use (C8.5) part a building into rooms of four tiles and more a side (about 5 m), not five
-    part = byUse ? 4 : 5,
+    part = 4,
     nX0 = Math.max(1, Math.floor((spanX + 1) / part)),
     nY0 = Math.max(1, Math.floor((spanY + 1) / part)),
     // no more rooms than the kind has, splitting the longer way first
@@ -243,10 +241,8 @@ function layoutOf(s, rec) {
   order.forEach((p, i) => (rank[p] = i));
   for (let k = 0; k < W * H; k++) if (cells[k] >= 0) cells[k] = rank[cells[k]];
   let fishing = false;
-  {
-    const m = rec2 && mapOf(s, rec2.id);
-    if (m && m.terrain) fishing = m.terrain.filter((v) => v === 4 || v === 9).length >= 30;
-  }
+  const m = rec2 && mapOf(s, rec2.id);
+  if (m && m.terrain) fishing = m.terrain.filter((v) => v === 4 || v === 9).length >= 30;
   // furnish each room
   const things = [],
     doorways = new Set(open.map((o) => o[0])),
@@ -318,25 +314,23 @@ function layoutOf(s, rec) {
       own: !empty,
       place: purpose,
       floor,
-      perRound: byUse ? 6 : 9,
-      perMiddle: byUse ? 14 : 22,
+      perRound: 6,
+      perMiddle: 14,
     };
-    if (byUse) {
-      room.door = doorOf(ri, ri === 0 ? open.slice(0, 1) : open.slice(1), cells, terrain);
-      if (room.door === null) room.door = doorOf(ri, open, cells, terrain);
-      o.abandoned = empty;
-      if (kind === 'temple') {
-        const g = godOf(s);
-        o.god = {
-          name: g.name.split(',')[0],
-          dom: (s.godRoll && s.godRoll.domain) || { thirst: 'water', climber: 'heights' }[g.id] || g.id,
-        };
-      }
-      // a fire only where people sit, cook or sleep: no stove in the store or the workroom
-      if (!['living', 'kitchen', 'taproom', 'hall', 'sickroom', 'sleeping', 'study', 'dining', 'smithy'].includes(purpose))
-        spec.wall = spec.wall.filter(([k2]) => !['stove', 'hearth', 'woodstack'].includes(k2));
-      furnishByUse(s, empty ? abandonSpec(spec) : spec, room, o, things);
-    } else furnish(s, spec, room, o, things);
+    room.door = doorOf(ri, ri === 0 ? open.slice(0, 1) : open.slice(1), cells, terrain);
+    if (room.door === null) room.door = doorOf(ri, open, cells, terrain);
+    o.abandoned = empty;
+    if (kind === 'temple') {
+      const g = godOf(s);
+      o.god = {
+        name: g.name.split(',')[0],
+        dom: (s.godRoll && s.godRoll.domain) || { thirst: 'water', climber: 'heights' }[g.id] || g.id,
+      };
+    }
+    // a fire only where people sit, cook or sleep: no stove in the store or the workroom
+    if (!['living', 'kitchen', 'taproom', 'hall', 'sickroom', 'sleeping', 'study', 'dining', 'smithy'].includes(purpose))
+      spec.wall = spec.wall.filter(([k2]) => !['stove', 'hearth', 'woodstack'].includes(k2));
+    furnishByUse(s, empty ? abandonSpec(spec) : spec, room, o, things);
     rooms.push({ purpose, tiles });
   }
   // what stands in the middle of a room is in the way (a rug, a seat or a bench is not), so long as every part of the
@@ -352,7 +346,7 @@ function layoutOf(s, rec) {
     for (let k = 0; k < W * H; k++) if (terrain[k] === FLOOR && !seen2.has(k)) return false;
     return true;
   };
-  if (byUse && empty) survivor(things, r);
+  if (empty) survivor(things, r);
   for (const th of things) {
     const kd = thingKind(th.k);
     if (!kd.fixed || ['rug', 'chair', 'stool', 'bench', 'pew', 'cobweb', 'icon'].includes(th.k)) continue;
@@ -461,20 +455,15 @@ function houseLayout(s, townId, b) {
   return layoutOf(s, { id: b.id, town: townId, b });
 }
 
-SWITCHES.push(['interiors', 'Buildings you can walk into']);
-NOTES.push((s) =>
-  s.off.interiors
-    ? []
-    : [
-        {
-          label: 'Houses',
-          text: 'The doors of the towns are open: walk into any building, and mind what you pick up in someone else’s house.',
-        },
-      ],
-);
+NOTES.push((s) => [
+  {
+    label: 'Houses',
+    text: 'The doors of the towns are open: walk into any building, and mind what you pick up in someone else’s house.',
+  },
+]);
 // god mode: the inside of the story town's hall and of a house
 PLACES.push((s, out) => {
-  if (s.off.interiors || !s.areas.town) return;
+  if (!s.areas.town) return;
   const bs = buildingsOf(s, 'town');
   for (const kind of ['elder', 'inn', 'house']) {
     const b = bs.find((x) => x.kind === kind);

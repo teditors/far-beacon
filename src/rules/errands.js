@@ -1,12 +1,12 @@
 /* Errands from content/errands.js: the inn offers one piece of work at a time in a region next to home (slay a
    creature, fetch a parcel, go and see a place), paid on your return. Sometimes the one who asks is lying.
-   State: s.errand = { kind, text, area, x, y, cid, done, reward, liar, giver }, s.errandsDone. Switch: s.off.errands. */
+   State: s.errand = { kind, text, area, x, y, cid, done, reward, liar, giver }, s.errandsDone. */
 import { C, W, H, aOrAn, byId, idx, on, say, srand } from './core.js';
 import { HOME, areaRec, ensureRegion, homePos, townArea, worldPos, regionId, wrap } from './areas.js';
 import { dirFrom } from './map.js';
 import { genItem, itemName, makeItem } from './items.js';
 import { siteName } from './map.js';
-import { NOTES, SWITCHES } from './hooks.js';
+import { NOTES } from './hooks.js';
 
 const E = () => C.errands;
 const mapOf = (s, id) => (id === s.area ? s : s.areas[id] && s.areas[id].map);
@@ -14,7 +14,6 @@ const atInn = (s) =>
   areaRec(s).kind === 'town' && s.sites[idx(s.player.x, s.player.y)] && s.sites[idx(s.player.x, s.player.y)].kind === 'inn';
 
 function errandInfo(s) {
-  if (s.off.errands) return { text: 'Nobody here has work for you.', canAsk: false, canClaim: false };
   const e = s.errand;
   if (!e)
     return { text: 'Travellers here sometimes have work for someone going out into the country.', canAsk: true, canClaim: false };
@@ -35,7 +34,7 @@ function errandInfo(s) {
 
 // A few tries: the first errand rolled may need something its region does not have.
 function askErrand(s) {
-  if (s.over || s.off.errands || s.errand || !atInn(s)) return false;
+  if (s.over || s.errand || !atInn(s)) return false;
   for (let i = 0; i < 6; i++) if (tryErrand(s)) return true;
   return false;
 }
@@ -133,7 +132,7 @@ const itemNameLower = (it) => 'a ' + itemName(it);
 // Steps get done as you play: the creature dies, you pick up the parcel, you reach the place.
 on('did', (s) => {
   const e = s.errand;
-  if (!e || e.done || s.off.errands) return;
+  if (!e || e.done) return;
   const m = mapOf(s, e.area);
   if (!m) return;
   if (e.kind === 'slay' && !m.creatures.some((c) => c.id === e.cid)) {
@@ -149,10 +148,9 @@ on('did', (s) => {
     say(s, 'You have seen it. Back to the inn to tell them.', 'good');
   }
 });
-SWITCHES.push(['errands', 'Errands at the inn']);
 NOTES.push((s) => {
   const out = [];
-  if (s.errand && !s.off.errands) out.push({ label: 'Your errand', text: errandInfo(s).text });
+  if (s.errand) out.push({ label: 'Your errand', text: errandInfo(s).text });
   if (s.errandsDone) out.push({ label: 'Errands done', text: s.errandsDone + '' });
   return out;
 });

@@ -1,13 +1,11 @@
 /* Kin of the new places (content/kin.js): the windborn, who fly by nature, and the merrow, who breathe water. They join
    C.races (marked exotic, and `kin`, so no ordinary draw offers them), and are offered beside the usual races only in
-   a world that has places in the sky, or a sea. Switch: s.off.kin (at creation). */
+   a world that has places in the sky, or a sea. */
 import { C, byId, on, say, stream } from './core.js';
-import { SWITCHES } from './hooks.js';
 import { updateSwim } from './sea.js';
 
 for (const r of C.kin.races) if (!byId(C.races, r.id)) C.races.push(Object.assign({}, r));
 on('worldBorn', (s, d) => {
-  if (d.off.kin) return;
   const r = stream(s.seed, 'kin'),
     offer = (id, why) => {
       if (r() < C.kin.chance && !s.offer.races.includes(id)) {
@@ -30,4 +28,3 @@ on('worldBorn', (s, d) => {
 on('did', (s, d) => {
   if (d.id === 'setCharacter' || d.id === 'nextTraveller') updateSwim(s);
 });
-SWITCHES.push(['kin', 'Windborn and merrow (new worlds)']);

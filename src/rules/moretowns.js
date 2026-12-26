@@ -1,12 +1,12 @@
 /* More towns: a world has other towns besides the story's, in regions away from home, one per region at most. Each is
    made the way the first town is: its record (makeTownRec), then every TOWN_MAKERS hook (size and services from town
    life, a culture from town cultures) with s.town standing for it, then its streets when its area is built. Its id is
-   't_<region id>'. Switch: s.off.moretowns (at creation). */
+   't_<region id>'. */
 import { C, W, clamp, idx, on, stream } from './core.js';
 import { HOME, allTowns, ensureRegion, ensureTown, townInRegion, withTown } from './areas.js';
 import { makeTownRec } from './quest.js';
 import { flatten, spot } from './plot.js';
-import { NOTES, SWITCHES, TOWN_MAKERS } from './hooks.js';
+import { NOTES, TOWN_MAKERS } from './hooks.js';
 
 const M = () => C.moreTowns;
 // Make a town in region (cx, cy) if there is room, and return its record (or null). Any piece may call this.
@@ -51,7 +51,6 @@ function townAt(s, rec, x, y, r, opts) {
   return t;
 }
 on('worldBorn', (s, d) => {
-  if (d.off.moretowns) return;
   const r = stream(s.seed, 'moretowns'),
     w = s.world,
     rolled = clamp(Math.round((w.cols * w.rows) / M().perRegions), M().least, M().most),
@@ -62,7 +61,6 @@ on('worldBorn', (s, d) => {
   let n = 0;
   for (const p of spots) if (n < want && addTown(s, p.cx, p.cy, r)) n++;
 });
-SWITCHES.push(['moretowns', 'More towns (new worlds)']);
 NOTES.push((s) =>
   (s.towns || []).length
     ? [

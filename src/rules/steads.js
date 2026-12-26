@@ -7,13 +7,11 @@
    The hamlet is still rolled where it always was (hamlets.js, with the region), so worlds are made the same; it becomes a
    town once the world exists (here), so no other town moves. A hamlet that cannot be one (something that matters
    stands on its ground) stays as it was, menu and all. Old saves: their hamlets become towns as they load, unless the
-   traveller stands among one.
-
-   Switch: s.off.steads (at creation, and in play: no more hamlets become towns). */
+   traveller stands among one. */
 import { W, H, idx, on, say, stream } from './core.js';
 import { HOME, areaRec, curTown, inTown, mapOf, townInRegion } from './areas.js';
 import { townAt } from './moretowns.js';
-import { AFTER_LOAD, SWITCHES } from './hooks.js';
+import { AFTER_LOAD } from './hooks.js';
 
 const R_TOWN = 2;
 // The hamlet site in a region's map, as { k, x, y, st }, or null.
@@ -48,7 +46,7 @@ function placeFor(m, h) {
 // that already has a town, or with no room anywhere near for one, is gone: the town of the region, or none, stands in
 // for it (a menu by a well is what this piece does away with).
 function stead(s, rec, live) {
-  if (s.off.steads || !rec || rec.kind !== 'region' || rec.id === HOME) return null;
+  if (!rec || rec.kind !== 'region' || rec.id === HOME) return null;
   if ((rec.realm || null) !== (s.realm || null)) return null; // only in the world the traveller is in
   if (rec.id === s.area && !live) return null; // the region underfoot is already drawn: it waits until it is left
   live = rec.id === s.area;
@@ -87,7 +85,6 @@ function stead(s, rec, live) {
 }
 // Every built region of the world the traveller is in.
 function steadAll(s, live) {
-  if (s.off.steads) return;
   for (const id of Object.keys(s.areas)) {
     const rec = s.areas[id];
     if (rec.kind === 'region' && (rec.map || id === s.area)) stead(s, rec, live);
@@ -119,6 +116,5 @@ on('did', (s, d) => {
   t.told = true;
   say(s, t.name + ', a hamlet. ' + (t.talk || '') + ' Every door is open to a traveller.', 'good');
 });
-SWITCHES.push(['steads', 'Hamlets are small towns you walk into']);
 
 export { stead, steadAll };

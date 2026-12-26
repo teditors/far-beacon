@@ -4,7 +4,7 @@
 import { feline } from './themeflag.js';
 import { sunWhiskers } from './catworld.js';
 import { P, R, V } from './ctx.js';
-import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { camera, scene } from './scene.js';
 import { NOW } from './mood.js';
 import { hideSkyline, updateSkyline } from './skyline.js';
@@ -42,8 +42,7 @@ const ZENITH_DAY = new THREE.Color(0x4f86cf),
 function paintDome(skyColor, sunPos, day, storm) {
   const g = dome.geometry,
     pos = g.attributes.position,
-    col = g.attributes.color,
-    painted = lookOn('light');
+    col = g.attributes.color;
   if (NOW.look)
     zen.copy(NOW.look.c.zenith); // the look's own sky (C6)
   else
@@ -67,21 +66,15 @@ function paintDome(skyColor, sunPos, day, storm) {
       y = pos.getY(i) / SKY_R,
       z = pos.getZ(i) / SKY_R,
       up = Math.max(0, y);
-    if (!painted) {
-      // the old sky: one colour, darker overhead
-      const k = 1 - 0.38 * Math.pow(up, 0.8);
-      vc.setRGB(skyColor.r * k * 0.92, skyColor.g * k * 0.97, Math.min(1, skyColor.b * k * 1.08));
-    } else {
-      if (NOW.look) {
-        // three stops (C6): the horizon, a pale band of the zenith's own colour, the zenith; a straight mix of a warm
-        // horizon and a blue zenith would pass through a muddy green
-        const t = Math.pow(up, 0.55);
-        if (t < 0.35) vc.copy(skyColor).lerp(haze, t / 0.35);
-        else vc.copy(haze).lerp(zen, (t - 0.35) / 0.65);
-      } else vc.copy(skyColor).lerp(zen, Math.pow(up, 0.6));
-      const toward = Math.max(0, x * sd.x + y * sd.y + z * sd.z);
-      vc.lerp(glowC, glowK * Math.pow(toward, 6));
-    }
+    if (NOW.look) {
+      // three stops (C6): the horizon, a pale band of the zenith's own colour, the zenith; a straight mix of a warm
+      // horizon and a blue zenith would pass through a muddy green
+      const t = Math.pow(up, 0.55);
+      if (t < 0.35) vc.copy(skyColor).lerp(haze, t / 0.35);
+      else vc.copy(haze).lerp(zen, (t - 0.35) / 0.65);
+    } else vc.copy(skyColor).lerp(zen, Math.pow(up, 0.6));
+    const toward = Math.max(0, x * sd.x + y * sd.y + z * sd.z);
+    vc.lerp(glowC, glowK * Math.pow(toward, 6));
     col.setXYZ(i, vc.r, vc.g, vc.b);
   }
   col.needsUpdate = true;
@@ -137,8 +130,7 @@ function makeFall(kind) {
 // Called every frame outdoors: sky colour, how far round the sun is (0 dawn to 1 dusk, day 0..1), and the storm.
 /* Clouds (C5.18): soft heaps of white drawn in code, standing in a ring high round the traveller and drifting with the
    wind; tinted by the hour (gold and rose at dawn and dusk, grey under a storm, faint at night). A halo round the sun.
-   Medium has a dozen clouds, High two dozen; Low none. Switch: `clouds`. */
-LOOK_SWITCHES.push(['clouds', "Clouds and the sun's glow"]);
+   Medium has a dozen clouds, High two dozen; Low none. */
 let clouds = null,
   halo = null;
 function cloudTexture(seed) {
@@ -244,7 +236,7 @@ function updateClouds(on, skyColor, sunPos, day, storm, dt) {
 function updateSky(skyColor, sunPos, day, storm, dt) {
   const on = Q.sky && !R.isDark(V.S);
   updateSkyline(on, scene.fog ? scene.fog.far : 600); // far hills (C6)
-  updateClouds(on && lookOn('clouds') && lookOn('light'), skyColor, sunPos, day, storm, dt);
+  updateClouds(on, skyColor, sunPos, day, storm, dt);
   if (on && !dome) {
     dome = makeDome();
     sunDisc = disc(70, 0xfff2c8);

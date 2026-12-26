@@ -2,16 +2,16 @@
    dull ring is old gold, a cracked bowl is of rare make, a mouldering book is one the lost people wrote. It looks like
    nothing much (the merchant pays as for anything unknown) until it is appraised in a town; then it has its true name
    and its worth. Which things are secrets is rolled as each place's things are made (THING_FINISH), from the seed.
-   Content: `secrets` in content/things.js. Switch: s.off.secrets (none are secrets; places keep the same things). */
+   Content: `secrets` in content/things.js. */
 import { C } from './core.js';
-import { ITEM_NAMES, ITEM_VALUES, NOTES, SWITCHES } from './hooks.js';
+import { ITEM_NAMES, ITEM_VALUES, NOTES } from './hooks.js';
 import { THING_FINISH, thingKind } from './things.js';
 
 const S = () => C.things.secrets;
 THING_FINISH.push((s, t, o, r) => {
-  const roll = r(), // always drawn, so that switching secrets off leaves every place as it was
+  const roll = r(), // always drawn, whatever the thing, so the dice that follow stay the same
     pick = r();
-  if (s.off.secrets || !t.old || thingKind(t.k).fixed) return;
+  if (!t.old || thingKind(t.k).fixed) return;
   const can = S().list.filter((x) => x.of.includes(t.k));
   if (!can.length || roll >= S().chance) return;
   t.sec = can[Math.floor(pick * can.length)].id;
@@ -28,9 +28,7 @@ ITEM_VALUES.unshift((it) => {
   const sec = secretOf(it);
   return sec && it.known ? sec.value : undefined;
 });
-SWITCHES.push(['secrets', 'Old things that are secretly valuable']);
 NOTES.push((s) => {
-  if (s.off.secrets) return [];
   const found = s.player.items.filter((it) => secretOf(it) && it.known).length;
   return found
     ? [

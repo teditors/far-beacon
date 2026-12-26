@@ -1,18 +1,18 @@
 /* Lairs from content/lairs.js: a unique creature on a hoard in some regions away from home. Built with the region
-   (its generator is wrapped), so nothing is rolled at world creation. Switch: s.off.lairs (at creation of a region). */
+   (its generator is wrapped), so nothing is rolled at world creation. */
 import { C, byId, clamp, idx, on, say, stream } from './core.js';
 import './worldgen.js';
 import { GENERATORS, sketchOf } from './areas.js';
 import { makeCreature } from './combat.js';
 import { genItem } from './items.js';
-import { NOTES, SWITCHES } from './hooks.js';
+import { NOTES } from './hooks.js';
 
 const L = () => C.lairs;
 {
   const region = GENERATORS.region;
   GENERATORS.region = (s, rec) => {
     const m = region(s, rec);
-    if (s.off.lairs || (s.regionRares && s.regionRares[rec.id] === 'empty')) return m; // a silent region stays silent
+    if (s.regionRares && s.regionRares[rec.id] === 'empty') return m; // a silent region stays silent
     const r = stream(s.seed, 'lair:' + rec.id),
       pick = (a) => a[Math.floor(r() * a.length)];
     if (r() >= L().chance) return m;
@@ -69,7 +69,6 @@ on('did', (s) => {
       say(s, 'The ' + sp.name + ' is gone, and its hoard is yours: open Pack in its cave.', 'good');
     }
 });
-SWITCHES.push(['lairs', 'Lairs']);
 NOTES.push((s) =>
   s.species
     .filter((sp) => sp.unique && sp.met)

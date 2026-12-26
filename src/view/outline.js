@@ -5,12 +5,11 @@
    shows round the edges is the line. The push grows with distance so the line stays about one and a half pixels wide,
    and fades to nothing past a few tens of metres, so far things stay soft. One extra draw call per outlined mesh; a
    whole forest's outlines are one too. What is outlined depends on the quality (Q.outline): 1 people and creatures,
-   2 also buildings, ruins and landmarks, 3 also near trees. Switch: `outlines`. */
-import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
+   2 also buildings, ruins and landmarks, 3 also near trees. */
+import { Q } from './quality.js';
 
-LOOK_SWITCHES.push(['outlines', 'Light outlines on people, creatures and nearby things']);
 // Is level n of the outlines on (1 people and creatures, 2 buildings and places, 3 trees)?
-const outlineOn = (n) => (Q.outline || 0) >= n && lookOn('outlines') && lookOn('light');
+const outlineOn = (n) => (Q.outline || 0) >= n;
 
 // shared by every outline, set each frame from the look (setOutline)
 const U = {

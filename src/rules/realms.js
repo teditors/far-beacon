@@ -5,8 +5,7 @@
    While the traveller is in another world its sketch and seed stand in s.world and s.seed (setRealm in areas.js), and
    its region ids carry its name ('o1:r2_0'), so every rule about regions works there unchanged and nothing collides.
    Only what the traveller (or the plot) touches is ever made: the rest of another world is a few numbers.
-   The plot uses every door (plots.js: a place with `realm`); this piece only makes the worlds and the doors.
-   Switch: s.off.realms (at creation: no doors). */
+   The plot uses every door (plots.js: a place with `realm`); this piece only makes the worlds and the doors. */
 import { C, H, W, byId, idx, on, say, stream } from './core.js';
 import './worldgen.js';
 import {
@@ -29,7 +28,7 @@ import { ensureBiomes } from './biomegen.js';
 import { addTown } from './moretowns.js';
 import { siteHere, SITE_NAME } from './map.js';
 import { gainXp } from './progress.js';
-import { ACTIONS, LOADERS, NOTES, OBJECTIVES, PLACES, SKETCHERS, SWITCHES } from './hooks.js';
+import { ACTIONS, LOADERS, NOTES, OBJECTIVES, PLACES, SKETCHERS } from './hooks.js';
 import { genOf } from './worldset.js';
 
 const X = () => C.realms;
@@ -64,7 +63,7 @@ function makeRealm(s, n, off, set) {
     world = makeSketch(seed, cols, rows, usual[Math.floor(r() * usual.length)].id);
   for (const f of SKETCHERS) f(seed, world, off, set);
   // stranger than home: its own countries and rare regions far more often
-  if (!off.biomegen && C.biomeGen) {
+  if (C.biomeGen) {
     ensureBiomes(seed);
     for (const e of world.sketch)
       if (!e.sea && r() < X().genChance) e.biome = 'g' + (seed >>> 0) + '_' + Math.floor(r() * C.biomeGen.perWorld);
@@ -74,7 +73,7 @@ function makeRealm(s, n, off, set) {
     realm = { id, seed, world, name: names[Math.floor(r() * names.length)] || 'Elsewhere' };
   s.realms = s.realms || {};
   s.realms[id] = realm;
-  if (!off.regionrares && C.regionRares) {
+  if (C.regionRares) {
     s.regionRares = s.regionRares || {};
     for (let cy = 0; cy < rows; cy++)
       for (let cx = 0; cx < cols; cx++)
@@ -117,7 +116,6 @@ function makeDoor(s, rid, cx, cy, r) {
   return door;
 }
 on('worldBorn', (s, ev) => {
-  if (ev.off.realms) return;
   const set = ev.set || genOf(s),
     r = stream(s.seed, 'realms');
   if (!(r() < set.doors)) return;
@@ -127,7 +125,7 @@ on('worldBorn', (s, ev) => {
   for (let k = 0; k < n; k++) {
     const realm = makeRealm(s, k, ev.off, set);
     // stranger, and worth exploring for its own sake: a dungeon or two of its own
-    if (!ev.off.deeps && C.deeps) {
+    if (C.deeps) {
       const rw = realm.world,
         n = 1 + (r() < 0.5 ? 1 : 0),
         used = (s.deeps || []).map((d) => d.name);
@@ -268,6 +266,5 @@ NOTES.push((s) =>
       text: 'Another world, through a door of old stone. ' + (s.realm === d.realm ? 'You are there now.' : ''),
     })),
 );
-SWITCHES.push(['realms', 'Doors to other worlds (new worlds)']);
 
 export { realmsOf, realmById, doorsOf, doorTo, stepThrough, realmName, makeRealm, makeDoor };

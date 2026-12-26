@@ -9,14 +9,10 @@
    Joints (bone numbers): 0 body, 1 and 2 the two halves of a gait (left leg and right foreleg, and so on), 3 and 4
    the arms, 5 the head, 6 a tail, 7 a serpent's body, 8 the eyes (on the head, and always bright). */
 import { P as PT, kit } from './kit.js';
-import { LOOK_SWITCHES, lookOn } from './quality.js';
 import { toonMat } from './toon.js';
 import { addOutline, outlineMat, outlineOn } from './outline.js';
 import { feline } from './themeflag.js';
 import { catCreature, catHead, catTail, eyeOf, furOf } from './catkit.js';
-
-LOOK_SWITCHES.push(['actors', 'People and creatures that move']);
-const actorsOn = () => lookOn('actors') && lookOn('light');
 
 /* ---------- the shader ---------- */
 const COMMON = `
@@ -523,7 +519,6 @@ function animateActors(dt, px, pz, still) {
 }
 export {
   SHIFTS,
-  actorsOn,
   personActor,
   creatureActor,
   track,

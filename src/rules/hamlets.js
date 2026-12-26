@@ -1,6 +1,6 @@
 /* Hamlets, from content/hamlets.js: in regions away from home, now and then a few houses round a well, built with the
-   region. You can draw water, sleep under a roof, pay for a bed, buy a little, and hear a rumour. Switch: s.off.hamlets
-   (when a region is built; in play, the trading and beds stop, the well and shelter stay). */
+   region. You can draw water, sleep under a roof, pay for a bed, buy a little, and hear a rumour. Each is
+   made a small town you walk into (steads.js); one stays as it is here only while the traveller stands on it. */
 import { C, idx, on, say, stream } from './core.js';
 import './worldgen.js';
 import { GENERATORS, HOME } from './areas.js';
@@ -8,7 +8,7 @@ import { SITE_NAME, siteHere } from './map.js';
 import { restHour } from './actions.js';
 import { makeItem } from './items.js';
 import { rumour } from './townlife.js';
-import { ACTIONS, NOTES, SWITCHES, TALK } from './hooks.js';
+import { ACTIONS, NOTES, TALK } from './hooks.js';
 
 const X = () => C.hamlets;
 SITE_NAME.hamlet = 'hamlet';
@@ -16,7 +16,7 @@ SITE_NAME.hamlet = 'hamlet';
   const region = GENERATORS.region;
   GENERATORS.region = (s, rec) => {
     const m = region(s, rec);
-    if (s.off.hamlets || rec.id === HOME) return m;
+    if (rec.id === HOME) return m;
     const r = stream(s.seed, 'hamlet:' + rec.id),
       pick = (a) => a[Math.floor(r() * a.length)];
     if (r() >= X().chance) return m;
@@ -42,7 +42,7 @@ SITE_NAME.hamlet = 'hamlet';
 }
 const atHamlet = (s) => {
   const st = siteHere(s);
-  return st && st.kind === 'hamlet' && !s.off.hamlets ? st : null;
+  return st && st.kind === 'hamlet' ? st : null;
 };
 TALK.push({
   info(s) {
@@ -93,7 +93,7 @@ TALK.push({
   },
 });
 ACTIONS.push((s, st, a) => {
-  if (!s.combat && st && st.kind === 'hamlet' && !s.off.hamlets)
+  if (!s.combat && st && st.kind === 'hamlet')
     a.push({ id: 'townAsk', section: 'hamlet', label: 'Talk in ' + st.name, hint: 'a bed, wood, news' });
 });
 on('did', (s, d) => {
@@ -103,7 +103,6 @@ on('did', (s, d) => {
   st.seen = true;
   say(s, st.name + ', a hamlet. ' + st.talk + ' There is a well, and shelter.', 'good');
 });
-SWITCHES.push(['hamlets', 'Hamlets']);
 NOTES.push((s) => {
   const known = [];
   for (const id in s.areas) {

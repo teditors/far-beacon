@@ -51,7 +51,8 @@ tools/check.js  runs every test
 3. **Every number passes through one modifier stack** (`stat()` in stats.js). Gear, affixes, race,
    class, abilities, terrain, weather, gods and shelter are all *sources* in `SOURCES`. A new
    feature that changes numbers should be a new source, not a special case.
-4. **Any system can be switched off** (`s.off[id]`). The game must still run.
+4. **A piece being tried out can be switched off** (`s.off[id]`), and the game still runs without it. Once it is merged
+   into the main game for good, its switch and its "off" code are removed.
 5. **Tuning happens live**: the Tinker panel edits `s.tun` while you play.
 6. **Build a general brick only when its second use arrives.**
 
@@ -93,7 +94,7 @@ first time the player arrives.
   `s.goal.area`, `s.quest.keyArea` / `beastArea`, and the locked place's site lives in its region's map. Use
   `findSite(s, kind)` (returns `area`), `townArea(s)`, `keyRuin(s)`, `beastOf(s)` and `mark(s, x, y, area)`; never
   assume the home region. `localPos(s, area, x, y)` gives a place in the frame of the region the player is in, and
-  `homePos` in home coordinates, for directions. With `NO=plot` everything stays home as before.
+  `homePos` in home coordinates, for directions.
 - Several towns: `s.town` is the story's (area `'town'`), others are in `s.towns` (`id` = area id, `area` = region).
   Use `curTown(s)` in anything that happens in a town, `allTowns(s)`, `townById`, `townInRegion`, and `withTown(s, t,
   fn)` to run one-town code for another town. `addTown(s, cx, cy, r)` (moretowns.js) makes one.
@@ -164,7 +165,7 @@ Every place you walk into is an area; commission 4 added four kinds of level and
   town (`townAt` in moretowns.js, with `size: 'hamlet'`); a region built later has its hamlet made a town as it is
   built; old saves convert as they load (`AFTER_LOAD`). A town record may carry `hamlet`, `talk`, `told`.
 - **Rooms by use** (`rules/rooms.js`, data `content/rooms.js`, merged into `C.things` in content/index.js):
-  `furnishByUse` replaces `furnish` for houses when `s.off.rooms` is not set: `far` and `rows` placement, seats round
+  `furnishByUse` furnishes houses (`furnish` still does ruins and levels): `far` and `rows` placement, seats round
   tables, `groups` (what goes with a piece), `near` (where a small thing belongs), abandoned houses. A dwelling's rooms
   come from `plans` by wealth. The view draws new kinds and grade or broken variants in `view/furniture.js`.
 - **The ground** (`view/grounds.js`): eight kinds in two textures; `kindsOf` gives each point of the land its weights
@@ -213,7 +214,7 @@ The art direction is in `ART.md`. What a place looks like is content (`content/l
 for the climate, the world's turn of it, rare looks, other worlds, the year, troubles, rare countries, the weather and
 the hour. `view/look.js` resolves them with plain numbers (no Three.js, tested in Node); `view/mood.js` puts the result
 in `NOW.look` each frame, which light.js, sky.js, run.js (fog) and post.js (the grade) read; null means "do as
-commission 5 did" (indoors, or the `look` switch off).
+commission 5 did" (indoors).
 
 | Module | What it does |
 | --- | --- |
@@ -229,8 +230,9 @@ commission 5 did" (indoors, or the `look` switch off).
 ## The look (commission 5)
 
 The view is painted in one style (a storybook of about 2005: see the top of JOURNAL.md's commission 5) and built from
-a few shared bricks. Every piece of the look has a switch of its own, a setting of the device rather than of the run
-(`LOOK_SWITCHES` and `lookOn(id)` in quality.js, listed in Menu, Settings), so it can be compared on and off.
+a few shared bricks. A new piece of the look may have a switch while it is being tried out, a setting of the device rather
+than of the run (`LOOK_SWITCHES` and `lookOn(id)` in quality.js, listed in Menu, Settings); it goes when the piece is
+merged. What a level of quality draws is decided by `Q` alone.
 
 | Module | What it does |
 | --- | --- |
@@ -280,10 +282,11 @@ change with `python3 tools/bench.py fallback low medium high` before and after, 
 
 A self-contained piece (the year, for example) lives in its own module and plugs itself in without editing shared
 lines: it pushes a stat source onto `SOURCES` (stats.js), a system onto `SYSTEMS`, lines for the Journal onto `NOTES`
-and a Tinker switch onto `SWITCHES` (hooks.js), and listens for `'worldBorn'`, emitted at the end of `newGame`. Its
+and, while it is being tried out, a Tinker switch onto `SWITCHES` (hooks.js), and listens for `'worldBorn'`, emitted at the end of `newGame`. Its
 content goes in its own file in `src/content/` and gets a section in `tools/almanac.js`. `newGame(seed, off)` takes
 switches that apply while the world is made, so a piece can be compared against the game without it
-(`NO=year node tests/playtest.js 150`). New state fields are optional where possible, so old saves need no migration.
+(`NO=<switch> node tests/playtest.js 150`). When the piece is merged for good the switch is removed with every check
+of it, and `liveOff` (hooks.js) turns it back on in saves that had it off; only `felineroll` stays. New state fields are optional where possible, so old saves need no migration.
 
 More hooks, added by later pieces on the commission/1 branch:
 

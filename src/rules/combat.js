@@ -151,11 +151,9 @@ function hurt(s, c, dmg, lead) {
     depotHere(s, true).items.push(it);
     say(s, 'It leaves behind: ' + itemName(it) + '. Open Pack to take it.', 'good');
   }
-  {
-    const n = c.tier * roll(s, 1, 6) + (spc.coin || 0);
-    s.player.coin += n;
-    say(s, 'You find ' + n + ' coin on it.');
-  }
+  const n = c.tier * roll(s, 1, 6) + (spc.coin || 0);
+  s.player.coin += n;
+  say(s, 'You find ' + n + ' coin on it.');
   if (c.key) {
     const k = makeItem(s, 'key', null, null, true);
     k.label = 'Key to the ' + s.quest.vault.name;
@@ -196,7 +194,7 @@ function enemyBlow(s, c) {
   }
   p.hp -= dmg;
   let extra = '';
-  if (f.chill && !s.off.warmth) {
+  if (f.chill) {
     p.warmth = Math.max(0, p.warmth - f.chill);
     extra = ' Cold floods in.';
   }
@@ -204,7 +202,7 @@ function enemyBlow(s, c) {
     p.stamina = Math.max(0, p.stamina - f.venom);
     extra = ' Venom saps you.';
   }
-  if (spc.chill && !s.off.warmth) {
+  if (spc.chill) {
     p.warmth = Math.max(0, p.warmth - spc.chill);
     extra = ' Cold floods in.';
   }

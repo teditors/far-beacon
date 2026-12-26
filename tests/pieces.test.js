@@ -12,10 +12,20 @@ const findSeed = (fn, from = 1) => {
   return null;
 };
 
-// The year: every world has one, switching it off at creation removes it, and a wide world is 5 x 5.
+// Pieces merged for good have no switch: one an old save (or a caller) had turned off is on again; the switches left
+// are the ones listed.
+{
+  need(R.SWITCHES.map(([id]) => id).join() === 'felineroll', 'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '));
+  const all = { year: true, plots: true, weather: true, thirst: true, interiors: true, felineroll: true },
+    s = R.newGame(5, all);
+  need(Object.keys(s.off).join() === 'felineroll' && s.year && s.plots, 'a retired switch still switches something off');
+  s.off = Object.assign({}, all);
+  const back = R.deserialize(R.serialize(s)).state;
+  need(Object.keys(back.off).join() === 'felineroll', 'a retired switch came back with an old save');
+}
+// The year: every world has one, and a wide world is 5 x 5.
 {
   for (let i = 1; i <= 60; i++) need(R.newGame(i).year, 'seed ' + i + ' has no year');
-  need(!R.newGame(1, { year: true }).year, 'NO=year still rolled a year');
   const w = findSeed((s) => s.year === 'wide');
   need(w && w.world.cols === 5 && w.world.sketch.length === 25, 'a wide world is not 5 x 5');
   const ln = findSeed((s) => s.year === 'longnight');
@@ -47,11 +57,9 @@ const findSeed = (fn, from = 1) => {
     need(R.fire(s) && s.pactBroken, 'lighting a fire did not break the vow');
     need(R.godOf(s).mods.length < before && !R.godOf(s).mods.includes(gift), 'the gift survived a broken vow');
     need(R.godOf(s).mods.length === before - R.byId(P.gifts, s.godRoll.gifts[0]).mods.length, 'the cost went with the gift');
-    s.off.godslots = true;
-    need(!R.godOf(s).rolled, 'switching rolled gods off did not bring the written god back');
   }
 }
-// Artifacts: one in the shop, one in a far region's cache, one with the relic; their powers work and switch off.
+// Artifacts: one in the shop, one in a far region's cache, one with the relic; their powers work.
 {
   for (let i = 1; i <= 20; i++) {
     const s = R.newGame(i);
@@ -93,9 +101,6 @@ const findSeed = (fn, from = 1) => {
   s.player.items.push(it);
   it.eq = R.slotOf(it);
   need(R.stat(s, 'moveTime', 1) < before, 'Longstride does not speed you');
-  s.off.artifacts = true;
-  need(R.stat(s, 'moveTime', 1) === before, 'the artifacts switch does not turn powers off');
-  need(!R.newGame(5, { artifacts: true }).artifacts, 'NO=artifacts still rolled artifacts');
 }
 // Rare regions: never home, built as promised, and told when you walk in.
 {
@@ -152,9 +157,8 @@ const findSeed = (fn, from = 1) => {
     if (R.move(s, dx, dy)) break;
   need(rec.rareTold && s.log.some((l) => /rare country/.test(l.msg)), 'walking into a rare region did not tell you');
   need(R.stat(s, 'staminaCost', 1) > before * 1.2 || R.stat(s, 'staminaCost', 1) > 1.2, 'a heavy region is not heavy');
-  need(!R.newGame(5, { regionrares: true }).regionRares, 'NO=regionrares still rolled rare regions');
 }
-// Creature specials: the same in every save, used in a fight, and switched off cleanly.
+// Creature specials: the same in every save, and used in a fight.
 {
   let any = 0;
   for (let i = 1; i <= 30; i++) {
@@ -182,8 +186,6 @@ const findSeed = (fn, from = 1) => {
     s.combat = { cid: c.id, lines: [], round: 0 };
   }
   need(s.player.water < 6, 'a thief never spilled your water');
-  s.off.specials = true;
-  need(!R.specialOf(s, s.species[c.sp]).id, 'the specials switch does not turn them off');
 }
 // Exotic races and classes: offered now and then, never as a town's people, and a votary sets out sworn.
 {
@@ -208,12 +210,10 @@ const findSeed = (fn, from = 1) => {
     'a Lostborn name does not come from the lost people: ' + nm,
   );
 }
-// Town cultures: prices follow the culture, the people who never fell tell all, and the switch restores prices.
+// Town cultures: prices follow the culture, and the people who never fell tell all.
 {
   const s = findSeed((s) => s.townCulture.custom === 'hospitable');
   need(R.priceOf(s, 'innPrice') < R.C.town.innPrice, 'a hospitable town does not lower the price of a bed');
-  s.off.towns = true;
-  need(R.priceOf(s, 'innPrice') === R.C.town.innPrice, 'the towns switch does not restore prices');
   const u = findSeed((s) => s.townCulture.rare === 'unfallen');
   need(u && u.town.stock.filter((x) => x.mark).length >= 3, 'the people who never fell sell no marked gear');
   // walk in, find the elder, talk
@@ -229,7 +229,6 @@ const findSeed = (fn, from = 1) => {
     R.AXES.every((a) => u.civKnown[a]),
     'the people who never fell did not tell all they were',
   );
-  need(!R.newGame(5, { towns: true }).townCulture, 'NO=towns still rolled a culture');
 }
 // Errands: offered at the inn, done by playing, paid at the inn (or not, by a liar).
 {
@@ -300,7 +299,7 @@ const findSeed = (fn, from = 1) => {
   need(storms > 10 && odd > 0, 'odd weather: ' + odd + ' odd of ' + storms + ' storms');
   need(star, 'no shower of falling stars left a star in 30 worlds of 12 days');
 }
-// Generated biomes: given to regions, rebuilt from the seed on load, every one complete, and none with NO=biomegen.
+// Generated biomes: given to regions, rebuilt from the seed on load, every one complete.
 {
   let n = 0;
   for (let i = 1; i <= 80; i++) {
@@ -327,10 +326,6 @@ const findSeed = (fn, from = 1) => {
   );
   R.C.biomes.length = 0;
   R.C.biomes.push(...keep);
-  need(
-    !R.newGame(5, { biomegen: true }).world.sketch.some((e) => /^g/.test(e.biome)),
-    'NO=biomegen still gave out generated biomes',
-  );
 }
 // Odd levels: each kind turns up, is built as promised and is told on arrival.
 {
@@ -472,7 +467,6 @@ const findSeed = (fn, from = 1) => {
     need(where() !== before, 'the townsfolk never moved');
   }
   for (const k of ['heal', 'bless', 'learn', 'mapHome', 'mule']) need(used[k], 'no service ' + k + ' was ever used');
-  need(!R.newGame(5, { townlife: true }).town.size, 'NO=townlife still rolled a town size');
 }
 // The roster: many races and classes per world, moves that work, gains on a kill.
 {
@@ -526,7 +520,6 @@ const findSeed = (fn, from = 1) => {
     R.setCharacter(f, ch);
     need(f.player.items.filter((i) => i.base === 'waterskin').length >= 3, 'a frail class set out without its extra waterskin');
   }
-  need(R.newGame(5, { roster: true }).offer.classes.length === 3, 'NO=roster still offers many classes');
 }
 // The plot across the world: the town, the locked place, the destination and the key each in a region other than home,
 // along a chain of neighbouring regions, with water and a road on the way, and directions that point the right way.
@@ -557,43 +550,28 @@ const findSeed = (fn, from = 1) => {
   }
   need(spread >= 54, 'places in three different regions in only ' + spread + ' of 60 worlds');
   need(homeTown >= 5 && homeTown <= 30, 'the town stayed home in ' + homeTown + ' of 60 worlds');
-  need(R.findSite(R.newGame(5, { plot: true }), 'vault').area === 'overworld', 'NO=plot still moved the locked place');
 }
-// Hamlets: in some regions away from home, with water, shelter, a bed and goods (as they were, with steads off).
+// A hamlet not yet made a town (an old save's, while the traveller stands on it): water, shelter, a bed and goods.
 {
-  let n = 0,
-    used = 0;
-  for (let i = 1; i <= 20; i++) {
-    const s = R.newGame(i, { steads: true });
-    for (const id in s.areas) {
-      const m = s.areas[id].map;
-      if (!m || !m.sites || id === 'overworld') continue;
-      for (const k in m.sites) {
-        if (m.sites[k].kind !== 'hamlet') continue;
-        n++;
-        if (used) continue;
-        goPlace(s, { area: id, x: k % R.W, y: Math.floor(k / R.W) });
-        s.player.water = 0;
-        s.player.coin = 50;
-        s.creatures = [];
-        need(R.inShelter(s), 'a hamlet is not shelter');
-        need(R.fill(s) && s.player.water > 1, 'no water at a hamlet');
-        need(
-          R.actions(s).some((a) => a.section === 'hamlet'),
-          'no button to talk in a hamlet',
-        );
-        const info = R.serviceInfo(s);
-        need(info && info.options.length >= 3, 'a hamlet has nothing to offer');
-        s.player.hp = 1;
-        need(R.useService(s, 'bed') && s.player.hp === s.player.hpMax, 'a bed in a hamlet did not heal');
-        used++;
-      }
-    }
-  }
-  need(n > 20 && used, 'only ' + n + ' hamlets in 20 worlds');
+  const s = R.newGame(1),
+    k = s.player.y * R.W + s.player.x;
+  s.sites[k] = { kind: 'hamlet', name: 'Testham', talk: '"Well met."' };
+  s.player.water = 0;
+  s.player.coin = 50;
+  s.creatures = [];
+  need(R.inShelter(s), 'a hamlet is not shelter');
+  need(R.fill(s) && s.player.water > 1, 'no water at a hamlet');
+  need(
+    R.actions(s).some((a) => a.section === 'hamlet'),
+    'no button to talk in a hamlet',
+  );
+  const info = R.serviceInfo(s);
+  need(info && info.options.length >= 3, 'a hamlet has nothing to offer');
+  s.player.hp = 1;
+  need(R.useService(s, 'bed') && s.player.hp === s.player.hpMax, 'a bed in a hamlet did not heal');
 }
 // Steads (C8.2): every hamlet on the land is a small town you walk into, with its elder, inn and shop and buildings
-// with rooms; none is left a menu; an old save's hamlets become towns as it loads; switched off, they stay hamlets.
+// with rooms; none is left a menu; an old save's hamlets become towns as it loads.
 {
   let n = 0,
     left = 0,
@@ -621,8 +599,6 @@ const findSeed = (fn, from = 1) => {
   }
   need(n >= 20 && !left, 'steads: ' + n + ' hamlets made towns in 16 worlds, ' + left + ' left as menus');
   need(rooms > n * 8, 'steads: only ' + rooms + ' rooms in ' + n + ' hamlets');
-  const off = R.newGame(4, { steads: true });
-  need(!(off.towns || []).some((t) => t.hamlet), 'NO=steads still made a hamlet a town');
   // an old save: its hamlets were menus; loaded, they are towns
   let old = 0;
   for (const f of fs.readdirSync(path.join(__dirname, 'fixtures')).filter((f) => f.startsWith('save-v9'))) {
@@ -651,11 +627,8 @@ const findSeed = (fn, from = 1) => {
     'a superb affix does not do twice as much',
   );
   need(/^Superb /.test(R.itemName(b)), 'a superb item is not named so');
-  const h = R.newGame(3, { tiers: true });
-  goPlace(h, { area: id, x: 18, y: 18 });
-  need(!R.genItem(h, { relic: true, noConsumables: true }).tier, 'NO=tiers still made a fine item');
 }
-// Worlds of varying size: sizes vary, odd shapes happen, none is too large, and NO=worldsize gives 3 x 3.
+// Worlds of varying size: sizes vary, odd shapes happen, and none is too large.
 {
   const sizes = new Set();
   let odd = 0;
@@ -671,8 +644,6 @@ const findSeed = (fn, from = 1) => {
     need(s.year !== 'wide' || (w.cols === 5 && w.rows === 5), 'seed ' + i + ': a wide year is not 5 x 5');
   }
   need(sizes.size >= 10 && odd >= 3, 'too little variety in world sizes: ' + [...sizes].join(' '));
-  const o = R.newGame(1, { worldsize: true });
-  need(o.world.cols === 3 && o.world.rows === 3, 'NO=worldsize is not 3 x 3');
 }
 // More towns: every world has others, each in its own region, each can be walked into and used like the first.
 {
@@ -727,7 +698,6 @@ const findSeed = (fn, from = 1) => {
     }
   }
   need(cultures === towns, 'some other towns have no culture');
-  need(!(R.newGame(3, { moretowns: true }).towns || []).filter((t) => !t.hamlet).length, 'NO=moretowns still made towns');
 }
 // Crafting: kills, searches and gathering give materials; each recipe makes what it says; a torch lights the dark.
 {
@@ -771,9 +741,6 @@ const findSeed = (fn, from = 1) => {
   R.nextTraveller(s, R.makeChar(Math.random, s));
   const body = R.mapOf(s, area).depots[at];
   need(body && body.mats && body.mats.hide === 3 && !(s.player.mats || {}).hide, 'materials did not stay with the body');
-  const o = R.newGame(4, { crafting: true });
-  o.off.crafting = true;
-  need(!R.recipes(o).length, 'NO=crafting still offers recipes');
 }
 // Trade: a town sells cheap what it makes and buys dear what it does not; goods weigh; a profit is to be had.
 {
@@ -893,11 +860,6 @@ const findSeed = (fn, from = 1) => {
   s.player.items.push(...Array.from({ length: 40 }, () => R.makeItem(s, 'th_pick')));
   const heavy = R.thingsLeft(s, s.area).find((x) => !R.thingKind(x.k).fixed && x.x === s.player.x && x.y === s.player.y);
   if (heavy) need(!R.takeThing(s, heavy.id), 'took a thing past the carry limit');
-  // switched off: none
-  const off = R.newGame(11, { things: true });
-  R.setGodMode(off, true);
-  R.jumpTo(off, R.places(off).find((p) => p.group === 'Below').id);
-  need(R.thingsIn(off, off.area).length === 0, 'NO=things still makes things');
 }
 // Interiors (commission 7): every building of a town has a door on a street and rooms inside; walking into the door
 // is being inside, walking out of it is the street again; the house is the same every time, and forgotten when left.
@@ -961,15 +923,10 @@ const findSeed = (fn, from = 1) => {
     worlds >= 20 && houses > 150 && rooms > houses * 1.5,
     'interiors: ' + worlds + ' towns, ' + houses + ' buildings, ' + rooms + ' rooms',
   );
-  // switched off: solid buildings
-  const off = R.newGame(11, { interiors: true });
-  R.setGodMode(off, true);
-  R.jumpTo(off, R.places(off).find((p) => p.group === 'Towns').id);
-  need(!R.interiorsOn(off, off.area) && !R.places(off).some((p) => p.group === 'Houses'), 'NO=interiors still opens buildings');
 }
 // Rooms by use (C8.5): a temple's nave has its altar, the god's shrine on it and pews before it; a table has its
 // seats and its places laid; small things stand where they belong, never loose in the middle of a floor; a rich
-// dwelling has a dining room or a study; an abandoned house is broken, cobwebbed and old; switched off, none of it.
+// dwelling has a dining room or a study; an abandoned house is broken, cobwebbed and old.
 {
   let naves = 0,
     shrines = 0,
@@ -1035,17 +992,8 @@ const findSeed = (fn, from = 1) => {
   );
   need(!rich || richRooms / rich > 0.8, 'rooms: ' + richRooms + ' of ' + rich + ' rich houses have a dining room or a study');
   need(empties >= 3 && ruined === empties, 'rooms: ' + ruined + ' of ' + empties + ' abandoned houses look abandoned');
-  const off = R.newGame(11, { rooms: true });
-  R.setGodMode(off, true);
-  R.jumpTo(off, R.places(off).find((p) => p.group === 'Towns').id);
-  need(
-    !R.buildingsOf(off, off.area).some((b) =>
-      R.houseLayout(off, off.area, b).things.some((t) => ['pew', 'nightstand', 'icon'].includes(t.k)),
-    ),
-    'NO=rooms still furnishes by use',
-  );
 }
-// Theft: in a house where people live, taking a thing is seen and undone; in an empty one, or with theft off, it is not.
+// Theft: in a house where people live, taking a thing is seen and undone; in an empty one it is not.
 {
   const s = R.newGame(11);
   R.setGodMode(s, true);
@@ -1071,8 +1019,6 @@ const findSeed = (fn, from = 1) => {
     R.thingsLeft(s, s.area).some((x) => x.id === t.id),
     'a thing put back is gone',
   );
-  s.off.theft = true;
-  need(R.takeThing(s, t.id) && s.player.items.length === n + 1, 'with theft off, a thing could not be taken');
   // things where nobody lives are nobody's
   for (let seed = 1; seed <= 3; seed++) {
     const w = R.newGame(seed);
@@ -1125,13 +1071,6 @@ const findSeed = (fn, from = 1) => {
     'appraised, a secret is still ' + R.itemName(it) + ' worth ' + R.itemValue(it),
   );
   need(!R.study(s, it.id), 'a thing could be studied');
-  // switched off: the same things, none secret
-  const a = R.newGame(31),
-    b = R.newGame(31, { secrets: true });
-  for (const w of [a, b]) R.setGodMode(w, true), R.jumpTo(w, R.places(w).find((p) => p.group === 'Below').id);
-  const strip = (l) => JSON.stringify(l.map((x) => [x.id, x.k, x.px, x.pz]));
-  need(strip(R.thingsIn(a, a.area)) === strip(R.thingsIn(b, b.area)), 'NO=secrets moves things');
-  need(!R.thingsIn(b, b.area).some((x) => x.sec), 'NO=secrets still makes secrets');
 }
 // The look (commission 6, view only): built from layers of content/looks.js by src/view/look.js, which needs no screen.
 async function lookChecks() {

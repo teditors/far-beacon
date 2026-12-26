@@ -1,9 +1,8 @@
 /* Town life, from content/townlife.js: a town has a size (hamlet to city), a layout of streets and building lots that
    differs town to town, named people at their doors who sell, heal, teach, bless and map, townsfolk with rumours that
-   point at real places, and a graveyard. Switch: s.off.townlife (when the world is made: the old small town comes back;
-   in play: the people's services and the lessons' and blessing's modifiers stop). */
+   point at real places, and a graveyard. */
 import { C, H, W, WALL, FLOOR, byId, clock, godOf, idx, on, say, srand, stream } from './core.js';
-import './interiors.js'; // the old town generator, kept for the switch
+import './interiors.js'; // the old town generator, kept for the towns of old saves
 import {
   GENERATORS,
   HOME,
@@ -25,7 +24,7 @@ import { findSite, mark } from './quest.js';
 import { isCursed, itemName, makeItem } from './items.js';
 import { gainXp } from './progress.js';
 import { SOURCES, stat } from './stats.js';
-import { ACTIONS, NOTES, RUMOURS, SWITCHES, TALK, TOWN_MAKERS } from './hooks.js';
+import { ACTIONS, NOTES, RUMOURS, TALK, TOWN_MAKERS } from './hooks.js';
 
 const L = () => C.townLife;
 const SERVICE_IDS = () => L().services.map((x) => x.id);
@@ -67,18 +66,18 @@ function rollLife(s, r) {
   }
 }
 on('worldBorn', (s, d) => {
-  if (!d.off.townlife) rollLife(s, stream(s.seed, 'townlife'));
+  rollLife(s, stream(s.seed, 'townlife'));
 });
 // any other town is given its size, services and lessons the same way, as it is made
 TOWN_MAKERS.push((s, t, r) => {
-  if (!s.off.townlife) rollLife(s, r);
+  rollLife(s, r);
 });
 
 /* ---------- the layout ---------- */
 const oldTown = GENERATORS.town;
 GENERATORS.town = (s, rec) => withTown(s, townById(s, rec.id) || s.town, () => lifeTown(s, rec));
 function lifeTown(s, rec) {
-  if (s.off.townlife || !s.town.size) return oldTown(s, rec);
+  if (!s.town.size) return oldTown(s, rec);
   const X = L(),
     size = byId(X.sizes, s.town.size),
     r = stream(s.seed, 'area:town2' + townSfx(s)),
@@ -125,10 +124,8 @@ function lifeTown(s, rec) {
               y = c + ay * along + (ay ? 0 : side * across);
             cells.push([x, y]);
           }
-        {
-          const along = pos + Math.floor(len / 2);
-          door = { x: c + ax * along + (ax ? 0 : side * 2), y: c + ay * along + (ay ? 0 : side * 2) };
-        }
+        const along = pos + Math.floor(len / 2);
+        door = { x: c + ax * along + (ax ? 0 : side * 2), y: c + ay * along + (ay ? 0 : side * 2) };
         const ok = cells.every(([x, y]) => {
           if (x < 2 || y < 2 || x > W - 3 || y > H - 3 || street(x, y)) return false;
           for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (used[idx(x + i, y + j)]) return false;
@@ -325,7 +322,7 @@ function serviceInfo(s) {
     if (i) return i;
   }
   const st = siteHere(s);
-  if (!st || s.off.townlife || !inTown(s)) return null;
+  if (!st || !inTown(s)) return null;
   const p = s.player,
     opt = [],
     text = [];
@@ -448,7 +445,7 @@ function useService(s, optId, arg) {
 }
 // Townsfolk wander the streets while you walk in town (never onto a door, a grave, the well or you).
 on('did', (s, d) => {
-  if (d.id !== 'move' || !inTown(s) || s.off.townlife) return;
+  if (d.id !== 'move' || !inTown(s)) return;
   for (const k of Object.keys(s.sites)) {
     const st = s.sites[k];
     if (st.kind !== 'folk' || srand(s) > 0.3) continue;
@@ -469,7 +466,7 @@ on('did', (s, d) => {
 });
 // Standing on the temple's door also teaches you the god and marks its shrine.
 on('did', (s, d) => {
-  if (d.id !== 'move' || s.off.townlife) return;
+  if (d.id !== 'move') return;
   const st = siteHere(s);
   if (st && st.kind === 'temple' && !s.known.god) {
     s.known.god = true;
@@ -483,7 +480,7 @@ on('did', (s, d) => {
 });
 
 ACTIONS.push((s, st, a) => {
-  if (!st || s.combat || !inTown(s) || s.off.townlife) return;
+  if (!st || s.combat || !inTown(s)) return;
   if (svc(st.kind)) a.push({ id: 'townAsk', section: st.kind, label: 'Talk to ' + st.name, hint: svc(st.kind).role });
   if (st.kind === 'folk') a.push({ id: 'townAsk', section: 'folk', label: 'Talk to ' + st.name, hint: st.role });
 });
@@ -494,9 +491,8 @@ SOURCES.push({
     if (blessed(s)) for (const m of L().blessing.mods) out.push(m);
   },
 });
-SWITCHES.push(['townlife', 'Town life']);
 NOTES.push((s) => {
-  if (!s.town.size || s.off.townlife) return [];
+  if (!s.town.size) return [];
   const out = [
     {
       label: s.town.name + ', ' + byId(L().sizes, s.town.size).name,

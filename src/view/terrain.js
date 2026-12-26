@@ -1,8 +1,7 @@
 /* Turns the rules map into a continuous height field: the region the player is in at full detail, and a wide margin
    of the regions around it at half detail, so the land can be seen running on across every border. */
 import { HALF, R, TS, WORLD, clamp, lerp, mulberry, smooth } from './ctx.js';
-import { Q, lookOn } from './quality.js';
-const waterOn = () => lookOn('water') && lookOn('light');
+import { Q } from './quality.js';
 
 const PAD = { town: 102, vault: 11, beacon: 9, spring: 6, hamlet: 10, camp: 8, siege: 8, stone: 7, den: 9 }; // metres of level ground under each kind of site
 const SINK = 0.15; // the coarse ground sits a hand lower, so it never shows through the fine ground where they overlap
@@ -189,7 +188,7 @@ function* makeTerrainG(s) {
   // water tiles round it (many times over for deep water, so seas and lakes lie flat), then spread a little onto the
   // land beside it so the surface runs on under the banks. The ground beneath is carved into a bed: a metre or so under
   // a river, a few under the sea. A dry wash stays dry; a frozen river is ice (drawn by water.js).
-  const wet = waterOn(),
+  const wet = true,
     wk = new Uint8Array(EW * EW), // 0 dry, 1 water, 2 ice
     deepT = new Float32Array(EW * EW),
     wl = new Float32Array(EW * EW);

@@ -3,19 +3,14 @@
    banded light. All the things of a place are merged into two meshes, furniture and small things, so a full room is
    two draw calls (three with the furniture's outline); small things fold away to nothing beyond a few tens of metres
    (the vertex shader collapses each onto its own middle), so a level's far cups cost nothing and never crawl.
-   Merged meshes are kept per place and what has been taken, so walking about rebuilds nothing.
-   Switch: `things` (the run's, in Tinker: the rules make none) and the look's `thingsDrawn` (draw them or not). */
+   Merged meshes are kept per place and what has been taken, so walking about rebuilds nothing. */
 import { feline } from './themeflag.js';
 import { FURS, curledCat } from './catkit.js';
 import { P as PT, kit, kitMat } from './kit.js';
 import { addOutline } from './outline.js';
-import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { R } from './ctx.js';
 import { variant } from './furniture.js';
-
-LOOK_SWITCHES.push(['thingsDrawn', 'Things in rooms, drawn']);
-LOOK_SWITCHES.push(['furniture', 'Furniture by wealth, broken when abandoned']);
-const thingsOn = () => lookOn('thingsDrawn') && lookOn('light');
 
 const C = (hex) => new THREE.Color(hex);
 const dk = (hex, k) => C(hex).multiplyScalar(k).getHex();
@@ -484,15 +479,14 @@ const MODELS = {
 const GEOS = new Map(); // a model by kind, colour and age: its geometry, kept
 function modelGeo(id, col, old, t) {
   t = t || {};
-  const byUse = lookOn('furniture'),
-    key = id + ':' + col + ':' + (old ? 1 : 0) + (byUse ? ':' + (t.g === undefined ? '' : t.g) + ':' + (t.dom || '') : '');
+  const key = id + ':' + col + ':' + (old ? 1 : 0) + (':' + (t.g === undefined ? '' : t.g) + ':' + (t.dom || ''));
   let g = GEOS.get(key);
   if (g) return g;
   const kd = R.thingKind(id),
     k = kit(),
     m = MODELS[(kd && kd.model) || id] || MODELS.crate;
   // furniture with character (furniture.js, C8.5): the new kinds, a poor and a rich version, broken when old
-  if (!(byUse && variant((kd && kd.model) || id, k, col, { g: t.g, old, dom: t.dom, fixed: kd && kd.fixed }))) m(k, col);
+  if (!variant((kd && kd.model) || id, k, col, { g: t.g, old, dom: t.dom, fixed: kd && kd.fixed })) m(k, col);
   g = k.build();
   if (old) {
     // old things: greyer and darker, as if dust lay on them
@@ -604,7 +598,6 @@ function catOn(list, t, geo, x, y, z) {
   list.push({ g: curledCat(FURS[(h >> 7) % FURS.length]), x, y: y + top, z, ry: ((h >> 3) % 628) / 100 });
 }
 function thingsGroup(S, id, ts, pos, frame, list) {
-  if (!thingsOn()) return null;
   const left = list || R.thingsLeft(S, id),
     map = list ? null : R.mapOf(S, id),
     dropped = [];
@@ -667,4 +660,4 @@ function thingsGroup(S, id, ts, pos, frame, list) {
   if (g.parent) g.parent.remove(g);
   return g;
 }
-export { thingsGroup, MODELS as THING_MODELS, thingsOn };
+export { thingsGroup, MODELS as THING_MODELS };

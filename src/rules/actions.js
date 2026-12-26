@@ -126,8 +126,7 @@ function move(s, dx, dy, at) {
   }
   const g = groundHere(s);
   s.lastGround = s.terrain[here(s)];
-  if (g.wet && !s.off.warmth && stat(s, 'wetSafe', 0) <= 0)
-    s.player.warmth = Math.max(0, s.player.warmth - g.wet * s.tun.coldScale);
+  if (g.wet && stat(s, 'wetSafe', 0) <= 0) s.player.warmth = Math.max(0, s.player.warmth - g.wet * s.tun.coldScale);
   if (s.lastGround !== was && s.lastGround >= 3 && s.lastGround < WALL)
     say(
       s,
@@ -184,24 +183,22 @@ function arrive(s) {
       'good',
     );
   }
-  {
-    const d = s.depots[here(s)];
-    if (d && d.coin && !d.remains) {
-      s.player.coin += d.coin;
-      say(
-        s,
-        (d.store ? 'A store-room, untouched. ' : '') +
-          'You pick up ' +
-          d.coin +
-          ' coin.' +
-          (d.items.length ? ' There is more in the Pack screen.' : ''),
-        'good',
-      );
-      d.coin = 0;
-    }
-    if (d && d.items.some((i) => i.base === 'relic') && !hasItem(s, 'relic'))
-      say(s, 'On a plinth lies the ' + s.quest.relic + '. Open Pack to take it.', 'good');
+  const d = s.depots[here(s)];
+  if (d && d.coin && !d.remains) {
+    s.player.coin += d.coin;
+    say(
+      s,
+      (d.store ? 'A store-room, untouched. ' : '') +
+        'You pick up ' +
+        d.coin +
+        ' coin.' +
+        (d.items.length ? ' There is more in the Pack screen.' : ''),
+      'good',
+    );
+    d.coin = 0;
   }
+  if (d && d.items.some((i) => i.base === 'relic') && !hasItem(s, 'relic'))
+    say(s, 'On a plinth lies the ' + s.quest.relic + '. Open Pack to take it.', 'good');
   const st = siteHere(s);
   if (!st) return;
   st.seen = true;
@@ -499,10 +496,8 @@ function search(s) {
     st.searched = true;
     s.known.civ = true;
     learn(s, 'habit');
-    {
-      const left = AXES.filter((a) => !s.civKnown[a]);
-      if (left.length) learn(s, left[Math.floor(srand(s) * left.length)]);
-    }
+    const left = AXES.filter((a) => !s.civKnown[a]);
+    if (left.length) learn(s, left[Math.floor(srand(s) * left.length)]);
     let burned = 0;
     for (let i = 0; i < sr.items; i++) {
       if (srand(s) >= sr.itemChance) continue;
@@ -524,11 +519,9 @@ function search(s) {
       d().fuel += sr.fuel;
       found.push(sr.fuel + ' fuel');
     }
-    {
-      const n = roll(s, 2, 6);
-      s.player.coin += n;
-      found.push(n + ' coin');
-    }
+    const n = roll(s, 2, 6);
+    s.player.coin += n;
+    found.push(n + ' coin');
     if (s.quest.keyTile === here(s) && (s.quest.keyArea || 'overworld') === s.area) {
       const k = makeItem(s, 'key', null, null, true);
       k.label = 'Key to the ' + s.quest.vault.name;
@@ -575,11 +568,9 @@ function search(s) {
     d().fuel += st.fuel;
     d().water += st.water;
     if (st.fuel || st.water) found.push(st.fuel + ' fuel', st.water + ' water');
-    {
-      const n = roll(s, 1, 6);
-      s.player.coin += n;
-      found.push(n + ' coin');
-    }
+    const n = roll(s, 1, 6);
+    s.player.coin += n;
+    found.push(n + ' coin');
     if (st.loot || srand(s) < stat(s, 'luck', 0)) {
       const it = genItem(s);
       d().items.push(it);
@@ -698,11 +689,9 @@ function leaveItem(s, id) {
   if (s.over) return false;
   const i = s.player.items.findIndex((x) => x.id === id);
   if (i < 0) return false;
-  {
-    const it = s.player.items.splice(i, 1)[0];
-    delete it.eq;
-    depotHere(s, true).items.push(it);
-  }
+  const it = s.player.items.splice(i, 1)[0];
+  delete it.eq;
+  depotHere(s, true).items.push(it);
   if (s.player.water > waterCap(s)) {
     const spill = s.player.water - waterCap(s);
     s.player.water = waterCap(s);
@@ -815,7 +804,6 @@ function actions(s) {
 }
 function forecast(s) {
   const n = stormOf(s).name;
-  if (s.off.weather) return 'Clear';
   if (s.weather.storm) return n.charAt(0).toUpperCase() + n.slice(1);
   if (!clock(s).isDay) return 'Night sky';
   const h = (s.weather.changeAt - s.time) / 60;

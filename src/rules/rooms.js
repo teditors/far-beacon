@@ -16,12 +16,9 @@
    - An abandoned house: some of its furniture gone, the rest broken and dusty (the view draws it so), cobwebs, fallen
      plaster and boards, shards, and now and then one thing that has come through whole.
    - The temple's god: the shrine on its altar is the god's own (a bowl of still water for a god of water, a broken
-     shield for a god of war...), and its holy symbols are named for the god.
-
-   Switch: s.off.rooms (the furnishing of commission 7). Nothing is stored: houses are made from the seed. */
+     shield for a god of war...), and its holy symbols are named for the god. Nothing is stored: houses are made from the seed. */
 import { C, W, H, FLOOR, WALL, idx } from './core.js';
 import { furnish, thingKind } from './things.js';
-import { SWITCHES } from './hooks.js';
 
 const U = () => C.roomsByUse;
 const LAID = ['living', 'dining', 'kitchen', 'hall', 'taproom']; // rooms where a place is laid at the table
@@ -378,8 +375,6 @@ function doorOf(ri, open, cells, terrain) {
     for (const n of [k - 1, k + 1, k - W, k + W]) if (n >= 0 && n < W * H && cells[n] === ri && terrain[n] === FLOOR) return n;
   return null;
 }
-const roomsOn = (s) => !s.off.rooms;
-SWITCHES.push(['rooms', 'Rooms furnished by what they are for']);
 
-export { planFor, furnishByUse, abandonSpec, survivor, doorOf, roomsOn };
+export { planFor, furnishByUse, abandonSpec, survivor, doorOf };
 export { WALL as _WALL };

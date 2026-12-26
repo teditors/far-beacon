@@ -1,7 +1,6 @@
 /* Named artifacts: a few per world, rolled at creation from content/artifacts.js. One is for sale in the town, one lies
    beside the relic at the bottom of the locked place, one is in a cache in a region away from home.
-   An artifact is an ordinary item with `art` (its power's id) and `artName`. Switch: s.off.artifacts (rolls none, and
-   switches off the powers of any already found). */
+   An artifact is an ordinary item with `art` (its power's id) and `artName`. */
 import { C, H, W, byId, clamp, idx, on, say, stream } from './core.js';
 import './interiors.js'; // the generators below are wrapped, so they must exist first
 import './worldgen.js';
@@ -10,7 +9,7 @@ import { makeItem } from './items.js';
 import { active } from './equipment.js';
 import { SYSTEMS } from './systems.js';
 import { SOURCES, waterCap } from './stats.js';
-import { NOTES, SWITCHES } from './hooks.js';
+import { NOTES } from './hooks.js';
 
 const A = () => C.artifacts;
 const powerOf = (it) => (it && it.art ? byId(A().powers, it.art) : null);
@@ -29,7 +28,6 @@ function makeArtifact(s, r, used) {
 }
 
 on('worldBorn', (s, d) => {
-  if (d.off.artifacts) return;
   const r = stream(s.seed, 'artifacts'),
     used = [],
     n = A().count;
@@ -99,9 +97,9 @@ SYSTEMS.push({
     const p = s.player;
     for (const it of p.items) {
       const pw = powerOf(it);
-      if (s.off.artifacts || !pw || !pw.tick || !active(it)) continue;
+      if (!pw || !pw.tick || !active(it)) continue;
       if (pw.tick.water) p.water = Math.min(waterCap(s), p.water + pw.tick.water * dt);
-      if (pw.tick.warmthFloor && !s.off.warmth) p.warmth = Math.max(p.warmth, pw.tick.warmthFloor);
+      if (pw.tick.warmthFloor) p.warmth = Math.max(p.warmth, pw.tick.warmthFloor);
       if (pw.tick.stamina && ctx.activity === 'move') p.stamina = Math.min(100, p.stamina + pw.tick.stamina * dt);
     }
   },
@@ -118,7 +116,6 @@ on('did', (s, d) => {
       say(s, 'You hold ' + it.artName + '. ' + powerOf(it).text, 'good');
     }
 });
-SWITCHES.push(['artifacts', 'Named artifacts']);
 NOTES.push((s) =>
   s.artifacts
     ? [

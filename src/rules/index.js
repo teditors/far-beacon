@@ -406,14 +406,7 @@ const api = {
   playerAC,
   xpFor,
   weaponOf,
-  SWITCHES: [
-    ['weather', 'Weather'],
-    ['warmth', 'Cold and warmth'],
-    ['thirst', 'Thirst'],
-    ['affixes', 'Item affixes'],
-    ['gods', 'God pacts'],
-    ...SWITCHES,
-  ],
+  SWITCHES,
 };
 const ACTIONS = [
   'move',

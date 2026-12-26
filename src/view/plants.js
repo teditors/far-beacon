@@ -7,11 +7,8 @@
    (which reuse the named woodlands) need nothing new. A new shape is a function in SHAPES. */
 import { P, kit, kitMat, swayPatch, swaying } from './kit.js';
 import { addOutline, outlineMat, outlineOn } from './outline.js';
-import { LOOK_SWITCHES, lookOn } from './quality.js';
 import { feline } from './themeflag.js';
 import { catTree } from './catworld.js';
-
-LOOK_SWITCHES.push(['plants', 'Trees with shapes']);
 
 const BARK = 0x5b4532,
   PALE_BARK = 0xe6e1d4,
@@ -179,7 +176,6 @@ function treeMat(forest) {
   m.dispose = () => {};
   return (MATS[shape] = m);
 }
-const plantsOn = () => lookOn('plants') && lookOn('light');
 /* Near and far. The trees that could ever come within `radius` of the player (the region and a band round it) are
    kept in a list; two instanced meshes draw them, one with the near shape and one with the far, and every time the
    player has walked a little way the list is sorted again into the two (updateLOD). That is one copy of some
@@ -246,4 +242,4 @@ function updateLOD(rec, x, z, radius, force) {
   rec.near.instanceMatrix.needsUpdate = rec.far.instanceMatrix.needsUpdate = true;
   rec.near.instanceColor.needsUpdate = rec.far.instanceColor.needsUpdate = true;
 }
-export { treeModel, treeMat, shapeOf, plantsOn, SHAPES, makeLOD, updateLOD };
+export { treeModel, treeMat, shapeOf, SHAPES, makeLOD, updateLOD };

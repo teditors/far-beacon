@@ -3,7 +3,7 @@
    about on your map, a pilgrim tells you where the nearest thing you have not found lies (a dungeon's stair, a shadow
    in the sky, a place in the water, a door), a trapper buys hides and bone, and a lost traveller needs water and pays
    it back. Once dealt with they move on. They give the long legs between towns a chance of help, and point the way to
-   the places of commission 4. Switch: s.off.wayfarers (at creation of each region; and they stop talking). */
+   the places of commission 4. */
 import { C, H, W, byId, clamp, idx, on, say, srand, stream } from './core.js';
 import './worldgen.js';
 import {
@@ -24,7 +24,7 @@ import { SITE_NAME, dirFrom, siteHere } from './map.js';
 import { mark } from './quest.js';
 import { gainXp } from './progress.js';
 import { waterCap } from './stats.js';
-import { ACTIONS, SWITCHES, TALK } from './hooks.js';
+import { ACTIONS, TALK } from './hooks.js';
 import { deepDoor, deepsOf } from './deeps.js';
 import { skiesOf } from './sky.js';
 import { seaPlacesOf } from './sea.js';
@@ -39,7 +39,7 @@ SITE_NAME.wayfarer = 'campfire';
   const region = GENERATORS.region;
   GENERATORS.region = (s, rec) => {
     const m = region(s, rec);
-    if (s.off.wayfarers || rec.id === HOME) return m;
+    if (rec.id === HOME) return m;
     const r = stream(s.seed, 'wayfarer:' + rec.id);
     if (!(r() < X().chance)) return m;
     let t = X().kinds.reduce((a, k) => a + k.weight, 0) * r(),
@@ -115,7 +115,7 @@ function nearestUnknown(s) {
 /* ---------- talking at the fire ---------- */
 const atFire = (s) => {
   const st = siteHere(s);
-  return st && st.kind === 'wayfarer' && !st.gone && !s.off.wayfarers ? st : null;
+  return st && st.kind === 'wayfarer' && !st.gone ? st : null;
 };
 TALK.push({
   info(s) {
@@ -263,6 +263,5 @@ on('did', (s, ev) => {
       : 'A small fire, and someone beside it: ' + st.name + ', ' + kindOf(st).name + '.',
   );
 });
-SWITCHES.push(['wayfarers', 'Wayfarers in the wilds']);
 
 export { unknownThings, nearestUnknown };

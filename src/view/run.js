@@ -235,19 +235,17 @@ function tick(dt, now) {
       tz = Math.floor((z - V.townAt.z + h) / TOWN_TS);
     return tx >= 0 && tz >= 0 && tx < R.W && tz < R.H ? { x: tx, y: tz } : null;
   };
-  {
-    const tm = !indoor && V.townAt && V.townId ? R.mapOf(V.S, V.townId) : null,
-      wall = (x, z) => {
-        const t = townTile(x, z);
-        return !!(t && tm && tm.terrain[t.y * R.W + t.x] === R.WALL);
-      };
-    if (tm && wall(nx, nz)) {
-      if (!wall(nx, P.z)) nz = P.z;
-      else if (!wall(P.x, nz)) nx = P.x;
-      else return;
-    }
-    enterAt = townTile(nx, nz);
+  const tm = !indoor && V.townAt && V.townId ? R.mapOf(V.S, V.townId) : null,
+    wall = (x, z) => {
+      const t = townTile(x, z);
+      return !!(t && tm && tm.terrain[t.y * R.W + t.x] === R.WALL);
+    };
+  if (tm && wall(nx, nz)) {
+    if (!wall(nx, P.z)) nz = P.z;
+    else if (!wall(P.x, nz)) nx = P.x;
+    else return;
   }
+  enterAt = townTile(nx, nz);
   const tx = tileOf(nx),
     tz = tileOf(nz);
   if (tx !== V.S.player.x || tz !== V.S.player.y) {

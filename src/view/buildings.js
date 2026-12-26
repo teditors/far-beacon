@@ -8,13 +8,10 @@ import { R } from './ctx.js';
 import { P, WIND, kit, kitMat } from './kit.js';
 import { addOutline } from './outline.js';
 import { surface } from './paint.js';
-import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { feline } from './themeflag.js';
 import { roofCat, roofEars } from './catworld.js';
 import { FURS } from './catkit.js';
-
-LOOK_SWITCHES.push(['towns', 'Towns built in their own style']);
-const townsOn = () => lookOn('towns') && lookOn('light');
 
 // small seeded dice for one town
 function dice(seed) {
@@ -48,10 +45,9 @@ function styleOf(S, townId, biome) {
   if (!biome) biome = area && S.areas[area] ? R.byId(R.C.biomes, S.areas[area].biome) : R.biomeOf(S);
   const climate = climateOf(biome),
     st = Object.assign({ climate }, L.climates[climate] || L.climates.temperate),
-    off = S.off && S.off.towns,
-    tr = (culture && !off && L.trades[culture.trade]) || {},
-    cu = (culture && !off && L.customs[culture.custom]) || {},
-    ra = (culture && !off && culture.rare && L.rares[culture.rare]) || {};
+    tr = (culture && L.trades[culture.trade]) || {},
+    cu = (culture && L.customs[culture.custom]) || {},
+    ra = (culture && culture.rare && L.rares[culture.rare]) || {};
   Object.assign(st, {
     props: tr.props || ['barrel', 'crates'],
     chimneys: tr.chimneys !== undefined ? tr.chimneys : 0.3,
@@ -981,4 +977,4 @@ function hamletGroup(S, biome, seed) {
   lamp(K, st, 2.4, 2.4);
   return finish(K, st, group);
 }
-export { townGroup, hamletGroup, styleOf, setNight, townsOn, PROPS, climateOf, GLOW };
+export { townGroup, hamletGroup, styleOf, setNight, PROPS, climateOf, GLOW };

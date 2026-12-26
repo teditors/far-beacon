@@ -4,7 +4,7 @@
    time you go down to it (GENERATORS.deep), from its own stream, so a dungeon costs nothing until it is walked.
    The locked place is the oldest dungeon: its levels keep their own generator, but share everything else (levels in
    the jump list, the odd levels, deeper is richer, the view). Plots may put what they need at any level (d.held,
-   added when that level is built). Switch: s.off.deeps (at creation: no dungeons but the locked place).
+   added when that level is built).
    Level areas: id '<dungeon id>.<level>', kind 'deep', with { deep, level, levels, theme, floor (an odd level) }. */
 import { C, H, W, WALL, FLOOR, byId, clamp, emit, idx, on, say, stream } from './core.js';
 import './interiors.js';
@@ -30,7 +30,7 @@ import { findSite } from './quest.js';
 import { stat, SOURCES } from './stats.js';
 import { advance } from './systems.js';
 import { gainXp } from './progress.js';
-import { ACTIONS, ENTRANCES, LEVELS, LOOKS, NOTES, PLACES, SWITCHES } from './hooks.js';
+import { ACTIONS, ENTRANCES, LEVELS, LOOKS, NOTES, PLACES } from './hooks.js';
 import { applyQuirk, rollQuirk } from './floors.js';
 import { makeArtifact } from './artifacts.js';
 import { genOf } from './worldset.js';
@@ -46,7 +46,6 @@ SITE_NAME.cellar = 'cellar stair';
 /* ---------- at world creation: which dungeons, where, how deep ---------- */
 // Roll a world's dungeons: when it is made, and once for a world made before there were any (deepen.js).
 function rollDeeps(s, ev) {
-  if (ev.off.deeps) return;
   const set = ev.set || genOf(s),
     r = stream(s.seed, 'deeps'),
     X = D(),
@@ -75,7 +74,7 @@ function rollDeeps(s, ev) {
   for (const t of [s.town].concat(s.towns || [])) if (t && r() < X.townChance * set.dungeons) add(townId(t), 'town');
   // the most powerful things lie deepest: an artifact of its own at the bottom of the deepest dungeon
   const deepest = list.slice().sort((a, b) => b.depth - a.depth)[0];
-  if (deepest && deepest.depth >= 3 && !ev.off.artifacts) deepest.prize = makeArtifact(s, stream(s.seed, 'deeps:art'), []);
+  if (deepest && deepest.depth >= 3) deepest.prize = makeArtifact(s, stream(s.seed, 'deeps:art'), []);
   s.deeps = list;
   // maps already built (home, the regions round it, the towns) get their stairs now; the rest as they are built
   for (const id in s.areas) {
@@ -662,7 +661,6 @@ NOTES.push((s) => {
       ]
     : [];
 });
-SWITCHES.push(['deeps', 'Dungeons (new worlds)']);
 
 export {
   rollDeeps,

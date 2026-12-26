@@ -8,8 +8,7 @@
    Places (s.seaPlaces): a floating town, wrecks, merfolk halls and sea caves in seas, a drowned shrine in some lakes,
    each made when its region is built (ids from the region, so the order you explore in changes nothing). Their levels
    are areas of kind 'sea' (ids '<place id>.<level>'), built when first reached. A place under the water needs a way
-   to breathe; without one, under water or swimming in deep water, you drown a little every hour.
-   Switch: s.off.sea (at creation: no seas, no lakes). */
+   to breathe; without one, under water or swimming in deep water, you drown a little every hour. */
 import { C, H, W, WALL, FLOOR, VOID, DEEP, byId, clamp, emit, idx, on, say, stream } from './core.js';
 import './worldgen.js';
 import {
@@ -31,7 +30,7 @@ import { reveal, sightRadius, siteHere, SITE_NAME } from './map.js';
 import { gainXp } from './progress.js';
 import { stat, SOURCES } from './stats.js';
 import { SYSTEMS } from './systems.js';
-import { ACTIONS, COSTS, ENTRANCES, LEVELS, LOOKS, NOTES, PLACES, SKETCHERS, SWITCHES } from './hooks.js';
+import { ACTIONS, COSTS, ENTRANCES, LEVELS, LOOKS, NOTES, PLACES, SKETCHERS } from './hooks.js';
 import { genOf } from './worldset.js';
 import { jumpRegion } from './godmode.js';
 import { LAYOUTS as DEEP_LAYOUTS } from './deeps.js';
@@ -70,7 +69,6 @@ SOURCES.push({
 
 /* ---------- seas, chosen before the land is made ---------- */
 SKETCHERS.push((seed, world, off, set) => {
-  if (off.sea) return;
   const r = stream(seed, 'sea'),
     chance = set ? set.sea : S().chance;
   if (!(r() < (chance === undefined ? 0.4 : chance))) return;
@@ -214,7 +212,7 @@ function addPlace(s, rec, m, r, kind, n, at) {
   const region = GENERATORS.region;
   GENERATORS.region = (s, rec) => {
     const m = region(s, rec);
-    if (s.off.sea || (s.gen && s.gen.sea === 0)) return m;
+    if (s.gen && s.gen.sea === 0) return m;
     const r = stream(s.seed, 'sea:' + rec.id);
     if (rec.biome === 'sea') {
       seaRegion(s, rec, m);
@@ -247,7 +245,7 @@ const seaIds = (s) => {
   return out;
 };
 on('worldBorn', (s, ev) => {
-  if (ev.off.sea || !s.world.sea) return;
+  if (!s.world.sea) return;
   seaPlan(s);
   const seas = seaIds(s);
   // the town nearest the sea sells a coracle and draughts of gills
@@ -554,6 +552,5 @@ NOTES.push((s) => {
     },
   ];
 });
-SWITCHES.push(['sea', 'Seas, lakes and the deep (new worlds)']);
 
 export { placesOf as seaPlacesOf, placeById as seaPlaceById, enterWater, hasBoat, breathes, updateSwim, seaLevelRec, seaIds };

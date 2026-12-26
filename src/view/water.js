@@ -7,13 +7,11 @@
    - depth: shallow water is clear and tinted, deep water darker and nearly opaque, and it fades out at the banks;
    - swell: deep water rises and falls in long slow waves;
    - ice: a frozen river is still, pale and opaque, with a cold gleam.
-   On Low it is a plain see-through surface lit per vertex. Switch: `water`. */
-import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
+   On Low it is a plain see-through surface lit per vertex. */
+import { Q } from './quality.js';
 import { WIND } from './kit.js';
 import { feline } from './themeflag.js';
 
-LOOK_SWITCHES.push(['water', 'Real water']);
-const waterOn = () => lookOn('water') && lookOn('light');
 const SKY = { value: new THREE.Color(0xa8c4dc) };
 
 const MATS = {};
@@ -232,4 +230,4 @@ function seaSheet(size, color) {
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return new THREE.Mesh(geo, waterMat());
 }
-export { waterOn, waterMesh, seaSheet, setWaterSky, waterMat };
+export { waterMesh, seaSheet, setWaterSky, waterMat };

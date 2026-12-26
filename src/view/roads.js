@@ -14,13 +14,12 @@
 
    The ribbon is one mesh per kind (its verge drawn translucent over the ground, so it blends whatever the ground's
    colour), the kerbs, blocks, posts and parapets are instanced: a handful of draw calls for all the roads in sight.
-   `roadNear` tells the grass where not to grow. Switch: the look's `roads` (Settings): off, the old grey tiles. */
+   `roadNear` tells the grass where not to grow. */
 import { HALF, R, TS, mulberry } from './ctx.js';
-import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { rnd, noiseField, stones, cellOf, dataTexture, toByte, fbm } from './paint.js';
 
-LOOK_SWITCHES.push(['roads', 'Roads that look made']);
-const roadsOn = () => lookOn('roads') && lookOn('light') && !Q.lite; // not on the hidden Fallback
+const roadsOn = () => !Q.lite; // not on the hidden Fallback
 
 /* The kinds of road: width of the made surface (m), verge each side, colour, and what lines its edges. */
 const KINDS = {

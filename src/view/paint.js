@@ -6,9 +6,7 @@
      ground's shader (groundMaterial) mixes them by a weight on each point of the land, so every kind of ground has its
      own grain for the price of one texture.
    - SURFACES: stone, brick, wood, thatch, tiles, cloth and plaster, for buildings, props and people (C5.4 onward). */
-import { lookOn, LOOK_SWITCHES, Q } from './quality.js';
-
-LOOK_SWITCHES.push(['paint', 'Painted textures']);
+import { Q } from './quality.js';
 
 // a small seeded source, so the textures are the same on every load
 function rnd(seed) {
@@ -173,7 +171,7 @@ function groundMaterial() {
   mat.customProgramCacheKey = () => 'ground-painted';
   return mat;
 }
-const paintOn = () => lookOn('paint') && lookOn('light') && Q.grain;
+const paintOn = () => Q.grain;
 
 /* ---------- surfaces of things ---------- */
 const SURF = {};
@@ -471,7 +469,7 @@ const MAKERS = {
 // A surface's texture by name, in one of three variants (v: 0, 1, 2: other sizes of block, plank or tile, another
 // seed), at the quality's size, or null when the look is plain.
 function surface(name, v) {
-  if (!lookOn('paint') || !MAKERS[name]) return null;
+  if (!MAKERS[name]) return null;
   v = Math.abs(v | 0) % 3;
   const px = Q.texPx || 128,
     key = name + ':' + v + ':' + px;

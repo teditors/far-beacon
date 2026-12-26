@@ -15,13 +15,9 @@
      crisp, irregular edge, and a thin darker line runs along it, like an outline in a storybook.
 
    Cost: on Low and Medium two texture reads a pixel, as before (the macro is given to each point of the ground,
-   and there is no finer second reading or flowers); on High seven, and the flowers. Switch: the look's `grounds`
-   (Settings): off, the ground of commission 7. */
-import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
+   and there is no finer second reading or flowers); on High seven, and the flowers. */
+import { Q } from './quality.js';
 import { rnd, noiseField, stroke, fbm, stones, dataTexture, toByte } from './paint.js';
-
-LOOK_SWITCHES.push(['grounds', 'Ground with character (eight kinds, no tiling)']);
-const groundsOn = () => lookOn('grounds');
 
 /* ---------- the textures ---------- */
 let TEX = null;
@@ -304,4 +300,4 @@ ${hi ? '' : '*/'}`,
   return mat;
 }
 
-export { groundsOn, groundsMaterial, kindsOf, specialKind, macroAt, KINDS, textures as groundsTextures };
+export { groundsMaterial, kindsOf, specialKind, macroAt, KINDS, textures as groundsTextures };

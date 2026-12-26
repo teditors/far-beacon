@@ -10,13 +10,12 @@
    look switch ('sound') with music and effects volumes and a mute in Menu, Settings. It costs a few oscillators and
    filtered noise at any one time. */
 import { P, R, V } from './ctx.js';
-import { LOOK_CHANGED, LOOK_SWITCHES, SET, lookOn, saveSettings } from './quality.js';
+import { SET, saveSettings } from './quality.js';
 import { eventPiece, makeTune, nextBar } from './score.js';
 import { TH } from './themeflag.js';
 import { catSound, catVoice, useAudio } from './catsound.js';
 import { songsPlaying, updateSongs } from './catsongs.js';
 
-LOOK_SWITCHES.push(['sound', 'Sound and music']);
 if (SET.music === undefined) SET.music = 0.55;
 if (SET.sfx === undefined) SET.sfx = 0.8;
 
@@ -26,7 +25,7 @@ let A = null, // the audio context, made on the first tap
   sfxBus,
   verb,
   NOISE;
-const on = () => lookOn('sound') && !SET.mute;
+const on = () => !SET.mute;
 
 function start() {
   if (A) {
@@ -74,11 +73,6 @@ document.addEventListener('visibilitychange', () => {
   if (!A) return;
   if (document.hidden) A.suspend();
   else if (on()) A.resume();
-});
-LOOK_CHANGED.push((id) => {
-  if (id !== 'sound') return;
-  if (on()) start();
-  volumes();
 });
 function setVolume(kind, v) {
   if (kind === 'mute') SET.mute = !!v;

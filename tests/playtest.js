@@ -574,7 +574,8 @@ function interior(s, stats) {
   }
   if (!bfsStep(s, t.x, t.y)) R.rest(s);
 }
-// NO=year,gods plays with those switches off, from world creation on, to compare a piece against the game without it
+// NO=<switch>,... plays with those switches off (the ones a piece being tried out has, hooks.js SWITCHES), from world
+// creation on, to compare it against the game without it
 const NO = {};
 for (const k of (process.env.NO || '').split(',').filter(Boolean)) NO[k] = true;
 // SET=sky=1,doors=1 plays worlds made with those world settings (content/worldset.js)

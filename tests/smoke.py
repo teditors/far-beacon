@@ -110,12 +110,11 @@ async def main():
         if await pg.evaluate("()=>!document.getElementById('modal').hidden"): await pg.click('#modal-close')
         n = await pg.evaluate("()=>window.__g.S.player.items.length")
         if n == took[0]:  # seen and made to put it back (the theft piece): it can be taken where no one lives
-            await pg.evaluate("()=>{const g=window.__g;g.S.off.theft=true;g.refresh()}")
-            await press('Take the'); await pg.wait_for_timeout(300)
-            n = await pg.evaluate("()=>window.__g.S.player.items.length")
-            await pg.evaluate("()=>{const g=window.__g;delete g.S.off.theft;g.refresh()}")
-        assert n == took[0] + 1, 'could not pick a thing up in a house'
-        steps.append('took ' + await pg.evaluate("()=>{const S=window.__g.S;return Rules.itemName(S.player.items[S.player.items.length-1])}"))
+            assert await pg.evaluate("id=>Rules.thingsLeft(window.__g.S,window.__g.S.area).some(t=>t.id===id)", took[1]), 'a thing put back is gone'
+            steps.append('caught taking')
+        else:
+            assert n == took[0] + 1, 'could not pick a thing up in a house'
+            steps.append('took ' + await pg.evaluate("()=>{const S=window.__g.S;return Rules.itemName(S.player.items[S.player.items.length-1])}"))
         # and out of the door again
         await pg.evaluate("""()=>{const g=window.__g,S=g.S,L=Rules.houseOf(S,S.area),e=L.exit,ex=e%36,ey=Math.floor(e/36),dx=ex-L.entry.x,dy=ey-L.entry.y;
           S.player.x=L.entry.x-dx;S.player.y=L.entry.y-dy;g.refresh();g.P.yaw=Math.atan2(-dx,-dy);g.P.pitch=0}""")

@@ -106,10 +106,8 @@ function reveal(s, cx, cy, rad, quiet) {
         const st = s.sites[i];
         if (st && !st.seen && !(st.kind === 'trap' && !st.sprung && stat(s, 'trapSafe', 0) <= 0)) {
           st.seen = true;
-          {
-            const d = dirTo(s, x, y);
-            found.push(siteName(s, st) + (d === 'here' ? ', right here' : ' to the ' + d));
-          }
+          const d = dirTo(s, x, y);
+          found.push(siteName(s, st) + (d === 'here' ? ', right here' : ' to the ' + d));
         }
       }
     }

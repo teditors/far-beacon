@@ -72,7 +72,7 @@ function itemAffixes(it) {
 }
 function itemWeight(s, it) {
   let w = byId(C.bases, it.base).wt;
-  if (!s.off.affixes) for (const a of itemAffixes(it)) if (a.wtMul !== undefined) w *= a.wtMul;
+  for (const a of itemAffixes(it)) if (a.wtMul !== undefined) w *= a.wtMul;
   return w;
 }
 function weight(s) {
@@ -134,10 +134,8 @@ function describeItem(s, it) {
   for (const a of ax) mods = mods.concat(a.mods);
   const pw = it.art && C.artifacts ? byId(C.artifacts.powers, it.art) : null;
   let t = b.weapon ? b.weapon.dice[0] + 'd' + b.weapon.dice[1] + ' damage' + (b.weapon.finesse ? ', uses Dexterity' : '') : '';
-  {
-    const dm = describeMods(mods);
-    t += (t && dm ? ', ' : '') + dm;
-  }
+  const dm = describeMods(mods);
+  t += (t && dm ? ', ' : '') + dm;
   if (pw) t = pw.text + (t ? ' Also: ' + t : '');
   for (const a of ax)
     if (a.wtMul !== undefined) t += (t ? ', ' : '') + (a.wtMul === 0 ? 'weighs nothing' : 'weighs ' + a.wtMul + ' times normal');

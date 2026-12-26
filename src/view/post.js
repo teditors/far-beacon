@@ -4,18 +4,16 @@
      round itself, made from a quarter-size copy blurred twice;
    - grading: a touch more contrast and colour, the light warmed and the shadows cooled, the storybook palette;
    - a vignette: the corners darkened a little, to hold the eye in the middle.
-   Three small extra passes a frame. Switch: `post`.
+   Three small extra passes a frame.
    Commission 6 adds, in the last pass:
    - the look's grade (above, `grade`);
    - paper: a painted grain, fine speckle and long faint brush strokes fixed to the screen, so flat colour reads as
-     paint on paper (the look's `paper`). Switch: `paper`; Medium and High. */
-import { Q, LOOK_SWITCHES, lookOn } from './quality.js';
+     paint on paper (the look's `paper`). Medium and High. */
+import { Q } from './quality.js';
 import { NOW } from './mood.js';
 
-LOOK_SWITCHES.push(['post', 'Bloom and colour grading']);
-LOOK_SWITCHES.push(['paper', 'A painted grain over the picture']);
-const postOn = () => !!Q.post && lookOn('post') && lookOn('light');
-const paperOn = () => !!Q.paper && lookOn('paper') && !!NOW.look;
+const postOn = () => !!Q.post;
+const paperOn = () => !!Q.paper && !!NOW.look;
 
 let T = null; // the render targets, sized to the screen
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)),
