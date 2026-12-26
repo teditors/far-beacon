@@ -24,6 +24,9 @@ import { toonMat } from './toon.js';
 import { smoothNormals } from './outline.js';
 import { makeLOD, plantsOn, treeMat, treeModel, updateLOD } from './plants.js';
 import { thingsGroup } from './things.js';
+import { TH, feline } from './themeflag.js';
+import { catBed, cardboard } from './catworld.js';
+import { FURS, curledCat } from './catkit.js';
 import { HOUSE_TS, houseGroup, houseOrigin } from './rooms.js';
 
 /* ---------- scene ---------- */
@@ -228,6 +231,14 @@ const BUILD = {
         who.position.set(2.2, 0, 0.6);
         who.rotation.y = -1.9;
         g.add(who);
+        // Super Feline Mode (C9.6): a stray curled up by the fire, closer to it than is wise
+        if (feline()) {
+          const cat = new THREE.Mesh(curledCat(FURS[(st.who ? String(st.who).length : 3) % FURS.length]), kitMat());
+          cat.position.set(-1.1, 0, 0.9);
+          cat.scale.setScalar(1.3);
+          cat.rotation.y = 0.8;
+          g.add(cat);
+        }
       }
       return g;
     }
@@ -471,7 +482,10 @@ const BUILD = {
     return g;
   },
   ruin(s, site, at) {
-    if (ruinsOn() && at) return cachedModel('ruin' + s.seed + ':' + at.seed, () => ruinGroup(s, at.seed)); // laid block by block and aged (ruins.js)
+    if (ruinsOn() && at)
+      return cachedModel('ruin' + s.seed + ':' + at.seed, () =>
+        feline() ? cardboard(ruinGroup(s, at.seed), at.seed) : ruinGroup(s, at.seed),
+      ); // laid block by block and aged (ruins.js); cardboard in Super Feline Mode (C9)
     // shape = building habit, stone = style, height = age, tint and props = doom, flag = affinity
     const g = new THREE.Group(),
       body = new THREE.Group(),
@@ -545,7 +559,7 @@ const BUILD = {
 const MODELS = new Map();
 const noop = () => {};
 function cachedModel(key, make) {
-  key += '|' + Q.label + '|' + JSON.stringify(SET.off);
+  key += '|' + Q.label + '|' + JSON.stringify(SET.off) + '|' + (TH.id || ''); // C9: a theme dresses models
   let m = MODELS.get(key);
   if (!m) {
     m = make();
@@ -1570,6 +1584,16 @@ function drawArea(id, kind, nb, L) {
               { key: 'folk:' + id + ':' + folkId(st), speed: 1.4, roam: ts * 0.3, rise: false }
             : { key: 'site:' + id + ':' + k },
         );
+      // Super Feline Mode (C9.5): most townsfolk have a cat, which walks the streets near them
+      if (who && st.kind === 'folk' && feline() && hashStr(st.name || '') % 3 !== 0) {
+        const h = hashStr(st.name || ''),
+          cg = new THREE.Group();
+        cg.add(creatureActor('housecat', 0xffffff, FURS[h % FURS.length]));
+        cg.position.set(x + 1.2, y, z + 0.6);
+        cg.rotation.y = (h % 628) / 100;
+        dynGroup.add(cg);
+        track(cg, cg.children[0], { key: 'cat:' + id + ':' + folkId(st), speed: 2.2, roam: ts * 0.45, rise: false });
+      }
     }
   const camp = !nb && V.S.camp && V.S.camp.area === id ? V.S.camp.i : null;
   // the things of the place (C7): furniture, cups, bones..., and things put down again where they were left
@@ -1616,7 +1640,7 @@ function drawArea(id, kind, nb, L) {
         fog: false,
       });
     if (actorsOn()) {
-      g.add(creatureActor(sp.form, col, eye.color.getHex()));
+      g.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare));
       if (fxOn()) g.add(blob({ hound: 0.9, brute: 1.4, wight: 0.7, serpent: 1.1 }[sp.form] || 1));
     } else if (sp.form === 'hound')
       g.add(
@@ -1692,7 +1716,23 @@ function drawArea(id, kind, nb, L) {
       });
     }
   }
-  if (camp !== null) {
+  if (camp !== null && feline()) {
+    // Super Feline Mode (C9): a cat bed where the tent stood, a warm laptop and the fire (a sunbeam, they say)
+    const [x, y, z] = at(camp, 5, 3),
+      bed = catBed(),
+      // and a cat already asleep in it, as there always is in any bed you want
+      cat = new THREE.Mesh(curledCat(FURS[(V.S.seed + camp) % FURS.length]), kitMat());
+    bed.position.set(x, y, z);
+    cat.position.set(x + 0.2, y + 1.12, z - 0.2);
+    cat.scale.setScalar(3);
+    cat.rotation.y = 2.2;
+    dynGroup.add(bed, cat);
+    if (fxOn()) {
+      const f = fire(1);
+      f.position.set(x - 3.5, ground(x - 3.5, z + 3) + 0.05, z + 3);
+      dynGroup.add(f);
+    }
+  } else if (camp !== null) {
     const [x, y, z] = at(camp, 5, 3),
       t = new THREE.Mesh(new THREE.ConeGeometry(3, 3.6, 4), std(0xd9a24a));
     t.position.set(x, y + 1.8, z);

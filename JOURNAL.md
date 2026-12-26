@@ -1,3 +1,351 @@
+# Commission 9
+
+The brief (COMMISSION.md): Super Feline Mode. The same game, but every word, face, foe and sound is about cats, so that
+nobody could doubt the developer has a troubling obsession with them. A theme layer rather than edits everywhere; a
+switch; a rare roll that makes a world feline whether asked or not. Pieces, newest first below.
+
+## Summary
+
+Seven pieces, newest first below. The first three and a commit of polish made the mode; the fourth came after Andrew
+said "Get catty". Every check passes,
+the full one with the browser test, which now chooses Super Feline Mode on the new world screen, taps the splash away,
+finds cat words where the plain ones were, tries the cat songs, and turns the mode off again to find every word back.
+No save migration: the choice is one optional field (`s.theme`), and a rolled world stores nothing.
+
+| # | Piece | Switch | Verdict |
+| --- | --- | --- | --- |
+| C9.1 | The theme layer: every word on every screen catted (breeds, callings, kibble, naps, catnip, treats, the Red Dot, the Laser Pointer, hissy fits and furricanes, the Vacuum Tyrant, the Cult of the Cucumber), names catted by their syllables, a flashy splash of flying cats, pink paw-printed panels | the world's `theme` (new world screen, Settings); `felineroll` | pearl |
+| C9.2 | Cat faces on everyone, the foes a cat fears (the dog next door, the vacuum cleaner, the spray bottle, the cucumber, dust bunnies), a scratching-post beacon, a cat-bed camp with a warm laptop, cardboard ruins, cat-eared roofs, cat trees, a whiskered sun | the same | pearl |
+| C9.3 | A cat soundtrack (the score meows, mrrows, trills and purrs; foes woof, whirr and psst; you hiss and purr) and the player for Andrew's own cat songs, outside the one-file game | the same; device setting `catSongs` | solid |
+| (polish) | A paw print for you on the maps, a party for a win, the end screens' words | | small |
+| C9.4 | Being a cat: ears, a swiping paw and naps in the view (whiskers and blinks later cut, C9.8); paw prints behind you; 3 a.m. zoomies; 36 lines rewritten in a cat's own voice; an inner monologue in thought bubbles; cats asleep on the beds and tables | the same | pearl |
+| C9.5 | The world talks like a cat: the elder's tale, townsfolk, epitaphs, the god's terms, the inn, the shop and every trouble's ending in a cat's own voice (82 lines in all); a cat asleep in your camp bed, strays by the wayfarers' fires; big cats sitting on two roofs in five; a cat walking the streets with most townsfolk | the same | solid |
+| C9.6 | Every trouble's giver and every wayfarer asks in a cat's voice (102 lines in all), checked by the theme test | the same | solid |
+| C9.7 | Menu's How to play rewritten as How to be a cat | the same | small, but read by everyone |
+| C9.8 | Whiskers and blinking taken out of the cat's-eye view, at Andrew's word | | a needed cut |
+| C9.9 | Water drawn as heaps of kibble; a self-rescue when the view and the rules drift apart (a stuck-after-a-nap report) | | pearl (kibble), a safety net |
+
+**The bot, with the mode on and off** (`THEME=feline node tests/playtest.js 150`, three seed sets of 150): off 30, 14
+and 20 wins (20%, 9%, 13%); on 30, 14 and 20. Not merely within noise: the same worlds, won and lost the same way,
+every one, since the rules never read the theme (and tests/theme.test.js checks that the same moves make the same
+world with it on and off). With the mode on the bot also turned every log line it saw into cat words as it played
+(about 11,800 lines a set) without a fault.
+
+**Size.** The page grew by about 27 KB (1,085 to 1,112 KB): the dictionary, the splash, the catted models and the cat
+voices. Andrew's songs never go in it.
+
+**My three best jokes.**
+1. **The whole quest is chasing the red dot.** The beacon is the Red Dot, its tower a scratching post with a laser for
+   a beam, the relic a Laser Pointer (when it is a lens: otherwise a jingle bell, a paper crown or a squeaky horn), and
+   the key a tin opener for the sealed tuna tin. The last line becomes: "You set the Laser Pointer of the Tokhirutfluff
+   in the Red Dot. The sunbeam catches, and turns, and holds." and then "The Laser Pointer of the Tokhirutfluff is
+   home, and purring"
+2. **The serpent is a cucumber.** It lies in the grass with googly eyes, hisses, drains your pep, and has a cult.
+3. **The household things have opinions.** A vase (soon to be knocked over), a box (IF I FITS), a hand mirror (who is
+   THAT cat?), a kitchen knife (not a toy), a ball of yarn (MINE), a broom (sworn enemy), a heap of fallen plaster (it
+   was like that); the inn is a Cat Café, the shop a Pet Shop, the coin treats, and the bandages cones of shame.
+
+**What I would do next** (1 to 3 of the first list are done in C9.4).
+1. More lines in a cat's voice: the troubles' own steps and endings, the wayfarers, the lost people's lore.
+2. A cat flap in every door, scratch marks on the walls, a knocked-over cup by every table.
+3. The troubles' steps on the goal line, and the lore of the lost peoples, in a cat's voice.
+4. A second theme through the same layer (Andrew may have one in mind); the dictionary, kit and sound bank are its
+   whole shape.
+5. Merge, so `tools/site.sh` on `main` copies Andrew's songs beside the published pages, then add the songs.
+
+**CHANGELOG row for the merge into `main`** (ready to paste, with the version that merge gets):
+
+| v0.20 | Commission 9: Super Feline Mode, a total conversion to cats with the rules untouched. Chosen on the new world screen or in Settings, or rolled by itself in about one world in fifty, it dresses every word (breeds for races, Meowladins and Clawgues, kibble for water, naps, catnip, treats, the Red Dot and the Laser Pointer, hissy fits and furricanes, the Vacuum Tyrant, the Cult of the Cucumber), every face (cat heads on everyone), every foe (the dog next door, vacuum cleaners, spray bottles, cucumbers, dust bunnies), the land (a scratching-post beacon, cat-bed camps, cardboard ruins, cat-eared roofs, cat trees, a whiskered sun) and the sound (a score of meows, trills and purrs), with a splash of flying cats. You are a cat: a swiping paw in the view, paw prints behind you, 3 a.m. zoomies, a thought bubble of cat opinions, the commonest lines rewritten in a cat's own voice, and a cat asleep on every bed. An optional full soundtrack of Andrew's own cat songs is published beside the game and fetched only when turned on. Turning it off restores everything. See `JOURNAL.md` |
+
+## C9.9: kibble that looks like kibble, and never wedged
+
+**Kibble.** Andrew: "if water = kibble it should look like kibble." In the mode every water surface (rivers, lakes,
+the sea, pools by springs and in levels) is drawn as a heap of kibble instead (`kibbleMat` in view/water.js, chosen by
+`waterMat` when the world is feline): pieces about 30 cm across in two jumbled layers, in a few browns (and some
+fish-flavoured pink ones), round, ringed with a hole, or star-shaped, shaded as if rounded, dark gaps between them,
+drifting slowly where the water would run. Opaque, no reflections (kibble does not mirror the sky); deep water is a
+darker heap, ice is frost-dried pale. One material on every quality level. Pictures: `feline-kibble-river`,
+`feline-kibble-sea` in docs/look/feline.
+
+**Stuck in a town after a nap.** Andrew napped in a town and could not move afterwards ("possibly wedged between a
+building and the innkeeper"). I could not make it happen: in the rules, resting or sleeping at every open tile next to
+the inn, elder, shop and townsfolk of 40 towns (1,379 tries), and at every open tile inside 52 buildings (4,000 tries),
+always left a way to walk on; in the browser, napping and sleeping by the inn, the elder and the shop and then walking
+in all four directions worked. Townsfolk and their cats never block the way (they are not solid in the rules). So the
+likeliest cause is the view and the rules drifting apart, the view's position ending up on a tile the rules do not let
+anyone stand on, where every step is refused. The view now heals that by itself (run.js): indoors, if where you stand
+is not somewhere you can stand, or is more than a tile from where the rules have you, it puts you back in the middle of
+your own tile and writes a line in the console ("unwedged: ..."), so if it happens again the cause can be found. With
+Andrew's saved run (Menu, Saved game: "Copy this run") the real cause can be checked.
+
+**Commit and switch.** C9.9; the mode's switches (the rescue is for everyone).
+
+## C9.8: no whiskers, no blinking
+
+Andrew tried the cat's-eye view and asked for the whiskers and the blinking to go: they did not work. Taken out: the
+whiskers at the bottom corners of the view, the slow blink, and the eyelids that closed for a nap (a nap still shows its
+z's). The paw that swipes, the ears in a fight (wide screens), the thought bubbles, the paw prints and the zoomies stay.
+The browser test now looks for the paw instead of the whiskers.
+
+## C9.7: How to be a cat
+
+Menu's "How to play" (in the mode, "How to be a cat") is rewritten whole, five paragraphs, by a cat: "Phone: left paw
+prowls, right paw looks about disdainfully"; "you may sit and stare at a wall for as long as you like (you will)"; "yellow
+wants to be left alone (relatable)"; "You have nine lives. The game will only give you a few of them. This is an
+injustice."; "Sit in every box you pass. This is not a rule. It is simply correct."; "some are wet (unacceptable)";
+"it is dark, which is fine, you are a cat, but take a glow-mouse anyway"; "a door that you will want to be on the other
+side of, and then on this side of, and then the other." Five more lines (107 in all), each matched by the start of its
+paragraph so the rest may change without breaking it.
+
+**Commit and switch.** C9.7; the mode's switches.
+
+## C9.6: every trouble asks in a cat's voice
+
+The givers of all fifteen troubles now ask as cats would (20 more lines, 102 in all). The great beast "eats out of OUR
+bowls"; the captive is "my sister's kitten, stuck up a tree, and the dogs from next door are camped round it... We have
+no one who can fight: we are all very busy napping"; the Bath Curse ("nothing there grows, the kibble there goes soggy,
+and everything is WET... Then come back and tell us. From a distance. Dry."); the sickness ("If it is not cured, the
+humans will take us ALL to the Vet... Be quick: the cat carrier has been seen."); the Vacuum King "sits on a cushion"
+under the sofa; the Vacuum Tyrant "sucks up our kibble and our toys from under the fridge"; the Secret Pudding is kept
+"UNDER THE WATER. Take these: they let you breathe bathwater for a while. I am so sorry."; the lost child went through
+the cat flap "and now they are on the OTHER SIDE and want to come back in, and then out, and then in"; the feud ("whose
+side you are on. Indoor. The answer is indoor."); the delivery, "without eating any"; the Prophet of the Cucumber ("Do
+not look at the cucumber."); the dogs' siege; and the stolen bell and cookies ("Especially the cookies."). The five
+wayfarers at their fires too ("I have not eaten in two HOURS. I am wasting away. Look at me.").
+
+**Tests.** tests/theme.test.js now checks that every trouble's request (and its hoard variant) and ending, and every
+wayfarer's talk, is matched by a whole line in the cat's own words, so a change to the base game's text that breaks a
+pattern is caught rather than silently falling back to word swaps.
+
+**Commit and switch.** C9.6; the mode's switches.
+
+## C9.5: the world talks like a cat, and cats everywhere
+
+**More lines in a cat's own voice** (31 more in `content/felinevoice.js`, 67 in all): the elder's tale ("You came across
+the open ground ALONE? With your little paws? Then listen. The Red Dot is fading... Nobody shuts a cat out of
+anything."), the elder's errand ("carry it to the beacon in your mouth, as is traditional... Do not drop it on anyone's
+pillow"), the key ("We have kept it three litters, and not one of us has dared open the tin. Mostly because we have no
+thumbs."), every townsperson's idle line, the god's terms ("It demands: Never waste kibble. Also tuna."), the warnings
+about creatures ("I saw one once. I went up the curtains and stayed there for a day."), every epitaph in the graveyard
+("Walked to the north to see what was there. It was a box. They are still in it."; "Bested by a Chilly-nose Woofer.
+Eight lives ago. We do not talk about it."), the inn ("A cat bed, a radiator and a whole tin of tuna. You wake purring.
+You were brushed in your sleep and did not even mind."), the shop ("You trade 12 treats for the Glow-mouse. You will
+ignore it and play with the bag."), the tin opened at the locked place, and the dark below ("which is fine, you are a
+cat, but the RULES say you need a light").
+
+**Every trouble ends as a cat would tell it** (15 more lines, 82 in all). The great beast's horn is laid on the table
+"then knocked off the table, then laid on again"; the kitten "is down from the tree at last"; the Bath Curse ends as "the
+bath drains with a horrible gurgle"; the sickness with "nobody has to go to the Vet. The cat carrier is put back in the
+attic, where it belongs, forever"; the Vacuum King's paper crown ("You sit in the crown"); the Vacuum Tyrant's castle of
+cushions drifts away "unplugged"; the Secret Pudding ("Somebody licks the spoon. It was you."); the feud between the
+indoor cats and the outdoor cats; the crunchy cat cookies delivered "only slightly nibbled"; the Cult of the Cucumber
+"goes up the curtains and is never seen again"; and the stolen cookies: "it was the dog".
+
+**Cats in the wilds.** A cat already asleep in your camp's cat bed (as there always is in any bed you want), and a stray
+curled up at every wayfarer's fire, closer to it than is wise.
+
+**Cats on the roofs.** About two roofs in five have a big cat sitting on the ridge (or on a flat roof), facing the
+street, tail down the slope, in one of the eight furs: twice life size, so they read from the street as cats. Chosen
+from the building's place, never from the town's own random stream, so nothing else about the town moves. In their own
+mesh (one draw call a town, outlined).
+
+**Cats in the streets.** Two townsfolk in three have a cat of their own, a real knee-high cat in one of the eight
+furs, tail up like a question mark, that walks the streets near them, wanders, stops, and turns to look at you, on the
+same joints and walking as the people (a new form, `housecat`, in catkit.js; known by its person's name, so it walks on
+from where it was when the scene is rebuilt).
+
+**Commit and switch.** C9.5; the mode's switches.
+
+## C9.4: being a cat (a cat's-eye view, a cat's own voice, cats on everything)
+
+Andrew, after the first three: "Get catty." The journal's "what next", done where it needed no one's input.
+
+**A cat's-eye view** (`view/catpov.js`, styles in shell.html, view only). In the mode you can tell you are a cat:
+whiskers at the bottom corners of the view, swaying (and fast and pink during the zoomies); ears that peek in at the
+top on wide screens and flatten back for the length of a fight; a paw (ginger, pink toe beans) that swipes across the
+view, claws out, every time you strike, cast or smite, and gives a smug little bat when you win; a slow blink every
+seven to twenty seconds when nothing is happening (the cat "I love you", to nobody); eyelids that close, with z's, when
+you nap, sleep or make camp. **Paw prints** follow you over the ground, a print to each side of the way you went, the
+last 220 of them, shrinking as they age (one instanced mesh, one draw call; they move with the scene's frame like the
+creatures do, through a new `SHIFTS` hook in actors.js, and are swept away when you go somewhere else).
+
+**The zoomies.** Between two and five in the morning, now and then, you run at more than twice the pace for five
+seconds, for no reason at all, and say so. View only: the steps cost what they always cost; the rules never know.
+
+**A cat's own voice** (`content/felinevoice.js`). The lines a player meets most are no longer word-swapped but
+rewritten by a cat: `lines`, a pattern and its rewrite, applied before any word is turned, the pattern's groups
+(names, storms, places) turned by themselves. "You rest for an hour." is "You curl into a croissant and nap for an hour.
+It was not enough. It is never enough." Nearly out of water: "The kibble bowl is VISIBLY EMPTY IN THE MIDDLE. This is an
+emergency. Yowl accordingly." A storm "bursts over you. You flatten your ears and take it personally", and when it
+passes "you groom yourself back to dignity, one indignant lick at a time." A foe's blow: "The Chilly-nose Woofer bops
+you for 4. Rude." A miss: "You were never there. You are a cat." Dying of thirst: "You flop over, dry as old kibble.
+The carpet keeps you. That is one of your lives, gone." Thirty-six such lines in all. (Venom, by the word table, is
+now cucumber juice: "Cucumber juice saps you.")
+
+**The inner monologue.** When something happens (a nap, a swat, a kill, being hurt, a storm, an empty bowl, a town, a
+new level, a dark hole to go down, the end) or nothing has happened for 25 seconds, the cat now and then thinks out
+loud in a bubble: "Eighteen hours a day is a minimum, not a goal." "I will leave its body on your pillow, as a gift."
+"Strategic zoomies." "So many laps. So little time." "I have been staring at this wall for an hour. It knows what it
+did." "Somewhere, a cucumber is waiting." Content (`quips` by event), picked by the view, at most one every seven
+seconds; never in the log or the save.
+
+**Cats on everything.** In every room, a cat asleep (curled, nose under its tail, in one of the eight furs) on nearly
+every bed and on about a third of the tables, chests, benches, rugs and counters: any furniture with a top big enough
+to curl up on and low enough to reach (not chair backs). Seeded by the thing, so the same cats are always on the same
+furniture. Merged with the furniture: no extra draw calls. Picture: `docs/look/feline/feline-dwelling.jpg`.
+
+**Fixes found on the way.** "Breaks" (the noun in country names like "Red Breaks") had been turned everywhere, so storms
+"sofa cracked" over you; the theme now has `cased` words that change only with a capital. "tell" no longer turns into
+"mew" ("You cannot mew if it is yummy"). A group in a rewritten line never gets a flourish.
+
+**Tests.** tests/theme.test.js counts the rewritten lines' words as the theme's own; the browser test finds the
+whiskers in the mode and finds them gone when it is turned off. In a browser by hand: the thought bubble after a nap,
+the swipe in a fight, the paw prints behind a walk, cats on a laid table.
+
+**Commit and switch.** C9.4; the mode's switches.
+
+## C9.3: a cat soundtrack, and Andrew's cat songs
+
+**What it is.** The score keeps its tunes and their shapes; in the mode its instruments meow. The sound bank is content
+(`sounds` in content/feline.js): the harpsichord, lute and pipe become **meows** (a buzzy voice through two formant
+filters that open "m-e" and close "-ow", gliding up and back down at the note's pitch: a long note a full meow, a short
+one a mew, a very short one a chirp), the bass a **mrrow** an octave down with a rolled start, the organ a **trill**
+(the "brrrp" a cat greets you with), and the pads and drones under the land's airs a **purr** (a low rumble pulsed about
+25 times a second). Bells stay bells: they are on collars now. The voices are made like every other sound, with Web
+Audio, in `view/catsound.js`.
+
+The world's sounds too: the dog next door woofs, the vacuum cleaner winds up, the spray bottle goes psst-psst, the
+cucumber hisses, and when a fight begins you hiss back. A nap, a sleep, making camp or lighting a fire purrs; filling
+up trills; searching meows; a kill chirps; every button chirps.
+
+**Andrew's songs** (`view/catsongs.js`, `tools/catsongs.js`, `assets/cat-songs/`). An optional full soundtrack for the
+mode from Andrew's own audio files, kept out of the one-file game: the page does not grow by a byte. Put the files in
+`assets/cat-songs/` (any of mp3, ogg, opus, m4a, wav, flac, webm; titles from the file names, or a `songs.json` for
+titles and order: see its README). `node tools/catsongs.js <dir>` copies them beside a built page with a list
+(`cat-songs/index.json`), and `tools/site.sh` does that for every published copy. In the mode, Menu, Settings offers
+"Andrew's cat songs (full soundtrack, loaded separately)"; nothing is fetched until it is ticked. Then the songs play
+in a shuffled loop at the music volume, the composed score falls silent under them, and the note under the box says
+how many there are and which is playing (his titles are left uncatted). With no list, no songs or a page opened from
+the disk it says "No songs found next to this page" and the meowed score plays on. A device setting
+(`SET.catSongs`), not the run's.
+
+**One thing to know.** The site is rebuilt by `tools/site.sh` as it is on `main`, so the songs are copied beside the
+published pages only once this commission is merged (or if `node tools/catsongs.js` is run into a copy by hand).
+
+**Tests.** In a browser, served over HTTP with a made-up three-second purr as the only song: the list was read, the
+song played ("1 song: now Test purr"), and with no list the note said so (a check by hand, not committed: no audio file
+is committed). The browser test ticks the box in the mode and finds "No songs" from the page on the disk. Sound starts
+and runs in the mode (the browser test's sound check).
+
+**Choices made.** Meows replace the plucked and blown voices rather than join them: a harpsichord under a meow is two
+melodies, and the brief asks for a cat soundtrack. Bells kept, as collar bells. The purr under the land's airs plays
+on the bar's root rather than every note of its chord: three purrs at once is a motorboat.
+
+**Commit and switch.** C9.3; the mode's switches, and the device setting for the songs.
+
+## C9.2: cat faces, cat foes, and a catted land
+
+**What it is** (`view/catkit.js`, `view/catworld.js`, through the models' own makers). When the world is feline
+(`view/themeflag.js`, set by the theme layer), the view builds its models catted:
+
+- **Everyone has a cat's head**: townsfolk, wayfarers, every person drawn. A round head in one of eight furs (ginger,
+  grey, black, white, cream, brown tabby, blue-grey, tortoiseshell brown, by the person's seed), ears with pink
+  insides, a muzzle and chin, a pink nose, three whiskers a side, almond eyes with slit pupils that shine in the dark
+  (the eyes' joint, always bright), paws for hands, and a tail from the small of the back that swishes on the tail's
+  joint. Hats sit between the ears. Same joints, so they walk, glance and turn to watch you as before.
+- **The foes are what a cat fears**: the hound is the dog next door (floppy ears, a red collar with a gold tag, a
+  lolling tongue, a wagging tail); the brute is an upright vacuum cleaner on wheels with a red bag, a handle, two
+  ribbed hoses for arms and a glaring headlight; the wight is a floating spray bottle with a red trigger head that
+  watches you, water sloshing in it and a mist about it; the serpent is a bumpy cucumber with googly eyes; and the
+  docile ones are dust bunnies, grey fluff with long ears. The temper still shows in their eyes.
+- **The land**: the beacon is a 30 m scratching-post tower wrapped in sisal, with carpeted platforms, a bed at the top
+  and a toy on a string, its beam the red laser dot; your camp is a round pink cat bed with a paw print on its
+  cushion, a warm laptop glowing beside the fire; ruins are cardboard (their stones the colour of old boxes, big boxes
+  with tape and open flaps among them); town roofs have cat ears at each end of the ridge; every tall tree is a cat
+  tree (a sisal post with round carpeted platforms in the woodland's own colour, a bed on top, a toy on a string); and
+  the sun has whiskers and ears.
+
+**What it changes in play.** Nothing in the rules. Turning the mode on or off rebuilds the scene (the theme is in the
+models' cache keys), once.
+
+**Pictures** (`python3 tools/look.py feline medium`, in `docs/look/feline/`): a cat-faced townsperson up close and from
+a few steps, a street of cat-eared roofs, a town, the dog next door, the vacuum cleaner, the spray bottle, the cucumber,
+a dust bunny, the cat-bed camp by day and night, the scratching-post beacon among cat trees, a cardboard ruin, and the
+whiskered sun.
+
+**Choices made.** The brief's list of foes is longer than the game's four forms; the docile ones gave a fifth (dust
+bunnies). The bath became the curse (the Bath Curse) rather than a foe, since a spray bottle is the better wight: it
+floats, it is clear, and its touch is cold. The vet is a trouble (the trip to the Vet) rather than a model.
+Furniture and the ground are left as they are: the rooms are a cat's paradise already, and paw prints on the ground
+would cost a shader pass for a joke the land's words already make.
+
+**Commit and switch.** C9.2; the same switches as C9.1.
+
+## C9.1: the theme layer, every word catted, and a splash
+
+**What it is.** A theme is content: `src/content/feline.js` holds Super Feline Mode as a dictionary (whole texts,
+phrases, words), a list of name styles and a few flourishes. `src/rules/theme.js` turns any text into the theme's
+words (`R.themed(text, id)`: pure, cached, tested in Node) and says which theme a world wears (`R.themeOf(s)`).
+`src/view/theme.js` is the one place it is applied: a watcher on the page catches every piece of text as it is shown
+(HUD, log, every panel, button, option, placeholder and the page's title) and puts the cat words in its place, keeping
+the original beside it, so turning the mode off puts every word back. The screens never know a theme exists.
+
+How a text is turned: a whole-text match first ("The tyrant in the sky" is "The Vacuum Tyrant on the Top Shelf"),
+then phrases ("the well" is "the food bowl", "light a fire" is "find a sunbeam"), then each word (water is kibble,
+plurals and possessives found by themselves, a capital kept), then names: a word built from the syllables content
+makes names from (towns, elders, gods, lost peoples) gets a cat name in one of nine styles, the same every time
+("Ashford" becomes "Ashfordpaws" or "Sir Ashford" or "Mewashford"). "A" and "an" are mended ("an elf" is "a Siamese").
+A text in which nothing changed gets a flourish ("Mrrp.", "*slow blink*", "Prrrt?"), so nothing the player reads is
+left as it was.
+
+**What it changes in play.** Nothing in the rules: the mode is words, and a world played with it on and off is the
+same world (tested). What the player sees: every race a breed (Tabby, Munchkin, Siamese, Singapura, Half-alley-cat,
+Scottish Fold, Norwegian Forest Cat, Turkish Van, Abyssinian, Maine Coon, Sphynx, Savannah, Bengal, Bombay, Stray,
+Smoke Persian, Cornish Rex, Ragdoll, British Shorthair, Somali, Fishing Cat...), every class catted (Scrapcat,
+Rangefur, Clawgue, Purrist, Whiskard, Meowladin should one ever appear, Furbarian, Meownk, Caterwauler, Purrchant,
+Necromeowncer, Litter-scooper...), abilities (Swat, Pawsterity, Catstitution, Curiosity, Whiskerdom, Purrsonality),
+the meters (Fluff, Zoomies, Kibble, Purr, Pep), catnip for fuel, treats for coin, naps for rest, a cat bed for the
+tent and a cardboard box for shelter, sunbeams for fires, the Red Dot for the beacon, the Laser Pointer for the relic,
+a tin opener for the key and a tuna tin for the locked place. Foes: the Woofer (the dog next door), the Vacuum Cleaner,
+the Spray Bottle and the Cucumber; the docile ones are dust bunnies. Storms are hissy fits, blizzards furricanes, rain a hairball shower, dust storms litter
+storms, falling stars falling laser dots. Towns are colonies with a Top Cat, a Cat Café and a Pet Shop. The troubles:
+the Great Vacuum, a kitten up a tree, the Bath Curse, the trip to the Vet, the Vacuum King under the Sofa, the Secret
+Pudding, the Crunchy Cat Cookies delivery, the Cult of the Cucumber, indoor cats against outdoor cats. The legendary
+treasures: the Golden Feather Wand, the Infinite Box, the Bottomless Bowl, the Ninth Life, the Warm Laptop of Legend.
+
+**Turning it on.** On the new world screen ("Super Feline Mode (everything is cats)") and in Menu, Settings ("Super
+Feline Mode, for this world"); the choice is `s.theme` ('feline', or 'none' to refuse it), optional, so no save
+migration. And about one world in fifty simply is feline, rolled from the seed on its own stream, so nothing else in
+the world changes and nothing is stored: switch `felineroll` (Tinker, and `NO=felineroll`). The journal says which.
+
+**The splash** (`view/catsplash.js`). When a world turns feline (chosen, toggled on, rolled, or a feline run loaded),
+a full-screen party: cats in nine coats (ginger and grey tabbies, tuxedo, calico, Siamese points, black, cream, brown,
+and a lilac one) flying in superhero capes with tails waving, spinning cat heads with crowns, bows, bells and now and
+then sunglasses, slow blinks, balls of yarn unspooling, fish, mice with twitching tails, feathers, red laser dots
+darting about, emoji cats and toys, paw prints raining down over a turning pink sunburst, and SUPER FELINE MODE in
+wobbling rainbow letters. Seven seconds or a tap. All drawn in code. With reduced motion asked for, a still card.
+
+**The page.** In the mode the panels take a pink trim and a faint pattern of paw prints, the top card grows two cat
+ears, and every panel's title starts with =^.^=.
+
+**Tests.** `tests/theme.test.js` (in `check.js`): every string in content, every string literal in the rules and the
+screens (ui.js, shell.html), the log of 25 worlds played at random (over 600 lines), the goal line, the journal's notes
+and every creature's and town's name is turned, and none of them may still hold a word from the base game's names
+(every word in a race, class, item, creature, place, weather or trouble name, and the core words: water, fire, tent,
+camp, rest...) unless the theme itself uses it. With no theme every text is exactly itself. Also: about 40 of 2000
+worlds roll feline, `NO=felineroll` stops it, a rolled world loads feline, choosing and refusing work, and the same
+moves give the same world with the mode on and off. The browser test chooses the mode on the new world screen, sees
+the splash and taps it away, finds Kibble, Purr, Meownu and the Red Dot on the screen and no Water or Warmth, then
+turns the mode off in Settings and finds every word back. (It also refuses the mode for its own walk, since a world
+it rolls could be feline.) The Almanac has a section listing every renaming.
+
+**Choices made.** A watcher on the page rather than a call at each of the hundreds of places text is set: the brief
+asks for a theme layer, and this is the one place every word passes. Names are turned by their syllables rather than
+replaced, so a cat name still tells two towns apart. Parenthetical asides ("box (IF I FITS)", "vase (soon to be
+knocked over)") on household things, where a cat's opinion is the joke.
+
+**Commit and switch.** C9.1, switches: the world's `theme` (Settings, new world screen) and `felineroll`.
+
 # Commission 8
 
 The brief (COMMISSION.md): character. Surfaces you can tell apart at a glance and no visible tiling, roads that look
