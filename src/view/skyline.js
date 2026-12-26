@@ -51,7 +51,7 @@ function ring(r, seed, rough) {
   g.setIndex(idx);
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ fog: false, side: THREE.DoubleSide }));
   m.frustumCulled = false;
-  m.renderOrder = -8; // after the sky, before the land
+  m.renderOrder = 60 - r.d / 100; // after the land (what it hides need not be drawn), the nearest first, then the sky (70)
   m.userData.k = r.k;
   return m;
 }

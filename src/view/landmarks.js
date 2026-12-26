@@ -5,7 +5,7 @@ import { R } from './ctx.js';
 import { P, kit, kitMat } from './kit.js';
 import { addOutline } from './outline.js';
 import { surface } from './paint.js';
-import { fire } from './fx.js';
+import { fire, pillar } from './fx.js';
 import { feline } from './themeflag.js';
 import { catBeacon } from './catworld.js';
 
@@ -50,9 +50,8 @@ const L = {
     f.position.y = 29.4;
     const orb = new THREE.Mesh(new THREE.SphereGeometry(2.6, 14, 10), glowMat(0xffb84a, 0.85));
     orb.position.y = 32;
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 420, 8, 1, true), glowMat(0xffb040, 0.4));
-    beam.material.side = THREE.DoubleSide;
-    beam.position.y = 240;
+    const beam = pillar('beam', 420, 1.9, 0xffb040);
+    beam.position.y = 30;
     g.add(f, orb, beam);
     return g;
   },

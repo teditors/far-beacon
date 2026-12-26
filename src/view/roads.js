@@ -17,7 +17,9 @@
    `roadNear` tells the grass where not to grow. */
 import { HALF, R, TS, mulberry } from './ctx.js';
 import { Q } from './quality.js';
-import { rnd, noiseField, stones, cellOf, dataTexture, toByte, fbm } from './paint.js';
+import { UNITS as U, board, courses, dataTexture, heights, noiseField, stones, toByte } from './paint.js';
+import { celMat, patch } from './cel.js';
+import { edged, linesOn } from './edges.js';
 
 const roadsOn = () => !Q.lite; // not on the hidden Fallback
 
@@ -34,36 +36,49 @@ let TEX = null;
 function roadTexture() {
   const px = Q.texPx >= 256 ? 256 : 128;
   if (TEX && TEX.image.width === px) return TEX;
+  // each is a height, as the grounds' are (grounds.js): cut into a light and a dark tone by the shader
   const N = px * px,
-    F = fbm(px, 71),
-    fine = noiseField(px, 32, 72),
     blot = noiseField(px, 5, 73),
-    cob = stones(px, 15, rnd(74), 0.4),
-    cc = px / 15,
+    small = noiseField(px, 24, 75),
     d = new Uint8Array(N * 4);
-  for (let y = 0; y < px; y++)
-    for (let x = 0; x < px; x++) {
-      const i = y * px + x,
-        u = x / px;
-      // cobbles: rounded setts with dark joints, lit on top
-      const c = cob(x, y),
-        gap = (c.d2 - c.d1) / cc,
-        cobble = 0.16 + (0.36 + (c.b - 0.5) * 0.3 - (c.dy / cc) * 0.32 + F[i] * 0.12) * sm(0.08, 0.17, gap);
-      // slabs: three courses of big stones across, staggered, bevelled, worn at the corners
-      const s = cellOf(x, y, px, 3, 3, true, true),
-        tone = (rnd(s.row * 31 + s.col * 7 + 5)() - 0.5) * 0.24,
-        slab = 0.12 + (0.43 + tone + (s.fy < 0.12 ? 0.08 : 0) - (s.fy > 0.9 ? 0.1 : 0) + F[i] * 0.22) * sm(0.025, 0.06, s.edge);
-      // ruts: two worn bands where the wheels go, darker and smooth; grit elsewhere
-      const rut = Math.min(Math.abs(u - 0.27), Math.abs(u - 0.73)),
-        track =
-          rut < 0.045
-            ? 0.32 + F[i] * 0.12
-            : 0.55 + (fine[i] - 0.5) * 0.3 + F[i] * 0.3 - (rut < 0.075 ? 0.1 : 0) + (rnd(i)() < 0.04 ? 0.25 : 0);
-      d[i * 4] = toByte(cobble);
-      d[i * 4 + 1] = toByte(slab);
-      d[i * 4 + 2] = toByte(track);
-      d[i * 4 + 3] = toByte(blot[i]);
-    }
+  // cobbles: rounded setts, each with a crescent of light, dark joints
+  let B = board(px, 74);
+  const cob = stones(px, 13, B.r, 0.45);
+  B.each((x, y, i) => {
+    const c = cob(x / B.k - 0.5, y / B.k - 0.5),
+      e = Math.min(((c.d2 - c.d1) * B.k) / 2 - 1.3, (U / 13) * 0.6 - c.d1 * B.k);
+    B.J[i] = e + 0.6;
+    B.T[i] = 0.44 + 0.13 * c.b;
+    B.L[i] = Math.min(1.4 - Math.abs(e - 2.4), (c.dy * B.k) / 3 - 0.4);
+  });
+  const cobble = heights(B, 2);
+  // slabs: courses of big stones across, worn at the corners
+  B = board(px, 76);
+  courses(B, 3, 3, { vary: 0.3, jag: 0.4, cut: 0.35, wob: 6, gap: 2, rad: 6, lip: 0.5 });
+  for (let i = 0; i < 6; i++) B.crack(B.D, B.r() * U, B.r() * U, B.r() * 6.3, 9, 4, 1.2, 1.4);
+  const slab = heights(B, 2);
+  // ruts: two worn bands where the wheels go; small stones elsewhere
+  B = board(px, 77);
+  B.each((x, y, i) => {
+    const u = x / U + (blot[i] - 0.5) * 0.03,
+      rut = Math.min(Math.abs(u - 0.27), Math.abs(u - 0.73)) * U;
+    B.D[i] = 9 - rut + (small[i] - 0.5) * 5;
+    B.L[i] = Math.min(1.2 - Math.abs(rut - 13 - (small[i] - 0.5) * 5), (small[i] - 0.4) * 12);
+  });
+  for (let k = 0; k < 40; k++) {
+    const x = B.r() * U,
+      y = B.r() * U,
+      w = 1.2 + B.r() * 2;
+    B.stroke(B.D, x, y + 1, x + w, y + 1, w, w * 0.8);
+    B.stroke(B.L, x, y - 0.5, x + w, y - 0.5, w * 0.8, w * 0.6);
+  }
+  const track = heights(B);
+  for (let i = 0; i < N; i++) {
+    d[i * 4] = toByte(cobble[i]);
+    d[i * 4 + 1] = toByte(slab[i]);
+    d[i * 4 + 2] = toByte(track[i]);
+    d[i * 4 + 3] = toByte(blot[i] * 0.8 + small[i] * 0.2);
+  }
   TEX = dataTexture(d, px);
   TEX.dispose = () => {};
   return TEX;
@@ -351,8 +366,8 @@ function roadsGroup(S, T, colourAt) {
     group.add(m);
   }
   // the made edges, instanced
-  const stone = new THREE.MeshLambertMaterial({ color: 0xffffff }),
-    wood = new THREE.MeshLambertMaterial({ color: 0xffffff }),
+  const stone = celMat({ color: 0xffffff, vertexColors: false }, { edge: linesOn() ? 0.02 : 0 }),
+    wood = stone,
     sets = {
       kerb: [new THREE.BoxGeometry(0.24, 0.26, hi ? 0.6 : 0.88), stone, 0xb3ada2, 0.14],
       block: [new THREE.BoxGeometry(0.45, 0.5, 0.9), stone, 0x9d9584, 0.2],
@@ -369,7 +384,8 @@ function roadsGroup(S, T, colourAt) {
   for (const k in inst) {
     const L = inst[k];
     if (!L.length) continue;
-    const [geo, mat, hex, vary] = sets[k];
+    const [geo0, mat, hex, vary] = sets[k],
+      geo = edged(geo0);
     geo.translate(0, k === 'post' ? 0.6 : k === 'parapet' ? 0.37 : 0, 0);
     const im = new THREE.InstancedMesh(geo, mat, L.length);
     L.forEach(([x, y, z, yaw, len, t], i) => {
@@ -405,26 +421,20 @@ const MATS = {};
 function roadMaterial(kind, tex) {
   if (MATS[kind]) return MATS[kind];
   const K = KINDS[kind],
-    mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false });
+    mat = celMat({ transparent: true, depthWrite: false }, { ground: true });
   mat.polygonOffset = true;
   mat.polygonOffsetFactor = -2;
   mat.polygonOffsetUnits = -2;
-  mat.onBeforeCompile = (sh) => {
+  patch(mat, 'road-' + kind, (sh) => {
     sh.uniforms.roadMap = { value: tex };
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute vec3 gcol;\nattribute vec2 ru;\nvarying vec3 vG;\nvarying vec2 vRu;\nvarying float vNearR;',
+        '#include <common>\nattribute vec3 gcol;\nattribute vec2 ru;\nvarying vec3 vG;\nvarying vec2 vRu;',
       )
-      .replace(
-        '#include <project_vertex>',
-        '#include <project_vertex>\nvG = gcol;\nvRu = ru;\nvNearR = clamp(1.0 - (-mvPosition.z - 40.0) / 160.0, 0.0, 1.0);',
-      );
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvG = gcol;\nvRu = ru;');
     sh.fragmentShader = sh.fragmentShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nuniform sampler2D roadMap;\nvarying vec3 vG;\nvarying vec2 vRu;\nvarying float vNearR;',
-      )
+      .replace('#include <common>', '#include <common>\nuniform sampler2D roadMap;\nvarying vec3 vG;\nvarying vec2 vRu;')
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -434,31 +444,34 @@ float t = ${['T.r', 'T.g', 'T.b'][K.ch]};
 float made = step(0.0, u) * step(u, 1.0);
 vec3 turf = vG * 0.92;
 if (made > 0.5) {
-  diffuseColor.rgb *= mix(1.0, 0.45 + 1.1 * t, 0.55 + 0.45 * vNearR);
+  diffuseColor.rgb *= 1.0 + 0.17 * cutS(0.68, t);
+  float dark = 1.0 - cutS(0.32, t);
   ${
     kind === 'old'
       ? `// turf in the joints, and whole stretches half-buried
-  float joint = 1.0 - smoothstep(0.16, 0.26, t);
-  float buried = smoothstep(0.52, 0.6, T.a + abs(u - 0.5) * 0.55);
-  diffuseColor.rgb = mix(diffuseColor.rgb, turf, max(joint * 0.8, buried * 0.9));`
+  float buried = cutS(0.56, T.a + abs(u - 0.5) * 0.55 + (t - 0.5) * 0.12);
+  diffuseColor.rgb = mix(diffuseColor.rgb, turf * 0.85, dark * 0.75);
+  diffuseColor.rgb = mix(diffuseColor.rgb, turf, buried);`
       : kind === 'track'
         ? `// grass on the hump between the ruts, thinning where the wheels wander
-  float hump = smoothstep(0.38, 0.44, u) * (1.0 - smoothstep(0.56, 0.62, u)) * smoothstep(0.35, 0.5, T.a);
-  diffuseColor.rgb = mix(diffuseColor.rgb, turf * 0.95, hump * 0.85);`
-        : `// the street's middle a touch lighter, worn by feet
-  diffuseColor.rgb *= 1.0 + 0.06 * (1.0 - abs(u - 0.5) * 2.0);`
+  float hump = cutS(0.0, 0.1 - abs(u - 0.5) + (T.a - 0.55) * 0.35);
+  diffuseColor.rgb *= 1.0 - 0.2 * dark;
+  diffuseColor.rgb = mix(diffuseColor.rgb, turf, hump);`
+        : `diffuseColor.rgb *= 1.0 - dark * vec3(0.4, 0.4, 0.34);`
   }
 } else {
   // the verge: trodden ground, fading into the land
   float d = u < 0.0 ? -u : u - 1.0, vw = ${(K.verge / K.w).toFixed(3)};
-  diffuseColor.a *= 1.0 - smoothstep(0.15 * vw, vw, d);
+  // (its edge drawn, wandering, with a paler step inside it)
+  float e = d / vw + (T.a - 0.5) * 1.1;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vG, 0.5 * cutS(0.4, e));
+  diffuseColor.a *= 1.0 - cutS(0.8, e);
 }
 // chalky, never white in the sun, as the ground (grounds.js)
 float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-if (lum > 0.5) diffuseColor.rgb *= (0.5 + (lum - 0.5) * 0.35) / lum;`,
+if (lum > 0.5) diffuseColor.rgb *= (0.5 + (lum - 0.5) * 0.4) / lum;`,
       );
-  };
-  mat.customProgramCacheKey = () => 'road-' + kind;
+  });
   return (MATS[kind] = mat);
 }
 

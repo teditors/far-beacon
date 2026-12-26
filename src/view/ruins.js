@@ -14,9 +14,7 @@
 import { R } from './ctx.js';
 import { P, kit, kitMat } from './kit.js';
 import { addOutline } from './outline.js';
-import { toonOn } from './toon.js';
 // fieldstones: rounded and softly banded with the toon bands on (C6), cut-faced otherwise
-const ROUND = () => toonOn();
 import { surface } from './paint.js';
 
 function dice(seed) {
@@ -82,7 +80,7 @@ function wall(Z, x0, z0, x1, z1, h, t, o) {
           P.blob(bh * 0.75, 0),
           Z.colAt(y, r),
           { x, y, z, ry: r() * 6, sx: (w / bh) * 0.7, sz: t * 0.8 },
-          { flat: !ROUND(), round: ROUND(), uv: 1.5 },
+          { round: true, uv: 1.5 },
         );
       else Z.stone.add(P.box(w, bh * 0.97, t * taper), Z.colAt(y, r), { x, y, z, ry: ry + (r() - 0.5) * 0.05 }, { uv: 1.5 });
     }

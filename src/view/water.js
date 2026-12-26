@@ -1,30 +1,29 @@
-/* Water (C5.14): rivers, lakes and the sea as a surface of their own over a carved bed (terrain.js), instead of blue
-   ground. The surface is a mesh over the same grid as the ground, only where there is water, and its shader does the
-   rest per pixel:
-   - ripples: the normal is stirred by a few crossing waves that drift with time, so the light breaks on it;
-   - the sky: at a low angle the water mirrors the sky's colour (a Fresnel term), looking down you see into it;
-   - the sun: a sharp glint where the sun's reflection falls (Phong's highlight);
-   - depth: shallow water is clear and tinted, deep water darker and nearly opaque, and it fades out at the banks;
+/* Water: rivers, lakes and the sea as a surface of their own over a carved bed (terrain.js), drawn rather than
+   simulated (commission 10). The surface is a mesh over the same grid as the ground, only where there is water, and its
+   shader draws on it, in clean shapes:
+   - the depths in three steps with wandering edges: clear and pale at the banks, deep and dark in the middle;
+   - waves: light and dark flecks, cut from the crossing of a few slow waves, drifting;
+   - the sky, mirrored at a low angle, in two steps broken up by the waves; and the sun's road, in bright shapes;
+   - foam: a line along the bank and a second one washing in;
    - swell: deep water rises and falls in long slow waves;
-   - ice: a frozen river is still, pale and opaque, with a cold gleam.
-   On Low it is a plain see-through surface lit per vertex. */
+   - ice: a frozen river is still, pale plates and white cracks.
+   Fallback leaves out the flecks, the foam and the sun. */
 import { Q } from './quality.js';
 import { WIND } from './kit.js';
+import { celMat, patch } from './cel.js';
 import { feline } from './themeflag.js';
 
 const SKY = { value: new THREE.Color(0xa8c4dc) };
 
 const MATS = {};
-// the shared material, rich (ripples, Fresnel, glints, swell) or plain
+// the shared material: near water with all its drawing, far water with less of it
 function waterMat(far) {
   if (feline()) return kibbleMat(); // C9: in Super Feline Mode, water is kibble, and looks it
-  const rich = !Q.lite && !far,
-    key = rich ? 'rich' : 'plain';
+  const rich = !Q.lite,
+    key = (rich ? 'rich' : 'plain') + (far ? '-far' : '');
   if (MATS[key]) return MATS[key];
-  const m = rich
-    ? new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, shininess: 90, specular: 0x9a9a90, depthWrite: false })
-    : new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false });
-  m.onBeforeCompile = (sh) => {
+  const m = celMat({ transparent: true, depthWrite: false }, { ground: true });
+  patch(m, 'water-' + key, (sh) => {
     sh.uniforms.wTime = WIND.time;
     sh.uniforms.wSky = SKY;
     sh.vertexShader = sh.vertexShader
@@ -37,7 +36,7 @@ function waterMat(far) {
         `#include <begin_vertex>
 vWa = wa;
 vWp = position.xz;
-${rich ? 'transformed.y += (sin(position.x * 0.045 + wTime * 0.7) + sin(position.z * 0.06 - wTime * 0.55)) * 0.22 * wa.y * (1.0 - wa.z);' : ''}`,
+${far ? '' : 'transformed.y += (sin(position.x * 0.045 + wTime * 0.7) + sin(position.z * 0.06 - wTime * 0.55)) * 0.22 * wa.y * (1.0 - wa.z);'}`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace(
@@ -47,47 +46,71 @@ ${rich ? 'transformed.y += (sin(position.x * 0.045 + wTime * 0.7) + sin(position
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-diffuseColor.a = vWa.x * mix(mix(0.62, 0.92, vWa.y), 1.0, vWa.z);
+float ice = vWa.z, calm = 1.0 - ice, tm = wTime;
+vec2 p = vWp;
+// slow, crossing waves: a height whose crests are cut out as shapes
+vec2 q = p + vec2(sin(p.y * 0.31 + tm * 0.35), cos(p.x * 0.27 - tm * 0.3)) * 1.1;
+float h1 = sin(q.x * 0.85 + tm * 0.7 + 1.3 * sin(q.y * 0.55)) * sin(q.y * 1.15 - tm * 0.55 + 1.1 * sin(q.x * 0.42));
+float h2 = sin(q.x * 2.1 - tm * 0.9 + sin(q.y * 1.7)) * sin(q.y * 2.9 + tm * 0.8 + sin(q.x * 1.3));
+float hh = h1 * 0.65 + h2 * 0.35;
+// the depths, in steps with wandering edges
+float dp = vWa.y + (hh * 0.05 + 0.02 * sin(p.x * 0.13 + p.y * 0.17)) * calm;
+float d1 = cutS(0.22, dp), d2 = cutS(0.62, dp);
+diffuseColor.rgb *= mix(1.16, mix(1.0, 0.82, d2), d1) * mix(vec3(1.0), vec3(0.92, 1.06, 1.04), (1.0 - d1) * calm);
+diffuseColor.a = mix(mix(0.62, mix(0.82, 0.94, d2), d1), 1.0, ice);
+// how squarely one looks down into it, and so how much it mirrors the sky, in two steps broken up by the waves
+float look = abs(dot(normalize(vViewPosition), normalize(vNormal)));
+float mir = 0.55 * cutS(0.0, 0.42 + hh * 0.16 * calm - look) + 0.3 * cutS(0.0, 0.17 + hh * 0.07 * calm - look);
+mir *= 1.0 - ice * 0.75;
 ${
   rich
-    ? `{
-  // light dappling the water, and a soft line of foam where it meets the bank
-  float calm0 = 1.0 - vWa.z;
-  float dap = sin(vWp.x * 1.3 + wTime * 1.2 + sin(vWp.y * 0.9 + wTime)) * sin(vWp.y * 1.1 - wTime * 0.9 + sin(vWp.x * 0.7));
-  diffuseColor.rgb *= 1.0 + 0.12 * dap * calm0;
-  float foam = smoothstep(0.8, 0.3, vWa.x) * calm0 * (0.6 + 0.4 * sin(vWp.x * 2.7 + vWp.y * 1.9 + wTime * 1.6));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.95), foam * 0.55);
-  diffuseColor.a = max(diffuseColor.a, foam * 0.7);
+    ? `// light and dark flecks on the waves
+float near = 1.0 - smoothstep(30.0, 90.0, vViewPosition.z);
+diffuseColor.rgb *= 1.0 - 0.13 * cutS(0.3, -hh) * calm;
+float crest = cutS(0.47, hh) * calm * (0.35 + 0.65 * near);
+diffuseColor.rgb = mix(diffuseColor.rgb, wSky, crest * 0.42);
+// the shore: a line of foam at the edge, and a second, broken one washing in
+float sh0 = vWa.x + hh * 0.05 * calm;
+float foam = (1.0 - cutS(0.2, sh0)) * calm;
+float wash = 0.34 + 0.12 * sin(tm * 0.8 + p.x * 0.2 + p.y * 0.16);
+foam = max(foam, cutS(0.0, 0.028 - abs(sh0 - wash) + 0.02 * h2) * calm * 0.75);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.84, 0.86), foam);
+diffuseColor.a = max(diffuseColor.a, foam);
+mir *= 1.0 - foam;
+// ice: pale plates, a few white cracks
+if (ice > 0.02) {
+  float cr = abs(sin(p.x * 0.31 + 1.7 * sin(p.y * 0.23)) * sin(p.y * 0.29 + 1.3 * sin(p.x * 0.19)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.95, 1.0) * 0.72, ice * 0.6);
+  diffuseColor.rgb *= 1.0 + 0.2 * ice * (1.0 - cutS(0.02, cr));
+  diffuseColor.rgb *= 1.0 - 0.1 * ice * cutS(0.5, cr);
 }`
     : ''
-}`,
-      );
-    if (rich)
-      sh.fragmentShader = sh.fragmentShader
-        .replace(
-          '#include <normal_fragment_maps>',
-          `#include <normal_fragment_maps>
+}
+diffuseColor.a *= cutS(0.09, vWa.x);`,
+      )
+      .replace(
+        '#include <fog_fragment>',
+        `// the mirrored sky takes no shade of its own
+gl_FragColor.rgb = mix(gl_FragColor.rgb, wSky, mir * calm);
+gl_FragColor.a = max(gl_FragColor.a, mir * step(0.09, vWa.x));
+${
+  rich
+    ? `// the sun's road: bright shapes where the waves would throw it back
+#if NUM_DIR_LIGHTS > 0
 {
-  vec2 p = vWp;
-  float t = wTime;
-  float calm = 1.0 - vWa.z;
-  vec2 g = vec2(
-    sin(p.x * 0.9 + t * 1.7) + sin(p.x * 0.37 + p.y * 0.6 - t * 1.1) + 0.5 * sin((p.x + p.y) * 2.3 + t * 2.9),
-    cos(p.y * 0.8 - t * 1.5) + cos(p.y * 0.41 - p.x * 0.5 + t * 1.3) + 0.5 * cos((p.x - p.y) * 2.1 - t * 2.6));
-  normal = normalize(normal + (viewMatrix * vec4(g.x * 0.13 * calm, 0.0, g.y * 0.13 * calm, 0.0)).xyz);
-}`,
-        )
-        .replace(
-          '#include <fog_fragment>',
-          `{
-  float fres = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, wSky, fres * 0.6 * (1.0 - vWa.z * 0.6));
-  gl_FragColor.a = mix(gl_FragColor.a, vWa.x, fres);
+  vec3 up = normalize(vNormal);
+  vec3 n2 = normalize(up + (viewMatrix * vec4(cos(q.x * 0.85 + tm * 0.7), 0.0, cos(q.y * 1.15 - tm * 0.55), 0.0)).xyz * 0.09 + (viewMatrix * vec4(h2, 0.0, h1, 0.0)).xyz * 0.07);
+  float sp = dot(n2, normalize(directionalLights[0].direction + normalize(vViewPosition)));
+  float gl = cutS(0.9965, sp) * calm;
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, min(vec3(1.0), directionalLights[0].color * 1.5 + 0.25), gl * 0.9);
+  gl_FragColor.a = max(gl_FragColor.a, gl * step(0.09, vWa.x));
+}
+#endif`
+    : ''
 }
 #include <fog_fragment>`,
-        );
-  };
-  m.customProgramCacheKey = () => 'water-' + key;
+      );
+  });
   m.dispose = () => {};
   return (MATS[key] = m);
 }
@@ -98,8 +121,8 @@ ${
    frozen is pale: frost-dried). One material for every quality. */
 function kibbleMat() {
   if (MATS.kibble) return MATS.kibble;
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: true });
-  m.onBeforeCompile = (sh) => {
+  const m = celMat({ transparent: true, depthWrite: true }, { ground: true });
+  patch(m, 'kibble', (sh) => {
     sh.uniforms.wTime = WIND.time;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 wa;\nvarying vec3 vWa;\nvarying vec2 vWp;')
@@ -139,8 +162,7 @@ function kibbleMat() {
   diffuseColor.a = smoothstep(0.0, 0.25, vWa.x);
 }`,
       );
-  };
-  m.customProgramCacheKey = () => 'kibble';
+  });
   m.dispose = () => {};
   return (MATS.kibble = m);
 }
@@ -179,7 +201,7 @@ function* waterMesh(T, g, sink, hollow, keep, colourAt) {
     pos.push(x, W.level(x, z) - sink, z);
     wa.push(Math.min(1, m[k] * 1.6), deep, ice);
     colourAt(x, z, c);
-    if (ice > 0) c.lerp(new THREE.Color(0xe4eef4), ice);
+    if (ice > 0) c.lerp(new THREE.Color(0xc8dae6), ice);
     else c.multiplyScalar(1 - 0.45 * deep);
     col.push(c.r, c.g, c.b);
     return idx[k];

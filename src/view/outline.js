@@ -1,43 +1,38 @@
-/* Light outlines (commission 6): a thin line round people, creatures and nearby things of interest, tinted rather than
-   black, so they stand out from the land on a small screen. Never on the land itself.
-   How: the old trick of the inverted hull. Each outlined model gets a second copy of itself drawn from the inside,
-   pushed out a little along its smoothed normals, in the dark of its own colour leaning toward the look's ink: what
-   shows round the edges is the line. The push grows with distance so the line stays about one and a half pixels wide,
-   and fades to nothing past a few tens of metres, so far things stay soft. One extra draw call per outlined mesh; a
-   whole forest's outlines are one too. What is outlined depends on the quality (Q.outline): 1 people and creatures,
-   2 also buildings, ruins and landmarks, 3 also near trees. */
-import { Q } from './quality.js';
+/* The outer contours (commission 10): a tinted line round people, creatures, buildings and things, as an artist would
+   draw them: thickest near, thinner as things stand further off, gone in the distance; never plain black.
 
-// Is level n of the outlines on (1 people and creatures, 2 buildings and places, 3 trees)?
-const outlineOn = (n) => (Q.outline || 0) >= n;
+   How: the inverted hull. Each outlined model gets a second copy of itself, drawn from the inside and pushed out a
+   little along its smoothed normals, in the dark of its own colour leaning toward the look's ink. What shows round the
+   edges is the line, also where an arm crosses a body or a hood a face. A line is about a pixel and a half wide and
+   never wider than the model allows in metres (cap), so far things have thin lines, then none, and nothing crawls.
+   Parts that must have no line of their own (eyes, a mouth, a nose: no lines across faces) are built with ink: 0
+   (kit.js). Inner lines, at the corners of parts, are drawn by the model's own material (cel.js).
+   Q.outline says what gets one: 1 people and creatures, 2 also buildings and places, 3 also near trees. */
+import { Q, lookOn } from './quality.js';
+
+const outlineOn = (n) => lookOn('lines') && (Q.outline || 0) >= n;
 
 // shared by every outline, set each frame from the look (setOutline)
 const U = {
-  olW: { value: 1 }, // width, about this many pixels and a half
+  olW: { value: 1 }, // width, in pixels
   olInk: { value: new THREE.Color(0x2a2a3a) },
-  olK: { value: 0.5 }, // how far the line leans from its object's own dark toward the ink
   olPx: { value: 0.0025 }, // metres of push per metre of distance for one pixel (from the screen's height)
 };
 function setOutline(lk, screenH) {
-  if (lk) {
-    U.olInk.value.setRGB(lk.ink[0], lk.ink[1], lk.ink[2]);
-    U.olW.value = 0.55 + lk.outline * 0.5; // C7.1: about one CSS pixel (two or three of a phone's), not four
-    U.olK.value = 0.35 + lk.outline * 0.4;
-  } else {
-    U.olInk.value.setHex(0x2a2a3a);
-    U.olW.value = 0.85;
-    U.olK.value = 0.5;
-  }
+  if (lk) U.olInk.value.setRGB(lk.ink[0], lk.ink[1], lk.ink[2]);
+  else U.olInk.value.setHex(0x2a2a3a);
+  U.olW.value = 1.1 + (lk ? lk.outline : 0.6) * 0.5;
   // a pixel at one metre: the camera's view is 70 degrees high
   if (screenH) U.olPx.value = (2 * Math.tan((35 * Math.PI) / 180)) / screenH;
 }
 
 /* The normals of a model averaged where its parts meet, so the pushed-out copy closes round corners rather than
-   splitting at them. Kept on the geometry (outN). */
+   splitting at them, and shortened to nothing where a part wants no line (the kit's `ink`). Kept on the geometry. */
 function smoothNormals(geo) {
   if (geo.attributes.outN) return geo;
   const p = geo.attributes.position.array,
     n = geo.attributes.normal.array,
+    ink = geo.attributes.ink && geo.attributes.ink.array,
     count = p.length / 3,
     slot = new Map(), // a point (to half a centimetre) -> its index in sum
     at = new Int32Array(count),
@@ -46,9 +41,9 @@ function smoothNormals(geo) {
   for (let i = 0; i < count; i++) {
     // a number for the point, from its rounded coordinates (a rare clash only blurs one corner of one line)
     const k =
-      (Math.round(p[i * 3] * 200) * 73856093) ^
-      (Math.round(p[i * 3 + 1] * 200) * 19349663) ^
-      (Math.round(p[i * 3 + 2] * 200) * 83492791);
+      (Math.round(p[i * 3] * 400) * 73856093) ^
+      (Math.round(p[i * 3 + 1] * 400) * 19349663) ^
+      (Math.round(p[i * 3 + 2] * 400) * 83492791);
     let j = slot.get(k);
     if (j === undefined) slot.set(k, (j = used++));
     at[i] = j;
@@ -56,32 +51,34 @@ function smoothNormals(geo) {
     sum[j * 3 + 1] += n[i * 3 + 1];
     sum[j * 3 + 2] += n[i * 3 + 2];
   }
-  const out = new Float32Array(count * 3);
+  const out = new Int8Array(count * 4);
   for (let i = 0; i < count; i++) {
     const j = at[i] * 3,
       x = sum[j],
       y = sum[j + 1],
       z = sum[j + 2],
-      l = Math.hypot(x, y, z) || 1;
-    out[i * 3] = x / l;
-    out[i * 3 + 1] = y / l;
-    out[i * 3 + 2] = z / l;
+      l = ((ink ? ink[i] : 1) * 127) / (Math.hypot(x, y, z) || 1);
+    out[i * 4] = x * l;
+    out[i * 4 + 1] = y * l;
+    out[i * 4 + 2] = z * l;
   }
-  geo.setAttribute('outN', new THREE.BufferAttribute(out, 3));
+  geo.setAttribute('outN', new THREE.BufferAttribute(out, 4, true));
+  if (ink) geo.deleteAttribute('ink');
   return geo;
 }
-/* The outline's material. far: metres beyond which the line fades away. patch(shader): a further change to the
-   vertex shader for models that move (actors.js: their joints), run first. */
+/* The outline's material. far: metres beyond which there is no line. cap: the widest it may be, in metres.
+   patch(shader): a further change to the vertex shader for models that move (actors.js: their joints), run first. */
 const MATS = new Map();
-function outlineMat(far, patch, key) {
-  const k = far + ':' + (key || '');
+function outlineMat(far, patch, key, cap) {
+  cap = cap || 0.03;
+  const k = far + ':' + cap + ':' + (key || '');
   if (!patch && MATS.has(k)) return MATS.get(k);
   const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide });
   m.onBeforeCompile = (sh) => {
     if (patch) patch(sh);
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 outN;\nuniform float olW;\nuniform float olPx;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 outN;\nuniform float olW;\nuniform float olPx;')
       .replace(
         '#include <project_vertex>',
         `{
@@ -89,56 +86,36 @@ function outlineMat(far, patch, key) {
 #ifdef USE_INSTANCING
   wp = instanceMatrix * wp;
 #endif
-  float dist = distance((modelMatrix * wp).xyz, cameraPosition);
-  float push = olW * olPx * dist * (1.0 - smoothstep(${(far * 0.6).toFixed(1)}, ${far.toFixed(1)}, dist));
-  vec3 dir = outN;
+  float dist = length((modelViewMatrix * wp).xyz); // (three gives plain materials no cameraPosition)
+  float push = min(olW * olPx * dist, ${cap.toFixed(4)}) * (1.0 - smoothstep(${(far * 0.6).toFixed(1)}, ${far.toFixed(1)}, dist));
+  vec3 dir = outN.xyz;
 #ifdef OUTLINE_JOINTS
-  dir = joint(dir, bone);
+  dir = jointN(dir);
 #endif
-  transformed += dir * push / max(0.2, length((modelMatrix * vec4(dir, 0.0)).xyz));
+  transformed += dir * push;
+  if (dot(outN.xyz, outN.xyz) < 0.001) transformed = vec3(0.0); // a part without a line has no second copy
 }
 #include <project_vertex>`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 olInk;\nuniform float olK;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 olInk;')
       .replace(
         '#include <fog_fragment>',
-        'gl_FragColor.rgb = mix(diffuseColor.rgb * 0.32, olInk, olK);\n#include <fog_fragment>',
+        'gl_FragColor.rgb = mix(diffuseColor.rgb * 0.34, olInk * 0.8, 0.35);\n#include <fog_fragment>',
       );
   };
-  // C7.1: drawn only outside the silhouettes of outlined things (they mark the stencil: addOutline), so a part inside
-  // the figure (an eye, a nose, a buckle, an arm across the body) never shows its own line on the figure
-  Object.assign(m, {
-    stencilWrite: true,
-    stencilRef: 1,
-    stencilFunc: THREE.NotEqualStencilFunc,
-    stencilFail: THREE.KeepStencilOp,
-    stencilZFail: THREE.KeepStencilOp,
-    stencilZPass: THREE.KeepStencilOp,
-  });
   m.customProgramCacheKey = () => 'outline' + k;
   m.dispose = () => {}; // shared
   if (!patch) MATS.set(k, m);
   return m;
 }
 
-// An outlined thing marks where it is drawn in the stencil (the outline is drawn only where nothing outlined is)
-function markStencil(mat) {
-  for (const m of Array.isArray(mat) ? mat : [mat])
-    Object.assign(m, {
-      stencilWrite: true,
-      stencilRef: 1,
-      stencilFunc: THREE.AlwaysStencilFunc,
-      stencilZPass: THREE.ReplaceStencilOp,
-    });
-}
 /* Give mesh an outline: a child drawn from the inside with the outline material. For an instanced mesh the child is
    instanced too, sharing the same places and count. Returns the outline mesh, or null when off. */
-function addOutline(mesh, level, far, mat) {
+function addOutline(mesh, level, far, mat, cap) {
   if (!mesh || !outlineOn(level)) return null;
   smoothNormals(mesh.geometry);
-  const m = mat || outlineMat(far || 60);
-  markStencil(mesh.material);
+  const m = mat || outlineMat(far || 60, null, '', cap);
   let o;
   if (mesh.isInstancedMesh) {
     o = new THREE.InstancedMesh(mesh.geometry, m, 1);
@@ -149,7 +126,6 @@ function addOutline(mesh, level, far, mat) {
   o.userData.outline = true;
   o.castShadow = o.receiveShadow = false;
   o.raycast = () => {};
-  o.renderOrder = 1; // after everything that marks the stencil
   mesh.add(o);
   return o;
 }

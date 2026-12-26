@@ -6,7 +6,8 @@
    Merged meshes are kept per place and what has been taken, so walking about rebuilds nothing. */
 import { feline } from './themeflag.js';
 import { FURS, curledCat } from './catkit.js';
-import { P as PT, kit, kitMat } from './kit.js';
+import { P as PT, kit, kitMat, linesOn } from './kit.js';
+import { patch } from './cel.js';
 import { addOutline } from './outline.js';
 import { Q } from './quality.js';
 import { R } from './ctx.js';
@@ -525,7 +526,8 @@ function merge(list) {
   const pos = new Float32Array(n * 3),
     nor = new Float32Array(n * 3),
     col = new Float32Array(n * 3),
-    mid = new Float32Array(n * 3);
+    mid = new Float32Array(n * 3),
+    edge = linesOn() ? new Int16Array(n * 4) : null;
   let o = 0;
   for (const e of list) {
     const p = e.g.attributes.position.array,
@@ -549,6 +551,7 @@ function merge(list) {
       mid[(o + i) * 3 + 2] = e.z;
     }
     col.set(cc, o * 3);
+    if (edge && e.g.attributes.edge) edge.set(e.g.attributes.edge.array, o * 4);
     o += c;
   }
   const g = new THREE.BufferGeometry();
@@ -556,6 +559,7 @@ function merge(list) {
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('mid', new THREE.BufferAttribute(mid, 3));
+  if (edge) g.setAttribute('edge', new THREE.BufferAttribute(edge, 4, true));
   g.computeBoundingSphere();
   return g;
 }
@@ -564,8 +568,7 @@ const FOLD = { value: 40 };
 let SMALL = null;
 function smallMat() {
   if (SMALL) return SMALL;
-  SMALL = kitMat();
-  SMALL.onBeforeCompile = (sh) => {
+  SMALL = patch(kitMat(null, { edge: linesOn() ? 0.006 : 0 }), 'thingsSmall', (sh) => {
     sh.uniforms.thFar = FOLD;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 mid;\nuniform float thFar;')
@@ -573,8 +576,7 @@ function smallMat() {
         '#include <begin_vertex>',
         '#include <begin_vertex>\nif (distance((modelMatrix * vec4(mid, 1.0)).xyz, cameraPosition) > thFar) transformed = mid;',
       );
-  };
-  SMALL.customProgramCacheKey = () => 'thingsSmall';
+  });
   SMALL.dispose = () => {};
   return SMALL;
 }

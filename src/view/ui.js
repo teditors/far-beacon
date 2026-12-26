@@ -1,4 +1,5 @@
 /* HUD, panels and screens, input and start-up. */
+import { gallery } from './gallery.js';
 import { $, G, P, R, V, VIEW, clamp, el, f1 } from './ctx.js';
 import { guard, showError, errors } from './oops.js';
 import { act, codex, codexTotal, enter, input, load, loop, placePlayer, randomSeed, save, start, sync } from './run.js';
@@ -1705,6 +1706,7 @@ function stepDown() {
 }
 autoQuality(stepDown);
 window.__g = {
+  gallery, // any model alone, for tools/gallery.py
   get S() {
     return V.S;
   },

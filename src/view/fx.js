@@ -2,11 +2,14 @@
    - fire(): a ring of stones, crossed logs and flames that flicker, with a warm halo that shows at night. Camps,
      wayfarers' fires.
    - water(): a pool whose ripples drift, for springs and pools (foul water is murky green).
-   - blob(): a soft shadow under someone's feet, so people and creatures stand on the ground rather than float over it.
+   - blob(): a shadow under someone's feet, so people and creatures stand on the ground rather than float over it.
+   - pillar(): the smoke over a town and the beacon's beam, seen from far off.
    updateFx() moves the flames and the ripples each frame; things removed from the scene are forgotten. */
 import { P as PT, kit, kitMat } from './kit.js';
 import { surface } from './paint.js';
 import { waterMat } from './water.js';
+import { R, V } from './ctx.js';
+import { Q } from './quality.js';
 
 const live = [];
 const NIGHT = { value: 0 };
@@ -102,28 +105,93 @@ function water(r, foul) {
   g.add(m, rim);
   return g;
 }
-// A soft round shadow on the ground, r metres across.
+// The shadow under someone's feet where the sun casts none (Fallback, indoors): one flat dark round, r metres across.
 function blob(r) {
   if (!BLOB_M) {
     BLOB_M = new THREE.MeshBasicMaterial({
-      map: canvasTex((g, n) => {
-        const rr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
-        rr.addColorStop(0, 'rgba(0,0,0,0.55)');
-        rr.addColorStop(0.6, 'rgba(0,0,0,0.3)');
-        rr.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = rr;
-        g.fillRect(0, 0, n, n);
-      }),
+      color: 0x1a1c30,
       transparent: true,
+      opacity: 0.32,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -2,
     });
     BLOB_M.dispose = () => {};
   }
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), BLOB_M);
-  m.position.y = 0.06;
+  const m = new THREE.Mesh(new THREE.CircleGeometry(r * 0.62, 20).rotateX(-Math.PI / 2), BLOB_M);
+  m.scale.z = 0.8;
+  m.position.y = 0.05;
   m.renderOrder = 1;
+  m.userData.blob = true;
+  m.visible = !Q.shadows || !R.areaRec(V.S) || R.areaRec(V.S).kind === 'house' || R.isDark(V.S) || !!R.levelLook(V.S);
+  return m;
+}
+/* A tall pillar seen from far off, drawn on one upright sheet that always faces the traveller:
+   - smoke: heaped puffs rising, bending with the wind, thinning to nothing: a town's hearth or a camp, found from far
+     away and gone near to (there the chimneys' own smoke tells enough);
+   - beam: the beacon's light, a bright core in two softer sheaths, with slow glints climbing it.
+   h high, w wide at its foot (metres), of colour c. */
+const T = { value: 0 };
+function pillar(kind, h, w, c, o) {
+  const g = new THREE.PlaneGeometry(1, 1, 1, 1).translate(0, 0.5, 0),
+    m = new THREE.Mesh(
+      g,
+      new THREE.ShaderMaterial({
+        uniforms: {
+          T,
+          NIGHT,
+          col: { value: new THREE.Color(c) },
+          size: { value: new THREE.Vector2(w, h) },
+          op: { value: o === undefined ? 1 : o },
+        },
+        defines: { [kind.toUpperCase()]: '' },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        extensions: { derivatives: true },
+        vertexShader: `uniform vec2 size; varying vec2 vP; varying float vD;
+void main() {
+  vec3 o = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  vec2 to = normalize(cameraPosition.xz - o.xz + 1e-4);
+  vD = distance(cameraPosition.xz, o.xz);
+  float wide = size.x * 7.0; // room for the smoke to swell and lean
+  vec3 p = o + vec3(to.y, 0.0, -to.x) * position.x * wide + vec3(0.0, position.y * size.y, 0.0);
+  vP = vec2(position.x * wide, position.y * size.y);
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+}`,
+        fragmentShader: `uniform vec3 col; uniform vec2 size; uniform float T; uniform float NIGHT; uniform float op; varying vec2 vP; varying float vD;
+float cut(float e, float v) { float w = fwidth(v) * 0.8 + 1e-4; return smoothstep(e - w, e + w, v); }
+float h1(float n) { return fract(sin(n * 91.7) * 4375.5); }
+void main() {
+  float f = vP.y / size.y;
+#ifdef SMOKE
+  // puffs one above another, each drawn as a ball: a lit top, a shaded foot
+  float step_ = size.x * 1.15, y = vP.y - T * 1.6, a = 0.0, lit = 0.0;
+  for (int i = 2; i >= -2; i--) { // from the top down, each lying before the one above
+    float n = floor(y / step_) + float(i), cy = (n + 0.5) * step_ + T * 1.6, k = cy / size.y;
+    float r = size.x * (0.66 + 1.3 * k + 0.35 * h1(n)), cx = size.x * (3.0 * k * k + 0.5 * k * sin(n * 1.7) + (h1(n + 3.0) - 0.5) * 0.5);
+    vec2 d = vec2(vP.x - cx, vP.y - cy) / r;
+    float q = 1.0 - length(d);
+    if (q > 0.0) { a = max(a, q); lit = d.y + d.x * 0.35 + 0.25; }
+    else if (q > -0.02) a = max(a, q);
+  }
+  float al = cut(0.02, a) * (1.0 - smoothstep(0.35, 0.95, f)) * smoothstep(0.0, 0.03, f) * smoothstep(90.0, 170.0, vD) * 0.8;
+  if (al < 0.01) discard;
+  gl_FragColor = vec4(col * mix(0.8, 1.0, cut(0.0, lit)) * mix(1.0, 0.45, NIGHT), al * op);
+#else
+  float x = abs(vP.x) / (size.x * (1.0 + 0.6 * f)), up = 1.0 - smoothstep(0.25, 1.0, f);
+  float b = 0.24 * (1.0 - cut(1.35, x)) + 0.3 * (1.0 - cut(0.72, x)) + 0.4 * (1.0 - cut(0.3, x));
+  float gl = cut(0.86, fract(vP.y / 46.0 - T * 0.22 + 0.12 * x)); // a glint climbing it
+  b += gl * 0.16 * (1.0 - cut(0.72, x));
+  if (b < 0.01) discard;
+  gl_FragColor = vec4(mix(col, vec3(1.0, 0.97, 0.86), (1.0 - cut(0.3, x)) * 0.75 + gl * 0.2), b * up * op * mix(0.75, 1.0, NIGHT));
+#endif
+}`,
+      }),
+    );
+  m.frustumCulled = false; // its sheet is turned and widened by the shader
+  m.renderOrder = 3;
+  m.userData.pillar = true;
   return m;
 }
 const inScene = (o) => {
@@ -135,6 +203,7 @@ let t = 0;
 function updateFx(dt, night, still) {
   t += dt;
   NIGHT.value = night;
+  if (!still) T.value = t;
   for (let i = live.length - 1; i >= 0; i--) {
     const f = live[i];
     if (!inScene(f.g)) {
@@ -150,4 +219,4 @@ function updateFx(dt, night, still) {
     f.halo.scale.setScalar(5 + 4 * night);
   }
 }
-export { fire, water, blob, updateFx };
+export { fire, water, blob, updateFx, pillar };

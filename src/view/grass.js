@@ -7,7 +7,8 @@
    Quality: none on Low; a ring of `Q.grass` metres on Medium and High (High denser). */
 import { R, mulberry } from './ctx.js';
 import { Q } from './quality.js';
-import { frontLit, swaying } from './kit.js';
+import { swaying } from './kit.js';
+import { celMat } from './cel.js';
 
 const grassOn = () => Q.grass > 0;
 
@@ -102,18 +103,18 @@ function makeGrass(group, T, lush, towns, townHalf, seed) {
   const max = Q.grassMax,
     tufts = new THREE.InstancedMesh(
       tuftGeo(),
-      frontLit(swaying(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.18)),
+      swaying(celMat({ side: THREE.DoubleSide }, { ground: true, front: true }), 0.18),
       max,
     ),
     blooms = new THREE.InstancedMesh(
       bloomGeo(),
-      frontLit(swaying(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.3)),
+      swaying(celMat({ side: THREE.DoubleSide }, { ground: true, front: true }), 0.3),
       Math.ceil(max / 6),
     );
   tufts.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
   // High (C8.6): stones and fallen leaves underfoot, most where little grass grows
   const pmax = Q.pebbles || 0,
-    pebbles = pmax ? new THREE.InstancedMesh(pebbleGeo(), new THREE.MeshLambertMaterial({ vertexColors: true }), pmax) : null;
+    pebbles = pmax ? new THREE.InstancedMesh(pebbleGeo(), celMat(), pmax) : null;
   if (pebbles) {
     pebbles.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(pmax * 3), 3);
     pebbles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -129,6 +130,7 @@ function makeGrass(group, T, lush, towns, townHalf, seed) {
     m.frustumCulled = false;
     m.count = 0;
     m.userData.grass = true;
+    m.receiveShadow = true;
     group.add(m);
   }
   const grows = T.land.biomes.map((b, i) => growthOf(b, lush[i])),

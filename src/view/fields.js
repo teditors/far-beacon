@@ -6,6 +6,8 @@
    side toward the town. View only: the rules know nothing of them, and they never block the way.
    One mesh for all the fields' ground and one instanced mesh for each kind of boundary: four draw calls at most. */
 import { R, mulberry } from './ctx.js';
+import { celMat } from './cel.js';
+import { edged, linesOn } from './kit.js';
 import { Q } from './quality.js';
 import { climateOf } from './buildings.js';
 
@@ -127,7 +129,7 @@ function fieldsGroup(S, T, towns, townHalf) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const gmat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const gmat = celMat({}, { ground: true });
   gmat.polygonOffset = true;
   gmat.polygonOffsetFactor = -1;
   gmat.polygonOffsetUnits = -1;
@@ -199,7 +201,11 @@ function fieldsGroup(S, T, towns, townHalf) {
       merged.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
       L.geo = merged;
     }
-    const im = new THREE.InstancedMesh(L.geo || geo2, new THREE.MeshLambertMaterial({ color: 0xffffff }), L.length);
+    const im = new THREE.InstancedMesh(
+      edged(L.geo || geo2),
+      celMat({ color: 0xffffff, vertexColors: false }, { edge: linesOn() ? 0.02 : 0 }),
+      L.length,
+    );
     L.forEach(([x, y, z, yaw, len, t], i) => {
       e.set(0, yaw, 0);
       q.setFromEuler(e);

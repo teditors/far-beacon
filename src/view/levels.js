@@ -5,7 +5,8 @@
      stone   dressed blocks          castle  blocks with battlements   brick   small bricks (cisterns)
      rock    rough faceted boulders  mine    rock propped with timber  marble  white walls under gilded domes
      planks  boarded walls on posts  coral   rounded pillars of coral and shell */
-import { P, kit } from './kit.js';
+import { P, kit, linesOn } from './kit.js';
+import { celMat } from './cel.js';
 import { surface } from './paint.js';
 
 const KITS = {
@@ -54,7 +55,8 @@ function tileModel(name, ts, h) {
 }
 // Levels are lit per vertex like everything else (Lambert); their floors and ceilings get a vertex every two metres, so
 // that a lantern's pool of light can fall across them (one big square would only be lit at its corners).
-const levelMat = (o) => new THREE.MeshLambertMaterial(o);
+const levelMat = (o) =>
+  celMat(Object.assign({ vertexColors: false }, o), { surf: !!o.map, edge: o.vertexColors && linesOn() ? 0.03 : 0 });
 // The kit a level's look names, or null to keep the plain blocks.
 function levelKit(look) {
   if (!look) return null;

@@ -11,7 +11,7 @@ const KEY = 'farbeacon.settings';
    the game drops to it by itself if the frame rate stays poor (perf.js), and says so.
    The look's own fields: toon (banded light on things), outline (0 none, 1 people and creatures, 2 and buildings,
    ruins and landmarks, 3 and near trees), skyline (bands of far hills),
-   paper (a painted grain over the picture), fogBands (distance fades in steps). */
+   fogBands (distance fades in steps). */
 const OLD_HIGH = {
   ratio: 2,
   aa: true,
@@ -47,7 +47,7 @@ const QUALITY = {
     treesF: 0.3,
     rocksN: 0.6,
     rocksF: 0,
-    sky: false,
+    sky: true, // in a plainer shader (sky.js)
     grain: false,
     weather: 0,
     grass: 0, // metres round the player where grass grows (C5.18), and the most tufts
@@ -55,17 +55,17 @@ const QUALITY = {
     texPx: 64, // painted textures' size (C5.17)
     aniso: 1,
     lite: true, // towns without their small things (shutters, flowers, street props)
-    treeNear: 0, // metres round the player within which trees have their full shape (C5.3); 0: nowhere
+    treeNear: 70, // metres round the player within which trees have their masses and boughs (plants.js)
+    treeClose: 0, // and within which they have single leaves, roots and all; 0: nowhere
     fogBands: true,
   },
-  low: Object.assign({}, OLD_HIGH, { label: 'Low', toon: true, outline: 1, skyline: 2, fogBands: true }),
+  low: Object.assign({}, OLD_HIGH, { label: 'Low', treeClose: 30, toon: true, outline: 1, skyline: 2, fogBands: true }),
   medium: Object.assign({}, OLD_HIGH, {
     label: 'Medium',
     toon: true,
     outline: 2,
-
+    treeClose: 44,
     skyline: 3,
-    paper: true,
     fogBands: true,
   }),
   high: Object.assign({}, OLD_HIGH, {
@@ -81,9 +81,8 @@ const QUALITY = {
     shadowPx: 4096,
     toon: true,
     outline: 3,
-
+    treeClose: 64,
     skyline: 4,
-    paper: true,
     fogBands: true,
   }),
 };
@@ -119,7 +118,10 @@ function setQuality(name) {
 /* Switches for pieces of the look being tried out: a piece registers [id, label] here and asks lookOn(id), and Settings
    lists it. They are settings of this device, not of the run. When a piece is merged for good its switch goes, so
    there are none on the main game. */
-const LOOK_SWITCHES = [];
+const LOOK_SWITCHES = [
+  ['lines', 'Lines: contours and inner lines'],
+  ['glow', 'Glow round bright things'],
+];
 const lookOn = (id) => !SET.off[id];
 // functions (id) told when a look switch is changed, for pieces that keep running state (the sound)
 const LOOK_CHANGED = [];

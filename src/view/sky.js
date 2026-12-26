@@ -1,9 +1,9 @@
 /* Light and weather, behind the quality setting (quality.js): a sky that darkens toward the top with a sun and a moon
    in it, and rain, snow, hail, dust, ash or falling stars while a storm blows. Each is one mesh, updated each frame
-   from numbers the frame already has; on Low there is none of it and the sky is the flat colour of the fog. */
+   from numbers the frame already has; Fallback has the sky alone, in a plainer shader. */
 import { feline } from './themeflag.js';
 import { sunWhiskers } from './catworld.js';
-import { P, R, V } from './ctx.js';
+import { P, R, V, mulberry } from './ctx.js';
 import { Q } from './quality.js';
 import { camera, scene } from './scene.js';
 import { NOW } from './mood.js';
@@ -11,22 +11,87 @@ import { hideSkyline, updateSkyline } from './skyline.js';
 
 const SKY_R = 1800;
 let dome = null,
-  sunDisc = null,
-  moonDisc = null,
+  whisk = null,
   fall = null,
   fallKind = '',
   fallN = 0;
-// A dome whose vertices are the fog's colour at the horizon, so the land fades into it exactly, shading to a deeper blue
-// overhead and warming round the sun. Its few vertices are recoloured each frame (paintDome), which costs nothing.
+/* The dome: one shader draws the whole sky in clean steps, a few bands from the horizon (exactly the fog's colour, so the
+   land fades into it) up to the zenith, wider and warmer round the sun; the sun as a disc in two rings of light; the
+   moon with its seas, in its own soft ring; and stars at night. */
+const DU = {
+  cH: { value: new THREE.Color() }, // the horizon
+  cM: { value: new THREE.Color() }, // the band between
+  cZ: { value: new THREE.Color() }, // the zenith
+  cG: { value: new THREE.Color() }, // the glow about the sun
+  sunD: { value: new THREE.Vector3() },
+  moonD: { value: new THREE.Vector3() },
+  k: { value: new THREE.Vector4() }, // glow, sun, moon, stars
+};
 function makeDome() {
-  const g = new THREE.SphereGeometry(SKY_R, 24, 18, 0, Math.PI * 2, 0, Math.PI / 2 + 0.15),
-    pos = g.attributes.position;
-  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3));
   const m = new THREE.Mesh(
-    g,
-    new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }),
+    new THREE.SphereGeometry(SKY_R, 32, 16),
+    new THREE.ShaderMaterial({
+      uniforms: DU,
+      defines: Q.lite ? { LITE: '' } : {},
+      side: THREE.BackSide,
+      depthWrite: false,
+      extensions: { derivatives: true },
+      vertexShader:
+        'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.999999; }', // behind everything
+      fragmentShader: `varying vec3 vD;
+uniform vec3 cH; uniform vec3 cM; uniform vec3 cZ; uniform vec3 cG; uniform vec3 sunD; uniform vec3 moonD; uniform vec4 k;
+float cut(float e, float v) { float w = fwidth(v) * 0.7 + 1e-5; return smoothstep(e - w, e + w, v); }
+float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+void main() {
+  vec3 d = normalize(vD);
+  float up = max(0.0, d.y), s = dot(d, sunD);
+  // a height that dips toward the sun and wavers a little, so the bands are drawn, not ruled
+#ifdef LITE
+  // Fallback: the bands, the sun and the moon, with nothing dear in it
+  float v = sqrt(up) * 9.0, w = floor(v);
+  v = (w + smoothstep(0.3, 0.7, v - w)) / 9.0;
+  vec3 e = v < 0.4 ? mix(cH, cM, v * 2.5) : mix(cM, cZ, (v - 0.4) * 1.67);
+  e = mix(e, cG, (0.2 * step(0.88, s) + 0.24 * step(0.965, s)) * k.x);
+  e = mix(e, vec3(1.0, 0.98, 0.9), step(0.9986, s) * k.y);
+  gl_FragColor = vec4(mix(e, vec3(0.92, 0.94, 1.0), step(0.9993, dot(d, moonD)) * k.z), 1.0);
+  return;
+#endif
+  float t = pow(up, 0.6) - k.x * 0.1 * max(0.0, s) * max(0.0, s) + 0.006 * sin(d.x * 9.0 + d.z * 7.0) * up;
+  float n = 9.0, f = max(0.0, t) * n, i = floor(f);
+  t = (i + smoothstep(0.3, 0.7, f - i)) / n;
+  t *= smoothstep(0.0, 0.05, up); // the horizon itself is the fog
+  vec3 c = t < 0.4 ? mix(cH, cM, t / 0.4) : mix(cM, cZ, min(1.0, (t - 0.4) / 0.6));
+  // light about the sun, in rings
+  float ang = acos(clamp(s, -1.0, 1.0));
+  float g = 0.2 * (1.0 - smoothstep(0.42, 0.52, ang)) + 0.2 * (1.0 - smoothstep(0.24, 0.29, ang)) + 0.24 * (1.0 - smoothstep(0.115, 0.135, ang));
+  c = mix(c, cG, g * k.x);
+  c = mix(c, mix(cG, vec3(1.0, 0.98, 0.9), 0.75), (1.0 - cut(0.052, ang)) * k.y);
+  // the moon
+  float ma = acos(clamp(dot(d, moonD), -1.0, 1.0));
+  if (k.z > 0.0 && ma < 0.3) {
+    c = mix(c, vec3(0.6, 0.68, 0.9), k.z * (0.1 * (1.0 - smoothstep(0.13, 0.17, ma)) + 0.12 * (1.0 - smoothstep(0.07, 0.085, ma))));
+    vec3 a = normalize(cross(moonD, vec3(0.0, 1.0, 0.0))), b = cross(a, moonD);
+    vec2 q = vec2(dot(d, a), dot(d, b)) / 0.036;
+    float sea = min(min(length((q - vec2(-0.3, 0.25)) * vec2(1.0, 1.3)) - 0.34, length(q - vec2(0.28, -0.22)) - 0.26), min(length(q - vec2(0.3, 0.42)) - 0.17, length(q - vec2(-0.25, -0.45)) - 0.15));
+    vec3 mc = mix(vec3(0.74, 0.79, 0.9), vec3(0.96, 0.97, 1.0), cut(0.0, sea));
+    c = mix(c, mc, (1.0 - cut(0.036, ma)) * k.z);
+  }
+  // the stars, each a small round point, some brighter
+  if (k.w > 0.0 && d.y > 0.0) {
+    vec3 p = d * 62.0, cell = floor(p);
+    float h = hash(cell);
+    if (h > 0.952) {
+      vec3 o = cell + 0.5 + (vec3(hash(cell + 3.0), hash(cell + 7.0), hash(cell + 11.0)) - 0.5) * 0.5;
+      float r = length(p - o), size = 0.05 + 0.11 * pow(fract(h * 97.0), 4.0), w = fwidth(r);
+      float st = (1.0 - smoothstep(size - w * 0.5, size + w, r)) * min(1.0, size * 1.6 / max(w, 1e-4));
+      c = mix(c, mix(vec3(0.75, 0.83, 1.0), vec3(1.0, 0.93, 0.8), fract(h * 31.0)), st * k.w * smoothstep(0.02, 0.25, d.y) * step(0.05, ma));
+    }
+  }
+  gl_FragColor = vec4(c, 1.0);
+}`,
+    }),
   );
-  m.renderOrder = -10;
+  m.renderOrder = 70; // after all that is solid, so only the sky you can see is drawn
   m.frustumCulled = false;
   return m;
 }
@@ -36,58 +101,35 @@ const ZENITH_DAY = new THREE.Color(0x4f86cf),
   GLOW_HIGH = new THREE.Color(0xfff4dc),
   zen = new THREE.Color(),
   haze = new THREE.Color(),
-  glowC = new THREE.Color(),
-  vc = new THREE.Color(),
   sd = new THREE.Vector3();
 function paintDome(skyColor, sunPos, day, storm) {
-  const g = dome.geometry,
-    pos = g.attributes.position,
-    col = g.attributes.color;
-  if (NOW.look)
-    zen.copy(NOW.look.c.zenith); // the look's own sky (C6)
+  if (NOW.look) zen.copy(NOW.look.c.zenith);
   else
     zen
       .copy(ZENITH_NIGHT)
       .lerp(ZENITH_DAY, day)
       .lerp(skyColor, storm ? 0.85 : 0.35);
-  if (NOW.look) {
-    // the band between: the zenith lightened toward the horizon's brightness, keeping the zenith's hue
-    const lz = zen.r * 0.3 + zen.g * 0.59 + zen.b * 0.11,
-      lh = skyColor.r * 0.3 + skyColor.g * 0.59 + skyColor.b * 0.11;
-    haze.copy(zen).multiplyScalar(Math.min(2.5, (lz * 0.4 + lh * 0.6) / Math.max(0.02, lz)));
-    haze.lerp(skyColor, 0.25);
-  }
+  // the band between: the zenith lightened toward the horizon's brightness, keeping its own hue (a straight mix of a
+  // warm horizon and a blue zenith would pass through a muddy green)
+  const lz = zen.r * 0.3 + zen.g * 0.59 + zen.b * 0.11,
+    lh = skyColor.r * 0.3 + skyColor.g * 0.59 + skyColor.b * 0.11;
+  haze.copy(zen).multiplyScalar(Math.min(2.5, (lz * 0.45 + lh * 0.55) / Math.max(0.02, lz)));
+  haze.lerp(skyColor, 0.25);
   sd.copy(sunPos).normalize();
   const low = 1 - Math.min(1, Math.max(0, sd.y) * 2.5); // 1 when the sun is on the horizon
-  glowC.copy(GLOW_HIGH).lerp(GLOW_LOW, low);
-  const glowK = storm ? 0 : day * (0.25 + 0.45 * low);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) / SKY_R,
-      y = pos.getY(i) / SKY_R,
-      z = pos.getZ(i) / SKY_R,
-      up = Math.max(0, y);
-    if (NOW.look) {
-      // three stops (C6): the horizon, a pale band of the zenith's own colour, the zenith; a straight mix of a warm
-      // horizon and a blue zenith would pass through a muddy green
-      const t = Math.pow(up, 0.55);
-      if (t < 0.35) vc.copy(skyColor).lerp(haze, t / 0.35);
-      else vc.copy(haze).lerp(zen, (t - 0.35) / 0.65);
-    } else vc.copy(skyColor).lerp(zen, Math.pow(up, 0.6));
-    const toward = Math.max(0, x * sd.x + y * sd.y + z * sd.z);
-    vc.lerp(glowC, glowK * Math.pow(toward, 6));
-    col.setXYZ(i, vc.r, vc.g, vc.b);
-  }
-  col.needsUpdate = true;
-}
-const disc = (r, color) => {
-  const m = new THREE.Mesh(
-    new THREE.CircleGeometry(r, 20),
-    new THREE.MeshBasicMaterial({ color, fog: false, transparent: true, depthWrite: false }),
+  DU.cH.value.copy(skyColor);
+  DU.cM.value.copy(haze);
+  DU.cZ.value.copy(zen);
+  DU.cG.value.copy(GLOW_HIGH).lerp(GLOW_LOW, low);
+  DU.sunD.value.copy(sd);
+  DU.moonD.value.set(-sd.x, Math.abs(sd.y), -sd.z).normalize();
+  DU.k.value.set(
+    storm ? 0 : day * (0.7 + 0.5 * low),
+    storm ? 0 : Math.max(0, Math.min(1, day * 1.5)),
+    storm ? 0 : Math.max(0, 1 - day * 1.7),
+    storm ? 0 : Math.max(0, 1 - day * 2.2),
   );
-  m.renderOrder = -9;
-  m.frustumCulled = false;
-  return m;
-};
+}
 // What falls in a storm, from its name.
 function kindOf(name) {
   const n = (name || '').toLowerCase();
@@ -127,95 +169,160 @@ function makeFall(kind) {
   fallN = n;
   return m;
 }
-// Called every frame outdoors: sky colour, how far round the sun is (0 dawn to 1 dusk, day 0..1), and the storm.
-/* Clouds (C5.18): soft heaps of white drawn in code, standing in a ring high round the traveller and drifting with the
-   wind; tinted by the hour (gold and rose at dawn and dusk, grey under a storm, faint at night). A halo round the sun.
-   Medium has a dozen clouds, High two dozen; Low none. */
-let clouds = null,
-  halo = null;
+/* Clouds: heaps of round billows, each drawn once as a picture of its own form (which way each point of it faces, and
+   how far it is from the edge), so the shader can light it from where the sun really stands, in clean steps: a lit
+   side, a body, a shaded underside. They stand in a ring high round the traveller and drift with the wind, in the air's
+   colours. Medium has a dozen and more, High two dozen, Low fewer; Fallback none. */
+let clouds = null;
+const CU = {
+  lit: { value: new THREE.Color() },
+  mid: { value: new THREE.Color() },
+  low: { value: new THREE.Color() },
+  air: { value: new THREE.Color() },
+  sun: { value: new THREE.Vector3() }, // toward the sun: across, up, toward the eye
+  op: { value: 1 },
+};
 function cloudTexture(seed) {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 128;
-  const g = c.getContext('2d');
-  let a = seed;
-  const r = () => (a = (a * 16807) % 2147483647) / 2147483647;
-  // puffs heaped along a flat base: white on top, a grey shadow under
-  for (let pass = 0; pass < 2; pass++)
-    for (let i = 0; i < 22; i++) {
-      const x = 40 + r() * 176,
-        rad = 14 + r() * 30 * (1 - Math.abs(x - 128) / 160),
-        y = 88 - rad * (0.4 + r() * 0.6) + (pass ? -6 : 4);
-      const grad = g.createRadialGradient(x, y - rad * 0.3, rad * 0.1, x, y, rad);
-      grad.addColorStop(0, pass ? 'rgba(255,255,255,0.95)' : 'rgba(170,176,190,0.7)');
-      grad.addColorStop(0.7, pass ? 'rgba(250,250,252,0.6)' : 'rgba(160,166,180,0.35)');
-      grad.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = grad;
-      g.beginPath();
-      g.arc(x, y, rad, 0, Math.PI * 2);
-      g.fill();
+  const w = 256,
+    h = 128,
+    r = mulberry(seed),
+    balls = [],
+    // billows heaped along a flat base: big ones in the middle, small ones about the edges and on top
+    add = (x, y, q) => balls.push([x, y, q]);
+  const n = 5 + Math.floor(r() * 3);
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n,
+      hump = Math.sin(Math.PI * t) ** 0.8;
+    add(34 + t * 188 + (r() - 0.5) * 12, 40 + hump * 8, 13 + hump * (17 + r() * 13));
+  }
+  const m = balls.length;
+  for (let i = 0; i < 26; i++) {
+    const [x, y, q] = balls[Math.floor(r() * m)],
+      a = -0.25 + r() * (Math.PI + 0.5);
+    add(x + Math.cos(a) * q * 0.86, y + Math.sin(a) * q * 0.86, q * (0.26 + r() * 0.3));
+  }
+  // the heap as one soft skin: the billows' heights melted together, then which way that skin faces
+  const N = w * h,
+    ht = new Float32Array(N),
+    ed = new Float32Array(N),
+    d = new Uint8Array(N * 4),
+    base = (x) => 30 + 3 * Math.sin(x * 0.07 + seed) + 1.5 * Math.sin(x * 0.19); // the flat foot
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let sum = 0,
+        edge = -1e9;
+      for (const [bx, by, q] of balls) {
+        const dx = x - bx,
+          dy = (y - by) * 1.08,
+          l2 = dx * dx + dy * dy;
+        if (l2 < q * q) sum += Math.pow(q * q - l2, 2);
+        edge = Math.max(edge, q - Math.sqrt(l2));
+      }
+      ht[y * w + x] = Math.pow(sum, 0.25);
+      ed[y * w + x] = Math.min(edge, (y - base(x)) * 0.9);
     }
-  const t = new THREE.CanvasTexture(c);
+  const at = (x, y) => ht[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))],
+    avg = (x, y) => (at(x - 2, y) + at(x + 2, y) + at(x, y - 2) + at(x, y + 2) + 2 * at(x, y)) / 6;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let nx = (avg(x - 3, y) - avg(x + 3, y)) / 6,
+        ny = (avg(x, y - 3) - avg(x, y + 3)) / 6;
+      const l = Math.hypot(nx, ny, 0.8),
+        i = (y * w + x) * 4;
+      (nx /= l), (ny /= l);
+      d[i] = 128 + nx * 120;
+      d[i + 1] = 128 + ny * 120;
+      d[i + 2] = Math.max(0, Math.min(255, 128 + ed[y * w + x] * 10));
+      d[i + 3] = Math.max(0, Math.min(255, (y - base(x)) * 3)); // height above the foot
+    }
+  const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
   return t;
 }
 function makeClouds() {
   const g = new THREE.Group(),
-    n = Q.texPx >= 256 ? 24 : 12,
-    texes = [cloudTexture(7), cloudTexture(19), cloudTexture(41), cloudTexture(77)];
+    n = (Q.outline || 0) >= 3 ? 26 : (Q.outline || 0) >= 2 ? 18 : 13,
+    texes = [7, 19, 41, 77, 103].map(cloudTexture),
+    geo = new THREE.PlaneGeometry(1, 0.5);
+  const mats = texes.map(
+    (map) =>
+      new THREE.ShaderMaterial({
+        uniforms: Object.assign({ map: { value: map } }, CU),
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        extensions: { derivatives: true },
+        vertexShader:
+          'varying vec2 vUv; varying float vFar; void main() { vUv = uv; vFar = modelMatrix[1][0]; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: `uniform sampler2D map; uniform vec3 lit; uniform vec3 mid; uniform vec3 low; uniform vec3 air; uniform vec3 sun; uniform float op; varying vec2 vUv;
+float cut(float e, float v) { float w = fwidth(v) * 0.75 + 0.004; return smoothstep(e - w, e + w, v); }
+void main() {
+  vec4 t = texture2D(map, vUv);
+  float a = cut(0.5, t.b);
+  if (a < 0.01) discard;
+  vec3 n = vec3((t.rg - 0.5) * 2.1, 0.0);
+  n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
+  float l = dot(n, sun) * 0.8 + t.a * 0.5 - 0.12;
+  vec3 c = mix(low, mid, cut(0.1, l));
+  c = mix(c, lit, cut(0.52, l));
+  c = mix(air, c, 0.55 + 0.45 * smoothstep(0.0, 0.5, t.a)); // sinking into the air toward its foot
+  gl_FragColor = vec4(c, a * op);
+}`,
+      }),
+  );
   for (let i = 0; i < n; i++) {
-    const m = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: texes[i % 4], fog: false, transparent: true, depthWrite: false, opacity: 0.9 }),
-    );
-    const a = (i / n) * Math.PI * 2 + (i % 3) * 0.4,
-      d = 900 + ((i * 37) % 7) * 110,
-      w = 260 + ((i * 53) % 5) * 70;
+    const m = new THREE.Mesh(geo, mats[i % mats.length]),
+      a = (i / n) * Math.PI * 2 + (i % 3) * 0.4,
+      far = ((i * 37) % 7) / 6,
+      w = (300 + ((i * 53) % 5) * 95) * (1 + far * 0.5);
     m.userData.a = a;
-    m.userData.d = d;
-    m.userData.h = 260 + ((i * 29) % 6) * 45;
-    m.scale.set(w, w * 0.45, 1);
-    m.renderOrder = -8;
+    m.userData.d = 950 + far * 650;
+    m.userData.h = 190 + ((i * 29) % 6) * 62 - far * 40;
+    m.scale.set(i % 2 ? w : -w, w * (0.72 + ((i * 13) % 4) * 0.1), 1);
+    m.renderOrder = -8 - far * 0.5;
+    m.frustumCulled = true;
     g.add(m);
   }
-  const ht = (() => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const x = c.getContext('2d'),
-      gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gr.addColorStop(0, 'rgba(255,240,200,0.9)');
-    gr.addColorStop(0.2, 'rgba(255,220,160,0.35)');
-    gr.addColorStop(1, 'rgba(255,200,120,0)');
-    x.fillStyle = gr;
-    x.fillRect(0, 0, 128, 128);
-    return new THREE.CanvasTexture(c);
-  })();
-  halo = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: ht, fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
-  );
-  halo.scale.setScalar(700);
-  halo.renderOrder = -9;
-  scene.add(g, halo);
+  scene.add(g);
   return g;
 }
 const cTint = new THREE.Color(),
-  cDusk = new THREE.Color(0xf0a080),
-  cNight = new THREE.Color(0x30384c),
-  cStorm = new THREE.Color(0x7c8088);
+  cAir = new THREE.Color(),
+  fwd = new THREE.Vector3();
 function updateClouds(on, skyColor, sunPos, day, storm, dt) {
   if (on && !clouds) clouds = makeClouds();
   if (!clouds) return;
-  clouds.visible = halo.visible = on;
+  clouds.visible = on;
   if (!on) return;
-  const t = performance.now() / 1000,
-    low = 1 - Math.min(1, Math.max(0, sunPos.y / 300) * 2.5);
-  if (NOW.look)
-    cTint.copy(NOW.look.c.cloud).lerp(NOW.look.c.horizon, 0.3); // clouds in the air's colour
-  else {
-    cTint
-      .setRGB(1, 1, 1)
-      .lerp(cDusk, low * day * 0.7)
-      .lerp(cNight, 1 - day);
-    if (storm) cTint.lerp(cStorm, 0.7);
+  const t = performance.now() / 1000;
+  if (NOW.look) {
+    const c = NOW.look.c;
+    cTint.copy(c.cloud).lerp(c.sun, 0.25 * day);
+    CU.lit.value.copy(cTint).multiplyScalar(storm ? 0.95 : 1);
+    CU.mid.value.copy(cTint).lerp(c.shade, 0.32).lerp(c.horizon, 0.15);
+    CU.low.value.copy(cTint).lerp(c.shade, 0.72).lerp(c.horizon, 0.12);
+  } else {
+    CU.lit.value.setRGB(1, 1, 1);
+    CU.mid.value.setRGB(0.86, 0.9, 0.96);
+    CU.low.value.setRGB(0.68, 0.74, 0.86);
   }
+  CU.air.value.copy(DU.cM.value).lerp(skyColor, 0.4);
+  CU.op.value = (storm ? 1 : 0.96) * (0.55 + 0.45 * day);
+  // the sun as the clouds before the eye see it: across the view, up, and toward us
+  camera.getWorldDirection(fwd);
+  const day1 = day > 0.02 ? 1 : -1,
+    l = Math.hypot(sunPos.x, sunPos.y, sunPos.z),
+    hx = -fwd.z,
+    hz = fwd.x,
+    hl = Math.hypot(hx, hz) || 1;
+  CU.sun.value
+    .set(
+      (day1 * (sunPos.x * hx + sunPos.z * hz)) / hl / l,
+      Math.abs(sunPos.y) / l,
+      (-day1 * (sunPos.x * fwd.x + sunPos.z * fwd.z)) / l,
+    )
+    .normalize();
   for (const m of clouds.children) {
     const a = m.userData.a + t * 0.004; // drifting round, slowly
     m.position.set(
@@ -223,46 +330,39 @@ function updateClouds(on, skyColor, sunPos, day, storm, dt) {
       camera.position.y + m.userData.h,
       camera.position.z + Math.sin(a) * m.userData.d,
     );
-    m.material.color.copy(cTint);
-    m.material.opacity = (storm ? 0.95 : 0.85) * (0.35 + 0.65 * day);
+    m.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));
   }
-  const d = sunPos
-    .clone()
-    .normalize()
-    .multiplyScalar(SKY_R * 0.9);
-  halo.position.copy(camera.position).add(d);
-  halo.material.opacity = storm ? 0 : day * (0.55 + 0.45 * low);
 }
+// Called every frame outdoors: sky colour, how far round the sun is (0 dawn to 1 dusk, day 0..1), and the storm.
 function updateSky(skyColor, sunPos, day, storm, dt) {
   const on = Q.sky && !R.isDark(V.S);
   updateSkyline(on, scene.fog ? scene.fog.far : 600); // far hills (C6)
-  updateClouds(on, skyColor, sunPos, day, storm, dt);
+  if (on && dome && !!dome.material.defines.LITE !== !!Q.lite) {
+    // the quality was changed: another sky
+    scene.remove(dome, whisk);
+    dome = null;
+  }
   if (on && !dome) {
     dome = makeDome();
-    sunDisc = disc(70, 0xfff2c8);
-    sunDisc.userData.cat = sunWhiskers(sunDisc, 70, 0xfff2c8); // C9: the sun has whiskers in Super Feline Mode
-    moonDisc = disc(40, 0xdfe6f0);
-    scene.add(dome, sunDisc, moonDisc);
+    whisk = new THREE.Group();
+    whisk.userData.cat = sunWhiskers(whisk, 95, 0xfff2c8); // C9: the sun has whiskers in Super Feline Mode
+    scene.add(dome, whisk);
   }
   if (dome) {
-    dome.visible = sunDisc.visible = moonDisc.visible = on;
+    dome.visible = on;
+    whisk.visible = on && feline() && !storm && day > 0.2;
     if (on) {
       dome.position.copy(camera.position);
       paintDome(skyColor, sunPos, day, storm);
-      const d = sunPos
-        .clone()
+      whisk.position
+        .copy(sunPos)
         .normalize()
-        .multiplyScalar(SKY_R * 0.95);
-      sunDisc.position.copy(camera.position).add(d);
-      sunDisc.lookAt(camera.position);
-      sunDisc.material.opacity = storm ? 0 : Math.max(0, Math.min(1, day * 1.5));
-      sunDisc.userData.cat.visible = feline();
-      for (const o of sunDisc.userData.cat.children) o.material.opacity = sunDisc.material.opacity;
-      moonDisc.position.copy(camera.position).sub(d.setY(Math.abs(d.y)));
-      moonDisc.lookAt(camera.position);
-      moonDisc.material.opacity = storm ? 0 : Math.max(0, 0.9 - day * 1.6);
+        .multiplyScalar(SKY_R * 0.95)
+        .add(camera.position);
+      whisk.lookAt(camera.position);
     }
   }
+  updateClouds(on && !Q.lite, skyColor, sunPos, day, storm, dt);
   // what falls in the storm
   const kind = Q.weather > 0 && storm && !R.indoors(V.S) ? kindOf(storm.name) : '';
   if (kind !== fallKind || (fall && fallN !== Math.max(1, Math.round(Q.weather * (FALL[kind] || { n: 1 }).n)))) {
@@ -295,8 +395,8 @@ function updateSky(skyColor, sunPos, day, storm, dt) {
 }
 function hideSky() {
   hideSkyline();
-  if (dome) dome.visible = sunDisc.visible = moonDisc.visible = false;
-  if (clouds) clouds.visible = halo.visible = false;
+  if (dome) dome.visible = whisk.visible = false;
+  if (clouds) clouds.visible = false;
   if (fall) fall.visible = false;
 }
 function showFall() {

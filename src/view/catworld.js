@@ -11,6 +11,7 @@
    - the sun has whiskers and ears (sunWhiskers).
    Built with the same kit as everything else, in the look's palette where it can be, so the light colours them. */
 import { P, kit, kitMat } from './kit.js';
+import { pillar } from './fx.js';
 import { addOutline } from './outline.js';
 import { surface } from './paint.js';
 
@@ -49,9 +50,8 @@ function catBeacon() {
   g.add(mesh(k));
   const dot = new THREE.Mesh(new THREE.SphereGeometry(2.2, 14, 10), glowMat(0xff2030, 0.95));
   dot.position.y = 33;
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 420, 8, 1, true), glowMat(0xff3040, 0.45));
-  beam.material.side = THREE.DoubleSide;
-  beam.position.y = 240;
+  const beam = pillar('beam', 420, 1.1, 0xff3040);
+  beam.position.y = 30;
   g.add(dot, beam);
   return g;
 }

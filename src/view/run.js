@@ -20,7 +20,7 @@ import { Q, SET } from './quality.js';
 import { perfBuild, perfFrame, perfSave, perfWork } from './perf.js';
 import { hideSky, kindOf, updateSky } from './sky.js';
 import { guard } from './oops.js';
-import { lightIndoors, lightOutdoors } from './light.js';
+import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
 import { WIND } from './kit.js';
 import { setNight } from './buildings.js';
 import { animateActors, forgetActors, shiftActors } from './actors.js';
@@ -31,7 +31,7 @@ import { setWaterSky } from './water.js';
 import { warmSurfaces } from './paint.js';
 import { draw as drawFrame } from './post.js';
 import { updateLook } from './mood.js';
-import { fogBandsOn, setBands } from './toon.js';
+import { fogBandsOn, setBands, setCel } from './cel.js';
 import { setOutline } from './outline.js';
 
 /* ---------- codex: what you have learned across every run ---------- */
@@ -290,6 +290,25 @@ function tick(dt, now) {
   P.z = nz;
 }
 const DIRN = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const INK_BELOW = [0.1, 0.1, 0.15]; // the lines' colour underground
+/* The sun follows the traveller, and so does the box its shadows are drawn in: in whole steps of a shadow's grain, so
+   the shadows' edges stand still as one walks. */
+const sX = new THREE.Vector3(),
+  sY = new THREE.Vector3(),
+  sD = new THREE.Vector3();
+function aimSun() {
+  sD.copy(sun.position).normalize();
+  sX.set(-sD.z, 0, sD.x).normalize();
+  sY.crossVectors(sD, sX);
+  const cam = sun.shadow.camera,
+    step = (cam.right - cam.left) / sun.shadow.mapSize.x,
+    a = P.x * sX.x + P.z * sX.z,
+    b = P.x * sY.x + (P.y - 2) * sY.y + P.z * sY.z,
+    da = Math.round(a / step) * step - a,
+    db = Math.round(b / step) * step - b;
+  sun.target.position.set(P.x + sX.x * da + sY.x * db, P.y - 2 + sY.y * db, P.z + sX.z * da + sY.z * db);
+  sun.position.add(sun.target.position);
+}
 function frame() {
   shown.t = lerp(shown.t, V.S.time, 0.06);
   const h = ((360 + shown.t) / 60) % 24,
@@ -329,9 +348,11 @@ function frame() {
     shown.far = lerp(shown.far, glowing ? look.far || 34 : lit ? 26 : 6, 0.1);
     scene.fog.far = shown.far;
     scene.fog.near = 1;
-    hemi.intensity = glowing ? look.light || 0.45 : 0.05;
-    hemi.color.setHex(glowing && look.glow ? look.glow : 0xdfe7ee);
-    lightIndoors();
+    lightIndoors(glowing && look.glow ? look.glow : 0xdfe7ee, glowing ? 0.2 + 0.5 * (look.light || 0.45) : 0.07);
+    setCel(INK_BELOW, sun.position);
+    aimSun();
+    setBands(3, 0.2);
+    setOutline(null, window.innerHeight);
     setNight((nightNow = 1));
     lamp.intensity = lit || glowing ? 1.1 : 0.25;
     lamp.distance = lit || glowing ? 26 : 6;
@@ -352,27 +373,25 @@ function frame() {
   shown.far = lerp(shown.far, far, 0.05);
   scene.fog.far = shown.far;
   scene.fog.near = Math.min(40, shown.far * 0.2);
-  if (lk && fogBandsOn()) scene.fog.near = -Math.max(0.01, scene.fog.near); // in steps (toon.js)
+  if (lk && fogBandsOn()) scene.fog.near = -Math.max(0.01, scene.fog.near); // in steps (cel.js)
   if (lk) setBands(lk.bands, lk.soft);
-  else setBands(3, 0.45);
+  else setBands(3, 0.2);
   setOutline(lk, window.innerHeight);
-  lightOutdoors(h, day, dusk, skyC, !!storm, sight, lk);
+  lightOutdoors(h, day, dusk, !!storm, sight, lk);
+  if (R.areaRec(V.S).kind === 'house') lightRoom(day);
+  setCel(lk ? lk.ink : null, sun.position);
   // the sun shines the same way from wherever the player is, so its shadows follow them
-  sun.position.x += P.x;
-  sun.position.z += P.z;
-  sun.target.position.set(P.x, P.y - 2, P.z);
+  aimSun();
   nightNow = clamp(1 - day * 1.3 + (storm ? 0.3 : 0), 0, 1);
   setNight(nightNow);
   const sa = ((h - 6) / 14) * Math.PI;
   sunDir.set(-Math.cos(sa) * 300, Math.max(20, Math.sin(sa) * 300), 120);
-  lamp.intensity = sight && day < 0.5 ? 1.4 * (1 - day * 2) : 0;
+  lamp.intensity = sight && day < 0.5 ? 0.8 * (1 - day * 2) : 0;
   lamp.position.set(P.x, P.y + 0.3, P.z);
   if (R.areaRec(V.S).kind === 'house') {
     // indoors (C7): the sky's light comes in at the windows and the door, and a hearth or a candle is always lit
-    sun.intensity *= 0.35;
-    hemi.intensity = Math.max(hemi.intensity * 0.9, 0.55); // C8.6: rooms a little lighter, so what is in them reads
-    lamp.intensity = 1.2 + 0.5 * nightNow;
-    lamp.distance = 18;
+    lamp.intensity = 0.26 + 0.34 * nightNow;
+    lamp.distance = 14;
     lamp.position.set(P.x, P.y + 0.9, P.z);
   }
   setWaterSky(scene.fog.color);

@@ -191,8 +191,8 @@ function catCreature(k, form, eye) {
     for (let i = 0; i < 8; i++) {
       const z = 1.1 - i * 0.5,
         r = 0.3 - i * 0.012;
-      k.add(PT.blob(r, 1), i % 2 ? 0x3a8a3a : 0x4aa04a, { y: r * 0.95, z, sz: 1.6 }, { bone: 7, pivot: [0, 0, i], round: true });
-      k.add(PT.ball(0.05, 5, 4), 0x2a6a2a, { x: (i % 2 ? 1 : -1) * r * 0.7, y: r * 1.4, z }, { bone: 7, pivot: [0, 0, i] });
+      k.add(PT.blob(r, 1), i % 2 ? 0x3a8a3a : 0x4aa04a, { y: r * 0.95, z, sz: 1.6 }, { bone: 7, pivot: [0, 1, i], round: true });
+      k.add(PT.ball(0.05, 5, 4), 0x2a6a2a, { x: (i % 2 ? 1 : -1) * r * 0.7, y: r * 1.4, z }, { bone: 7, pivot: [0, 1, i] });
     }
     k.add(PT.cyl(0.05, 0.07, 0.25, 6), 0x7a6a3a, { y: 0.3, z: -2.85, rx: Math.PI / 2 }, { bone: 7, pivot: [0, 0, 8] }); // stalk
     const hp = [0, 0.7, 1.2];
