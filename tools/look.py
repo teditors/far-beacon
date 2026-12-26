@@ -212,7 +212,10 @@ async def main():
             ok = await pg.evaluate("""async ([seed, set, js, feline]) => {
               const g = window.__g, wait = (ms) => new Promise((r) => setTimeout(r, ms));
               g.newWorld(seed, set); document.querySelectorAll('#modal-close').forEach((b) => b.click());
-              const S = g.S; S.weather.storm = false; S.weather.changeAt = 1e9; Rules.setGodMode(S, true);
+              const S = g.S;
+              // a world that rolled Super Feline Mode by itself (seed 7) is photographed plain, without the splash
+              if (!feline) { Rules.setTheme(S, null); g.refresh(); for (const c of document.querySelectorAll('#catsplash')) c.remove(); }
+              S.weather.storm = false; S.weather.changeAt = 1e9; Rules.setGodMode(S, true);
               if (feline) { Rules.setTheme(S, 'feline'); g.refresh(); await wait(300); const c = document.getElementById('catsplash'); if (c) c.remove(); }
               S.creatures.forEach((c) => (c.cool = 999));
               const r = await (new Function('g', 'S', 'wait', 'return (async () => {' + js + '})()'))(g, S, wait);
