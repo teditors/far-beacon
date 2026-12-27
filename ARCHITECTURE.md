@@ -221,7 +221,7 @@ commission 5 did" (indoors).
 | --- | --- |
 | `look.js` | resolves the look's layers into numbers (pure, tested in tests/pieces.test.js) |
 | `mood.js` | the look for this frame (`NOW.look`), blended across borders |
-| `cel.js` | the light everything is drawn with (commission 10): `celMat(options, features)` gives steps of light with shadows in the same steps, a rim, drawn highlights, inner lines and drawn surfaces; `patch(mat, key, fn)` adds to a material's shader (never set `onBeforeCompile`); fog in steps; `CEL_LITE` is Fallback's cheaper version |
+| `cel.js` | the light everything is drawn with (commission 10; opaque surfaces write in alpha whether they shine, `celShine`, which is all the glow in `post.js` is taken from): `celMat(options, features)` gives steps of light with shadows in the same steps, a rim, drawn highlights, inner lines and drawn surfaces; `patch(mat, key, fn)` adds to a material's shader (never set `onBeforeCompile`); fog in steps; `CEL_LITE` is Fallback's cheaper version |
 | `outline.js` | thin tinted contours by the inverted hull (`addOutline`), with an actor's joints or a tree's sway; a part's `ink` scales its contour |
 | `edges.js` | how far each point of a model is from its corners, which cel.js draws the inner lines from |
 | `weld.js` | finds the points of a model that stand in the same place; a fast table used by `edges.js` and `outline.js` |
@@ -229,6 +229,11 @@ commission 5 did" (indoors).
 | `skyline.js` | rings of far hills beyond the drawn land |
 | `post.js` | the finish: the glow, the look's grade and wash |
 | `gallery.js` | every model alone, for `tools/gallery.py` and the naming test |
+
+A new land (`buildStatic` in `scene.js`) is on screen as soon as the ground and what stands within 130 m of the player are built;
+the further places follow over the next frames, nearest first (`farPlacesG`, `buildLate`). Tools that need everything at
+once call `__g.buildStatic()`, which waits for them. Crossing a border builds the whole land a little each frame, as before.
+A model with `userData.seen` is not drawn beyond that many metres (`seenOnly`).
 
 `tools/look.py` photographs the look into `docs/look/` (before and after); `tools/sheet.py` makes a contact sheet;
 `tools/gallery.py` photographs models alone.

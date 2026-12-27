@@ -31,7 +31,7 @@ realistic, then detailed.** If a stranger cannot name it at a glance, it is not 
 8. **Rich, not candy.** The palette, light and fog carry the mood. Saturation a little above life, whites chalky,
    blacks coloured, nothing blown out by day. It is a lonely journey: beautiful, eerie or bleak, never childish.
 9. **Firelight is the bright warm thing at night.** Lamps, windows and fires glow in pools of light with drawn edges. In a
-   room the light stands at the fire and wavers a little.
+   room the light stands at the fire and wavers a little. Only what gives light glows; sunlit ground never does.
 10. **Playability wins.** A person or a foe stands out from the land in every palette, at every hour.
 
 ## Other worlds
@@ -89,11 +89,15 @@ land in it.
   cloth, plain, fire). Give furniture a `BROKEN` version if it can stand in an abandoned house.
 - **A creature** (`creatures.js`) or **a person** (`people.js`): silhouette first; the way it stands and moves says as
   much as its horns. Eyes that glow are bone 8. Faces have features, not lines.
+- **Someone with a trade** (`dressOf` in `people.js`) carries what they work with in the right hand: an outfit alone
+  says little (scales, a tankard, a map and a hammer took the trades from 9 to 11 of 12 in the naming test).
 - **A tree shape**: a function in `SHAPES` in `plants.js`: a trunk with a flare and limbs, and a crown of clumps with
   leaf shapes at the edge.
 - **A palette**: an entry in `content/looks.js` (see above). It appears in the Almanac.
 - **Then look at it**: `python3 tools/gallery.py <names> <quality> <views> out.jpg` shows models alone, and
   `python3 tools/look.py` shows them in the world. Look at Low as well as High, and at the small size as well as close.
+- **Then ask**: show the pictures without their names to someone who has not seen the code. And shrink a scene to a
+  thumbnail in black and white: does it still read?
 
 ## Quality levels
 

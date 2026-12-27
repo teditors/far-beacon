@@ -4,15 +4,63 @@ The brief (COMMISSION.md): a big graphical overhaul to a cel-shaded look that is
 recognized, on every level of graphics. When those conflict: recognizable, then cel shaded, then realistic, then
 detailed. Only the look changes: the rules, the worlds and the saves are as they were. Families, newest first below.
 
-**Speed so far**, against v0.20 on the same machine (a slow software renderer; frame times change by a tenth from run to
-run). Land is the mean of three worlds; the rooms are an elder's hall and a house; levels are the mean of eight kinds.
+## Summary
+
+**What the player sees.** The whole game is a drawn world now: light in clear steps with crisp shadows, thin tinted lines,
+surfaces drawn as shapes instead of blurry noise, and nearly every model made anew so that it can be named at a
+glance. All four quality levels have the look.
+
+**The families, in order.**
+
+| Piece | Family | Commit |
+| --- | --- | --- |
+| C10.1 | the light, the lines, people, creatures, trees, ground, sky, towns | `4e069bd` |
+| C10.2 | rooms, furniture and 110 things | `861b92a` |
+| C10.3 | dungeons, places under the sea and in the sky | `11756ea` |
+| C10.4 | ruins | `e4ab926` |
+| C10.5 | landmarks, camps, fires | `7a5f0a4` |
+| C10.6 | the land: rock, snow, stones, what grows and lies about | `3457712` |
+| C10.7 | water, ice, storms, smoke | `eaa4621` |
+| C10.8 | fields, bridges, Super Feline Mode's foes | `a912956` |
+| C10.9 | the naming test and what it changed; quick new worlds | `87a0b9a` |
+| C10.10 | the squint test: the glow, trees that part | `b691bb8`, `8a37657` |
+
+**The naming test** (Medium, names removed, helpers who had not seen the game): on the models both versions have, 106.5
+of 137 before and 135 of 137 now (78% and 99%); with the kinds that could not be shown before, 225 of 228. Before anything
+was redone it was 219 of 228 (96%). Only what failed was asked again, so the last figures flatter a little. By family in
+C10.9.
+
+**Speed** against v0.20 on the same machine (a slow software renderer; a frame's time changes by a tenth from run to run,
+more on Fallback, whose frames are short). Land is the mean of three worlds; the rooms are an elder's hall and a house;
+levels are the mean of eight kinds.
 
 | Level | Land | Hall | House | Levels | Allowed |
 | --- | --- | --- | --- | --- | --- |
-| Fallback | +10% | +2% | +16% | -13% | about the same |
-| Low | +6% | +6% | +1% | +4% | +10% |
-| Medium | +14% | -2% | +10% | +14% | +25% |
-| High | +2% | -14% | -26% | +33% | +50% |
+| Fallback | +32% | +13% | +9% | +31% | about the same |
+| Low | -3% | -21% | -6% | +11% | +10% |
+| Medium | -1% | -12% | -7% | +11% | +25% |
+| High | -13% | -27% | -31% | +20% | +50% |
+
+**Fallback is over its budget**: about 7 ms more a frame here on open land. A finer measurement put it at 12%, so take the
+figure as between the two, and try it on a real weak phone before trusting either. The page is 1.7 MB (allowed 2.5). A new world appears in 0.6 s
+here, as before; what stands further than 130 m follows over the next second or so.
+
+**The three best.** Rooms (windows with the day outside, hearthlight, things one can name); the land with its beds of
+rock, blue-shaded snow and drawn water; people and beasts, who were pegs and pebbles.
+
+**Still weak.**
+
+- Fallback's speed, above; its rooms and night squares are also rather bright.
+- The stablehand is taken for a farmer. The trainer's sign was redrawn after its second failure and not asked again.
+- Merfolk's halls cost the most of any level (+37% on Medium); mines and warrens are dark.
+- Ferns are crude close to; springs far off are flat blue discs; one side of some roofs has no snow.
+- It has only been seen in a software renderer. The colours and the speed want a look on a real phone.
+
+**For CHANGELOG.md, on merging:**
+
+| Version | What it added |
+| --- | --- |
+| v0.21 | Commission 10: a new cel-shaded look on every quality level. Light in clear steps with crisp shadows and thin tinted lines; people with trades you can tell by what they carry; beasts with real builds; rooms with windows, hearthlight and 110 things modelled anew; dungeons, sunken halls and sky cities each with their own walls and light; ruins that show who built them; landmarks you know from the next hill; land in beds of rock, drawn water, ice and storms; farmed fields, and bridges you walk over. The rules, worlds and saves are unchanged. See `JOURNAL.md` |
 
 ## C10.10 The squint test: nothing burns out in the sun
 
@@ -32,7 +80,8 @@ instead of filling the screen with dark. Snow on High is no longer strewn with a
 
 **Where.** `cel.js` (`celShine`, `laid`), `post.js`, `things.js`, `actors.js`, `grounds.js`, `roads.js`, `plants.js`
 (`parting`), `scene.js` (`seenOnly`, `ARRIVE`), `grass.js`. Commit: "Nothing burns out in the sun, and trees part before
-you".
+you". A second one mends roofs that C10.9's quicker boxes had turned black on one side, and lets the joints of far walls and
+roofs fade to a tone.
 
 ## C10.9 The naming test, and new worlds as quick as before
 
