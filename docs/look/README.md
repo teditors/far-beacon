@@ -37,6 +37,7 @@ makes a contact sheet of a set.
 | `level-hold`, `level-mine`, `level-crypt`, `level-fungus` | dungeons: a hold, a mine, a crypt and a fungus cave |
 | `level-merhall`, `level-city`, `level-raft` | merfolk's halls under the sea, a city in the sky, a raft town |
 | `ruin` | a ruin as you walk up to it |
+| `castle`, `door`, `camp` | landmarks: the locked place as a castle, a door to another world, a raiders' camp at dusk |
 
 **Commission 8** (`before/` is v0.18 on High; `after/` is commission 8 on High; same places and framing):
 

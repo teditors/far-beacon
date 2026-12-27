@@ -1,17 +1,20 @@
 /* Fire, water and shadow (commission 5): the small living things of the look.
-   - fire(): a ring of stones, crossed logs and flames that flicker, with a warm halo that shows at night. Camps,
+   - fire(): a ring of stones, crossed logs and a flame in flat tones that licks and throws sparks, with a warm halo that shows at night. Camps,
      wayfarers' fires.
    - water(): a pool whose ripples drift, for springs and pools (foul water is murky green).
    - blob(): a shadow under someone's feet, so people and creatures stand on the ground rather than float over it.
    - pillar(): the smoke over a town and the beacon's beam, seen from far off.
-   updateFx() moves the flames and the ripples each frame; things removed from the scene are forgotten. */
-import { P as PT, kit, kitMat } from './kit.js';
-import { surface } from './paint.js';
+   updateFx() moves the flames, smoke and light each frame; things removed from the scene are forgotten. */
+import { P as PT, kit, raw } from './kit.js';
+import { tools } from './furniture.js';
+import { stuffMat } from './things.js';
+import { addOutline } from './outline.js';
 import { waterMat } from './water.js';
 import { R, V } from './ctx.js';
 import { Q } from './quality.js';
 
 const live = [];
+const T = { value: 0 };
 const NIGHT = { value: 0 };
 const canvasTex = (draw, n) => {
   const c = document.createElement('canvas');
@@ -22,8 +25,7 @@ const canvasTex = (draw, n) => {
   return t;
 };
 let HALO_T = null,
-  BLOB_M = null,
-  FLAME_M = null;
+  BLOB_M = null;
 const haloTex = () =>
   HALO_T ||
   (HALO_T = canvasTex((g, n) => {
@@ -34,35 +36,94 @@ const haloTex = () =>
     g.fillStyle = r;
     g.fillRect(0, 0, n, n);
   }));
-// A campfire: stones, logs, three flames and a halo, about a metre across.
-function fire(scale) {
-  const g = new THREE.Group(),
-    k = kit();
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    k.add(PT.blob(0.22, 0), 0x6a645c, { x: Math.cos(a) * 0.75, y: 0.1, z: Math.sin(a) * 0.75, ry: a }, { flat: true });
+/* A flame, drawn on one upright sheet that turns to the traveller: tongues that lick and break off, in three flat tones,
+   with sparks going up. w and h its size in metres. */
+function flame(w, h) {
+  const g = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0),
+    m = new THREE.Mesh(
+      g,
+      new THREE.ShaderMaterial({
+        uniforms: { T, seed: { value: Math.random() * 40 }, size: { value: new THREE.Vector2(w, h) } },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        extensions: { derivatives: true },
+        vertexShader: `uniform vec2 size; varying vec2 q;
+void main() {
+  vec4 o = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  float k = length(modelMatrix[1].xyz);
+  vec2 to = normalize(cameraPosition.xz - o.xz + 1e-4);
+  q = vec2(position.x * 2.0, position.y);
+  gl_Position = projectionMatrix * viewMatrix * vec4(o.xyz + vec3(to.y, 0.0, -to.x) * position.x * size.x * k + vec3(to.x, 0.0, to.y) * 0.12 * k + vec3(0.0, position.y * size.y * k, 0.0), 1.0);
+}`,
+        fragmentShader: `uniform float T; uniform float seed; varying vec2 q;
+float cut(float e, float v) { float w = fwidth(v) * 0.8 + 1e-4; return smoothstep(e - w, e + w, v); }
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+void main() {
+  float t = T * 1.7 + seed, y = q.y * 1.06, v = -1.0;
+  // three tongues, the middle one tallest, each swaying and breaking up as it climbs
+  for (int i = 0; i < 3; i++) {
+    float f = float(i) - 1.0, tall = i == 1 ? 1.0 : 0.62 + 0.1 * sin(t * 2.0 + f), z = y / tall;
+    float x = q.x - f * 0.3 * (1.0 + 0.5 * y) + (n2(vec2(seed + f * 7.0, z * 1.8 - t)) - 0.5) * 0.8 * z;
+    float wide = (i == 1 ? 0.52 : 0.4) * pow(max(1.0 - z, 0.0), 0.7) * smoothstep(-0.2, 0.16, z) + 0.001;
+    v = max(v, (1.0 - abs(x) / wide) * step(z, 0.995) - n2(vec2(x * 4.5 + seed + f, z * 3.4 - t * 1.6)) * (0.1 + 0.6 * z) + 0.05);
   }
-  for (const a of [0.3, 1.9, 3.4]) k.add(PT.cyl(0.09, 0.11, 1.2, 5), 0x4a3424, { y: 0.18, rz: Math.PI / 2 - 0.25, ry: a });
-  k.add(PT.cyl(0.5, 0.55, 0.06, 8), 0x2a1a14, { y: 0.03 });
-  g.add(new THREE.Mesh(k.build(), kitMat({ map: surface('stone') })));
-  if (!FLAME_M) {
-    FLAME_M = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.9, depthWrite: false });
-    FLAME_M.dispose = () => {};
-  }
-  const flames = [];
-  for (const [x, z, h, c] of [
-    [0, 0, 1.1, 0xffa040],
-    [0.18, 0.1, 0.8, 0xffd070],
-    [-0.15, -0.1, 0.7, 0xff7a20],
-  ]) {
-    const m = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1, 6), FLAME_M.clone());
-    m.material.color.setHex(c);
-    m.position.set(x, h / 2 + 0.1, z);
-    m.scale.y = h;
-    m.userData.h = h;
+  vec3 c = mix(vec3(0.93, 0.33, 0.09), vec3(1.0, 0.62, 0.15), cut(0.22, v));
+  c = mix(c, vec3(1.0, 0.93, 0.6), cut(0.52, v));
+  float a = cut(0.0, v) * step(0.0001, 1.0 - y);
+  vec2 g = vec2(q.x * 3.0, y * 3.0 - t * 0.8), i = floor(g);
+  float s = h2(i), d = length(fract(g) - 0.5 - 0.25 * vec2(sin(t + s * 9.0), 0.0));
+  float sp = (1.0 - cut(0.075, d)) * step(0.8, s) * step(0.35, y) * (1.0 - smoothstep(0.7, 1.0, y)) * step(abs(q.x), 0.7);
+  c = mix(c, vec3(1.0, 0.75, 0.3), sp);
+  a = max(a, sp);
+  if (a < 0.02) discard;
+  gl_FragColor = vec4(c, a);
+}`,
+      }),
+    );
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, h / 2, 0), h * 0.6 + w); // (the shader turns its sheet)
+  m.renderOrder = 3;
+  return m;
+}
+// A campfire: a ring of stones, logs leaned together, embers, the flame and its halo, about a metre across. bare: only
+// the fire itself, for a bowl or a lantern.
+function fire(scale, bare) {
+  const g = new THREE.Group();
+  if (!bare) {
+    const k = kit(),
+      T_ = tools(k);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2,
+        r = 0.2 + ((i * 5) % 3) * 0.03;
+      T_.s(PT.blob(r, 1), [0x8a847a, 0x9a9488, 0x7a746c][i % 3], {
+        x: Math.cos(a) * 0.76,
+        y: 0.08,
+        z: Math.sin(a) * 0.76,
+        ry: a * 3,
+        sy: 0.75,
+      });
+    }
+    T_.p(PT.cyl(0.56, 0.62, 0.07, 12), 0x3a2c28, { y: 0.02 }, { ink: 0, edge: 0 });
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.257 + 0.3;
+      T_.w(raw(PT.cyl(0.055, 0.085, 0.95, 7).rotateX(0.95)), i % 2 ? 0x5a4030 : 0x6e4e36, {
+        x: Math.sin(a) * -0.3,
+        y: 0.27,
+        z: Math.cos(a) * -0.3,
+        ry: a,
+      });
+    }
+    for (let i = 0; i < 6; i++)
+      T_.f(PT.blob(0.09, 0), i % 2 ? 0xf0641c : 0xffa030, { x: Math.cos(i * 1.9) * 0.24, y: 0.09, z: Math.sin(i * 1.9) * 0.24 });
+    const m = new THREE.Mesh(k.build(), stuffMat());
+    m.castShadow = m.receiveShadow = true;
     g.add(m);
-    flames.push(m);
+    addOutline(m, 2, 40);
   }
+  const f = flame(1.25, 1.75);
+  f.position.y = bare ? 0 : 0.08;
+  g.add(f);
   const halo = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: haloTex(),
@@ -76,7 +137,7 @@ function fire(scale) {
   halo.scale.setScalar(6);
   g.add(halo);
   g.scale.setScalar(scale || 1);
-  live.push({ kind: 'fire', g, flames, halo, seed: Math.random() * 10 });
+  live.push({ kind: 'fire', g, halo, seed: Math.random() * 10 });
   return g;
 }
 // A pool of water, r metres across, murky if foul.
@@ -131,7 +192,6 @@ function blob(r) {
      away and gone near to (there the chimneys' own smoke tells enough);
    - beam: the beacon's light, a bright core in two softer sheaths, with slow glints climbing it.
    h high, w wide at its foot (metres), of colour c. */
-const T = { value: 0 };
 function pillar(kind, h, w, c, o) {
   const g = new THREE.PlaneGeometry(1, 1, 1, 1).translate(0, 0.5, 0),
     m = new THREE.Mesh(
@@ -215,10 +275,6 @@ function updateFx(dt, night, still) {
       continue;
     }
     const w = still ? 0 : 1;
-    f.flames.forEach((m, j) => {
-      const s = 1 + w * (0.18 * Math.sin(t * 11 + j * 2 + f.seed) + 0.1 * Math.sin(t * 23 + j));
-      m.scale.set(1 + w * 0.08 * Math.sin(t * 7 + j), m.userData.h * s, 1 + w * 0.08 * Math.cos(t * 9 + j));
-    });
     f.halo.material.opacity = (0.2 + 0.7 * night) * (1 + w * 0.12 * Math.sin(t * 13 + f.seed));
     f.halo.scale.setScalar(5 + 4 * night);
   }

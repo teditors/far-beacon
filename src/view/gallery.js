@@ -8,7 +8,7 @@ import { setOutline } from './outline.js';
 import { creatureActor, personActor } from './actors.js';
 import { SHAPES, treeModel, treeMat } from './plants.js';
 import { thingsGroup } from './things.js';
-import { landmark } from './landmarks.js';
+import { LANDMARKS } from './landmarks.js';
 import { ruinGroup } from './ruins.js';
 import { fire } from './fx.js';
 import { PANELS, PARTS } from './levelparts.js';
@@ -38,7 +38,11 @@ function list() {
   for (const f in FORMS) for (let i = 0; i < FORMS[f].length; i++) out.push('creature-' + f + i);
   for (const s in SHAPES) out.push('tree-' + s);
   for (const k of R.C.things.kinds) out.push('thing-' + k.id);
-  for (const l of ['beacon', 'shrine', 'cave', 'vault', 'spring', 'pool', 'gate']) out.push('land-' + l);
+  for (const l of 'beacon shrine cave den well door wayfarer camp shelter lost stone herbs cache'.split(' '))
+    out.push('land-' + l);
+  for (const l of ['castle', 'barrow', 'temple']) out.push('land-vault~' + l);
+  for (const l of ['wreck', 'raft', 'seacave', 'merhall', 'drowned']) out.push('land-seaplace~' + l);
+  for (const l of ['castle', 'city', 'isle', 'moon']) out.push('land-shadow~' + l);
   for (const k in PANELS) out.push('panel-' + k);
   for (const k in PARTS) out.push('level-' + k);
   for (const [i, h] of R.C.civ.habit.entries())
@@ -88,7 +92,13 @@ function make(name) {
     return thingsGroup(V.S, 'gallery:' + name, 4, () => [0, 0, 0], '', [
       { k: what.replace(/~.*/, ''), x: 0, y: 0, g: what.includes('~') ? +what.split('~')[1] : 1 },
     ]);
-  if (fam === 'land') return landmark(V.S, { kind: what, name: '' }) || new THREE.Group();
+  if (fam === 'land') {
+    // land-<kind>; land-vault~castle, land-shadow~moon, land-seaplace~raft: which of them
+    const [kind, sub] = what.split('~'),
+      S = Object.assign({}, V.S, { skies: [{ id: 'g', kind: sub }], seaPlaces: [{ id: 'g', kind: sub }] });
+    if (kind === 'vault' && sub) S.quest = Object.assign({}, S.quest, { vault: Object.assign({}, S.quest.vault, { id: sub }) });
+    return LANDMARKS[kind](S, { kind, name: '', sky: 'g', place: 'g', k: 1 });
+  }
   // a piece of a level: a stretch of its wall, or a thing that stands in it (~n: the nth of its kind)
   if (fam === 'panel' || fam === 'level')
     return levelModel(what.replace(/~.*/, ''), what.includes('~') ? +what.split('~')[1] : 0);

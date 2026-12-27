@@ -18,24 +18,10 @@ import { addOutline } from './outline.js';
 import { surface } from './paint.js';
 import { Q } from './quality.js';
 import { both, dk, mix, tools } from './furniture.js';
-import { PARTS } from './levelparts.js';
-import { asThing, merge, stuffMat } from './things.js';
+import { dice, drum, hash, sheet, things as gather } from './masonry.js';
 import { water } from './fx.js';
 
 const PI = Math.PI;
-function dice(seed) {
-  let a = seed | 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-const hash = (i, j, k) => {
-  const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453;
-  return v - Math.floor(v);
-};
 // tex: the drawn surface and uv: metres to one repeat of it; lean: how far a wall draws in as it rises; wood: their timber
 const STYLE = {
   river: { tex: 'brick', uv: 2.6, thick: 1, lean: 0.12, wood: 0x7a5a3a, roof: ['adobe', 0xc09a68, 3] },
@@ -50,67 +36,6 @@ const AGE = {
   old: { stand: 0.5, rag: 0.3, holes: 0.03, roof: 0, moss: 0.3 },
   ancient: { stand: 0.16, rag: 0.24, holes: 0, roof: 0, moss: 0.6 },
 };
-
-/* A sheet of stones: nu by nv cells. solid(i, j) says 1 (a stone), 0 (gone: its neighbours' edges are ragged) or 2 (an
-   opening made on purpose: clean edges). at(u, v, d) gives the point u, v metres along it, on its front (d = 1) or its
-   back (d = -1); col(v, up, back) a colour. Only faces that can be seen are made. */
-function sheet(k, nu, nv, du, dv, thick, solid, at, col, uvs, seed) {
-  const pos = [],
-    uv = [],
-    cl = [],
-    S = [],
-    s = (i, j) => (i < 0 || j < 0 || i >= nu || j >= nv ? -1 : S[j * nu + i]);
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) S.push(solid(i, j));
-  const pt = (i, j, d) => {
-      // a corner that a missing stone touches is knocked about a little
-      const near = [s(i - 1, j - 1), s(i, j - 1), s(i - 1, j), s(i, j)],
-        torn = near.includes(0) && j > 0;
-      const u = i * du + (torn && i > 0 && i < nu ? (hash(i, j, seed) - 0.5) * 0.55 * du : 0),
-        v = j * dv + (torn ? (hash(i, j, seed + 5) - 0.6) * 0.7 * dv : 0);
-      return [at(u, v, d), u, v];
-    },
-    c = new THREE.Color(),
-    quad = (q, across, up, back) => {
-      for (const n of [0, 1, 2, 0, 2, 3]) {
-        const [p, u, v] = q[n];
-        pos.push(p[0], p[1], p[2]);
-        uv.push((across ? across[n] * thick : u) / uvs, (up ? up[n] * thick : v) / uvs);
-        c.set(col(v, !!up, back, u));
-        cl.push(c.r, c.g, c.b);
-      }
-    };
-  for (let j = 0; j < nv; j++)
-    for (let i = 0; i < nu; i++) {
-      if (s(i, j) !== 1) continue;
-      const a = [pt(i, j, 1), pt(i + 1, j, 1), pt(i + 1, j + 1, 1), pt(i, j + 1, 1)],
-        b = [pt(i, j, -1), pt(i + 1, j, -1), pt(i + 1, j + 1, -1), pt(i, j + 1, -1)];
-      quad(a, null, null, false);
-      quad([b[1], b[0], b[3], b[2]], null, null, true);
-      if (s(i - 1, j) !== 1) quad([b[0], a[0], a[3], b[3]], [0, 1, 1, 0]);
-      if (s(i + 1, j) !== 1) quad([a[1], b[1], b[2], a[2]], [0, 1, 1, 0]);
-      if (s(i, j + 1) !== 1) quad([a[3], a[2], b[2], b[3]], null, [0, 0, 1, 1]);
-      if (j > 0 && s(i, j - 1) !== 1) quad([b[0], b[1], a[1], a[0]], null, [0, 0, 1, 1]);
-    }
-  if (!pos.length) return;
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  k.add(g, 0xffffff, {}, { own: true, ownUv: true });
-}
-
-// a round stone (a drum of a pillar, a ring) with its courses running round it, not projected through it
-function drum(k, rt, rb, h, n, color, place, uvs, lying) {
-  const g = new THREE.CylinderGeometry(rt, rb, h, Q.lite ? Math.min(n, 8) : n),
-    u = g.attributes.uv,
-    nr = g.attributes.normal,
-    round = Math.max(1, Math.round((2 * PI * Math.max(rt, rb)) / uvs)); // whole repeats, so it joins
-  for (let i = 0; i < u.count; i++)
-    if (Math.abs(nr.getY(i)) > 0.9) u.setXY(i, ((u.getX(i) - 0.5) * 2 * rt) / uvs, ((u.getY(i) - 0.5) * 2 * rt) / uvs);
-    else u.setXY(i, u.getX(i) * round, (u.getY(i) * h) / uvs);
-  if (lying) g.rotateZ(PI / 2);
-  k.add(raw(g), color, place, { ownUv: true });
-}
 
 /* The beasts the peoples held to, a metre high, facing +z: carved in relief and painted. */
 const flatShape = (pts, d) => {
@@ -347,7 +272,6 @@ function ruinGroup(S, seed) {
     cloth = kit(),
     paint = kit(), // smooth painted things: the sign, glazed tile
     dark = kit(),
-    things = [], // small things, folded away far off
     g = new THREE.Group(),
     base = civ.style === 'highland' ? 0xf0ece0 : civ.style === 'forest' ? 0x7c8072 : style.stone,
     moss = Math.min(0.8, age.moss + (st.moss || 0)),
@@ -376,14 +300,8 @@ function ruinGroup(S, seed) {
   // a dressed block of the walls' stone; a beam; a small thing of its own
   const block = (w, h, d, p, k) => walls.add(P.box(w, h, d), dk(stoneAt(p.y || 0), k || 1.06), p, { uv: st.uv });
   const beam = (w, h, d, p, k) => wood.add(P.box(w, h, d), timber(k), p, { uv: 1.3, along: true });
-  const put = (name, x, z, o) => {
-    const k = kit();
-    o = Object.assign({ c: stoneAt(0.8), y: 0, ry: r() * 6.3, grass: 0x7fa04e }, o);
-    const T = tools(k);
-    T.weed = (g, c, e) => T.p(g, c, e || {}, { edge: 0, ink: 0 }); // (on land it does not sway as in water)
-    PARTS[name](T, r, o);
-    if (!k.empty) things.push({ g: asThing(k.build()), x, y: o.y, z, ry: o.ry });
-  };
+  const small = gather(r, { c: stoneAt(0.8) }), // small things, folded into one mesh
+    put = small.put;
   const heap = (x, z, n) => {
     for (let i = 0; i < n; i++)
       put('rubble', x + (r() - 0.5) * 2.2, z + (r() - 0.5) * 2.2, { built: st.tex !== 'rubble', y: -0.05 });
@@ -1231,12 +1149,8 @@ function ruinGroup(S, seed) {
   add(paint, kitMat(), true);
   add(cloth, kitMat({ side: THREE.DoubleSide }));
   add(dark, new THREE.MeshBasicMaterial({ vertexColors: true }));
-  if (things.length) {
-    const m = new THREE.Mesh(merge(things), stuffMat());
-    m.renderOrder = -1;
-    g.add(m);
-    addOutline(m, 2, 30);
-  }
+  const m = small.mesh();
+  if (m) g.add(m);
   return g;
 }
 export { ruinGroup, sign };

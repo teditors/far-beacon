@@ -14,6 +14,29 @@ run). Land is the mean of three worlds; the rooms are an elder's hall and a hous
 | Medium | +14% | -2% | +10% | +14% | +25% |
 | High | +2% | -14% | -26% | +33% | +50% |
 
+## C10.5 Landmarks and camps
+
+**What it is.** Everything that stands alone in the land and is walked to is modelled anew, so that you know it from the
+next hill. The beacon is a lighthouse of an older people: buttressed foot, lit slits, a gallery, a lantern house of slim
+pillars under a bronze dome with the fire in it. The locked place is a real castle (four round towers, a gatehouse with its
+grating down, a keep), a long barrow (turf mound, kerb stones, a slab ajar, rings cut in it) or a stepped temple. Also the
+god's shrine, caves and dens, wells with a windlass, doors to other worlds with a sky wheeling in them, raiders' camps, a
+wayfarer's fire, lean-tos, caches, the black stone; from the shore, wrecks, raft towns, merfolk's halls and drowned
+pillars; overhead, castles, cities, isles and the moon. Fires have a flame in flat tones that licks and throws sparks.
+
+**In play.** Nothing moved. The barrow wears the turf of its own land.
+
+**Super Feline Mode.** The beacon is a proper cat tower: rope wound coil on coil, plush platforms, a cat's own house, toys.
+Ruins are cardboard overgrown with yarn, with taped boxes about, some with a round door that has ears. The camp's bed and
+the cat trees match.
+
+**Where.** `landmarks.js`, `masonry.js` (walls as sheets of stones, round stones, crags: shared with the ruins), `fx.js`
+(the fire), `catworld.js`. The box models they replace are gone from `scene.js`. Commit: "Landmarks you know from the next
+hill".
+
+**Speed**, turning beside a camp, a cave, a castle, a temple and a shrine, against v0.20: Fallback +11% (runs differ by as
+much), Low +7%, Medium +7%, High -10%.
+
 ## C10.4 Ruins
 
 **What it is.** A ruin was a building first. Each is now built whole, the way its people built, and then aged: a wall is a
