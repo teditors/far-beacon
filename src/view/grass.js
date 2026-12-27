@@ -92,7 +92,7 @@ function growthOf(b, lush) {
       steppe: { n: 0.8, flowers: 0.05, col: new THREE.Color(0xb0a660) },
       hot: { n: 0.25, flowers: 0.01, col: new THREE.Color(0xa89a60) },
       ashen: { n: 0.2, flowers: 0, col: new THREE.Color(0x5a5a40) },
-      cold: { n: 0.05, flowers: 0, col: new THREE.Color(0x6a7a5a) },
+      cold: { n: 0.05, flowers: 0, bare: 0.12, col: new THREE.Color(0x6a7a5a) },
     }[cl] || { n: 0.6, flowers: 0.05, col: lush }
   );
 }
@@ -178,12 +178,12 @@ function makeGrass(group, T, lush, towns, townHalf, seed) {
           rich = (ter === 3 ? 1.3 : ter === 5 ? 1.2 : 1) * g.n,
           // thinning toward the edge of the ring, so it fades rather than stops
           edge = 1 - Math.max(0, (Math.sqrt(d2) - rad * 0.7) / (rad * 0.3));
-        // a stone or two, or a leaf, where the ground is bare: more of them where the grass is thin
-        if (pebbles && np < pmax && d2 < rad * rad * 0.5 && r() < 0.35 + (1 - Math.min(1, rich)) * 0.5) {
+        // a stone or two, or a leaf, where the ground is bare: more of them where the grass is thin, few on snow (bare)
+        if (pebbles && np < pmax && d2 < rad * rad * 0.5 && r() < (0.35 + (1 - Math.min(1, rich)) * 0.5) * (g.bare || 1)) {
           const sx = x + (r() - 0.5) * 1.1,
             sz = z + (r() - 0.5) * 1.1,
             ps = 0.05 + r() * r() * 0.22,
-            leaf = ter === 3 && r() < 0.6;
+            leaf = ter === 3 && r() < 0.6 && !g.bare;
           e.set(r() * 3, r() * 6.28, r() * 3);
           q.setFromEuler(e);
           sc.set(ps * (0.8 + r() * 0.6), ps * (0.45 + r() * 0.3) * (leaf ? 0.15 : 1), ps);

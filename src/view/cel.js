@@ -73,7 +73,7 @@ ${PARS}`;
 // surfaces: shapes from distance fields (paint.js): r a tone, g the joints (0.5 is a joint's edge), b dark marks, a light
 SC.map_fragment = `
 #ifdef TOON
-float celBump = 0.0; float celGloss = 0.0;
+float celBump = 0.0; float celGloss = 0.0; float celShine = 0.0;
 #ifdef CEL_EDGE
 celGloss = vEdge.w;
 #endif
@@ -262,6 +262,9 @@ SC.fog_fragment = `
   gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( gl_FragColor.rgb * 0.45, celInk * 0.8, 0.22 ), ln * 0.85 );
 }
 #endif
+#if defined( TOON ) && ! defined( CEL_BLEND )
+gl_FragColor.a = celShine; // what gives light of its own; the glow (post.js) is taken only from that
+#endif
 #ifdef USE_FOG
   #ifdef FOG_EXP2
     float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );
@@ -291,7 +294,7 @@ const shared = (sh) => Object.assign(sh.uniforms, CEL);
    edge   inner lines at the corners of parts, at most this many metres wide (the model must come from the kit)
    surf   its map is a drawn surface (paint.js surface())      leaf   its map is a crown's leaves (paint.js leaves())
    rim    a rim of light, for figures      front   both faces lit as the front      actor  shadowed as one
-   ground the land's own bands, by the height of the sun */
+   ground the land's own bands, by the height of the sun       laid   see-through, lying on the ground */
 function celMat(o, f) {
   f = f || {};
   const m = new THREE.MeshToonMaterial(Object.assign({ vertexColors: true }, o || {}));
@@ -304,6 +307,9 @@ function celMat(o, f) {
   if (f.front) m.defines.CEL_FRONT = '';
   if (f.actor) m.defines.CEL_ACTOR = '';
   if (f.ground) m.defines.CEL_GROUND = '';
+  if (m.transparent) m.defines.CEL_BLEND = '';
+  // lying on the ground (a road): leaves the picture's alpha, which says what shines, as it was
+  if (f.laid) (m.blending = THREE.CustomBlending), (m.blendSrcAlpha = THREE.ZeroFactor), (m.blendDstAlpha = THREE.OneFactor);
   m.extensions = { derivatives: true };
   return patch(m, 'cel', shared);
 }

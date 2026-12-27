@@ -88,7 +88,10 @@ varying float vGlow;
 ${how.face ? '#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform vec2 aGaze; uniform vec3 aIris; uniform vec3 aHairC; uniform vec4 aLook; uniform vec4 aCheek;' : ''}`,
     )
     .replace('#include <color_fragment>', '#include <color_fragment>\n' + (how.face ? FACE : ''))
-    .replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vColor, vGlow);\n#include <fog_fragment>');
+    .replace(
+      '#include <fog_fragment>',
+      'gl_FragColor.rgb = mix(gl_FragColor.rgb, vColor, vGlow);\ncelShine = vGlow;\n#include <fog_fragment>',
+    );
 }
 // The line round an actor, moving with its joints.
 function outlineActor(mesh) {

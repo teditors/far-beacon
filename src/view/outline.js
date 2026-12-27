@@ -128,6 +128,7 @@ function addOutline(mesh, level, far, mat, cap) {
   } else o = new THREE.Mesh(mesh.geometry, m);
   o.frustumCulled = mesh.frustumCulled;
   o.userData.outline = true;
+  if (!mesh.isInstancedMesh) o.userData.seen = far || 60; // it has no width beyond that, so it is not drawn (scene.js seenOnly)
   o.castShadow = o.receiveShadow = false;
   o.raycast = () => {};
   mesh.add(o);

@@ -10,7 +10,7 @@ import { surface } from './paint.js';
 import { Q } from './quality.js';
 import { both, dk, mix, tools } from './furniture.js';
 import { stuffMat } from './things.js';
-import { crag, dice, drum, hash, sheet, things } from './masonry.js';
+import { crag, dice, drum, hash, sheet, seenTo, things } from './masonry.js';
 import { tent } from './props.js';
 import { fire, pillar } from './fx.js';
 import { feline } from './themeflag.js';
@@ -32,6 +32,7 @@ const stuff = (fn, far) => {
     m = new THREE.Mesh(g, stuffMat());
   m.renderOrder = -1;
   addOutline(m, 2, far || 60);
+  if (Q.lite) seenTo(m, 45);
   return m;
 };
 // unlit: lights are seen through the haze (no fog); dark things (a cave's mouth) fade into the air like the land (C7.1)

@@ -9,6 +9,7 @@
 
    The shape comes from the woodland's `tree.shape` in content if it has one, else from its name, so generated biomes
    (which reuse the named woodlands) need nothing new. A new shape is a function in SHAPES. */
+import { patch } from './cel.js';
 import { P, kit, kitMat, swayPatch, swaying } from './kit.js';
 import { addOutline, outlineMat, outlineOn } from './outline.js';
 import { feline } from './themeflag.js';
@@ -715,9 +716,29 @@ function treeMat(forest, d) {
   const o = { side: both ? THREE.DoubleSide : THREE.FrontSide };
   if (leafy) o.map = leaves(s.leaves);
   const m = swaying(kitMat(o, { edge: 0, surf: false, leaf: leafy, front: both, ground: !!s.blades }), amt);
+  if (d) parting(m, s.blades ? 1.6 : 3.4, leafy);
   m.dispose = () => {};
   return (MATS[key] = m);
 }
+/* Walking up to a tree or through its boughs, the leaves part before the eye instead of filling the view with dark:
+   what is nearer than `near` metres is not drawn, the opening's edge broken up by the leaves. */
+const parting = (m, near, leafy) =>
+  patch(m, 'part' + near + leafy, (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+if ( length( vViewPosition ) < ${near.toFixed(2)}${leafy ? ' + ( tx.r - 0.5 ) * 1.6' : ''} ) discard;`,
+    );
+  });
+// the same for a tree's outline, which is drawn from its far side
+const partLine = (sh) => {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying float vNear;')
+    .replace('#include <fog_vertex>', '#include <fog_vertex>\nvNear = length(mvPosition.xyz);');
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vNear;')
+    .replace('#include <map_fragment>', 'if (vNear < 6.0) discard;\n#include <map_fragment>');
+};
 /* Close, mid and far. The trees that could ever come within Q.treeNear of the player (the region and a band round it)
    are kept in a list; three instanced meshes draw them, and as the player walks the list is sorted again into the
    three (updateLOD). That is one copy of some thousands of matrices, under a millisecond, every few metres. */
@@ -750,7 +771,7 @@ function makeLODs(group, models, list, tint, o) {
       close,
       3,
       45,
-      outlineMat(45, (sh) => swayPatch(sh, sway), 'sway' + sway, 0.035),
+      outlineMat(45, (sh) => (swayPatch(sh, sway), partLine(sh)), 'sway' + sway, 0.035),
     );
   }
   return {

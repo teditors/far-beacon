@@ -302,7 +302,7 @@ void main() {
   #endif
   vec3 c = min(vCol.rgb * light * (0.95 + 0.09 * s.z - vec3(-0.18, 0.14, 0.34) * (s.w * vCol.a)) * (1.0 - 0.16 * step(0.24, vS.y) * step(0.5, fract(vS.x + M.g))), vec3(1.0));
   float b = vG.w * 5.0, i = floor(b);
-  gl_FragColor = vec4(mix(c, fogColor, fogNear < 0.0 ? (i + clamp((b - i) * 3.3 - 1.15, 0.0, 1.0)) * 0.2 : vG.w), 1.0);
+  gl_FragColor = vec4(mix(c, fogColor, fogNear < 0.0 ? (i + clamp((b - i) * 3.3 - 1.15, 0.0, 1.0)) * 0.2 : vG.w), 0.0);
 }`,
   });
   PLAIN.dispose = () => {}; // kept for the next land

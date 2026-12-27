@@ -117,6 +117,11 @@ function crag(rx, ry, rz, seed, ledge, sat) {
   return raw(g);
 }
 
+// On Fallback a model is not drawn from further than so many times its own size.
+const seenTo = (m, times) => {
+  if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+  m.userData.seen = m.geometry.boundingSphere.radius * times;
+};
 /* Small models standing about a place: put(name, x, z, { y, ry, ... }) as many as wanted, then mesh() makes one mesh of
    them. own(fn) adds a model made on the spot with the tools of furniture.js. */
 function things(r, more) {
@@ -139,8 +144,9 @@ function things(r, more) {
       const m = new THREE.Mesh(merge(list), stuffMat());
       m.renderOrder = -1;
       addOutline(m, 2, far || 30);
+      if (Q.lite) seenTo(m, 45);
       return m;
     },
   };
 }
-export { crag, dice, drum, hash, sheet, things };
+export { crag, dice, drum, hash, seenTo, sheet, things };

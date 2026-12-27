@@ -467,6 +467,8 @@ function stepBuild(budget) {
   buildDynamic();
   return true;
 }
+// Where in a tile of the open land the player is put (placePlayer in run.js), in metres from its corner.
+const ARRIVE = [20, 21];
 // The land of the region the player is in (with its margin of the regions around), built into a group of its own and
 // returned with its height field and towns, touching nothing else: so it can be built all at once, or a little each
 // frame while the old land stays on screen (buildStaticSoon). It yields every so often.
@@ -824,6 +826,7 @@ function* buildLand(S, timed) {
           wd = tr.w * (0.7 + r() * 0.6),
           ry = r() * 6.28;
         if (nearSite(px, pz) || (T.roadNear && T.roadNear(px, pz) < 4)) continue; // (nor in the way of a road)
+        if (Math.hypot(px - x0 - ARRIVE[0], pz - z0 - ARRIVE[1]) < 6) continue; // nor in the eye of who arrives here
         // a shaped tree stands from its foot, leans a little, and is a shade lighter or darker than its neighbours
         const lean = (r() - 0.5) * 0.08,
           band = Math.ceil(Q.treeNear / TS),
@@ -964,9 +967,26 @@ function dressed(group) {
 // Trees near the player in their full shape, the rest in their far one (plants.js). Called every frame; it does work
 // only when the player has walked a little way. The land's group may be shifted (a border just crossed) or seen from
 // the town's frame, so the player is put into the land's own coordinates first.
+/* Models that are not drawn from far off (userData.seen, in metres): contours that have thinned to nothing (outline.js),
+   and on Fallback small things. Looked over every few frames. */
+let glance = 0;
+const _at = new THREE.Vector3();
+function seenOnly(px, pz) {
+  if (glance++ % 8) return;
+  for (const g of [staticGroup, dynGroup])
+    if (g)
+      g.traverse((o) => {
+        const far = o.userData.seen;
+        if (!far) return;
+        const ball = o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere);
+        _at.copy(ball.center).applyMatrix4(o.matrixWorld);
+        o.visible = Math.hypot(_at.x - px, _at.z - pz) - ball.radius < far + 4;
+      });
+}
 function treesNear(force) {
   const lods = (staticGroup && staticGroup.userData.lods) || [];
   if (!staticGroup) return;
+  seenOnly(P.x, P.z);
   const x = P.x - staticGroup.position.x,
     z = P.z - staticGroup.position.z;
   for (const rec of lods) updateLOD(rec, x, z, Q.treeNear, force);

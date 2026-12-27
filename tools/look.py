@@ -103,6 +103,13 @@ BRIDGE = """let f = null; for (const id of Object.keys(S.areas)) { const rec = S
 HAMLET = """const t = (S.towns || []).find((t) => t.hamlet && !t.realm); if (!t) return false; const d = Rules.townDoor(S, t);
   Rules.travelTo(S, t.area, d.x, d.y + 2); %s g.refresh(); g.buildStatic(); g.refresh(); const a = g.V.townAt; if (!a) return false;
   g.P.x = a.x + 6; g.P.z = a.z + 95; g.P.yaw = 0.05; g.P.pitch = -0.02; await wait(600);"""
+# on a shore, looking out over the most water that can be seen, with some of the bank in view
+SHORE = """{ const T = g.V.terrain, wat = g.V.base.waterAt, wet = (x, z) => wat(x, z) > T.height(x, z), x0 = g.P.x, z0 = g.P.z; let best = null;
+    for (let i = -24; i <= 24; i++) for (let j = -24; j <= 24; j++) { const x = x0 + i * 14, z = z0 + j * 14; if (wet(x, z) || Math.hypot(i, j) > 24) continue;
+      for (let q = 0; q < 16; q++) { const a = (q / 16) * Math.PI * 2, sx = -Math.sin(a), sz = -Math.cos(a); if (!wet(x + sx * 11, z + sz * 11)) continue;
+        let v = -Math.hypot(i, j) * 0.1; for (let d = 11; d < 200; d += 8) for (const e of [-0.35, 0, 0.35]) if (wet(x + (sx + sz * e) * d, z + (sz - sx * e) * d)) v += 1;
+        if (T.height(x, z) - wat(x + sx * 11, z + sz * 11) > 4) v -= 20; if (!best || v > best.v) best = { v, x, z, a }; } }
+    if (!best) return false; g.P.x = best.x; g.P.z = best.z; g.P.y = T.height(best.x, best.z) + 1.75; g.P.yaw = best.a + 0.25; await wait(900); }"""
 SHOTS = [
     ('salt-day', 11, {}, region('Salt', DAY)),
     ('salt-night', 11, {}, region('Salt', NIGHT)),
@@ -156,7 +163,7 @@ SHOTS = [
     ('storm', 222, {}, region('(1, 1)', DAY + 'S.weather.storm = Rules.stormOfNow ? true : true;')),
     ('dungeon', 31, {}, place('Below', '')),
     ('sky', 32, {'sky': 1, 'trouble': 'tyrant'}, place('Above', DAY)),
-    ('sea', 34, {'sea': 1, 'size': '5x5'}, "if (!Rules.jumpTo(S, 'region:' + S.seaPlaces[0].area)) return false; " + DAY + " g.refresh(); g.buildStatic(); g.refresh(); g.P.pitch = -0.02;"),
+    ('sea', 34, {'sea': 1, 'size': '5x5'}, "if (!Rules.jumpTo(S, 'region:' + S.seaPlaces[0].area)) return false; " + DAY + " g.refresh(); g.buildStatic(); g.refresh(); g.P.pitch = -0.1;" + SHORE),
     ('under-sea', 34, {'sea': 1, 'size': '5x5'}, place('Water', DAY)),
     ('other-world', 35, {'doors': 1}, REALM % DAY),
     ('other-world-2', 36, {'doors': 1}, REALM % 'S.time = 17.5 * 60 - 360;'),
@@ -172,7 +179,7 @@ CAMP = """Rules.travelTo(S, 'overworld', 18, 18); %s S.camp = { area: S.area, i:
   g.P.yaw = Math.atan2(-(bx - 1.5 - g.P.x), -(bz + 1 - g.P.z)); g.P.pitch = -0.32; await wait(800);"""
 BEACON = """const b = Rules.findSite(S, 'beacon'); if (!b) return false; Rules.travelTo(S, b.area, b.x, Math.min(35, b.y + 3)); %s g.refresh(); g.buildStatic(); g.refresh();
   const cx = (b.x + 0.5) * 28 - 504, cz = (b.y + 0.5) * 28 - 504; g.P.x = cx + 10; g.P.z = cz + 60; g.P.yaw = Math.atan2(-(cx - g.P.x), -(cz - g.P.z)); g.P.pitch = 0.22; await wait(800);"""
-SUN = region('(0, 1)', 'S.time = 17.2 * 60 - 360;') + """ await wait(500); let s = null; g.scene.traverse((o) => { if (!s && o.userData.cat) s = o; }); if (!s) return false;
+SUN = region('(0, 1)', 'S.time = 17.2 * 60 - 360;') + """ await wait(500); let s = null; g.scene.traverse((o) => { if (!s && o.userData.cat && o.visible && o.parent && o.position.length() > 200) s = o; }); if (!s) return false;
   const d = s.position.clone().sub(new THREE.Vector3(g.P.x, s.position.y - 1, g.P.z)); d.y = s.position.y - (g.P.y || 0); d.normalize(); g.P.yaw = Math.atan2(-d.x, -d.z); g.P.pitch = Math.asin(Math.max(-0.2, Math.min(0.6, d.y))) - 0.05; await wait(600);"""
 FELINE_SHOTS = [
     ('feline-person-close', 11, {}, town(0, 'S.time = 16 * 60 - 360;') + PERSON % (0.75, 0.75, 0.0)),
@@ -191,7 +198,7 @@ FELINE_SHOTS = [
     ('feline-sun', 11, {}, SUN),
     ('feline-house', 11, {}, HOUSE % (2, DAY)),
     ('feline-kibble-river', 222, {}, BRIDGE % DAY),
-    ('feline-kibble-sea', 34, {'sea': 1, 'size': '5x5'}, "if (!Rules.jumpTo(S, 'region:' + S.seaPlaces[0].area)) return false; " + DAY + " g.refresh(); g.buildStatic(); g.refresh(); g.P.pitch = -0.25;"),
+    ('feline-kibble-sea', 34, {'sea': 1, 'size': '5x5'}, "if (!Rules.jumpTo(S, 'region:' + S.seaPlaces[0].area)) return false; " + DAY + " g.refresh(); g.buildStatic(); g.refresh(); g.P.pitch = -0.16;" + SHORE),
     ('feline-dwelling', 11, {}, KIND % ("x.kind === 'house' && !" + EMPTY, DAY, 1)),
     ('feline-inn', 222, {}, HOUSE % (1, 'S.time = 21 * 60 - 360;')),
 ]

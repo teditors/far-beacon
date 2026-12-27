@@ -431,7 +431,7 @@ const MATS = {};
 function roadMaterial(kind, tex) {
   if (MATS[kind]) return MATS[kind];
   const K = KINDS[kind],
-    mat = celMat({ transparent: true, depthWrite: false }, { ground: true });
+    mat = celMat({ transparent: true, depthWrite: false }, { ground: true, laid: true });
   mat.polygonOffset = true;
   mat.polygonOffsetFactor = -2;
   mat.polygonOffsetUnits = -2;

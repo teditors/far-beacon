@@ -22,9 +22,10 @@ const bright = new THREE.ShaderMaterial({
   uniforms: { src: { value: null } },
   vertexShader: VERT,
   fragmentShader: `uniform sampler2D src; varying vec2 vUv;
-    void main(){ vec3 c = texture2D(src, vUv).rgb; float m = max(c.r, max(c.g, c.b)), s = m - min(c.r, min(c.g, c.b));
-      // bright and coloured: fire, lamps, lit windows, the sun's own glow; not white snow or cloud
-      gl_FragColor = vec4(c * smoothstep(0.86, 1.0, m) * smoothstep(0.4, 0.62, s), 1.0); }`,
+    void main(){ vec4 t = texture2D(src, vUv); vec3 c = t.rgb; float m = max(c.r, max(c.g, c.b)), s = m - min(c.r, min(c.g, c.b));
+      // bright and coloured: fire, lamps, lit windows, the sun's own glow; not white snow or cloud, nor anything that is
+      // only lit by the sun, whatever its colour (cel.js writes 0 in alpha there)
+      gl_FragColor = vec4(c * smoothstep(0.86, 1.0, m) * smoothstep(0.4, 0.62, s) * t.a, 1.0); }`,
   depthTest: false,
   depthWrite: false,
 });
@@ -140,7 +141,7 @@ function draw(renderer, scene, camera) {
   const t = targets(renderer),
     to = t.main;
   grade(NOW.look);
-  FU.strength.value = lookOn('glow') ? 0.55 : 0;
+  FU.strength.value = lookOn('glow') ? 0.8 : 0;
   renderer.setRenderTarget(to);
   renderer.render(scene, camera);
   const info = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };

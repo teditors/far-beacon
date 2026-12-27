@@ -144,7 +144,7 @@ if (uv.x > ${SKIN.fire - 400}.0) transformed.x += sin(windTime * 9.0 + position.
       )
       .replace(
         'gl_FragColor = vec4( outgoingLight',
-        `if ( vUv.x > ${SKIN.fire - 400}.0 ) outgoingLight = diffuseColor.rgb;\n\tgl_FragColor = vec4( outgoingLight`,
+        `if ( vUv.x > ${SKIN.fire - 400}.0 ) (outgoingLight = diffuseColor.rgb), (celShine = 1.0);\n\tgl_FragColor = vec4( outgoingLight`,
       );
     if (extra) extra(sh);
   });

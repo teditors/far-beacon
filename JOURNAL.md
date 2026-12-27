@@ -14,6 +14,26 @@ run). Land is the mean of three worlds; the rooms are an elder's hall and a hous
 | Medium | +14% | -2% | +10% | +14% | +25% |
 | High | +2% | -14% | -26% | +33% | +50% |
 
+## C10.10 The squint test: nothing burns out in the sun
+
+**The squint test.** All 72 scenes of `tools/look.py` were shrunk to thumbnails, in colour and in black and white. Most
+read; what did not has been put right.
+
+**Glow only from what shines.** The soft glow used to be taken from anything bright and coloured, so sunlit yellow ground, a
+road or a lamplit floor burned out into a blank glare. Now each surface says whether it gives light of its own (fire,
+lamps, lit windows, the sun), and only that glows, a little more strongly than before.
+
+**A clear view.** No tree stands where the player arrives in a place, and walking up to a tree its leaves part before the eye
+instead of filling the screen with dark. Snow on High is no longer strewn with autumn leaves.
+
+**Quicker.** Contours that have thinned to nothing in the distance are no longer drawn: a sixth of all triangles on Medium.
+
+**Pictures.** The `sea` and kibble sea shots now stand on the shore (`SHORE` in `tools/look.py`).
+
+**Where.** `cel.js` (`celShine`, `laid`), `post.js`, `things.js`, `actors.js`, `grounds.js`, `roads.js`, `plants.js`
+(`parting`), `scene.js` (`seenOnly`, `ARRIVE`), `grass.js`. Commit: "Nothing burns out in the sun, and trees part before
+you".
+
 ## C10.9 The naming test, and new worlds as quick as before
 
 **The naming test.** One picture of each model on Medium, names removed, was shown to helper agents that had not seen the
