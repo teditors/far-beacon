@@ -14,7 +14,8 @@ import { addOutline, outlineMat, outlineOn } from './outline.js';
 import { feline } from './themeflag.js';
 import { Q } from './quality.js';
 import { creatureInto, finish } from './creatures.js';
-import { catCreature, eyeOf, furOf } from './catkit.js';
+import { eyeOf, furOf } from './catkit.js';
+import { catCreature } from './catfoes.js';
 import { FACE, FACE_AT, dressOf, faceOf, personModel } from './people.js';
 
 /* ---------- the shader ---------- */
@@ -120,7 +121,7 @@ function creatureModel(form, color, eye, cut, cat) {
   if (MODELS[key]) return MODELS[key];
   const k = kit();
   if (cat)
-    catCreature(k, form, eye); // C9: what a cat fears (catkit.js)
+    catCreature(k, form, eye, cut); // C9: what a cat fears (catfoes.js)
   else creatureInto(k, form, color, eye, cut);
   return (MODELS[key] = kept(finish(k.build())));
 }
@@ -148,7 +149,6 @@ function creatureActor(form, color, eye, rare, seed) {
     n = Math.abs(seed | 0);
   if (cat) {
     if (rare === 'docile') form = 'dustbunny'; // C9: the docile ones are dust bunnies
-    color = form === 'dustbunny' ? 0xffffff : new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.65).getHex(); // the foes' own colours show
   } else if (rare !== 'gilded') {
     // each species a little lighter or darker, warmer or cooler, than the land's colour for its creatures
     const c = new THREE.Color(color).multiplyScalar(1.15 + (((n >> 4) % 5) - 1) * 0.12);
@@ -158,9 +158,7 @@ function creatureActor(form, color, eye, rare, seed) {
   }
   const mesh = new THREE.Mesh(
     creatureModel(form, color, eye, n % 4, cat),
-    actorMat(cat ? { color, transparent: form === 'wight', opacity: form === 'wight' ? 0.85 : 1 } : null, {
-      bend: !cat && form !== 'wight' && form !== 'serpent',
-    }),
+    actorMat(null, { bend: !cat && form !== 'wight' && form !== 'serpent' }),
   );
   mesh.userData.actor = { kind: form };
   outlineActor(mesh);

@@ -171,6 +171,13 @@ const farCrown = (k, leaf, list) => {
       { shade: under, edge: 0 },
     );
 };
+// a very dark leaf is lifted a little, so its shaded side is still a green and not a black
+function leafColor(hex) {
+  const c = new THREE.Color(hex),
+    h = c.getHSL({});
+  if (h.l < 0.34) c.setHSL(h.h, Math.min(1, h.s * 1.15), 0.34 - (0.34 - h.l) * 0.35);
+  return c.getHex();
+}
 /* Each shape is built at its usual proportions, `aspect` tall for 1 wide (radius), then squashed to unit height, so
    that the instance's scale (width, height, width) from the rules' numbers gives it back its proportions. leaves: the
    leaves drawn on it (paint.js). */
@@ -677,7 +684,7 @@ function treeModel(forest, d) {
   if (CACHE[key]) return CACHE[key];
   const s = SHAPES[shape],
     k = kit();
-  s.make(k, forest.tree.color, d);
+  s.make(k, leafColor(forest.tree.color), d);
   const g = k.build();
   g.scale(1, 1 / s.aspect, 1);
   if (s.blades) {
@@ -750,7 +757,7 @@ function makeLODs(group, models, list, tint, o) {
     list: new Float32Array(list),
     tint: new Float32Array(tint),
     n,
-    lods: [close, mid, mk(0, n)],
+    lods: [close, mid, o.ends ? null : mk(0, n)], // (ends: not drawn at all beyond `near`)
     at: null,
     o,
   };
@@ -772,6 +779,7 @@ function updateLOD(rec, x, z, radius, force) {
       q = dx * dx + dz * dz,
       d = q < c2 && at[0] < most ? 0 : q < r2 ? 1 : 2,
       j = at[d]++;
+    if (!M[d]) continue;
     M[d].set(L.subarray(i * 16, i * 16 + 16), j * 16);
     C[d].set(T.subarray(i * 3, i * 3 + 3), j * 3);
   }

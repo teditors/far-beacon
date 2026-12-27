@@ -30,7 +30,9 @@ import { makeLOD, makeLODs, treeMat, treeModel, updateLOD } from './plants.js';
 import { asThing, stuffMat, thingsGroup } from './things.js';
 import { TH, feline } from './themeflag.js';
 import { catBed, cardboard } from './catworld.js';
-import { FURS, curledCat } from './catkit.js';
+import { FURS } from './catkit.js';
+import { bridgeMesh } from './bridges.js';
+import { curledCat } from './catfoes.js';
 import { HOUSE_TS, houseGroup, houseOrigin } from './rooms.js';
 
 /* ---------- scene ---------- */
@@ -711,6 +713,8 @@ function* buildLand(S, timed) {
       });
     group.add(rd.group);
     T.roadNear = rd.near;
+    T.deck = rd.deck;
+    for (const b of rd.bridges) rd.group.add(bridgeMesh(b.pts, b.w, b.stone, (x, z) => T.height(x, z)));
     part('roads');
   }
   // Rocks and trees, tile by tile, from a source that depends only on where the tile is in the world.
@@ -739,6 +743,7 @@ function* buildLand(S, timed) {
   const fd = fieldsGroup(S, T, towns, townHalf);
   group.add(fd.group);
   T.inField = fd.inField;
+  if (fd.lods.length) group.userData.lods = (group.userData.lods || []).concat(fd.lods);
   const nearSite = (x, z) => {
     if (fd.inField(x, z)) return true;
     for (const t of towns) if (Math.abs(x - t.x) < townHalf + 4 && Math.abs(z - t.z) < townHalf + 4) return true;
@@ -792,7 +797,7 @@ function* buildLand(S, timed) {
           hgt = tr.h[0] + r() * (tr.h[1] - tr.h[0]),
           wd = tr.w * (0.7 + r() * 0.6),
           ry = r() * 6.28;
-        if (nearSite(px, pz)) continue;
+        if (nearSite(px, pz) || (T.roadNear && T.roadNear(px, pz) < 4)) continue; // (nor in the way of a road)
         // a shaped tree stands from its foot, leans a little, and is a shade lighter or darker than its neighbours
         const lean = (r() - 0.5) * 0.08,
           band = Math.ceil(Q.treeNear / TS),
@@ -1051,7 +1056,7 @@ function drawArea(id, kind, nb, L) {
       x += V.townAt.x + o.x;
       z += V.townAt.z + o.z;
       y = V.townAt.y + 0.08;
-    } else if (kind === 'region') y = V.base.height(x, z);
+    } else if (kind === 'region') y = Math.max(V.base.height(x, z), V.base.deck ? V.base.deck(x, z) : -Infinity);
     return [x - FR.x, y - FR.y, z - FR.z];
   };
   const ground = (x, z) => V.terrain.height(x, z);

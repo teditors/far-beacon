@@ -14,6 +14,27 @@ run). Land is the mean of three worlds; the rooms are an elder's hall and a hous
 | Medium | +14% | -2% | +10% | +14% | +25% |
 | High | +2% | -14% | -26% | +33% | +50% |
 
+## C10.8 Farms, bridges and the household foes
+
+**What it is.** The fields round a town are farmed: ridges and furrows, and on them real crops in rows, by climate (wheat,
+barley, millet, cabbages, turnips, flax in flower, beans on poles), hay cut and stacked, or bare ploughland. Round them
+drystone walls with their coping, leafy hedges, mud walls showing their bricks, or post-and-rail; a five-barred gate
+standing open toward the town, and one scarecrow to a town. None on Fallback, as before.
+
+**Bridges you can cross.** Tracks go over water on planked bridges with rails and trestles standing in the river; paved
+roads on stone arches with parapets. They were rungs hanging in the air. And you now walk over them, as do others: before,
+you waded through the river beside your own bridge. (Only where the eye is: the rules are as they were.)
+
+**Super Feline Mode's foes** are modelled like the wild ones: four breeds of dog with a lolling tongue, an upright vacuum
+cleaner with glaring headlights, a half-full spray bottle, a very long cucumber, a dust bunny that has found a button; and the
+town's cats and the sleeping ones are cats all round. Kibble is drawn piece by piece, with no rows in it.
+
+**Also.** No tree stands in the middle of a road. Conifers are green in their shade, not black. Snow has small wind marks
+where it was a blank sheet. Town smoke no longer twists like a rope.
+
+**Where.** `fields.js` (rewritten), `bridges.js` and `catfoes.js` (new), `roads.js`, `water.js`, `plants.js`, `grounds.js`.
+Open land against v0.20: Low -1%, Medium +8%. Commit: "Farms with crops in rows and bridges you can cross".
+
 ## C10.7 Water, weather and smoke
 
 **What it is.** Water is drawn: a drifting net of light strokes, thick and thin and broken, over three depths, with the sky

@@ -160,29 +160,31 @@ function kibbleMat() {
         '#include <color_fragment>',
         `#include <color_fragment>
 {
-  // pieces about 30 cm across (kibble for giants, so it reads from a distance), in two jumbled layers so they pile up,
-  // drifting where the water would run
+  // pieces about 30 cm across (kibble for giants, so it reads from a distance), three jumbled layers of them, each lying
+  // at its own angle so no rows show, drifting where the water would run; far off they run together into flat browns
   vec2 drift = vec2(wTime * 0.12, wTime * 0.05) * (1.0 - vWa.z) * (1.0 - vWa.y * 0.7);
-  vec3 kib = vec3(0.16, 0.09, 0.05); // the dark between the pieces
-  for (int L = 0; L < 2; L++) {
-    vec2 q = (vWp * 3.2 + drift) * (L == 0 ? 1.0 : 1.13) + (L == 0 ? vec2(0.0) : vec2(0.5, 0.37));
-    vec2 c = floor(q);
-    vec2 f = fract(q) - 0.5;
-    float h = fract(sin(dot(c + float(L) * 31.7, vec2(12.9898, 78.233))) * 43758.5453);
-    vec2 o = (vec2(fract(h * 17.0), fract(h * 29.0)) - 0.5) * 0.3;
-    float rot = h * 6.28;
-    vec2 d2 = mat2(cos(rot), -sin(rot), sin(rot), cos(rot)) * (f - o);
-    float a = atan(d2.y, d2.x);
-    float r = length(d2 * vec2(1.0, 1.0 + h * 0.5));
-    float edge = 0.46 + (h > 0.72 ? 0.08 * cos(a * 5.0) : 0.0); // some are stars
-    float piece = smoothstep(edge + 0.04, edge - 0.04, r);
-    if (h < 0.28) piece *= smoothstep(0.06, 0.11, r); // some have a hole
-    vec3 brown = mix(vec3(0.42, 0.24, 0.11), vec3(0.78, 0.5, 0.25), fract(h * 7.0));
-    brown = mix(brown, vec3(0.62, 0.32, 0.2), step(0.85, fract(h * 3.0))); // a few fish-flavoured ones
-    float round = clamp(1.0 - r / max(edge, 0.01), 0.0, 1.0);
-    brown *= 0.7 + 0.45 * round - 0.22 * smoothstep(0.0, 0.3, d2.y); // lit from above, as if rounded
-    kib = mix(kib, brown, piece);
+  float far = smoothstep(0.12, 0.4, max(fwidth(vWp.x), fwidth(vWp.y)));
+  vec3 kib = vec3(0.17, 0.095, 0.055); // the dark between the pieces
+  for (int L = 0; L < 3; L++) {
+    float n = float(L), an = 0.6 + n * 1.13;
+    vec2 q = mat2(cos(an), -sin(an), sin(an), cos(an)) * (vWp + drift) * (2.5 + n * 0.23) + n * vec2(3.71, 8.13);
+    vec2 c = floor(q), f = fract(q) - 0.5;
+    float h = fract(sin(dot(c + n * 31.7, vec2(12.9898, 78.233))) * 43758.5453), h2 = fract(h * 91.7), h3 = fract(h * 37.3);
+    vec2 d = f - (vec2(h2, h3) - 0.5) * 0.18;
+    float rot = h * 6.28, cs = cos(rot), sn = sin(rot);
+    vec2 e = mat2(cs, -sn, sn, cs) * d;
+    float a = atan(e.y, e.x), r = length(e * vec2(1.0, h2 > 0.6 ? 1.35 : 1.0));
+    float size = 0.375 + (h > 0.7 ? 0.05 * cos(a * 5.0) : h < 0.18 ? 0.05 * cos(a * 2.0) : 0.0); // stars and bones
+    float in1 = cutS(0.0, size - r);
+    if (h > 0.18 && h < 0.42) in1 *= cutS(0.1, r); // some have a hole
+    vec3 brown = h3 < 0.36 ? vec3(0.66, 0.4, 0.19) : h3 < 0.7 ? vec3(0.54, 0.3, 0.14) : h3 < 0.88 ? vec3(0.76, 0.52, 0.27) : vec3(0.63, 0.29, 0.19);
+    // rounded: a light side and a shaded one, cut clean, and a dark rim
+    brown *= 1.0 - 0.26 * cutS(0.1, d.y + d.x * 0.5) + 0.2 * cutS(0.14, -d.y - d.x * 0.5);
+    brown *= 1.0 - 0.45 * cutS(-0.035, r - size);
+    kib = mix(kib, brown, in1);
   }
+  float swell = sin(vWp.x * 0.11 + 2.0 * sin(vWp.y * 0.07) + wTime * 0.1) * sin(vWp.y * 0.13 + 1.3 * sin(vWp.x * 0.05));
+  kib = mix(kib, mix(vec3(0.47, 0.27, 0.135), vec3(0.58, 0.35, 0.18), cutS(0.1, swell)), far);
   kib *= mix(1.0, 0.72, vWa.y * (1.0 - vWa.z)); // deep: a deeper heap, darker
   kib = mix(kib, vec3(0.86, 0.8, 0.72), vWa.z * 0.55); // frozen: frost-dried
   diffuseColor.rgb = kib;

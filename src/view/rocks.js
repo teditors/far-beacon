@@ -569,4 +569,4 @@ function makeScatter(group, T, seed, ok) {
     },
   };
 }
-export { climate, makeScatter, rockMat, rockModel, scatterModel, spireModel, SCATTER };
+export { climate, lump as leafLump, makeScatter, rockMat, rockModel, scatterModel, spireModel, SCATTER };

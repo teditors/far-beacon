@@ -86,6 +86,14 @@ function textures() {
     B.D[i] = Math.min(6 - Math.abs(w - 40), brk);
     B.L[i] = Math.min(2.2 - Math.abs(w - 30), brk);
   });
+  // (and small marks the wind left between them, so no stretch of snow is a blank sheet)
+  for (let k = 0; k < 46; k++) {
+    const x = B.r() * U,
+      y = B.r() * U,
+      l = 4 + B.r() * 9;
+    B.stroke(k % 3 ? B.D : B.L, x, y, x + l, y + (B.r() - 0.5) * 3, 0.9 + B.r() * 0.5, 0.3);
+  }
+  for (let k = 0; k < 22; k++) B.spot(B.D, B.r() * U, B.r() * U, 0.7 + B.r() * 0.7);
   const snow = heights(B, 3);
   // earth: clods between broken cracks, and pebbles, each with its own shade
   B = board(px, 41);

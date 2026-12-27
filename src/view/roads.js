@@ -9,8 +9,8 @@
    - a TRACK where they were not (the plot's old ways): beaten earth with two dark wheel ruts and a strip of grass
      between, a verge of trodden grass, and now and then a waymark post.
 
-   Where a road crosses a stream or river it rises onto a BRIDGE: a deck of planks or stone above the water with ramps
-   at each end, and a parapet of stone or a rail of posts along both sides.
+   Where a road crosses a stream or river it rises onto a BRIDGE (bridges.js), with a ramp at each end; `deck(x, z)` is
+   how high its way stands there, for whoever walks on it.
 
    The ribbon is one mesh per kind (its verge drawn translucent over the ground, so it blends whatever the ground's
    colour), the kerbs, blocks, posts and parapets are instanced: a handful of draw calls for all the roads in sight.
@@ -215,7 +215,8 @@ function roadsGroup(S, T, colourAt) {
     buckets = new Map(), // for near(): the line points by 16 m cell
     bk = (x, z) => Math.floor(x / 16) + ',' + Math.floor(z / 16),
     built = {}, // kind -> { pos, col, gcol, ru, idx }
-    inst = { kerb: [], block: [], post: [], parapet: [], rail: [], deck: [] };
+    inst = { kerb: [], block: [], post: [] },
+    spans = []; // the bridges: [{ kind, pts: [{ x, z, y }] }]
   const wl = T.water ? T.water.level : null,
     wmask = T.water ? T.water.mask : () => 0;
   const buf = (k) => built[k] || (built[k] = { pos: [], col: [], gcol: [], ru: [], idx: [], n: 0 });
@@ -234,7 +235,8 @@ function roadsGroup(S, T, colourAt) {
           if (wet[j]) best = Math.max(best, 1 - Math.abs(i - j) / 7);
         return best;
       }),
-      deckY = (p) => (wl ? wl(p.x, p.z) + 0.9 : -Infinity);
+      deckY = (p) => (wl ? wl(p.x, p.z) + 1.5 : -Infinity);
+    let over = null; // the bridge being crossed
     let run = null; // the kind of the strip being laid, and where it began
     const r = mulberry((Math.round(pts[0].x * 7) ^ Math.round(pts[0].z * 13) ^ S.seed) | 0);
     for (let i = 0; i < pts.length; i++) {
@@ -278,14 +280,22 @@ function roadsGroup(S, T, colourAt) {
           z = p.z + nz * o;
         B.pos.push(x, y(x, z), z);
         const gc = colourAt(x, z);
-        _g.copy(gc);
+        if (bridge[i] > 0.5) _g.copy(_c).multiplyScalar(0.94);
+        else _g.copy(gc);
         B.gcol.push(_g.r, _g.g, _g.b);
         // the verge: the ground's colour, trodden darker and browner
         if (u < 0 || u > 1) B.col.push(_g.r * 0.82, _g.g * 0.76, _g.b * 0.62);
         else B.col.push(_c.r, _c.g, _c.b);
         B.ru.push(u, run.v / 4);
       }
-      if (i > 0 && B.n - 5 >= run.first) {
+      const on = bridge[i] > 0.7;
+      p.deck = bridge[i] > 0 ? y(p.x, p.z) : undefined;
+      if (on && Math.max(Math.abs(p.x), Math.abs(p.z)) < edgeReach) {
+        if (!over || over.kind !== kind) spans.push((over = { kind, pts: [] }));
+        over.pts.push({ x: p.x, z: p.z, y: p.deck });
+      } else over = null;
+      // (a plank bridge is its own way: the ribbon stops at its ends)
+      if (i > 0 && B.n - 5 >= run.first && !(on && kind === 'track' && bridge[i - 1] > 0.7)) {
         const q = B.n - 5;
         for (let c = 0; c < 4; c++) {
           const a0 = q + c,
@@ -301,21 +311,7 @@ function roadsGroup(S, T, colourAt) {
         lz = (o) => p.z + nz * o,
         yaw = Math.atan2(dx, dz);
       if (Math.max(Math.abs(p.x), Math.abs(p.z)) > edgeReach) continue;
-      if (bridge[i] > 0.75) {
-        // a bridge: stone parapets for the made roads, a rail of posts and a plank for a track
-        if (i % 2 === 0)
-          for (const sd of [-1, 1]) {
-            const o = sd * (half + 0.15),
-              hx = lx(o),
-              hz = lz(o);
-            if (kind === 'track') {
-              inst.post.push([hx, y(hx, hz) - 0.1, hz, yaw, 1.15, 0]);
-              inst.rail.push([hx, y(hx, hz) + 0.85, hz, yaw, step * 2.05, 0]);
-            } else inst.parapet.push([hx, y(hx, hz) - 0.05, hz, yaw, step * 2.05, r()]);
-          }
-        if (kind === 'track' && i % 1 === 0) inst.deck.push([p.x, y(p.x, p.z) - 0.02, p.z, yaw, K.w + 0.3, r()]);
-        continue;
-      }
+      if (on) continue;
       if (K.edge === 'kerb') {
         // dressed kerb stones, close set, both sides
         const n = Math.max(1, Math.round(step / (hi ? 0.62 : 0.9)));
@@ -372,9 +368,6 @@ function roadsGroup(S, T, colourAt) {
       kerb: [new THREE.BoxGeometry(0.24, 0.26, hi ? 0.6 : 0.88), stone, 0xb3ada2, 0.14],
       block: [new THREE.BoxGeometry(0.45, 0.5, 0.9), stone, 0x9d9584, 0.2],
       post: [new THREE.BoxGeometry(0.16, 1.2, 0.16), wood, 0x6b5238, 0.15],
-      parapet: [new THREE.BoxGeometry(0.4, 0.75, 1), stone, 0xa59f92, 0.12],
-      rail: [new THREE.BoxGeometry(0.1, 0.1, 1), wood, 0x7a5c3c, 0.1],
-      deck: [new THREE.BoxGeometry(1, 0.14, 0.32), wood, 0x8b6a45, 0.18],
     },
     mm = new THREE.Matrix4(),
     qq = new THREE.Quaternion(),
@@ -386,22 +379,36 @@ function roadsGroup(S, T, colourAt) {
     if (!L.length) continue;
     const [geo0, mat, hex, vary] = sets[k],
       geo = edged(geo0);
-    geo.translate(0, k === 'post' ? 0.6 : k === 'parapet' ? 0.37 : 0, 0);
+    geo.translate(0, k === 'post' ? 0.6 : 0, 0);
     const im = new THREE.InstancedMesh(geo, mat, L.length);
     L.forEach(([x, y, z, yaw, len, t], i) => {
       ee.set(k === 'block' ? (t - 0.5) * 0.35 : 0, yaw, k === 'block' ? (t - 0.5) * 0.25 : 0);
       qq.setFromEuler(ee);
-      ss.set(k === 'deck' ? len : 1, 1, k === 'parapet' || k === 'rail' ? len : 1);
+      ss.set(1, 1, 1);
       vv.set(x, y, z);
       im.setMatrixAt(i, mm.compose(vv, qq, ss));
       _c.setHex(hex).multiplyScalar(1 - vary / 2 + t * vary);
       im.setColorAt(i, _c);
     });
-    im.castShadow = k !== 'deck';
+    im.castShadow = true;
     im.receiveShadow = true;
     im.userData.roadEdge = k;
     group.add(im);
   }
+  // how high the way of a bridge stands at a point on it, or nothing
+  const deck = (x, z) => {
+    let best = 2.6,
+      y = -Infinity;
+    const cx = Math.floor(x / 16),
+      cz = Math.floor(z / 16);
+    for (let j = -1; j <= 1; j++)
+      for (let i = -1; i <= 1; i++)
+        for (const p of buckets.get(cx + i + ',' + (cz + j)) || []) {
+          const d = Math.hypot(p.x - x, p.z - z);
+          if (p.deck !== undefined && d < best) (best = d), (y = p.deck);
+        }
+    return y;
+  };
   const near = (x, z) => {
     let best = 12;
     for (let j = -1; j <= 1; j++)
@@ -411,7 +418,10 @@ function roadsGroup(S, T, colourAt) {
       }
     return best;
   };
-  return { group, near, lines: lines.length };
+  const bridges = spans
+    .filter((b) => b.pts.length > 2)
+    .map((b) => ({ pts: b.pts, w: KINDS[b.kind].w, stone: b.kind !== 'track' }));
+  return { group, near, deck, bridges, lines: lines.length };
 }
 const smooth01 = (t) => t * t * (3 - 2 * t);
 

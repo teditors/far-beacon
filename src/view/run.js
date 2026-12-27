@@ -438,7 +438,11 @@ function finishFrame() {
   updateFx(frameDt, nightNow, still);
   if (!still) flickerPools(performance.now() / 1000), updateLevels(performance.now() / 1000);
   // over water you stand in it, and on deep water (a boat, swimming) you are at its surface
-  const wat = V.base && V.base.waterAt && V.terrain === V.base ? V.base.waterAt(P.x, P.z) - 0.5 : -Infinity;
+  const land = V.base && V.terrain === V.base ? V.base : {},
+    wat = Math.max(
+      land.waterAt ? land.waterAt(P.x, P.z) - 0.5 : -Infinity,
+      land.deck ? land.deck(P.x, P.z) : -Infinity, // a bridge is walked on
+    );
   const target =
     Math.max(V.terrain.height(P.x, P.z), wat) + EYE + (R.aloft(V.S) ? 28 : still ? 0 : Math.sin(P.walked * 1.7) * 0.05); // flying: high above the land
   P.y = lerp(P.y, target, Math.abs(target - P.y) > 3 ? 0.06 : 0.35); // rise and fall slowly

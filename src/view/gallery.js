@@ -7,12 +7,16 @@ import { setBands, setCel } from './cel.js';
 import { setOutline } from './outline.js';
 import { creatureActor, personActor } from './actors.js';
 import { SHAPES, treeModel, treeMat } from './plants.js';
-import { thingsGroup } from './things.js';
 import { LANDMARKS } from './landmarks.js';
 import { SCATTER, rockMat, rockModel, scatterModel, spireModel } from './rocks.js';
-import { stuffMat } from './things.js';
+import { asThing, stuffMat, thingsGroup } from './things.js';
+import { BOUND, PLANTS, fieldModel } from './fields.js';
+import { bridgeMesh } from './bridges.js';
 import { ruinGroup } from './ruins.js';
 import { fire } from './fx.js';
+import { feline } from './themeflag.js';
+import { FURS } from './catkit.js';
+import { curledCat } from './catfoes.js';
 import { PANELS, PARTS } from './levelparts.js';
 import { levelModel } from './levels.js';
 import { draw } from './post.js';
@@ -38,11 +42,15 @@ function list() {
   for (const s of R.C.townLife.services) out.push('person-' + s.id);
   for (let i = 0; i < 8; i++) out.push('person-folk' + i);
   for (const f in FORMS) for (let i = 0; i < FORMS[f].length; i++) out.push('creature-' + f + i);
+  if (feline())
+    for (const n of ['dustbunny0', 'housecat0', 'housecat1', 'housecat2', 'curled0', 'curled3']) out.push('creature-' + n);
   for (const s in SHAPES) out.push('tree-' + s);
   for (const k of R.C.things.kinds) out.push('thing-' + k.id);
   for (const l of 'beacon shrine cave den well door wayfarer camp shelter lost stone herbs cache'.split(' '))
     out.push('land-' + l);
   for (const n in SCATTER) out.push('scatter-' + n);
+  for (const n of Object.keys(PLANTS).concat(Object.keys(BOUND), 'gate', 'scarecrow')) out.push('field-' + n);
+  out.push('bridge-wood', 'bridge-stone');
   for (const c of ['hot', 'wet', 'cold']) out.push('rock-' + c, 'rock-spire' + c);
   for (const l of ['castle', 'barrow', 'temple']) out.push('land-vault~' + l);
   for (const l of ['wreck', 'raft', 'seacave', 'merhall', 'drowned']) out.push('land-seaplace~' + l);
@@ -76,7 +84,14 @@ function make(name) {
   }
   if (fam === 'creature') {
     const form = what.replace(/\d+$/, '');
-    return creatureActor(form, FORMS[form][n], [0xffb030, 0x60d0ff, 0xff4030, 0xa0ff60][n], null, n + 16);
+    if (form === 'curled') return new THREE.Mesh(asThing(curledCat(FURS[n])), stuffMat());
+    return creatureActor(
+      form,
+      (FORMS[form] || FORMS.hound)[n],
+      form === 'housecat' ? [0xe08a3a, 0x8f8f98, 0x26252a, 0xf2efe8][n] : [0xffb030, 0x60d0ff, 0xff4030, 0xa0ff60][n],
+      null,
+      n + 16,
+    );
   }
   if (fam === 'tree') {
     // tree-<shape>, or tree-<shape>~1 and ~0 for how it is drawn further off
@@ -101,6 +116,27 @@ function make(name) {
       scatterModel(what, { cactus: 'hot', pear: 'hot', dry: 'hot', drift: 'cold', charred: 'ashen' }[what] || 'temperate'),
       stuffMat(),
     );
+  if (fam === 'field') {
+    // (a clump alone says little: a small stand of the crop, two lengths of a wall)
+    const g = new THREE.Group(),
+      put = (x, z, ry) => {
+        const m = new THREE.Mesh(fieldModel(what, 2), stuffMat());
+        m.position.set(x, 0, z);
+        m.rotation.y = ry || 0;
+        g.add(m);
+      };
+    if (BOUND[what]) for (const i of [-1, 0, 1]) put(0, i * BOUND[what].step);
+    else if (PLANTS[what] && what !== 'hay') for (let i = 0; i < 9; i++) put((i % 3) * 1.1 - 1.1, Math.floor(i / 3) - 1, i * 3.1);
+    else put(0, 0);
+    return g;
+  }
+  if (fam === 'bridge') {
+    const g = new THREE.Group(),
+      pts = [];
+    for (let z = -8; z <= 8; z += 2) pts.push({ x: 0, z, y: 2.2 });
+    g.add(bridgeMesh(pts, what === 'stone' ? 4.4 : 3.2, what === 'stone', () => 0));
+    return g;
+  }
   if (fam === 'rock') {
     const c = what.replace('spire', ''),
       m = new THREE.Mesh(

@@ -150,7 +150,7 @@ SHOTS = [
     ('shop', 222, {}, KIND % ("x.kind === 'shop'", DAY, 0)),
     ('smithy', 11, {}, KIND % ("x.kind === 'smith'", DAY, 0)),
     ('hamlet', 11, {}, HAMLET % DAY),
-    ('fields', 11, {}, "const d = Rules.townDoor(S); Rules.travelTo(S, Rules.townArea(S), d.x, d.y + 2); " + DAY + " g.refresh(); g.buildStatic(); g.refresh(); let f = null; g.scene.traverse((o) => { if (!f && o.userData.fields === true) f = o; }); if (!f) return false; const p = f.geometry.attributes.position, w = new THREE.Vector3(p.getX(0), 0, p.getZ(0)).applyMatrix4(f.matrixWorld), c = new THREE.Vector3(p.getX(40), 0, p.getZ(40)).applyMatrix4(f.matrixWorld); g.P.x = w.x - 12; g.P.z = w.z - 12; g.P.yaw = Math.atan2(-(c.x - g.P.x), -(c.z - g.P.z)); g.P.pitch = -0.12; await wait(800);"),
+    ('fields', 8, {}, "const d = Rules.townDoor(S); Rules.travelTo(S, Rules.townArea(S), d.x, d.y + 2); " + DAY + " g.refresh(); g.buildStatic(); g.refresh(); let L = null; g.scene.traverse((o) => { if (!L && o.userData.fields) L = o.userData.fields; }); if (!L || !L.length) return false; const f = L.find((f) => f.crop[0] && f.crop[0] !== 'hay') || L[0], x = (f.x0 + f.x1) / 2, z = (f.z0 + f.z1) / 2, [a, b] = { e: [1, 0], w: [-1, 0], s: [0, 1], n: [0, -1] }[f.gate], o = (a ? f.x1 - f.x0 : f.z1 - f.z0) / 2 + 3.5; g.P.x = x + a * o; g.P.z = z + b * o; g.P.yaw = Math.atan2(a, b) - 0.35; g.P.pitch = -0.08; await wait(1200);"),
     ('rare-sepia', 9, {}, region('Home', DAY)),
     ('rare-reds', 251, {}, region('Home', 'S.time = 17.8 * 60 - 360;')),
     ('storm', 222, {}, region('(1, 1)', DAY + 'S.weather.storm = Rules.stormOfNow ? true : true;')),

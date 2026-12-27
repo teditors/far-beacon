@@ -5,7 +5,8 @@
    (the vertex shader collapses each onto its own middle), so a level's far cups cost nothing and never crawl.
    Merged meshes are kept per place and what has been taken, so walking about rebuilds nothing. */
 import { feline } from './themeflag.js';
-import { FURS, curledCat } from './catkit.js';
+import { FURS } from './catkit.js';
+import { curledCat } from './catfoes.js';
 import { WIND, kit, kitMat, linesOn } from './kit.js';
 import { patch } from './cel.js';
 import { addOutline } from './outline.js';

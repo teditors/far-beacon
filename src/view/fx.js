@@ -268,12 +268,12 @@ void main() {
   // one plume, its two edges heaped in billows that climb it, leaning with the wind, torn to wisps toward the top
   float y = vP.y - T * 2.0, fr = 0.62 / size.x;
   float cx = size.x * (3.2 * f * f + 1.1 * f * sin(y * 0.05) + 0.25 * sin(y * 0.021));
-  float side = vP.x > cx ? 1.0 : 0.0, bil = sqrt(abs(sin(y * fr + side * 1.4 + 0.5 * sin(y * fr * 0.37))));
+  float side = vP.x > cx ? 1.0 : 0.0, bil = sqrt(abs(sin(y * fr + side * 0.35 + 0.7 * sin(y * fr * 0.37 + side))));
   float r = size.x * (0.4 + 1.7 * f) * (0.7 + 0.45 * bil), x = (vP.x - cx) / r;
   float torn = sin(y * 0.17 + x * 1.3) * sin(y * 0.071 - x * 2.1 + 2.0) + 1.5 - 2.3 * f;
   float al = (1.0 - cut(1.0, abs(x))) * cut(0.0, torn) * smoothstep(0.0, 0.03, f) * (1.0 - smoothstep(0.55, 0.95, f)) * smoothstep(90.0, 170.0, vD) * 0.85;
   if (al < 0.01) discard;
-  gl_FragColor = vec4(col * mix(0.8, 1.0, cut(-0.12, x + 0.45 * sin(y * fr * 2.0 + x * 1.6))) * mix(1.0, 0.45, NIGHT), al * op);
+  gl_FragColor = vec4(col * mix(0.86, 1.0, cut(-0.25, x + 0.22 * sin(y * fr * 2.0 + x * 1.6))) * mix(1.0, 0.45, NIGHT), al * op);
 #else
   float x = abs(vP.x) / (size.x * (1.0 + 0.6 * f)), up = 1.0 - smoothstep(0.25, 1.0, f);
   float b = 0.24 * (1.0 - cut(1.35, x)) + 0.3 * (1.0 - cut(0.72, x)) + 0.4 * (1.0 - cut(0.3, x));

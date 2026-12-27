@@ -171,9 +171,10 @@ Every place you walk into is an area; commission 4 added four kinds of level and
 - **The ground** (`view/grounds.js`): eight kinds in two textures; `kindsOf` gives each point of the land its weights
   (`surf`, `surf2` attributes) and `macroAt` its macro noise on Low and Medium (`mac`); High reads the macro per pixel.
 - **Roads** (`view/roads.js`): `roadLines` turns the road tiles into smoothed lines; `roadsGroup` lays the ribbons
-  (street, old, track) and the instanced edges and bridges; `T.roadNear` tells grass and fields where the way is.
+  (street, old, track) and the instanced edges and lists the `bridges`, which scene.js builds (`view/bridges.js`); `T.roadNear`
+  tells grass, trees and fields where the way is, and `T.deck(x, z)` how high a bridge stands, for whoever is on it.
 - **Fields** (`view/fields.js`): fields round towns in sight, built with the land; `T.inField` keeps trees, rocks and
-  grass off them.
+  grass off them. A crop is an entry in `PLANTS`, a wall or hedge one in `BOUND`; both are drawn through `makeLODs`.
 
 ## Themes: Super Feline Mode (commission 9)
 
@@ -192,7 +193,7 @@ chance. The rules only say which theme a world wears and turn text into it; the 
   (ui.js rebuilds the scene and shows the splash, `view/catsplash.js`). Text that must not be turned sits under an
   element with `data-notheme`. New text needs nothing: it is turned because it is shown.
 - **Models**: the view's model makers read `feline()` (themeflag.js) and use the catted kit: `view/catkit.js` (cat
-  heads, tails, the feline foes, on the same joints as actors.js) and `view/catworld.js` (the beacon, the camp, ruins,
+  heads, tails), `view/catfoes.js` (the feline foes and the town's cats, on the same joints as actors.js) and `view/catworld.js` (the beacon, the camp, ruins,
   roofs, cat trees, the sun). The theme is in `cachedModel`'s key (scene.js) and in actors' and trees' model keys.
 - **Sound**: sound.js asks `bank()` (the theme's `sounds`): each instrument of the score becomes a voice in
   `view/catsound.js` (meow, mrrow, trill, purr), the foes' calls and events (nap, fight, click) become cat sounds.
@@ -205,7 +206,7 @@ chance. The rules only say which theme a world wears and turn text into it; the 
 - **Being a cat** (`view/catpov.js`, `catFrame` every frame from run.js): the overlay (ears, the paw, the nap's z's,
   the bubble; page elements over the scene, never taking a tap), the paw-print trail (one instanced mesh that moves with
   the frame through actors.js's `SHIFTS`), and the zoomies (view speed only). Cats asleep on furniture are added where
-  things.js builds a room (`catOn`, the curled cat in catkit.js).
+  things.js builds a room (`catOn`, the curled cat in catfoes.js).
 - **Another theme** is another entry in `themes` with the same fields; models and sounds for it would read `TH.id`.
 
 ## The look (commission 6)
@@ -242,8 +243,10 @@ merged. What a level of quality draws is decided by `Q` alone.
 | --- | --- |
 | `light.js` | the sun, the sky's light and the moon, by the hour |
 | `grounds.js` | the ground's eight kinds, the macro noise, crisp edges and flowers (C8.3) |
-| `roads.js` | roads as their own ribbons with made edges, and bridges (C8.4) |
-| `fields.js` | fields round the towns, with walls, hedges or fences (C8.7) |
+| `roads.js` | roads as their own ribbons with made edges (C8.4) |
+| `bridges.js` | bridges: planks on trestles, or stone arches (C10.8) |
+| `fields.js` | fields round the towns: ridges, crops in rows, walls, hedges or fences, gates (C8.7, C10.8) |
+| `catfoes.js` | Super Feline Mode's foes and cats (C9, C10.8) |
 | `furniture.js` | all furniture, poor and rich versions, broken ones, and the skins things are made of (wood, stone, cloth, plain, fire) |
 | `trinkets.js` | all small things: cups, books, tools, food, bones |
 | `houseparts.js`, `props.js` | what buildings.js and landmarks are made from: doors, windows, chimneys, roofs; carts, barrels, stalls, tents |
