@@ -4,7 +4,7 @@
 import { Q } from './quality.js';
 
 // sides round a shape, for this quality: n is what Medium gets
-const fine = (n) => Math.max(5, Math.round(n * (Q.lite ? 0.5 : Q.outline >= 3 ? 1.35 : Q.outline >= 2 ? 1 : 0.8)));
+const fine = (n) => Math.max(Q.lite ? 4 : 5, Math.round(n * (Q.lite ? 0.42 : Q.outline >= 3 ? 1.35 : Q.outline >= 2 ? 1 : 0.8)));
 const lerp = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, v) => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -30,7 +30,9 @@ function grid(rows, cols, ring, at, o) {
         b = id(r, c + 1),
         d = id(r + 1, c),
         e = id(r + 1, c + 1);
-      idx.push(a, d, b, b, d, e);
+      // (at the poles of a ball the rings close to a point: one triangle there, not two)
+      if (!o.poles || r > 0) idx.push(a, d, b);
+      if (!o.poles || r < rows - 2) idx.push(b, d, e);
     }
   for (const [r, up] of [
     [0, true],
@@ -212,11 +214,17 @@ function sculpt(segs, rows, at, o) {
   o = o || {};
   const s = o.exact ? segs : fine(segs),
     n = o.exact ? rows : fine(rows);
-  return grid(n + 1, s, true, (r, c) => {
-    const v = Math.max(0.002, Math.min(0.998, r / n)) * Math.PI,
-      a = (c / s) * Math.PI * 2;
-    return at(Math.sin(a) * Math.sin(v), Math.cos(v), Math.cos(a) * Math.sin(v));
-  });
+  return grid(
+    n + 1,
+    s,
+    true,
+    (r, c) => {
+      const v = Math.max(0.002, Math.min(0.998, r / n)) * Math.PI,
+        a = (c / s) * Math.PI * 2;
+      return at(Math.sin(a) * Math.sin(v), Math.cos(v), Math.cos(a) * Math.sin(v));
+    },
+    { poles: true },
+  );
 }
 /* Fold b's normals toward those of a ball round (x, y, z), by k: rounded forms then take the light in one clean band. */
 function soften(g, k, x, y, z, sy) {

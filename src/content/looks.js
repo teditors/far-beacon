@@ -21,7 +21,6 @@
      bands, soft      toon shading: light in this many bands, with edges this soft (0 hard to 1 smooth)
      reach            how far the eye sees, against the usual
      outline          the strength of the outlines on people, creatures and nearby things
-     paper            a painted grain over the picture
      vignette         the corners darkened
      wash             the whole picture washed pale toward the gain colour, as if printed on paper
    ART.md says how to choose them. */
@@ -46,7 +45,6 @@ export default {
       soft: 0.45,
       reach: 1,
       outline: 0.6,
-      paper: 0.35,
       vignette: 0.55,
       wash: 0,
     },
@@ -354,7 +352,6 @@ export default {
         fillK: 1.45,
         sat: 0.85,
         contrast: 0.92,
-        paper: 0.7,
         vignette: 0.25,
         reach: 1.25,
       },

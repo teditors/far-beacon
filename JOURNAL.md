@@ -1,3 +1,52 @@
+# Commission 10
+
+The brief (COMMISSION.md): a big graphical overhaul to a cel-shaded look that is still detailed, realistic and easily
+recognized, on every level of graphics. When those conflict: recognizable, then cel shaded, then realistic, then
+detailed. Only the look changes: the rules, the worlds and the saves are as they were. Families, newest first below.
+
+**Speed so far**, against v0.20 on the same machine (a slow software renderer; frame times change by a tenth from run to
+run). Land is the mean of three worlds; the rooms are an elder's hall and a house.
+
+| Level | Land | Hall | House | Allowed |
+| --- | --- | --- | --- | --- |
+| Fallback | +10% | +2% | +16% | about the same |
+| Low | +6% | +6% | +1% | +10% |
+| Medium | +14% | -2% | +10% | +25% |
+| High | +2% | -14% | -26% | +50% |
+
+## C10.2 Rooms, furniture and small things
+
+**What it is.** Every one of the 110 things that stand in rooms or can be picked up is modelled anew, so that it can be
+named without its label: chairs with rush seats, looms with a web on them, books with spines, a loaf with a crust. Rooms
+have a day outside: windows with panes, sills, curtains and pot plants show the sky of the hour and lay a patch of sun on
+the floor. The hearth lights the room and wavers a little; a house with no fire is lit by what the traveller carries.
+Skirting boards, beams and joined planks. The outer walls no longer poke through the inner ones.
+
+**In play.** Nothing moved: what can be taken, opened or walked round is where it was.
+
+**Where.** `furniture.js` (what stands on the floor), `trinkets.js` (what can be picked up), `things.js` (puts them in their
+places), `rooms.js`.
+
+**Speed.** What stands on the ground is now drawn before the ground, and furniture before the room, so nothing is painted
+that will be covered. Fallback has a land and a sky shader of its own. A town that comes into sight is built a house at a
+time: it used to stop the game for a quarter of a second.
+
+**Choices.** A window is left out, or moved along a little, where a hearth or a tall cupboard would stand in front of it. On
+Fallback, curtains, rivets and crumbs go. Indoors the town outside is drawn after the room and its shadows are kept from
+frame to frame, which pays for the finer furniture.
+
+## C10.1 The first pass: light, lines, people, creatures, trees, ground, sky and towns
+
+**What it is.** One light for everything (`cel.js`): clear steps with crisp edges, cast shadows in the same steps, shade
+with a hue of its own, a rim on figures, drawn highlights. Tinted contours that thin with distance, and inner lines only at
+real corners (`outline.js`, `edges.js`). Surfaces drawn as shapes rather than noise (`paint.js`). On that: people with
+faces, hands and clothes (`people.js`), four creature bodies (`creatures.js`), trees with limbs and leaf clumps, ground,
+far hills, clouds, and towns with real windows, doors, roofs and street furniture (`houseparts.js`, `props.js`).
+
+**Switch.** Lines (Settings, "Lines: contours and inner lines"). Commit `4e069bd`.
+
+**Choices.** Lines are never drawn on faces. Fallback has the bands and the drawn surfaces too, in a cheaper shader.
+
 # Commission 9
 
 **On merging (v0.20):** Andrew merged all of it, and asked for the option switches of everything already incorporated

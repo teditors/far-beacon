@@ -167,7 +167,7 @@ Every place you walk into is an area; commission 4 added four kinds of level and
 - **Rooms by use** (`rules/rooms.js`, data `content/rooms.js`, merged into `C.things` in content/index.js):
   `furnishByUse` furnishes houses (`furnish` still does ruins and levels): `far` and `rows` placement, seats round
   tables, `groups` (what goes with a piece), `near` (where a small thing belongs), abandoned houses. A dwelling's rooms
-  come from `plans` by wealth. The view draws new kinds and grade or broken variants in `view/furniture.js`.
+  come from `plans` by wealth. The view draws furniture in `view/furniture.js` and small things in `view/trinkets.js`.
 - **The ground** (`view/grounds.js`): eight kinds in two textures; `kindsOf` gives each point of the land its weights
   (`surf`, `surf2` attributes) and `macroAt` its macro noise on Low and Medium (`mac`); High reads the macro per pixel.
 - **Roads** (`view/roads.js`): `roadLines` turns the road tiles into smoothed lines; `roadsGroup` lays the ribbons
@@ -220,12 +220,16 @@ commission 5 did" (indoors).
 | --- | --- |
 | `look.js` | resolves the look's layers into numbers (pure, tested in tests/pieces.test.js) |
 | `mood.js` | the look for this frame (`NOW.look`), blended across borders |
-| `toon.js` | soft bands of light (`toonMat`, used by `kitMat`, actors and `std`), fog in steps (the shared fog shader), wisps |
-| `outline.js` | thin tinted outlines by the inverted hull (`addOutline`), with an actor's joints or a tree's sway |
+| `cel.js` | the light everything is drawn with (commission 10): `celMat(options, features)` gives steps of light with shadows in the same steps, a rim, drawn highlights, inner lines and drawn surfaces; `patch(mat, key, fn)` adds to a material's shader (never set `onBeforeCompile`); fog in steps; `CEL_LITE` is Fallback's cheaper version |
+| `outline.js` | thin tinted contours by the inverted hull (`addOutline`), with an actor's joints or a tree's sway; a part's `ink` scales its contour |
+| `edges.js` | how far each point of a model is from its corners, which cel.js draws the inner lines from |
+| `shape.js` | shapes for the kit beyond boxes and cones: lofts, sculpted balls, tubes, soft corners |
 | `skyline.js` | rings of far hills beyond the drawn land |
-| `post.js` | the finish: bloom, the look's grade and wash, the paper grain |
+| `post.js` | the finish: the glow, the look's grade and wash |
+| `gallery.js` | every model alone, for `tools/gallery.py` and the naming test |
 
-`tools/look.py` photographs the look into `docs/look/` (before and after); `tools/sheet.py` makes a contact sheet.
+`tools/look.py` photographs the look into `docs/look/` (before and after); `tools/sheet.py` makes a contact sheet;
+`tools/gallery.py` photographs models alone.
 
 ## The look (commission 5)
 
@@ -236,20 +240,24 @@ merged. What a level of quality draws is decided by `Q` alone.
 
 | Module | What it does |
 | --- | --- |
-| `light.js` | the sun, the sky's light and the moon, by the hour; Lambert (per-vertex) light everywhere |
+| `light.js` | the sun, the sky's light and the moon, by the hour |
 | `grounds.js` | the ground's eight kinds, the macro noise, crisp edges and flowers (C8.3) |
 | `roads.js` | roads as their own ribbons with made edges, and bridges (C8.4) |
 | `fields.js` | fields round the towns, with walls, hedges or fences (C8.7) |
-| `furniture.js` | the new furniture, poor and rich versions, broken ones (C8.5) |
-| `paint.js` | every texture, made in code: the ground's four grains (mixed per point by `surfaceOf`) and grey surfaces (stone, brick, wood, thatch, tiles, cloth, plaster) multiplied into a colour |
+| `furniture.js` | all furniture, poor and rich versions, broken ones, and the skins things are made of (wood, stone, cloth, plain, fire) |
+| `trinkets.js` | all small things: cups, books, tools, food, bones |
+| `houseparts.js`, `props.js` | what buildings.js and landmarks are made from: doors, windows, chimneys, roofs; carts, barrels, stalls, tents |
+| `people.js` | people and what they wear (`dressOf`) |
+| `creatures.js` | every creature's body |
+| `paint.js` | every texture, made in code: drawn surfaces (stone, brick, wood, grain, thatch, tiles, cloth, plaster) as distance fields that cel.js cuts crisp at any size |
 | `kit.js` | the modelling kit: a model is parts (box, cone, ball...) with colours and places, merged into one geometry (one draw call; instanced, a whole forest is one); parts can hang from joints; `swaying` bends tops in the wind |
 | `plants.js` | a shape for each woodland, near and far versions, sorted by distance from the player as they walk (`updateLOD`) |
 | `buildings.js` | towns and hamlets from their climate, trade and custom (data: `content/townlooks.js`); windows and lamps glow at night (`setNight`) |
 | `levels.js` | the walls and floors of levels, by the `kit` their look names in content |
 | `ruins.js` | ruins from the lost people's five traits, laid course by course and aged |
 | `landmarks.js` | the beacon, shrine, caves, the locked place, wells, doors |
-| `actors.js` | people and creatures as jointed models worked in the vertex shader; they walk from where they were drawn (never jump), wander, rise in, fall when killed; `shiftActors` when the frame moves |
-| `fx.js` | fires, pools of water and blob shadows |
+| `actors.js` | makes people and creatures move, their joints worked in the vertex shader; they walk from where they were drawn (never jump), wander, rise in, fall when killed; `shiftActors` when the frame moves |
+| `fx.js` | fires, drawn columns of smoke and light (`pillar`), pools of water and blob shadows |
 | `water.js` | rivers, lakes and the sea: a surface over beds carved by terrain.js (`T.water`, `waterAt`), rippling and mirroring the sky in its shader |
 | `sound.js` | the voices (harpsichord, lute, organ, pipe, bells, pads, drums) and the sounds of the world, Web Audio only, started by the first tap |
 | `score.js` | the composer (C7.2): Baroque dances and slow airs from a theme per place (content/music.js), bar by bar, as notes; event pieces; pure, tested in Node |
@@ -344,9 +352,9 @@ Players can copy a run out of Menu and paste it into another device.
 | To add | Do this |
 | --- | --- |
 | An item base or affix | an entry in content/items.js, a value in content/tuning.js |
-| A thing (a cup, a loom) | an entry in `kinds` in content/things.js (a size if it is furniture), a model in `MODELS` in view/things.js, and its name in the rooms or places that hold it |
+| A thing (a cup, a loom) | an entry in `kinds` in content/things.js (a size if it is furniture), a model in `TRINKETS` in view/trinkets.js or `MODELS` in view/furniture.js, and its name in the rooms or places that hold it |
 | A trait of the lost peoples | an entry in the right list in content/peoples.js, then make the rules read its fields in civOf() |
-| A creature form | an entry in content/creatures.js, and a model in `creatureModel` in view/actors.js |
+| A creature form | an entry in content/creatures.js, and a model in view/creatures.js |
 | A way towns look | an entry (climate, trade or custom) in content/townlooks.js; a new street prop is a function in `PROPS` in view/buildings.js |
 | A tree shape | a function in `SHAPES` in view/plants.js, and `tree.shape` on the woodland in content |
 | A look for a level | a `kit` name on its `look` in content (view/levels.js lists them) |

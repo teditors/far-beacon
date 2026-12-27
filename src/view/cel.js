@@ -87,7 +87,9 @@ celGloss = vEdge.w;
 #endif
 `;
 SC.color_fragment += `
-#if defined( CEL_SURF ) && defined( USE_MAP )
+#if defined( CEL_SURF ) && defined( USE_MAP ) && defined( CEL_LITE )
+    diffuseColor.rgb *= ( 0.78 + 0.44 * tx.r ) * ( 0.45 + 0.55 * smoothstep( 0.4, 0.6, tx.g ) ); // (tones and joints)
+#elif defined( CEL_SURF ) && defined( USE_MAP )
     diffuseColor.rgb *= 0.78 + 0.44 * tx.r;
     diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.13 + 0.025, cutS( 0.5, tx.a ) );
     diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.74, 0.74, 0.8 ), cutS( 0.5, tx.b ) );

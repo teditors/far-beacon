@@ -389,10 +389,24 @@ function frame() {
   lamp.intensity = sight && day < 0.5 ? 0.8 * (1 - day * 2) : 0;
   lamp.position.set(P.x, P.y + 0.3, P.z);
   if (R.areaRec(V.S).kind === 'house') {
-    // indoors (C7): the sky's light comes in at the windows and the door, and a hearth or a candle is always lit
-    lamp.intensity = 0.26 + 0.34 * nightNow;
-    lamp.distance = 14;
-    lamp.position.set(P.x, P.y + 0.9, P.z);
+    // indoors (C7, C10): the sky's light comes in at the windows and the door; the lamp stands where a fire burns
+    // nearest, wavering a little, or if the house has none goes with the traveller
+    let f = null,
+      fd = 7;
+    for (const q of V.fires || []) {
+      const d = Math.hypot(q.x - P.x, q.z - P.z);
+      if (d < fd) (fd = d), (f = q);
+    }
+    if (f) {
+      const t = still ? 0 : performance.now() / 1000;
+      lamp.intensity = (0.5 + 0.35 * nightNow) * (1 + 0.05 * Math.sin(t * 9) * Math.sin(t * 5.3 + 1));
+      lamp.distance = 8.5;
+      lamp.position.set(f.x, f.y, f.z);
+    } else {
+      lamp.intensity = 0.26 + 0.34 * nightNow;
+      lamp.distance = 14;
+      lamp.position.set(P.x, P.y + 0.9, P.z);
+    }
   }
   setWaterSky(scene.fog.color);
   updateSky(skyC, sunDir, day, storm ? R.stormOfNow(V.S) : null, frameDt);

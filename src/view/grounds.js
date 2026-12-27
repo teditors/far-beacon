@@ -17,7 +17,7 @@
 
    Cost: three texture reads a pixel (five on High, one on Fallback). */
 import { Q } from './quality.js';
-import { celMat, patch } from './cel.js';
+import { CEL, celMat, patch } from './cel.js';
 import { REACH, UNITS as U, board, heights, noiseField, dataTexture, stones, toByte } from './paint.js';
 
 /* ---------- the textures ---------- */
@@ -219,43 +219,88 @@ const TINT = (
   b,
 ) => `${a}.x * vec3(0.97, 1.02, 0.9) + ${a}.y * vec3(1.05, 0.99, 0.84) + ${a}.z * vec3(0.9, 0.94, 1.02) + ${a}.w * vec3(1.02, 1.04, 1.08)
   + ${b}.x * vec3(1.03, 0.88, 0.74) + ${b}.y * vec3(0.95, 0.96, 1.0) + ${b}.z * vec3(0.7, 0.66, 0.62) + ${b}.w * vec3(1.07, 1.05, 1.02)`;
-/* Fallback's: the kinds' tints worked out at the corners, and one texture read a pixel, for the broad flat patches and
-   bare earth through the grass. No grain. */
-function plainGround(mat, T) {
-  return patch(mat, 'grounds-lite', (sh) => {
-    sh.uniforms.gM = { value: T.macro };
-    sh.vertexShader = sh.vertexShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nattribute vec4 surf;\nattribute vec4 surf2;\nvarying vec4 vTint;\nvarying vec2 vGround;',
-      )
-      .replace(
-        '#include <project_vertex>',
-        `#include <project_vertex>
-vTint = vec4(${TINT('surf', 'surf2')}, surf.x);
-vGround = position.xz / 168.0;`,
-      );
-    sh.vertexShader = sinking(sh.vertexShader);
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D gM;\nvarying vec4 vTint;\nvarying vec2 vGround;')
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-vec4 M = texture2D(gM, vGround);
-float p1 = cutS(0.42, M.r), p2 = cutS(0.57, M.r);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), 0.16 * vTint.a);
-diffuseColor.rgb *= vTint.rgb * (0.95 + 0.05 * (p1 + p2));
-diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, 0.86, 0.66), cutS(0.62, M.b) * step(0.5, vTint.a));
-float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-if (lum > 0.5) diffuseColor.rgb *= (0.5 + (lum - 0.5) * 0.4) / lum;`,
-      );
+/* Fallback's: a shader of its own, since the land fills half the picture. The kinds' tints are worked out once, when the
+   land is built (plainTint), and the slope to the sun, the haze and the lantern at the corners; a pixel reads one
+   texture (broad flat patches, bare earth through the grass) and cuts the light into the same bands as cel.js. */
+const TINTS = [
+  [0.97, 1.02, 0.9],
+  [1.05, 0.99, 0.84],
+  [0.9, 0.94, 1.02],
+  [1.02, 1.04, 1.08],
+  [1.03, 0.88, 0.74],
+  [0.95, 0.96, 1.0],
+  [0.7, 0.66, 0.62],
+  [1.07, 1.05, 1.02],
+];
+// the colour of a corner (c: r, g, b) under the kinds k (eight shares), changed in place
+function plainTint(c, k) {
+  const grey = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) * 0.16 * k[0];
+  for (let e = 0; e < 3; e++) {
+    let t = 0;
+    for (let i = 0; i < 8; i++) t += k[i] * TINTS[i][e];
+    c[e] = (c[e] * (1 - 0.16 * k[0]) + grey) * t;
+  }
+  const lum = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11,
+    f = lum > 0.5 ? (0.5 + (lum - 0.5) * 0.4) / lum : 1;
+  for (let e = 0; e < 3; e++) c[e] *= f;
+  return c;
+}
+let PLAIN = null;
+function plainGround(T) {
+  if (PLAIN) return PLAIN;
+  PLAIN = new THREE.ShaderMaterial({
+    lights: true,
+    fog: true,
+    uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.lights, THREE.UniformsLib.fog]), {
+      gM: { value: T.macro },
+      celE: CEL.celE,
+      celSunW: CEL.celSunW,
+    }),
+    vertexShader: `#include <common>
+attribute vec4 color; uniform vec3 celSunW; uniform float fogNear; uniform float fogFar;
+varying vec4 vCol; varying vec4 vG;
+#if NUM_POINT_LIGHTS > 0
+struct PointLight { vec3 position; vec3 color; float distance; float decay; }; uniform PointLight pointLights[NUM_POINT_LIGHTS];
+varying float vP;
+#endif
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  #if NUM_POINT_LIGHTS > 0
+    vP = 1.0 - distance(pointLights[0].position, mv.xyz) / max(0.01, pointLights[0].distance);
+  #endif
+  vCol = color;
+  vG = vec4(position.xz / 168.0, dot(normal, celSunW) / max(0.05, celSunW.y) - 0.45, smoothstep(abs(fogNear), fogFar, -mv.z));
+  mv.xyz -= viewMatrix[1].xyz * (260.0 * smoothstep(0.93, 1.06, length(mv.xyz) / fogFar));
+  gl_Position = projectionMatrix * mv;
+}`,
+    fragmentShader: `uniform sampler2D gM; uniform vec4 celE; uniform vec3 fogColor; uniform float fogNear;
+struct DirectionalLight { vec3 direction; vec3 color; }; uniform DirectionalLight directionalLights[1];
+struct HemisphereLight { vec3 direction; vec3 skyColor; vec3 groundColor; }; uniform HemisphereLight hemisphereLights[1];
+varying vec4 vCol; varying vec4 vG;
+#if NUM_POINT_LIGHTS > 0
+struct PointLight { vec3 position; vec3 color; float distance; float decay; }; uniform PointLight pointLights[NUM_POINT_LIGHTS];
+varying float vP;
+#endif
+void main() {
+  vec4 M = texture2D(gM, vG.xy);
+  vec4 s = clamp((vec4(vG.zz, M.rb) - vec4(celE.xy, 0.5, 0.62)) * vec4(25.0, 25.0, 20.0, 25.0) + 0.5, 0.0, 1.0);
+  vec3 light = hemisphereLights[0].skyColor + directionalLights[0].color * mix(celE.z * s.x, 1.0, s.y);
+  #if NUM_POINT_LIGHTS > 0
+    light += pointLights[0].color * (0.5 * step(0.15, vP) + 0.5 * step(0.5, vP));
+  #endif
+  vec3 c = min(vCol.rgb * light * (0.95 + 0.09 * s.z - vec3(-0.18, 0.14, 0.34) * (s.w * vCol.a)), vec3(1.0));
+  float b = vG.w * 5.0, i = floor(b);
+  gl_FragColor = vec4(mix(c, fogColor, fogNear < 0.0 ? (i + clamp((b - i) * 3.3 - 1.15, 0.0, 1.0)) * 0.2 : vG.w), 1.0);
+}`,
   });
+  PLAIN.dispose = () => {}; // kept for the next land
+  return PLAIN;
 }
 function groundsMaterial() {
+  const T = textures();
+  if (Q.lite) return plainGround(T);
   const mat = celMat({}, { ground: true }),
-    T = textures(),
     hi = !!Q.shadows && Q.ratio > 2; // High: a second, larger reading
-  if (Q.lite) return plainGround(mat, T);
   return patch(mat, 'grounds' + (hi ? '-hi' : ''), (sh) => {
     sh.uniforms.gA = { value: T.a };
     sh.uniforms.gB = { value: T.b };
@@ -328,4 +373,4 @@ celBump = (M.g - 0.5) * (0.2 * w1.w + 0.16 * w1.y + 0.06);`,
   });
 }
 
-export { groundsMaterial, kindsOf, specialKind, KINDS, textures as groundsTextures };
+export { groundsMaterial, kindsOf, plainTint, specialKind, KINDS, textures as groundsTextures };

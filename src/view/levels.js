@@ -53,7 +53,7 @@ function tileModel(name, ts, h) {
   } else k.add(P.box(ts, h, ts), W, { y: h / 2 }, { uv: name === 'brick' ? 1.5 : 2.5 });
   return k.build();
 }
-// Levels are lit per vertex like everything else (Lambert); their floors and ceilings get a vertex every two metres, so
+// Levels are lit per vertex like everything else; their floors and ceilings get a vertex every two metres, so
 // that a lantern's pool of light can fall across them (one big square would only be lit at its corners).
 const levelMat = (o) =>
   celMat(Object.assign({ vertexColors: false }, o), { surf: !!o.map, edge: o.vertexColors && linesOn() ? 0.03 : 0 });

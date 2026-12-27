@@ -27,12 +27,65 @@ const DU = {
   moonD: { value: new THREE.Vector3() },
   k: { value: new THREE.Vector4() }, // glow, sun, moon, stars
 };
+/* Fallback's dome: rows of corners where the bands begin and end, each corner with its colour, so a pixel has only the
+   sun and the moon to look for. */
+function plainDome() {
+  const rows = [-0.4, 0];
+  for (let w = 0; w < 9; w++) rows.push((w + 0.3) / 9, (w + 0.7) / 9);
+  rows.push(1);
+  const pos = [],
+    idx = [],
+    N = 32;
+  rows.forEach((v, r) => {
+    const y = v < 0 ? v : v * v,
+      q = Math.sqrt(Math.max(0, 1 - y * y));
+    for (let c = 0; c <= N; c++) {
+      const a = (c / N) * Math.PI * 2;
+      pos.push(Math.sin(a) * q * SKY_R, y * SKY_R, Math.cos(a) * q * SKY_R);
+      const i = r * (N + 1) + c;
+      if (r && c < N) idx.push(i, i + 1, i - N - 1, i + 1, i - N, i - N - 1);
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  const m = new THREE.Mesh(
+    g,
+    new THREE.ShaderMaterial({
+      uniforms: DU,
+      defines: { LITE: '' },
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      vertexShader: `varying vec3 vD; varying vec3 vC; uniform vec3 cH; uniform vec3 cM; uniform vec3 cZ;
+void main() {
+  vD = position; float v = floor(sqrt(max(0.0, position.y / ${SKY_R.toFixed(1)})) * 9.0 + 0.5) / 9.0;
+  vC = v < 0.4 ? mix(cH, cM, v * 2.5) : mix(cM, cZ, (v - 0.4) * 1.67);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.999999;
+}`,
+      fragmentShader: `varying vec3 vD; varying vec3 vC; uniform vec3 cG; uniform vec3 sunD; uniform vec3 moonD; uniform vec4 k;
+void main() {
+  vec3 c = vC; float l = dot(vD, vD);
+  if (k.x > 0.0) {
+    float s = dot(vD, sunD); s = s > 0.0 ? s * s / l : 0.0;
+    c = mix(c, cG, (0.2 * step(0.774, s) + 0.24 * step(0.931, s)) * k.x);
+    c = mix(c, vec3(1.0, 0.98, 0.9), step(0.9972, s) * k.y);
+  }
+  if (k.z > 0.0) { float s = dot(vD, moonD); c = mix(c, vec3(0.92, 0.94, 1.0), step(0.9986 * l, s * s) * step(0.0, s) * k.z); }
+  gl_FragColor = vec4(c, 1.0);
+}`,
+    }),
+  );
+  m.renderOrder = 70;
+  m.frustumCulled = false;
+  return m;
+}
 function makeDome() {
+  if (Q.lite) return plainDome();
   const m = new THREE.Mesh(
     new THREE.SphereGeometry(SKY_R, 32, 16),
     new THREE.ShaderMaterial({
       uniforms: DU,
-      defines: Q.lite ? { LITE: '' } : {},
+      defines: {},
       side: THREE.BackSide,
       depthWrite: false,
       extensions: { derivatives: true },
@@ -46,16 +99,6 @@ void main() {
   vec3 d = normalize(vD);
   float up = max(0.0, d.y), s = dot(d, sunD);
   // a height that dips toward the sun and wavers a little, so the bands are drawn, not ruled
-#ifdef LITE
-  // Fallback: the bands, the sun and the moon, with nothing dear in it
-  float v = sqrt(up) * 9.0, w = floor(v);
-  v = (w + smoothstep(0.3, 0.7, v - w)) / 9.0;
-  vec3 e = v < 0.4 ? mix(cH, cM, v * 2.5) : mix(cM, cZ, (v - 0.4) * 1.67);
-  e = mix(e, cG, (0.2 * step(0.88, s) + 0.24 * step(0.965, s)) * k.x);
-  e = mix(e, vec3(1.0, 0.98, 0.9), step(0.9986, s) * k.y);
-  gl_FragColor = vec4(mix(e, vec3(0.92, 0.94, 1.0), step(0.9993, dot(d, moonD)) * k.z), 1.0);
-  return;
-#endif
   float t = pow(up, 0.6) - k.x * 0.1 * max(0.0, s) * max(0.0, s) + 0.006 * sin(d.x * 9.0 + d.z * 7.0) * up;
   float n = 9.0, f = max(0.0, t) * n, i = floor(f);
   t = (i + smoothstep(0.3, 0.7, f - i)) / n;

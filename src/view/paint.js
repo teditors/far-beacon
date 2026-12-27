@@ -297,6 +297,31 @@ const MAKERS = {
       y += h;
     }
   },
+  // planed wood, for furniture: grain running one way, a knot or two, no joints
+  grain(B, v) {
+    const n = noiseField(B.px, 3, 61 + v),
+      m = noiseField(B.px, 9, 63 + v);
+    B.each((x, y, i) => {
+      const q = ((y + (n[i] - 0.5) * 26 + (m[i] - 0.5) * 5) / U) * 7,
+        f = q - Math.floor(q);
+      B.T[i] = f < 0.22 ? 0.4 : f > 0.8 ? 0.6 : 0.5;
+    });
+    for (let g = 0; g < 30; g++) {
+      const x = B.r() * U,
+        y = B.r() * U,
+        l = 30 + B.r() * 70,
+        bow = (B.r() - 0.5) * 7;
+      B.stroke(B.D, x, y, x + l / 2, y + bow, 0.1, 0.75);
+      B.stroke(B.D, x + l / 2, y + bow, x + l, y, 0.75, 0.1);
+    }
+    for (let k = 0; k < 2; k++) {
+      const x = B.r() * U,
+        y = B.r() * U;
+      B.stroke(B.D, x - 3, y, x + 3, y, 2, 2);
+      for (const q of [-1, 1])
+        B.stroke(B.D, x - 16, y + q * 2, x, y + q * 7, 0.2, 0.8), B.stroke(B.D, x, y + q * 7, x + 16, y + q * 2, 0.8, 0.2);
+    }
+  },
   // logs laid one on another, each the whole length of the wall: lit along the top, the round of its belly in shade,
   // moss and mud packed between, bark in long strokes and a knot here and there
   logs(B, v) {

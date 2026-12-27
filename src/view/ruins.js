@@ -14,7 +14,7 @@
 import { R } from './ctx.js';
 import { P, kit, kitMat } from './kit.js';
 import { addOutline } from './outline.js';
-// fieldstones: rounded and softly banded with the toon bands on (C6), cut-faced otherwise
+// fieldstones: rounded
 import { surface } from './paint.js';
 
 function dice(seed) {

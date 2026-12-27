@@ -53,11 +53,13 @@ function smoothNormals(geo) {
   }
   const out = new Int8Array(count * 4);
   for (let i = 0; i < count; i++) {
-    const j = at[i] * 3,
-      x = sum[j],
+    const j = at[i] * 3;
+    let x = sum[j],
       y = sum[j + 1],
-      z = sum[j + 2],
-      l = ((ink ? ink[i] : 1) * 127) / (Math.hypot(x, y, z) || 1);
+      z = sum[j + 2];
+    // two sheets back to back cancel out: each point then keeps its own normal
+    if (x * x + y * y + z * z < 0.01) (x = n[i * 3]), (y = n[i * 3 + 1]), (z = n[i * 3 + 2]);
+    const l = ((ink ? ink[i] : 1) * 127) / (Math.hypot(x, y, z) || 1);
     out[i * 4] = x * l;
     out[i * 4 + 1] = y * l;
     out[i * 4 + 2] = z * l;

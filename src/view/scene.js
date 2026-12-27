@@ -5,11 +5,11 @@ import { EW, MARGIN, PAD, SINK, makeTerrainG } from './terrain.js';
 import { Q, SET } from './quality.js';
 import { PF, perfBuild } from './perf.js';
 import { surface } from './paint.js';
-import { groundsMaterial, kindsOf, specialKind } from './grounds.js';
+import { groundsMaterial, kindsOf, plainTint, specialKind } from './grounds.js';
 import { signOf, climateOf } from './buildings.js';
 import { roadsGroup, roadsOn } from './roads.js';
 import { fieldsGroup } from './fields.js';
-import { hamletGroup, townGroup } from './buildings.js';
+import { hamletGroup, townGroupG } from './buildings.js';
 import { levelFloor, levelKit, levelMat, levelWalls } from './levels.js';
 import { ruinGroup } from './ruins.js';
 import * as FX from './fx.js';
@@ -145,35 +145,6 @@ const dispose = (g) => {
     }
   });
 };
-// The ground's grain: soft speckles and a few darker strokes, tiled. Made once.
-const GRAIN = (() => {
-  const n = 64,
-    d = new Uint8Array(n * n * 4);
-  let a = 7;
-  const r = () => (a = (a * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < n * n; i++) {
-    const v = 214 + Math.floor(r() * 41);
-    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v;
-    d[i * 4 + 3] = 255;
-  }
-  for (let k = 0; k < 40; k++) {
-    let x = Math.floor(r() * n),
-      y = Math.floor(r() * n);
-    for (let j = 0; j < 4; j++) {
-      const i = ((y & (n - 1)) * n + (x & (n - 1))) * 4;
-      d[i] = d[i + 1] = d[i + 2] = 190;
-      x += r() < 0.5 ? 1 : 0;
-      y += 1;
-    }
-  }
-  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.needsUpdate = true;
-  return t;
-})();
 const BUILD = {
   // the shadow of a place in the sky, and the place itself hanging high above it, seen from far off
   shadow(S, st) {
@@ -529,8 +500,9 @@ const BUILD = {
    from (the world's seed, the site, the quality and the theme). */
 const MODELS = new Map();
 const noop = () => {};
+const modelKey = (key) => key + '|' + Q.label + '|' + JSON.stringify(SET.off) + '|' + (TH.id || ''); // C9: a theme dresses models
 function cachedModel(key, make) {
-  key += '|' + Q.label + '|' + JSON.stringify(SET.off) + '|' + (TH.id || ''); // C9: a theme dresses models
+  key = modelKey(key);
   let m = MODELS.get(key);
   if (!m) {
     m = make();
@@ -559,88 +531,39 @@ function interiorGroup(map, rec, ts, id) {
     isWall = (x, y) => x < 0 || y < 0 || x >= R.W || y >= R.H || T[y * R.W + x] === R.WALL;
   if (town) {
     // built in its own style (buildings.js), with the hearth smoke over it as before
-    return cachedModel('town' + V.S.seed + ':' + (id || 'town') + ':' + (V.S.realm || ''), () => {
-      const g = townGroup(V.S, id || 'town', map, ts);
-      hearthSmoke(g, map, ts, at);
-      return g;
+    return cachedModel(townKey(id), () => {
+      let q;
+      const gen = townG(map, id, ts);
+      do q = gen.next();
+      while (!q.done);
+      return q.value;
     });
   }
-  const look = town ? null : R.levelLook(V.S) || { stone: 0x6a6660, floor: 0x3e3a35 };
-  const LK = town ? null : levelKit(look); // walls and floors with shape and surface (levels.js)
-  if (look && look.void) group.add(skyGround(map, ts, at, look, LK));
-  else if (LK) group.add(levelFloor(LK, size, look.floor));
-  else {
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), std(town ? 0x8f8a80 : look.floor));
-    floor.position.y = town ? 0.08 : 0;
-    group.add(floor);
-  }
-  const stone = town ? 0xc9bba0 : look.stone,
-    tiles = [];
+  const look = R.levelLook(V.S) || { stone: 0x6a6660, floor: 0x3e3a35 },
+    LK = levelKit(look), // walls and floors with shape and surface (levels.js)
+    tiles = []; // the walls that can be seen
+  group.add(look.void ? skyGround(map, ts, at, look, LK) : levelFloor(LK, size, look.floor));
   for (let y = 0; y < R.H; y++)
     for (let x = 0; x < R.W; x++) {
       if (!isWall(x, y)) continue;
-      if (
-        !isWall(x + 1, y) ||
-        !isWall(x - 1, y) ||
-        !isWall(x, y + 1) ||
-        !isWall(x, y - 1) ||
-        !isWall(x + 1, y + 1) ||
-        !isWall(x - 1, y - 1) ||
-        !isWall(x + 1, y - 1) ||
-        !isWall(x - 1, y + 1) ||
-        town // the town's outer wall is seen from outside too
-      )
-        tiles.push([x, y]);
+      let seen = false;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!isWall(x + dx, y + dy)) seen = true;
+      if (seen) tiles.push([at(x), at(y)]);
     }
-  const outer = (x, y) => x === 0 || y === 0 || x === R.W - 1 || y === R.H - 1;
-  const groups = town ? [tiles.filter(([x, y]) => outer(x, y)), tiles.filter(([x, y]) => !outer(x, y))] : [tiles];
-  groups.forEach((list, gi) => {
-    if (LK)
-      return group.add(
-        levelWalls(
-          LK,
-          ts,
-          5,
-          stone,
-          list.map(([x, y]) => [at(x), at(y)]),
-        ),
-      );
-    const h = town ? (gi === 0 ? 6 : 4.5) : 5,
-      inst = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(ts, h + (town ? 3 : 0), ts),
-        std(town && gi === 0 ? 0x8d8579 : stone),
-        Math.max(1, list.length),
-      ),
-      m = new THREE.Matrix4();
-    list.forEach(([x, y], i) => {
-      m.makeTranslation(at(x), (h - (town ? 3 : 0)) / 2, at(y)); // town walls reach 3 m into the ground, for uneven land
-      inst.setMatrixAt(i, m);
-    });
-    inst.count = list.length;
-    inst.frustumCulled = false;
-    group.add(inst);
-  });
-  if (town) {
-    // roofs: a flat dark cap on the house blocks reads as roof from the street
-    const caps = groups[1],
-      inst = new THREE.InstancedMesh(new THREE.BoxGeometry(ts * 1.02, 0.4, ts * 1.02), std(0x7a3f2c), Math.max(1, caps.length)),
-      m = new THREE.Matrix4();
-    caps.forEach(([x, y], i) => {
-      m.makeTranslation(at(x), 4.7, at(y));
-      inst.setMatrixAt(i, m);
-    });
-    inst.count = caps.length;
-    inst.frustumCulled = false;
-    group.add(inst);
-    hearthSmoke(group, map, ts, at);
-  } else if (look.ceiling !== false) {
-    const ceiling = LK
-      ? levelFloor(LK, size, look.roof || 0x2a2622, true)
-      : new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(Math.PI / 2), std(look.roof || 0x1c1a18));
+  group.add(levelWalls(LK, ts, 5, look.stone, tiles));
+  if (look.ceiling !== false) {
+    const ceiling = levelFloor(LK, size, look.roof || 0x2a2622, true);
     ceiling.position.y = 5;
     group.add(ceiling);
   }
   return group;
+}
+const townKey = (id) => 'town' + V.S.seed + ':' + (id || 'town') + ':' + (V.S.realm || '');
+function* townG(map, id, ts) {
+  const g = yield* townGroupG(V.S, id || 'town', map, ts),
+    size = R.W * ts;
+  hearthSmoke(g, map, ts, (t) => (t + 0.5) * ts - size / 2);
+  return g;
 }
 // hearth smoke over the hall and the inn, to find the town by from far off
 function hearthSmoke(group, map, ts, at) {
@@ -665,7 +588,7 @@ function skyGround(map, ts, at, look, LK) {
   for (let i = 0; i < T.length; i++) if (T[i] !== R.VOID) tiles.push(i);
   const slab = new THREE.InstancedMesh(
       new THREE.BoxGeometry(ts, 1.2, ts),
-      LK ? levelMat({ color: look.floor, map: surface(LK.floor) }) : std(look.floor),
+      levelMat({ color: look.floor, map: surface(LK.floor) }),
       Math.max(1, tiles.length),
     ),
     under = new THREE.InstancedMesh(
@@ -1052,7 +975,7 @@ function* buildLand(S, timed) {
       cnt = N1 * N1,
       P = new Float32Array(cnt * 3),
       UV = new Float32Array(cnt * 2),
-      col = new Float32Array(cnt * 3),
+      col = new Float32Array(cnt * (Q.lite ? 4 : 3)),
       keep = HALF - g.cell * 1.5,
       inner = (x, z) => Math.abs(x) < keep && Math.abs(z) < keep;
     const NR = new Float32Array(cnt * 3),
@@ -1088,6 +1011,12 @@ function* buildLand(S, timed) {
           steep = 1 - d / nl;
         shade = 1 + bulge * 0.16 - steep * 0.22;
         kindsOf(c, steep, here, k8); // what kind of ground this is (grounds.js)
+        if (Q.lite) {
+          // Fallback: the kinds' tints go into the colour here, and how grassy it is beside it
+          col.set(plainTint([c.r * shade, c.g * shade, c.b * shade], k8), k * 4);
+          col[k * 4 + 3] = k8[0] > 0.5 ? 1 : 0;
+          continue;
+        }
         SF.set(k8.subarray(0, 4), k * 4);
         SF2.set(k8.subarray(4, 8), k * 4);
         col[k * 3] = c.r * shade;
@@ -1125,14 +1054,17 @@ function* buildLand(S, timed) {
     geo.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
     geo.setIndex(new THREE.BufferAttribute(idx.subarray(0, m), 1));
     yield;
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, Q.lite ? 4 : 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(NR, 3));
-    geo.setAttribute('surf', new THREE.BufferAttribute(SF, 4));
-    geo.setAttribute('surf2', new THREE.BufferAttribute(SF2, 4));
+    if (!Q.lite) {
+      geo.setAttribute('surf', new THREE.BufferAttribute(SF, 4));
+      geo.setAttribute('surf2', new THREE.BufferAttribute(SF2, 4));
+    }
     const mat = groundsMaterial();
     const gm = new THREE.Mesh(geo, mat);
     gm.userData.ground = !hollow; // only the fine ground takes shadows (they never reach the far land)
     gm.userData.farGround = hollow;
+    gm.renderOrder = hollow ? 61 : 60; // after what stands on it, so only the ground you can see is painted (the sky: 70)
     group.add(gm);
   };
   yield* ground(T.fine, 0, false);
@@ -1286,14 +1218,20 @@ function* buildLand(S, timed) {
     group.add(inst);
   };
   yield;
-  pal.forEach((p, bi) => {
-    const rock = rockGeo();
+  for (let bi = 0; bi < pal.length; bi++) {
+    const p = pal[bi],
+      rock = rockGeo();
     instances(rock, std(p.cols[2].clone().multiplyScalar(0.85)), rocks[bi]);
     const forest = land.biomes[bi].forest;
+    // each tree model is worth a pause of its own
+    for (const d of [0, 1, 2]) {
+      yield;
+      if (trees[bi].length + treesNear[bi].length && (d < 2 || Q.treeClose)) treeModel(forest, d);
+    }
     instances(treeModel(forest, 0), treeMat(forest, 0), trees[bi], tints[bi].f);
     const lod = makeLOD(group, forest, treesNear[bi], tints[bi].n);
     if (lod) (group.userData.lods = group.userData.lods || []).push(lod);
-  });
+  }
   for (const site of land.sites) {
     if (site.st.kind !== 'spring') yield;
     const st = site.st,
@@ -1314,6 +1252,12 @@ function* buildLand(S, timed) {
       const id = st.town || 'town',
         tw = towns.find((t) => t.id === id);
       if (!S.areas[id] || !R.mapOf(S, id) || !tw) continue;
+      if (!MODELS.has(modelKey(townKey(id)))) {
+        // seen for the first time: built a house at a time, then kept
+        const made = yield* townG(R.mapOf(S, id), id, TOWN_TS);
+        cachedModel(townKey(id), () => made);
+        yield;
+      }
       const g = interiorGroup(R.mapOf(S, id), S.areas[id], TOWN_TS, id);
       g.position.set(tw.x, tw.y, tw.z);
       g.userData.townGroup = id;
@@ -1331,6 +1275,7 @@ function* buildLand(S, timed) {
     if (st.kind !== 'beacon') g.rotation.y = (site.k % 7) * 0.9;
     group.add(g);
   }
+  yield;
   withLines(facet(group));
   if (shadowsOn())
     group.traverse((o) => {
@@ -1367,6 +1312,9 @@ const hashStr = (s) => {
 const REEDS = { name: 'reeds', tree: { color: 0x6f8f48 } }; // round a spring, drawn as a clump of grass
 // Everything that can change, for every area in view: outdoors that is the region and, if it stands here, the town.
 function buildDynamic() {
+  // indoors the shadows out in the street are drawn once and kept, not made again each frame
+  renderer.shadowMap.autoUpdate = R.areaRec(V.S).kind !== 'house';
+  renderer.shadowMap.needsUpdate = true;
   clearActors();
   dispose(dynGroup);
   dynGroup = new THREE.Group();
@@ -1399,7 +1347,23 @@ function drawHouses() {
     here = R.areaRec(S),
     inHouse = here.kind === 'house',
     list = [];
-  if (inHouse) list.push({ id: S.area, L: R.houseOf(S, S.area) });
+  V.fires = [];
+  if (inHouse) {
+    const L = R.houseOf(S, S.area),
+      o = L && houseOrigin(L),
+      hh = (R.W * HOUSE_TS) / 2;
+    list.push({ id: S.area, L });
+    // where a fire burns in this house: the room's light comes from there (run.js)
+    for (const t of (L && !L.empty && L.things) || []) {
+      const h = { hearth: 0.75, forge: 1.2, stove: 0.6, candlestand: 1.6, altar: 1.5 }[t.k];
+      if (h)
+        V.fires.push({
+          x: (t.x + 0.5 + (t.px || 0)) * HOUSE_TS - hh + V.townAt.x + o.x - FR.x + Math.sin(t.ry || 0) * 0.55,
+          y: h + V.townAt.y + 0.08 - FR.y,
+          z: (t.y + 0.5 + (t.pz || 0)) * HOUSE_TS - hh + V.townAt.z + o.z - FR.z + Math.cos(t.ry || 0) * 0.55,
+        });
+    }
+  }
   if (R.interiorsOn(S, V.townId)) {
     const tsz = TOWN_TS,
       th = (R.W * tsz) / 2;
@@ -1407,7 +1371,7 @@ function drawHouses() {
       if (inHouse && b.id === S.area) continue;
       const dx = (b.door.x + 0.5) * tsz - th + V.townAt.x - FR.x - P.x,
         dz = (b.door.y + 0.5) * tsz - th + V.townAt.z - FR.z - P.z;
-      if (dx * dx + dz * dz < 22 * 22) list.push({ id: b.id, L: R.houseLayout(S, V.townId, b) });
+      if (dx * dx + dz * dz < (inHouse ? 14 * 14 : 22 * 22)) list.push({ id: b.id, L: R.houseLayout(S, V.townId, b) });
     }
   }
   for (const { id, L } of list.slice(0, 4)) {
@@ -1417,6 +1381,9 @@ function drawHouses() {
     g.position.set(V.townAt.x + o.x - FR.x, V.townAt.y + 0.08 - FR.y, V.townAt.z + o.z - FR.z);
     if (g.parent) g.parent.remove(g);
     dynGroup.add(g);
+    // the room you are in is drawn first, its furniture before its walls: what they hide need not be coloured
+    g.renderOrder = id === S.area ? -5 : 0;
+    if ((inHouse || Q.lite) && id !== S.area) continue; // from across a street you see the room, not the cups on its table
     if (S.areas[id]) drawArea(id, 'house', null, L);
     else {
       // a house not walked into: its things straight from its layout, less any taken before
@@ -1437,6 +1404,7 @@ function drawHouses() {
       if (tg) dynGroup.add(tg);
     }
   }
+  if (inHouse) for (const c of dynGroup.children) if (c.userData.things === S.area) c.renderOrder = -6;
 }
 function drawArea(id, kind, nb, L) {
   const map = R.mapOf(V.S, id),

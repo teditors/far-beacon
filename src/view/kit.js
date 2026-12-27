@@ -3,8 +3,38 @@
    with instancing a whole forest of them is one draw call too. Trees, buildings, people and creatures are all built
    with it. Parts with few sides keep cut faces; round parts are smooth. */
 import { celMat, patch } from './cel.js';
+import { Q } from './quality.js';
 import { edgeOf, edged, hardSides, linesOn } from './edges.js';
 
+// which way a part is longest: 0 x, 1 y, 2 z
+function longest(a) {
+  const lo = [1e9, 1e9, 1e9],
+    hi = [-1e9, -1e9, -1e9];
+  for (let i = 0; i < a.length; i++) (lo[i % 3] = Math.min(lo[i % 3], a[i])), (hi[i % 3] = Math.max(hi[i % 3], a[i]));
+  const d = [0, 1, 2].map((k) => hi[k] - lo[k]);
+  return d.indexOf(Math.max(...d));
+}
+// A part with every triangle's points its own, and without triangles that have no face (at the tip of a cone).
+function whole(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone(),
+    p = g.attributes.position.array,
+    n = p.length / 9,
+    same = (a, b) => p[a] === p[b] && p[a + 1] === p[b + 1] && p[a + 2] === p[b + 2],
+    keep = [];
+  for (let t = 0; t < n; t++) {
+    const o = t * 9;
+    if (!same(o, o + 3) && !same(o + 3, o + 6) && !same(o, o + 6)) keep.push(t);
+  }
+  if (keep.length === n) return g;
+  for (const k of Object.keys(g.attributes)) {
+    const a = g.attributes[k],
+      w = a.itemSize * 3,
+      out = new a.array.constructor(keep.length * w);
+    keep.forEach((t, i) => out.set(a.array.subarray(t * w, (t + 1) * w), i * w));
+    g.setAttribute(k, new THREE.BufferAttribute(out, a.itemSize, a.normalized));
+  }
+  return g;
+}
 const PREP = new Map(); // parts already made non-indexed, by shape and size
 const _m = new THREE.Matrix4(),
   _q = new THREE.Quaternion(),
@@ -47,13 +77,13 @@ function kit() {
       if (geo.parameters) {
         // the same part again (a block, a drum): reuse its prepared form rather than making it anew
         const key = geo.type + JSON.stringify(geo.parameters),
-          pre = PREP.get(key) || PREP.set(key, geo.index ? geo.toNonIndexed() : geo.clone()).get(key);
+          pre = PREP.get(key) || PREP.set(key, whole(geo)).get(key);
         g = new THREE.BufferGeometry();
         g.setAttribute('position', pre.attributes.position.clone());
         if (pre.attributes.normal) g.setAttribute('normal', pre.attributes.normal.clone());
         if (linesOn() && opts.edge !== 0) hard = pre.hard || (pre.hard = hardSides(pre.attributes.position.array));
       } else {
-        g = geo.index ? geo.toNonIndexed() : geo.clone();
+        g = whole(geo);
         if (linesOn() && opts.edge !== 0) hard = hardSides(g.attributes.position.array);
       }
       geo.dispose();
@@ -110,7 +140,8 @@ function kit() {
       // floors from above, roofs (opts.slope) across and up the slope, so a texture lines up from part to part
       const uv = new Float32Array(p.count * 2),
         nr = g.attributes.normal,
-        rep = opts.uv || 1;
+        rep = opts.uv || 1,
+        long = opts.along ? longest(p.array) : -1; // the grain of wood runs along a part
       for (let i = 0; i < p.count; i++) {
         if (opts.slope) {
           // a roof's face: across the slope and up it, so tiles run in rows and hang the right way
@@ -133,8 +164,12 @@ function kit() {
         const ax = Math.abs(nr.getX(i)),
           ay = Math.abs(nr.getY(i)),
           az = Math.abs(nr.getZ(i));
-        uv[i * 2] = (ay > ax && ay > az ? p.getX(i) : ax > az ? p.getZ(i) : p.getX(i)) / rep;
-        uv[i * 2 + 1] = (ay > ax && ay > az ? p.getZ(i) : p.getY(i)) / rep;
+        const f = ay > ax && ay > az ? 1 : ax > az ? 0 : 2, // the way it faces
+          q = [p.getX(i), p.getY(i), p.getZ(i)],
+          u = f === 0 ? 2 : 0,
+          v = f === 1 ? 2 : 1;
+        uv[i * 2] = q[v === long ? v : u] / rep + (opts.skin || 0);
+        uv[i * 2 + 1] = q[v === long ? u : v] / rep;
       }
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       if (linesOn()) g.setAttribute('edge', new THREE.BufferAttribute(edgeOf(p.array, hard, opts.gloss, !hard), 4, true));
@@ -226,11 +261,12 @@ function kit() {
   return self;
 }
 // shorthand for the usual parts
+const few = (n, most) => (Q.lite ? Math.min(n, most) : n); // Fallback's round things have fewer sides
 const P = {
   box: (w, h, d) => new THREE.BoxGeometry(w, h, d),
-  cyl: (rt, rb, h, n) => new THREE.CylinderGeometry(rt, rb, h, n || 6),
-  cone: (r, h, n) => new THREE.ConeGeometry(r, h, n || 6),
-  ball: (r, w, h) => new THREE.SphereGeometry(r, w || 8, h || 6),
+  cyl: (rt, rb, h, n) => new THREE.CylinderGeometry(rt, rb, h, few(n || 6, 6)),
+  cone: (r, h, n) => new THREE.ConeGeometry(r, h, few(n || 6, 6)),
+  ball: (r, w, h) => new THREE.SphereGeometry(r, few(w || 8, 7), few(h || 6, 4)),
   blob: (r, d) => new THREE.IcosahedronGeometry(r, d || 0),
   plane: (w, h) => new THREE.PlaneGeometry(w, h),
   prism, // a gable roof: w wide (x), h high (y, from 0), d long (z)

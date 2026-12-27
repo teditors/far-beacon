@@ -1,51 +1,44 @@
 # Far Beacon: the art direction
 
-The style guide for everything drawn (commission 6). Read it before adding a building, a creature, a place or a
-palette. The numbers live in `src/content/looks.js`; how they are drawn is in `src/view/` (see ARCHITECTURE.md, "The
-look"). Pictures of each part of the world, before and after, are in `docs/look/`.
+The style guide for everything drawn (rewritten in commission 10). Read it before adding a building, a creature, a
+place, a thing or a palette. The numbers live in `src/content/looks.js`; how they are drawn is in `src/view/` (see
+ARCHITECTURE.md, "The look"). Pictures, before and after, are in `docs/look/`.
 
 ## In one line
 
-**Painted atmosphere, with the best touches of toon; another artist's palette for other worlds.** Think of *Firewatch*
-and *Journey*: simple soft shapes in layers that fade into the air, the mood carried by colour and light. Through a
-door, pale flat colour in its own palette. (Ink lines over everything in other worlds were tried in commission 6 and
-taken out in v0.18: they did not work.)
+**A drawn world, lit like a real one.** Cel-shaded: clear steps of light, crisp shadows, tinted lines, drawn surfaces.
+Realistic in proportion, build and light. When these pull apart, the order is: **recognizable, then cel shaded, then
+realistic, then detailed.** If a stranger cannot name it at a glance, it is not finished.
 
 ## The rules
 
-1. **Palette, light and fog do the work.** Every scene has a small palette: a sun, a shade, a sky (zenith and horizon),
-   a fog, a grade. Mood comes from these, not from detail. A gold dusk, a blue night, a sickly green curse, a grey
-   storm, a bleached drought.
-2. **Distance is colour.** Things fade toward the fog colour (the horizon's) in soft steps (five, `toon.js`), so ridges
-   stack in bands; beyond the drawn land, rings of far hills (`skyline.js`) carry the bands on to the horizon, each
-   paler than the last. Nothing far is sharp; nothing near is hazy. The eye sees about 620 m by day on Medium (the drawn
-   land's edge), less in wet and ashen lands and storms (`reach`), more in steppes, hot lands and other worlds.
-3. **Warm light, cool shade.** The sun is warm (cream at noon, orange low); the shade is filled by the sky's light,
-   cool and coloured (blue, lilac, grey-green), never black. The grade lifts the darkest darks into the look's `lift`
-   colour: shade is the colour of the air.
-4. **Shapes over detail.** A tree, a tower, a person, a beast must read by silhouette at 50 m on a phone. Round or
-   deliberate shapes; few parts; no visible polygons on living things (smooth normals), cut facets only where they are
-   the material (stone, roof tiles, rock).
-5. **Textures painted or absent.** Flat colour, soft gradients, a few painterly marks made in code (`paint.js`): brick
-   and plank joints, grain, blotches. Never a photograph, never a blurry stretched texture.
-6. **Colour rich but not candy.** Saturation a little above life (the grade's `sat` about 1.05), never neon. It is a
-   lonely survival journey: beautiful, eerie or bleak, not childish. Whites stay chalky; blacks stay coloured.
-7. **Firelight is the only bright warm thing at night.** Night is deep blue (the `night` layer); lamps, windows and
-   fires glow, and bloom (High and Medium) lets them bleed.
-
-## Toon touches
-
-- **Soft bands** on people, creatures, buildings, ruins, landmarks, trees and props (Low and up): the sun's light falls
-  in three bands (shade, half, full) with soft edges; the sky's fill stays smooth under them. Other worlds: two bands,
-  almost hard. The land never bands.
-- **Light outlines**, thin (about 1.5 to 2 pixels) and **tinted, not black**: the dark of the thing's own colour,
-  leaning toward the look's `ink`. On people and creatures (Low), buildings, ruins and landmarks (Medium), near trees
-  (High). Never on the land at home. They fade out past 45 to 120 m.
+1. **Everything can be named without its label.** Start from the two or three things a person would draw to say "goat"
+   or "loom" (the horns and beard, the frame and threads), build those first and make them a little too big. Then the
+   proportions, then the detail. Check it alone in the gallery, close and small.
+2. **Light falls in steps.** Shade, half, full: three at home, two in other worlds, with an edge one pixel wide at any
+   distance. Shadows things cast belong to the same steps: where a shadow falls, the light is simply the shade.
+3. **Shade is a colour, not black.** It has its own hue, from the look: blue, lilac, grey-green. The sun is warm.
+4. **Lines are tinted and thin.** The contour is the dark of the thing's own colour, leaning toward the look's `ink`;
+   inner lines run only where a shape really turns a corner. Thicker near, thinner far, then gone. **Never** a line
+   across a face, a box round a person, a line over everything, or an outline that shimmers.
+5. **Surfaces are drawn.** Two to four flat tones, joints and a few deliberate marks (a knot, a crack, a course of
+   bricks), cut crisp at any size. No noise, no blur, no photograph, and no repeat that shows. Grain runs along the
+   wood.
+6. **Real builds.** A table has legs and a rail, a chimney stands on its hearth, a roof has eaves, a beast's knees bend
+   the right way, a person is seven and a half heads tall. Exaggerate what names it, not everything.
+7. **Distance is colour.** Things fade toward the fog in steps, so ridges stack in bands; far hills carry the bands on
+   to the horizon. Lines and marks go first, then the steps of light, and last the silhouette.
+8. **Rich, not candy.** The palette, light and fog carry the mood. Saturation a little above life, whites chalky,
+   blacks coloured, nothing blown out by day. It is a lonely journey: beautiful, eerie or bleak, never childish.
+9. **Firelight is the bright warm thing at night.** Lamps, windows and fires glow in pools of light with drawn edges. In a
+   room the light stands at the fire and wavers a little.
+10. **Playability wins.** A person or a foe stands out from the land in every palette, at every hour.
 
 ## Other worlds
 
 - Two hard bands, a weak sun and a strong fill (`sunK` 0.65, `fillK` 1.45): little shading, flat colour.
-- Pale: saturation 0.72, the picture washed 16% toward the palette's paper colour (`wash`), a stronger paper grain.
+- Pale: saturation 0.72, the picture washed 16% toward the palette's paper colour (`wash`).
+- The same thin lines as home and no more: ink over everything was tried in commission 6 and taken out.
 - A palette of their own, rolled per world (peach and teal, Sable noon, mint and rose, lilac desert, ochre and slate,
   cold paper, ember and bone).
 
@@ -73,39 +66,47 @@ lilac shade). The lift is a very dark version of the shade; the gain a very ligh
 the meter on (it names the layers) and `python3 tools/look.py`. Keep it readable: a person must stand out against the
 land in it.
 
-## Surfaces and made things (commission 8)
+## Surfaces and made things
 
 - **Every kind of ground reads at a glance**: grass, sand, rock, snow, earth, gravel, mud and salt crust each have
-  their own pattern (size and shape) and a tint of their own, exaggerated; where two meet the edge is crisp and lined.
-  A new biome needs no art: its colours and its special ground's name choose the kinds (`view/grounds.js`).
-- **No repeat may show**: anything tiled is read through the macro noise (slid, and on High turned and blended).
-- **Pale stays chalky**: ground and roads ease their lightness above one half, so salt and snow keep their pattern.
-- **Made things are straight and jointed**: roads have a made edge (kerbs, edge stones, a verge), bridges a parapet or
-  a rail, fields a wall, a hedge or a fence by climate; furniture has legs, boards and handles you can count.
+  their own pattern and tint; where two meet the edge is crisp. A new biome needs no art: its colours and its special
+  ground's name choose the kinds (`view/grounds.js`).
+- **Made things are straight and jointed**: roads have a made edge, bridges a parapet or a rail, fields a wall, a hedge
+  or a fence by climate; furniture has legs, boards and handles you can count.
 - **Use shows**: a room is furnished for what it is for (a table laid, pots by the fire, pews before the altar); an
   abandoned place is broken, tipped and cobwebbed, not merely darker.
+- **Rooms have a day outside**: windows show the sky of the hour and lay a patch of sun on the floor. A window never
+  stands behind a hearth or a tall cupboard.
 
 ## Making new things
 
-- **A building or a prop**: build it with the kit (`kit.js`), a few parts, colours in the vertices, a painted surface
-  from `paint.js` if it needs one. Use `kitMat` (it bands) and add it through the town's or ruin's `add(kit, mat,
-  true)` so it is outlined. Roofs and stone may be cut-faceted; walls smooth.
-- **A creature**: a `creatureModel` in `actors.js` with joints; a strong silhouette (horns, a tail, a hump) matters
-  more than detail; two or three colours; eyes that glow (bone 8). It is banded and outlined automatically.
-- **A tree shape**: a function in `SHAPES` in `plants.js`. A crown in two or three clumps reads better than many
-  leaves.
-- **A place in the sky or under the sea**: the same kit; keep it in the look's palette (do not hard-code bright
-  colours; let the light colour it).
+- **A model**: the kit (`kit.js`) and the shapes in `shape.js` (turned, bent, rounded and drawn-out forms), colours in
+  the vertices, `celMat` or `kitMat` (cel.js) for the light. The kit works out the inner lines from the corners by
+  itself. For one part: `edge: 0` for no inner lines, `ink: 0` for no contour, `along` to run wood grain along it.
+- **A material**: always `celMat`, and change its shader only with `patch(mat, key, fn)`. A plain three.js material
+  will look like it came from another game.
+- **A thing for a room**: small ones in `trinkets.js`, furniture in `furniture.js`, with the skins there (wood, stone,
+  cloth, plain, fire). Give furniture a `BROKEN` version if it can stand in an abandoned house.
+- **A creature** (`creatures.js`) or **a person** (`people.js`): silhouette first; the way it stands and moves says as
+  much as its horns. Eyes that glow are bone 8. Faces have features, not lines.
+- **A tree shape**: a function in `SHAPES` in `plants.js`: a trunk with a flare and limbs, and a crown of clumps with
+  leaf shapes at the edge.
 - **A palette**: an entry in `content/looks.js` (see above). It appears in the Almanac.
+- **Then look at it**: `python3 tools/gallery.py <names> <quality> <views> out.jpg` shows models alone, and
+  `python3 tools/look.py` shows them in the world. Look at Low as well as High, and at the small size as well as close.
 
 ## Quality levels
 
+All four have the look: steps of light, drawn surfaces and the same models.
+
 | Level | What it draws |
 | --- | --- |
-| Fallback (hidden) | the old Low: plain light, no sky, no finish, fog in steps; chosen by itself when frames stay slow |
-| Low (the old High) | the look's palettes, bands, outlines on people and creatures, the finish and grade, shadows, two rings of far hills |
-| Medium | Low, and outlines on buildings, ruins and landmarks, the paper grain, three rings of far hills |
-| High | Medium, a finer picture (2.5 pixels per point), more land (30 tiles round, was 26), trees whole to 720 m, a deeper and denser ring of grass and flowers (74 m), stones and leaves underfoot, the ground's finer reading, turned second reading and flowers, finer roads and fields, shadow detail, outlines on near trees, four rings of far hills |
+| Fallback (hidden) | two steps of sun and one shade, drawn surfaces, simpler models and a plainer sky; no contours, no cast shadows, no grass, no finish; chosen by itself when frames stay slow |
+| Low | three steps, inner lines, contours on people and creatures, cast shadows, the look's palettes, the finish and grade |
+| Medium | Low, and contours on buildings, furniture, ruins and landmarks, more far hills |
+| High | Medium, a finer picture (2.5 pixels per point), more land, whole trees further off, deeper grass, stones and leaves underfoot, contours on near trees |
 
-Prefer techniques that cost little per pixel: colour, fog and light are free; a full-screen pass is one texture read
-per pixel per tap. Measure with `python3 tools/bench.py fallback low medium high`.
+The **lines** and the **glow** can be switched off in Settings.
+
+Prefer what costs little per pixel: colour, fog and steps are free; a full-screen pass is one texture read per pixel
+per tap. Measure with `python3 tools/bench.py fallback low medium high rooms`.

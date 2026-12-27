@@ -26,6 +26,15 @@ makes a contact sheet of a set.
 | `sea`, `under-sea` | a coast in a world with a sea, and a drowned place under it |
 | `other-world`, `other-world-2`, `other-world-3` | through a door: pale flat colour, a palette per world |
 
+**Commission 10, the cel-shaded look**: `v20/` is v0.20 on High, `c10-high/` the same places now, and `c10-medium/` and
+`c10-low/` some of them on the lower levels.
+
+| Picture | What it shows |
+| --- | --- |
+| `street`, `person-near`, `creature`, `wild-day` | a town street, a townsperson, a creature, open land with a tree and the sky |
+| `town-night` | the same town at night |
+| `house-home`, `house-inn` | a kitchen by day, with windows and a fire; an inn's hall at night |
+
 **Commission 8** (`before/` is v0.18 on High; `after/` is commission 8 on High; same places and framing):
 
 | Picture | What it shows |

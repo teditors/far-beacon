@@ -250,23 +250,35 @@ function choose(K, st, r) {
   K.roof.cur = r.pick(rmix) + ':' + Math.floor(r() * 3);
 }
 // The kits made into meshes, each with its painted surface.
-function finish(K, st, group) {
+function* finish(K, st, group) {
   // line: outlined (C6), for the houses and what stands in the streets, never the streets themselves
-  const add = (k, mat, line) => {
+  const add = (k, mat, line, late) => {
     if (k.empty) return;
     const m = new THREE.Mesh(k.build(), mat);
+    if (late) m.renderOrder = late; // the streets after the houses on them, so only what can be seen is painted
     group.add(m);
     if (line) addOutline(m, 2, 70);
   };
-  add(K.ground, kitMat({ map: surface('dirt', 0) }));
-  add(K.cobble, kitMat({ map: surface('cobble', 0) }));
-  for (const key in K.walls) add(K.walls[key], kitMat({ map: surface(key.split(':')[0], +key.split(':')[1]) }), true);
-  for (const key in K.roofs) add(K.roofs[key], kitMat({ map: surface(key.split(':')[0], +key.split(':')[1]) }), true);
+  yield;
+  add(K.ground, kitMat({ map: surface('dirt', 0) }), false, 56);
+  add(K.cobble, kitMat({ map: surface('cobble', 0) }), false, 55);
+  for (const key in K.walls) {
+    yield;
+    add(K.walls[key], kitMat({ map: surface(key.split(':')[0], +key.split(':')[1]) }), true);
+  }
+  for (const key in K.roofs) {
+    yield;
+    add(K.roofs[key], kitMat({ map: surface(key.split(':')[0], +key.split(':')[1]) }), true);
+  }
+  yield;
   add(K.wood, kitMat({ map: surface('wood') }), true);
+  yield;
   add(K.stone, kitMat({ map: surface('stone') }), true);
+  yield;
   add(K.cloth, kitMat({ map: surface('cloth'), side: THREE.DoubleSide }));
   add(K.plain, kitMat({ side: THREE.DoubleSide }), true);
   add(K.cats, kitMat(), true);
+  yield;
   add(K.glass, glassMat());
   add(K.glow, GLOW);
   for (const { id, at } of K.signs) {
@@ -334,7 +346,7 @@ function building(K, st, r, b) {
   else {
     // a building you can walk into (C7): four walls, with a doorway where its door is, and nothing inside (the room
     // is drawn by rooms.js, a little within these walls)
-    const t = 0.3,
+    const t = 0.18, // (thin enough to stay behind the room's own walls)
       gw = 1.2,
       gh = 2.4;
     for (const [side, fx, fz, len, ry] of [
@@ -457,8 +469,8 @@ function corners(K, st, cx, cz, w, d, wallH, made) {
       if (wood) K.wood.add(P.box(0.3, wallH, 0.3), st.trim, { x, y: wallH / 2, z }, { uv: 2 });
       else
         for (let i = 1; i < n; i++) {
-          const a = i % 2 ? 0.72 : 0.42,
-            b = i % 2 ? 0.42 : 0.72;
+          const a = i % 2 ? 0.72 : 0.32, // (the short side stays behind the room's own walls)
+            b = i % 2 ? 0.32 : 0.72;
           K.stone.add(
             P.box(a, wallH / n - 0.03, b),
             st.plinth,
@@ -800,8 +812,9 @@ function blocks(map, walled) {
   return out;
 }
 
-/* The whole town, as a group centred on its own middle (as interiorGroup in scene.js draws it). */
-function townGroup(S, townId, map, ts) {
+/* The whole town, as a group centred on its own middle (as interiorGroup in scene.js draws it). It is a good deal of
+   work, so it can be built a little each frame: it yields between houses, and finally gives the group. */
+function* townGroupG(S, townId, map, ts) {
   const st = styleOf(S, townId),
     r = dice(hash((townId || 'town') + ':' + S.seed)),
     K = kits(st),
@@ -825,6 +838,7 @@ function townGroup(S, townId, map, ts) {
   // buildings you can walk into (C7): the rules say where each one's door is
   const ruled = R.interiorsOn && R.interiorsOn(S, townId || 'town') ? R.buildingsOf(S, townId || 'town') : [];
   for (const b of blocks(map, walled)) {
+    yield;
     const rb = ruled.find((x) => x.x0 === b.x0 && x.y0 === b.y0);
     if (rb) {
       const cx = (edge(b.x0) + edge(b.x1 + 1)) / 2,
@@ -863,8 +877,10 @@ function townGroup(S, townId, map, ts) {
     }
     building(K, st, r, { cx, cz, w: (b.x1 - b.x0 + 1) * ts - 0.5, d: (b.y1 - b.y0 + 1) * ts - 0.5, kind, door });
   }
+  yield;
   // the outer wall, and towers by each gate
   if (walled) outerWall(K, st, r, map, ts, at);
+  yield;
   // street lamps along the main streets, and the trade's things beside the houses
   const open = (x, y) => x >= 0 && y >= 0 && x < W && y < W && T[y * W + x] !== R.WALL && !map.sites[y * W + x];
   const step = Math.max(2, Math.round(5 / Math.max(0.3, st.lanterns)));
@@ -918,7 +934,7 @@ function townGroup(S, townId, map, ts) {
       K.plain.add(P.box(6.4, 0.03, 0.03), '#d8d0c0', { x: at(c), y: 5.02, z: y0 }, { ink: 0 });
       for (let f = 0; f < 8; f++) flag(K, at(c) - 2.6 + f * 0.75, 5, y0, 0.5, 0.75, st.banners[f % st.banners.length], 0);
     }
-  return finish(K, st, group);
+  return yield* finish(K, st, group);
 }
 // A walled town's wall: stone with battlements, a log palisade, or banked mud, by climate; towers at the gates.
 function outerWall(K, st, r, map, ts, at) {
@@ -993,6 +1009,15 @@ function outerWall(K, st, r, map, ts, at) {
   }
 }
 
+// all of it at once
+const now = (gen) => {
+  let q;
+  do q = gen.next();
+  while (!q.done);
+  return q.value;
+};
+const townGroup = (...a) => now(townGroupG(...a));
+
 /* A hamlet on the land: four or five small houses of the region's style round a well, a woodpile and a lamp. */
 function hamletGroup(S, biome, seed) {
   const st = styleOf(S, null, biome),
@@ -1019,6 +1044,6 @@ function hamletGroup(S, biome, seed) {
   }
   PROPS.woodpile(K, st, r, 0, -8, 0.4);
   lamp(K, st, 2.4, 2.4);
-  return finish(K, st, group);
+  return now(finish(K, st, group));
 }
-export { townGroup, hamletGroup, styleOf, setNight, PROPS, climateOf, GLOW, signOf };
+export { townGroup, townGroupG, hamletGroup, styleOf, setNight, PROPS, climateOf, GLOW, signOf };

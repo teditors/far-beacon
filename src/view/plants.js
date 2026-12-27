@@ -173,8 +173,8 @@ const SHAPES = {
     leaves: 'needle',
     make(k, leaf, d) {
       if (!d) {
-        k.add(P.cone(1, 2.9, 5), leaf, { y: 1.95 }, { shade: under, edge: 0 });
-        return k.add(P.cone(0.6, 2.1, 5), leaf, { y: 3.4, ry: 0.6 }, { shade: under, edge: 0 });
+        k.add(new THREE.ConeGeometry(1, 2.9, 5, 1, true), leaf, { y: 1.95 }, { shade: under, edge: 0 });
+        return k.add(new THREE.ConeGeometry(0.6, 2.1, 5, 1, true), leaf, { y: 3.4, ry: 0.6 }, { shade: under, edge: 0 });
       }
       trunk(
         k,

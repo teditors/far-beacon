@@ -1,14 +1,11 @@
-/* The finish (C5.19), High only: the scene is drawn into a picture of its own (multisampled, so edges stay smooth),
+/* The finish (C5.19), Low and up: the scene is drawn into a picture of its own (multisampled, so edges stay smooth),
    then finished on the way to the screen, like a painting varnished:
    - bloom: what is brightest (the sun and its glow, fires, lamps, lit windows, glints on water) bleeds a soft light
      round itself, made from a quarter-size copy blurred twice;
    - grading: a touch more contrast and colour, the light warmed and the shadows cooled, the storybook palette;
    - a vignette: the corners darkened a little, to hold the eye in the middle.
    Three small extra passes a frame.
-   Commission 6 adds, in the last pass:
-   - the look's grade (above, `grade`);
-   - paper: a painted grain, fine speckle and long faint brush strokes fixed to the screen, so flat colour reads as
-     paint on paper (the look's `paper`). Medium and High. */
+   The look's own grade (above, `grade`) is in the last pass. */
 import { Q, lookOn } from './quality.js';
 import { NOW } from './mood.js';
 
@@ -119,6 +116,10 @@ function targets(renderer) {
         ? new THREE.WebGLMultisampleRenderTarget(w, h, opt)
         : new THREE.WebGLRenderTarget(w, h, opt);
   if (main.samples !== undefined) main.samples = 4;
+  if (renderer.capabilities.isWebGL2) {
+    // depth in 24 bits: with three's 16, a window's pane or a rug's pattern would sink into what it lies on
+    main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
+  }
   const qw = Math.max(1, w >> 2),
     qh = Math.max(1, h >> 2);
   T = { w, h, main, a: new THREE.WebGLRenderTarget(qw, qh, opt), b: new THREE.WebGLRenderTarget(qw, qh, opt), qw, qh };
