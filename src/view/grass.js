@@ -7,7 +7,8 @@
    Quality: none on Low; a ring of `Q.grass` metres on Medium and High (High denser). */
 import { R, mulberry } from './ctx.js';
 import { Q } from './quality.js';
-import { frontLit, swaying } from './kit.js';
+import { swaying } from './kit.js';
+import { celMat } from './cel.js';
 
 const grassOn = () => Q.grass > 0;
 
@@ -91,7 +92,7 @@ function growthOf(b, lush) {
       steppe: { n: 0.8, flowers: 0.05, col: new THREE.Color(0xb0a660) },
       hot: { n: 0.25, flowers: 0.01, col: new THREE.Color(0xa89a60) },
       ashen: { n: 0.2, flowers: 0, col: new THREE.Color(0x5a5a40) },
-      cold: { n: 0.05, flowers: 0, col: new THREE.Color(0x6a7a5a) },
+      cold: { n: 0.05, flowers: 0, bare: 0.12, col: new THREE.Color(0x6a7a5a) },
     }[cl] || { n: 0.6, flowers: 0.05, col: lush }
   );
 }
@@ -102,18 +103,18 @@ function makeGrass(group, T, lush, towns, townHalf, seed) {
   const max = Q.grassMax,
     tufts = new THREE.InstancedMesh(
       tuftGeo(),
-      frontLit(swaying(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.18)),
+      swaying(celMat({ side: THREE.DoubleSide }, { ground: true, front: true }), 0.18),
       max,
     ),
     blooms = new THREE.InstancedMesh(
       bloomGeo(),
-      frontLit(swaying(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.3)),
+      swaying(celMat({ side: THREE.DoubleSide }, { ground: true, front: true }), 0.3),
       Math.ceil(max / 6),
     );
   tufts.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
   // High (C8.6): stones and fallen leaves underfoot, most where little grass grows
   const pmax = Q.pebbles || 0,
-    pebbles = pmax ? new THREE.InstancedMesh(pebbleGeo(), new THREE.MeshLambertMaterial({ vertexColors: true }), pmax) : null;
+    pebbles = pmax ? new THREE.InstancedMesh(pebbleGeo(), celMat(), pmax) : null;
   if (pebbles) {
     pebbles.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(pmax * 3), 3);
     pebbles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -129,6 +130,7 @@ function makeGrass(group, T, lush, towns, townHalf, seed) {
     m.frustumCulled = false;
     m.count = 0;
     m.userData.grass = true;
+    m.receiveShadow = true;
     group.add(m);
   }
   const grows = T.land.biomes.map((b, i) => growthOf(b, lush[i])),
@@ -176,12 +178,12 @@ function makeGrass(group, T, lush, towns, townHalf, seed) {
           rich = (ter === 3 ? 1.3 : ter === 5 ? 1.2 : 1) * g.n,
           // thinning toward the edge of the ring, so it fades rather than stops
           edge = 1 - Math.max(0, (Math.sqrt(d2) - rad * 0.7) / (rad * 0.3));
-        // a stone or two, or a leaf, where the ground is bare: more of them where the grass is thin
-        if (pebbles && np < pmax && d2 < rad * rad * 0.5 && r() < 0.35 + (1 - Math.min(1, rich)) * 0.5) {
+        // a stone or two, or a leaf, where the ground is bare: more of them where the grass is thin, few on snow (bare)
+        if (pebbles && np < pmax && d2 < rad * rad * 0.5 && r() < (0.35 + (1 - Math.min(1, rich)) * 0.5) * (g.bare || 1)) {
           const sx = x + (r() - 0.5) * 1.1,
             sz = z + (r() - 0.5) * 1.1,
             ps = 0.05 + r() * r() * 0.22,
-            leaf = ter === 3 && r() < 0.6;
+            leaf = ter === 3 && r() < 0.6 && !g.bare;
           e.set(r() * 3, r() * 6.28, r() * 3);
           q.setFromEuler(e);
           sc.set(ps * (0.8 + r() * 0.6), ps * (0.45 + r() * 0.3) * (leaf ? 0.15 : 1), ps);
@@ -197,7 +199,9 @@ function makeGrass(group, T, lush, towns, townHalf, seed) {
           np++;
         }
         if (r() > rich * edge) continue;
-        const y = T.height(x, z) - 0.03,
+        const y0 = T.height(x, z);
+        if (Math.abs(T.height(x + 1, z) - y0) + Math.abs(T.height(x, z + 1) - y0) > 1.1) continue; // sheer rock
+        const y = y0 - 0.03,
           s = 0.7 + r() * 0.6;
         e.set((r() - 0.5) * 0.3, r() * 6.28, (r() - 0.5) * 0.3);
         q.setFromEuler(e);

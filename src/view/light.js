@@ -1,65 +1,84 @@
-/* Light (commission 5): the sun, the sky's soft light and the moon, outdoors and in. The style is a storybook one, so
-   the light is warm where the sun falls and cool in the shade: the hemisphere light gives every surface a sky colour
-   from above and a warm earth colour from below, and one directional light is the sun by day and the moon by night.
-   Everything here is per vertex (Lambert materials), the cheapest light three.js has, so it costs nothing on Low. */
+/* Light (commission 10): one key light and one colour of shade, outdoors and in.
+
+   The picture's exposure is decided here, not left to add up: what stands in full light gets FULL times its own
+   colour, what stands in shade gets SHADE times it, in the shade's own hue; the sun's light is simply the difference
+   between the two. So snow at noon never burns out, and a wood at night is never black. Between the two the cel shader
+   (cel.js) draws its bands. */
 import { lerp } from './ctx.js';
 import { hemi, sun } from './scene.js';
 
-const C = (h) => new THREE.Color(h);
-const PAL = {
-  sunHigh: C(0xfff1d6), // the sun overhead: nearly white, a little warm
-  sunLow: C(0xffa25c), // at dawn and dusk: orange
-  moon: C(0x8fa6dc), // moonlight: pale blue
-  skyDay: C(0xbcd4f0), // the sky's light from above, by day (mixed with the land's own sky colour)
-  skyNight: C(0x34426e),
-  earthDay: C(0x7a6248), // light thrown back up by the ground: warm brown
-  earthNight: C(0x15161e),
-  storm: C(0x9aa0a6),
+const EXPO = {
+  day: { full: 1.36, shade: 0.76 },
+  night: { full: 0.74, shade: 0.44 }, // moonlight
+  storm: { full: 0.98, shade: 0.72 },
 };
-const tmp = C(0);
-/* Outdoors. h: hour of the day (0-24); day: 0 at night to 1 by day; dusk: how near dawn or dusk; skyC: the sky's colour
-   now; storm: whether a storm blows; sight: whether the traveller sees in the dark; lk: the look in force (C6, mood.js),
-   whose sun, shade and bounce colours replace the fixed ones here. */
-function lightOutdoors(h, day, dusk, skyC, storm, sight, lk) {
+const PLAIN = { sun: new THREE.Color(0xfff0d4), shade: new THREE.Color(0x94aac8), bounce: new THREE.Color(0x7a6248) };
+// a colour at full brightness, pulled a little (k) toward white: its hue as light
+const tmp = new THREE.Color();
+const hue = (c, k) => {
+  const m = Math.max(c.r, c.g, c.b, 0.01);
+  return tmp.setRGB(lerp(c.r / m, 1, k), lerp(c.g / m, 1, k), lerp(c.b / m, 1, k));
+};
+// set the two lights: full light of colour a at strength ka, shade of colour b at kb, the deepest shade toward c
+function setLight(a, ka, b, kb, c) {
+  hemi.intensity = sun.intensity = 1;
+  hemi.color.copy(hue(b, 0.12)).multiplyScalar(kb);
+  hemi.groundColor
+    .copy(hemi.color)
+    .multiplyScalar(0.8)
+    .lerp(hue(c, 0.2).multiplyScalar(kb * 0.8), 0.45);
+  const full = hue(a, 0.1).multiplyScalar(ka);
+  sun.color.setRGB(
+    Math.max(ka * 0.12, full.r - hemi.color.r),
+    Math.max(ka * 0.12, full.g - hemi.color.g),
+    Math.max(ka * 0.12, full.b - hemi.color.b),
+  );
+}
+/* Outdoors. h: hour of the day (0-24); day: 0 at night to 1 by day; dusk: how near dawn or dusk; storm: whether a storm
+   blows; sight: whether the traveller sees in the dark; lk: the look in force (mood.js). */
+function lightOutdoors(h, day, dusk, storm, sight, lk) {
   const sa = ((h - 6) / 14) * Math.PI,
     sy = Math.sin(sa),
-    up = Math.max(0, sy); // how high the sun stands, 0 to 1
-  // the sky light: the land's sky colour lifted toward blue by day, a deep blue by night
-  tmp.copy(skyC).lerp(PAL.skyDay, 0.45);
-  hemi.color.copy(PAL.skyNight).lerp(tmp, day);
-  hemi.groundColor.copy(PAL.earthNight).lerp(PAL.earthDay, day);
-  if (storm) {
-    hemi.color.lerp(PAL.storm, 0.6);
-    hemi.groundColor.lerp(PAL.storm, 0.3);
-  }
-  hemi.intensity = lerp(sight ? 0.55 : 0.42, storm ? 0.75 : 0.5, day) + dusk * 0.22;
+    c = lk ? lk.c : PLAIN;
+  let full = lerp(EXPO.night.full, storm ? EXPO.storm.full : EXPO.day.full, day),
+    shade = lerp(EXPO.night.shade * (sight ? 1.3 : 1), storm ? EXPO.storm.shade : EXPO.day.shade, day);
   if (lk) {
-    // the look's palette: a sun, the sky's light in the shade, the light thrown up by the ground
-    hemi.color.copy(lk.c.shade);
-    hemi.groundColor.copy(lk.c.bounce);
-    hemi.intensity *= lk.fillK;
+    // a look may lean to flat, pale light (other worlds) or a dim sun
+    full *= lerp(1, lk.sunK, 0.35);
+    shade *= lerp(1, lk.fillK, 0.45);
   }
-  if (day > 0.02) {
-    // the sun: orange when low, nearly white when high
-    sun.color.copy(PAL.sunLow).lerp(PAL.sunHigh, Math.min(1, up * 2.2));
-    if (dusk > 0) sun.color.lerp(PAL.sunLow, dusk * 0.5);
-    sun.intensity = (0.3 + 0.85 * Math.min(1, up * 2.5)) * day * (storm ? 0.3 : 1);
-    if (lk) {
-      sun.color.copy(lk.c.sun);
-      sun.intensity *= lk.sunK;
-    }
-    sun.position.set(-Math.cos(sa) * 300, Math.max(25, sy * 300), 120);
-  } else {
-    // the moon, opposite the sun, as the sky shows it (sky.js)
-    sun.color.copy(PAL.moon);
-    sun.intensity = (storm ? 0.05 : 0.28) * (lk ? lk.sunK : 1);
-    if (lk) sun.color.copy(lk.c.sun);
-    sun.position.set(Math.cos(sa) * 300, Math.max(60, Math.abs(sy) * 300), -120);
-  }
+  setLight(c.sun, full, c.shade, shade, c.bounce);
+  if (day > 0.02) sun.position.set(-Math.cos(sa) * 300, Math.max(60, sy * 300), 120);
+  // the moon, opposite the sun, as the sky shows it (sky.js)
+  else sun.position.set(Math.cos(sa) * 300, Math.max(90, Math.abs(sy) * 300), -120);
 }
-// Underground and in levels: no sun; a faint light from above in the level's own glow.
-function lightIndoors() {
-  sun.intensity = 0;
-  hemi.groundColor.setHex(0x2a2420);
+/* In a room: the window's light is the shade, warmed by the hearth; a soft key from one side gives things their form,
+   and the lamp (run.js) its pool. day: as outdoors. */
+const ROOM = {
+  key: new THREE.Color(0xffedd2),
+  day: new THREE.Color(0xb0b4d0),
+  night: new THREE.Color(0x8078a8),
+  low: new THREE.Color(0x8a5a3c),
+};
+const mixed = new THREE.Color();
+function lightRoom(day) {
+  mixed.copy(ROOM.night).lerp(ROOM.day, day);
+  setLight(ROOM.key, lerp(0.8, 1.0, day), mixed, lerp(0.46, 0.62, day), ROOM.low);
+  sun.position.set(-160, 230, 190);
 }
-export { lightOutdoors, lightIndoors, PAL };
+/* Underground and in levels: no sun; the level's own glow is the shade and a faint key from above gives form.
+   glow: its colour; k: how strong. */
+const GLOW = new THREE.Color(),
+  WARM = new THREE.Color(0x4a3a30);
+const STONE = { key: new THREE.Color(0xc8c4d8), shade: new THREE.Color(0x7f86b4), low: new THREE.Color(0x4a4058) },
+  STARK = { sun: new THREE.Color(0xfffcf4), shade: new THREE.Color(0x6a74b8), low: new THREE.Color(0x3a3a5a) };
+// where: 'sky' (full day), 'moon' (a hard sun in a black sky), 'dark' (a dungeon), 'black' (one with no light), 'glow'
+function lightIndoors(where, glow, k) {
+  sun.position.set(120, 260, 90);
+  if (where === 'sky') setLight(PLAIN.sun, 1.3, PLAIN.shade, 0.76, PLAIN.bounce), sun.position.set(-135, 186, 105);
+  else if (where === 'moon') setLight(STARK.sun, 1.12, STARK.shade, 0.42, STARK.low), sun.position.set(-190, 120, 140);
+  else if (where === 'dark') setLight(STONE.key, 0.46, STONE.shade, 0.3, STONE.low);
+  else if (where === 'black') setLight(STONE.key, 0.12, STONE.shade, 0.08, STONE.low);
+  else GLOW.setHex(glow), setLight(GLOW, k * 1.5, GLOW, k, WARM);
+}
+export { lightOutdoors, lightRoom, lightIndoors };

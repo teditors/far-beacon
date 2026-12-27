@@ -1,11 +1,13 @@
-/* Painted textures, made in code when the page starts (commission 5): no image files. Each is a small grey pattern
-   around middle grey, multiplied into a surface's own colour, so one texture serves every colour of stone or cloth and
-   a town's culture keeps its colours. Soft blotches and strokes, as if laid in with a brush: never photographs.
+/* Drawn surfaces, made in code when the page starts: no image files (commission 10 drew them all anew).
 
-   - GROUND: one texture whose four channels are four kinds of ground (grass, grains, rock, snow and still water). The
-     ground's shader (groundMaterial) mixes them by a weight on each point of the land, so every kind of ground has its
-     own grain for the price of one texture.
-   - SURFACES: stone, brick, wood, thatch, tiles, cloth and plaster, for buildings, props and people (C5.4 onward). */
+   A surface is a drawing, not a photograph: blocks, tiles, planks and straws as clean shapes, in a few flat tones, with
+   their joints, dark marks (cracks, grain, nails) and light marks (an edge that catches the light). To stay crisp at
+   any size, a texture does not hold the drawing itself but how far each point is from its shapes' edges, and the cel
+   shader (cel.js, CEL_SURF) cuts the shapes out at the screen's own sharpness:
+     r  the tone of the piece here (0.5 the surface's own colour)
+     g  the joints: below 0.5 is a gap     b  dark marks: above 0.5     a  light marks: above 0.5
+   Far away the marks average out to nothing, so a wall goes calmly flat instead of shimmering.
+   One texture serves every colour of stone or cloth: it is laid over the surface's own colour. */
 import { Q } from './quality.js';
 
 // a small seeded source, so the textures are the same on every load
@@ -39,20 +41,6 @@ function noiseField(px, n, seed) {
     }
   return out;
 }
-// a brush stroke into a float field (wrapping): a short line of soft dabs
-function stroke(f, px, x, y, dx, dy, len, w, v) {
-  for (let i = 0; i < len; i++) {
-    const cx = x + dx * i,
-      cy = y + dy * i;
-    for (let j = -w; j <= w; j++)
-      for (let k = -w; k <= w; k++) {
-        const d = Math.hypot(j, k) / (w + 0.5);
-        if (d > 1) continue;
-        const ix = (((Math.round(cx + j) % px) + px) % px) + (((Math.round(cy + k) % px) + px) % px) * px;
-        f[ix] += v * (1 - d);
-      }
-  }
-}
 const toByte = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
 function dataTexture(data, px) {
   const t = new THREE.DataTexture(data, px, px, THREE.RGBAFormat);
@@ -65,161 +53,6 @@ function dataTexture(data, px) {
   return t;
 }
 
-/* ---------- the ground ---------- */
-let GROUND = null;
-function groundTexture() {
-  if (GROUND && GROUND.image.width === (Q.texPx >= 256 ? 256 : 128)) return GROUND;
-  const px = Q.texPx >= 256 ? 256 : 128, // finer on High
-    S = px / 128,
-    r = rnd(91),
-    big = noiseField(px, 4, 1),
-    mid = noiseField(px, 12, 2),
-    fine = noiseField(px, 40, 3);
-  // grass: tufts of short upright blades, light and dark, over a soft mottle
-  const grass = new Float32Array(px * px);
-  for (let i = 0; i < px * px; i++) grass[i] = 0.5 + (big[i] - 0.5) * 0.35 + (mid[i] - 0.5) * 0.3;
-  for (let k = 0; k < 900 * S * S; k++) {
-    const x = r() * px,
-      y = r() * px,
-      lean = (r() - 0.5) * 0.5;
-    stroke(grass, px, x, y, lean, -1, (3 + Math.floor(r() * 4)) * S, 0, r() < 0.5 ? -0.22 : 0.2);
-  }
-  // grains (sand, salt, mud, ash): fine speckle and wind ripples
-  const grains = new Float32Array(px * px);
-  for (let y = 0; y < px; y++)
-    for (let x = 0; x < px; x++) {
-      const i = y * px + x;
-      grains[i] = 0.5 + (mid[i] - 0.5) * 0.35 + (fine[i] - 0.5) * 0.45 + 0.07 * Math.sin((y / px) * Math.PI * 2 * 6 + big[i] * 5);
-    }
-  for (let k = 0; k < 700 * S * S; k++) grains[Math.floor(r() * px * px)] += r() < 0.5 ? -0.25 : 0.2;
-  // rock: broad flat facets and a few dark cracks
-  const rock = new Float32Array(px * px);
-  for (let i = 0; i < px * px; i++) rock[i] = 0.5 + (Math.round(mid[i] * 4) / 4 - 0.5) * 0.4 + (fine[i] - 0.5) * 0.2;
-  for (let k = 0; k < 26; k++) {
-    let x = r() * px,
-      y = r() * px,
-      a = r() * Math.PI * 2;
-    for (let s = 0; s < 6; s++) {
-      a += (r() - 0.5) * 1.2;
-      stroke(rock, px, x, y, Math.cos(a), Math.sin(a), 5 * S, 0, -0.18);
-      x += Math.cos(a) * 5 * S;
-      y += Math.sin(a) * 5 * S;
-    }
-  }
-  // snow and still water: nearly smooth, soft drifts and a little glitter
-  const snow = new Float32Array(px * px);
-  for (let i = 0; i < px * px; i++) snow[i] = 0.5 + (big[i] - 0.5) * 0.25 + (mid[i] - 0.5) * 0.12;
-  for (let k = 0; k < 160 * S * S; k++) snow[Math.floor(r() * px * px)] += 0.25;
-  const d = new Uint8Array(px * px * 4);
-  for (let i = 0; i < px * px; i++) {
-    d[i * 4] = toByte(grass[i]);
-    d[i * 4 + 1] = toByte(grains[i]);
-    d[i * 4 + 2] = toByte(rock[i]);
-    d[i * 4 + 3] = toByte(snow[i]);
-  }
-  GROUND = dataTexture(d, px);
-  GROUND.dispose = () => {}; // made once, for every build
-  return GROUND;
-}
-// Which kinds of ground a colour looks like, as four weights summing to 1 (grass, grains, rock, snow/water). The ground's
-// colours are the biome's own, so reading the kind from the colour works for generated biomes too. steep: 0 flat to 1.
-function surfaceOf(c, steep, out) {
-  const L = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b,
-    max = Math.max(c.r, c.g, c.b),
-    min = Math.min(c.r, c.g, c.b),
-    sat = max > 0 ? (max - min) / max : 0;
-  let grass = c.g >= c.r * 0.98 && c.g >= c.b * 0.9 && sat > 0.12 ? 1 : 0,
-    snow = L > 0.72 && sat < 0.22 ? 1 : c.b > c.r * 1.25 && c.b > c.g ? 0.8 : 0,
-    rock = Math.min(1, Math.max(0, (steep - 0.25) * 3)) + (sat < 0.12 && L < 0.5 ? 0.6 : 0),
-    grains = snow ? 0.05 : 0.35;
-  if (snow) grass *= 0.2;
-  const t = grass + snow + rock + grains;
-  out[0] = grass / t;
-  out[1] = grains / t;
-  out[2] = rock / t;
-  out[3] = snow / t;
-  return out;
-}
-// The ground's material: Lambert with vertex colours, and, when painted, the four grains mixed by the `surf` weights,
-// faded out with distance (where they would only shimmer).
-function groundMaterial() {
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  if (!paintOn()) return mat;
-  const tex = groundTexture();
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.groundMap = { value: tex };
-    sh.vertexShader = sh.vertexShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nattribute vec4 surf;\nvarying vec4 vSurf;\nvarying vec2 vGround;\nvarying float vNear;',
-      )
-      .replace(
-        '#include <project_vertex>',
-        '#include <project_vertex>\nvSurf = surf;\nvGround = position.xz / 5.0;\nvNear = clamp(1.0 - (-mvPosition.z - 60.0) / 160.0, 0.0, 1.0);',
-      );
-    sh.fragmentShader = sh.fragmentShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nuniform sampler2D groundMap;\nvarying vec4 vSurf;\nvarying vec2 vGround;\nvarying float vNear;',
-      )
-      .replace(
-        '#include <color_fragment>',
-        // the grain, and close up a second, finer pass of it (a detail texture) so near ground stays crisp
-        '#include <color_fragment>\nfloat grain = dot(texture2D(groundMap, vGround), vSurf);\nfloat fineG = dot(texture2D(groundMap, vGround * 4.37 + 0.31), vSurf);\ndiffuseColor.rgb *= mix(1.0, 0.55 + 0.9 * grain, 0.35 + 0.65 * vNear) * mix(1.0, 0.75 + 0.5 * fineG, vNear * vNear);',
-      );
-  };
-  mat.customProgramCacheKey = () => 'ground-painted';
-  return mat;
-}
-const paintOn = () => Q.grain;
-
-/* ---------- surfaces of things ---------- */
-const SURF = {};
-/* ---------- surfaces of built and worn things (C5.17: sharper) ----------
-   Each maker draws at any size (px: 64 on Low, 128 on Medium, 256 on High) in fractions of the texture, so a texture
-   covers the same metres at every quality, only finer. They are built from crisp shapes (blocks with a bevel that
-   catches the light on top and shades below, gaps, grain, knots, pebbles), over fBm (noise at every scale) and a
-   pixel-fine grit, rather than soft blotches, so they stay sharp up close. */
-// noise at every scale from coarse to the pixel: what makes a surface read at any distance
-function fbm(px, seed) {
-  const f = new Float32Array(px * px);
-  let w = 0.5,
-    tot = 0;
-  for (let n = 4; n <= Math.min(64, px / 2); n *= 2) {
-    const o = noiseField(px, n, seed + n);
-    for (let i = 0; i < f.length; i++) f[i] += (o[i] - 0.5) * w;
-    tot += w;
-    w *= 0.62;
-  }
-  for (let i = 0; i < f.length; i++) f[i] /= tot;
-  return f; // about -0.5..0.5
-}
-// a grid of blocks in rows (bricks, stones, shingles): for each pixel its block, and how far it is from the block's
-// edges (0 at the edge, in fractions of a block's height), with each row shifted by half a block
-function cellOf(x, y, px, rows, cols, stagger, jag) {
-  const ry = (y / px) * rows,
-    row = Math.floor(ry),
-    off = stagger ? (row % 2) * 0.5 + (jag ? (rnd(row * 7 + 3)() - 0.5) * 0.3 : 0) : 0,
-    rx = (x / px) * cols + off,
-    col = Math.floor(rx),
-    fy = ry - row,
-    fx = rx - col;
-  return {
-    row,
-    col: ((col % cols) + cols) % cols,
-    fx,
-    fy,
-    edge: Math.min(fy, 1 - fy, (fx * rows) / cols, ((1 - fx) * rows) / cols),
-  };
-}
-// a block's light: its own tone, light along its top edge, shade along its bottom, dark in the joint
-function bevel(c, tone, joint) {
-  if (c.edge < joint) return 0.18 + c.edge * 2;
-  let v = 0.5 + tone;
-  if (c.fy < joint + 0.07) v += 0.12; // the top catches the light
-  if (c.fy > 1 - joint - 0.1) v -= 0.14; // the bottom in shadow
-  return v;
-}
 // Stones on a jittered grid of n x n cells (wrapping): for a pixel, the distance to the nearest stone's middle (d1), to
 // the next (d2), that stone's own number (b) and how far below its middle the pixel is (dy). Only the 3 x 3 cells round
 // the pixel are looked at, so it is quick at any size.
@@ -254,241 +87,512 @@ function stones(px, n, r, jit) {
     return out;
   };
 }
+
+/* ---------- the drawing board ----------
+   Lengths are in units: 256 to a texture, whatever its real size in pixels (px). */
+const U = 256,
+  REACH = 8; // units either side of an edge that the texture remembers
+function board(px, seed) {
+  const N = px * px,
+    k = U / px,
+    B = {
+      px,
+      k,
+      r: rnd(seed),
+      T: new Float32Array(N).fill(0.5),
+      J: new Float32Array(N).fill(REACH),
+      D: new Float32Array(N).fill(-REACH),
+      L: new Float32Array(N).fill(-REACH),
+      // run fn(x, y, i) for every pixel, x and y in units
+      each(fn) {
+        for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) fn((x + 0.5) * k, (y + 0.5) * k, y * px + x);
+      },
+      // a stroke from (x0, y0) to (x1, y1), w0 units thick at its start and w1 at its end (half widths), into field f
+      stroke(f, x0, y0, x1, y1, w0, w1) {
+        const m = Math.max(w0, w1) + REACH * 0.5,
+          ax = Math.floor((Math.min(x0, x1) - m) / k),
+          bx = Math.ceil((Math.max(x0, x1) + m) / k),
+          ay = Math.floor((Math.min(y0, y1) - m) / k),
+          by = Math.ceil((Math.max(y0, y1) + m) / k),
+          dx = x1 - x0,
+          dy = y1 - y0,
+          ll = dx * dx + dy * dy || 1;
+        for (let iy = ay; iy <= by; iy++)
+          for (let ix = ax; ix <= bx; ix++) {
+            const x = (ix + 0.5) * k,
+              y = (iy + 0.5) * k,
+              t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / ll)),
+              d = w0 + (w1 - w0) * t - Math.hypot(x - x0 - dx * t, y - y0 - dy * t),
+              i = (((iy % px) + px) % px) * px + (((ix % px) + px) % px);
+            if (d > f[i]) f[i] = d;
+          }
+      },
+      // a wandering line of n strokes: a crack, a root
+      crack(f, x, y, a, step, n, w, bend) {
+        for (let i = 0; i < n; i++) {
+          a += (B.r() - 0.5) * bend;
+          const x1 = x + Math.cos(a) * step,
+            y1 = y + Math.sin(a) * step;
+          B.stroke(f, x, y, x1, y1, (w * (n - i)) / n, (w * (n - i - 1)) / n);
+          x = x1;
+          y = y1;
+        }
+      },
+      spot(f, x, y, rad) {
+        B.stroke(f, x, y, x + 0.01, y, rad, rad);
+      },
+      tex() {
+        const d = new Uint8Array(N * 4),
+          enc = (v) => toByte(0.5 + v / (REACH * 2));
+        for (let i = 0; i < N; i++) {
+          d[i * 4] = toByte(B.T[i]);
+          d[i * 4 + 1] = enc(B.J[i]);
+          d[i * 4 + 2] = enc(B.D[i]);
+          d[i * 4 + 3] = enc(B.L[i]);
+        }
+        return dataTexture(d, px);
+      },
+    };
+  return B;
+}
+// one of a few flat tones, from a number 0 to 1: most pieces the middle one, some lighter, some darker
+const tones = (v, k) => 0.5 + [-1, -0.45, 0, 0, 0.45, 0.9][Math.min(5, Math.floor(v * 6))] * k;
+// how far inside a block with rounded corners a point is (units); w, h its size, x, y from its corner
+function inside(x, y, w, h, rad) {
+  const dx = Math.abs(x - w / 2) - (w / 2 - rad),
+    dy = Math.abs(y - h / 2) - (h / 2 - rad);
+  return rad - Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) - Math.min(Math.max(dx, dy), 0);
+}
+/* Courses of blocks: rows of heights hs (summing to 256), each cut at its own places. one(row, i, w, h, seed) may give a
+   piece its tone. wob: how far hands were from straight. lip: light along the upper edge. */
+function courses(B, rows, per, o) {
+  const r = B.r,
+    hs = [],
+    cuts = [];
+  let tot = 0;
+  for (let i = 0; i < rows; i++) hs.push(1 + (r() - 0.5) * (o.vary || 0)), (tot += hs[i]);
+  for (let i = 0; i < rows; i++) {
+    hs[i] *= U / tot;
+    const n = per,
+      off = ((i % 2) * 0.5 + (r() - 0.5) * (o.jag || 0)) * (U / n),
+      c = [];
+    for (let j = 0; j < n; j++) c.push(off + ((j + (r() - 0.5) * (o.cut || 0)) * U) / n);
+    cuts.push(c.map((x) => ({ x, tone: r(), light: r(), chip: r() })));
+  }
+  const n1 = noiseField(B.px, 8, 7 + rows),
+    n2 = noiseField(B.px, 8, 57 + rows),
+    wob = o.wob || 0,
+    gap = o.gap || 1.5,
+    rad = o.rad || 3;
+  B.each((x, y, i) => {
+    let yy = (y + (n2[i] - 0.5) * wob + U) % U,
+      row = 0;
+    while (row < rows - 1 && yy >= hs[row]) yy -= hs[row++];
+    const c = cuts[row],
+      xx = x + (n1[i] - 0.5) * wob;
+    // the block this point is in
+    let a = c.length - 1;
+    const rel = (((xx - c[0].x) % U) + U) % U;
+    for (let j = 0; j < c.length; j++) {
+      const s = (((c[j].x - c[0].x) % U) + U) % U,
+        e = j + 1 < c.length ? (((c[j + 1].x - c[0].x) % U) + U) % U : U;
+      if (rel >= s && rel < e) {
+        a = j;
+        break;
+      }
+    }
+    const s = (((c[a].x - c[0].x) % U) + U) % U,
+      e = a + 1 < c.length ? (((c[a + 1].x - c[0].x) % U) + U) % U : U,
+      w = e - s,
+      h = hs[row],
+      fx = rel - s,
+      d = inside(fx, yy, w, h, rad) - gap;
+    B.J[i] = Math.min(REACH, d);
+    B.T[i] = o.tone ? o.tone(c[a], yy / h, fx / w, row) : tones(c[a].tone, 0.3);
+    // the upper edge catches the light on some blocks, along part of its length
+    if (o.lip && c[a].light < o.lip) {
+      const top = 1.3 - Math.abs(h - yy - gap - 3.2),
+        part = Math.min(fx - w * 0.12, w * (0.35 + c[a].light) - fx);
+      B.L[i] = Math.max(B.L[i], Math.min(top, part));
+    }
+  });
+  return { hs, cuts };
+}
+// Stones of every size set close: n across, jit how irregular. gap between them; dome: a light crescent on each.
+function setStones(B, n, jit, gap, rad, dome) {
+  const at = stones(B.px, n, B.r, jit),
+    cell = U / n;
+  B.each((x, y, i) => {
+    const c = at(x / B.k - 0.5, y / B.k - 0.5),
+      edge = ((c.d2 - c.d1) * B.k) / 2,
+      d = Math.min(edge - gap, cell * rad - c.d1 * B.k);
+    B.J[i] = Math.min(REACH, d);
+    B.T[i] = tones(c.b, 0.34);
+    if (dome) {
+      // the side toward the light: a crescent just inside the upper edge
+      const up = (c.dy * B.k) / cell;
+      B.L[i] = Math.min(1.5 - Math.abs(d - 3.4), (up - 0.16) * cell * 0.6, c.b * 6 - 1.5);
+    }
+  });
+}
+// a board's marks as one height: light marks stand up to 0.7 and more, dark marks (and joints) go down to 0.3 and less
+function heights(B, soft) {
+  const out = new Float32Array(B.px * B.px),
+    k = soft || 3,
+    up = (d) => (d <= -k ? 0 : Math.min(1.6, (d + k) / k)) * 0.18;
+  for (let i = 0; i < out.length; i++) out[i] = B.T[i] + up(B.L[i]) - Math.max(up(B.D[i]), up(-B.J[i]));
+  return out;
+}
+const V3 = (v, a, b, c) => [a, b, c][v];
 const MAKERS = {
-  // dressed stone in courses, each block its own tone, bevelled
-  stone(px, r, F, v) {
-    const f = new Float32Array(px * px),
-      rows = [5, 4, 7][v],
-      cols = [3, 2, 4][v];
-    for (let y = 0; y < px; y++)
-      for (let x = 0; x < px; x++) {
-        const c = cellOf(x, y, px, rows, cols, true, true),
-          tone = (rnd(c.row * 31 + c.col * 7 + v * 1000)() - 0.5) * 0.22;
-        f[y * px + x] = bevel(c, tone, 0.06) + F[y * px + x] * 0.22;
-      }
-    return f;
+  // dressed stone in courses: chipped corners, a crack here and there
+  stone(B, v) {
+    courses(B, V3(v, 5, 4, 6), V3(v, 3, 2, 3), { vary: 0.5, jag: 0.3, cut: 0.35, wob: 5, gap: 1.7, rad: 4, lip: 0.55 });
+    for (let i = 0; i < 9; i++) {
+      const x = B.r() * U,
+        y = B.r() * U;
+      if (i < 4) B.crack(B.D, x, y, B.r() * 6.3, 7, 4, 1.1, 1.6);
+      else B.stroke(B.D, x, y, x + 3 + B.r() * 5, y + (B.r() - 0.5) * 3, 0.9, 0.2); // a chisel's nick
+    }
   },
-  // small bricks, crisp joints
-  brick(px, r, F, v) {
-    const f = new Float32Array(px * px),
-      rows = [12, 10, 16][v],
-      cols = [6, 5, 8][v];
-    for (let y = 0; y < px; y++)
-      for (let x = 0; x < px; x++) {
-        const c = cellOf(x, y, px, rows, cols, true, false),
-          tone = (rnd(c.row * 13 + c.col + v * 977)() - 0.5) * 0.28;
-        f[y * px + x] = (c.edge < 0.1 ? 0.62 : bevel(c, tone, 0)) + F[y * px + x] * 0.16;
-      }
-    return f;
+  brick(B, v) {
+    courses(B, V3(v, 12, 10, 14), V3(v, 5, 4, 6), { vary: 0.12, jag: 0.12, cut: 0.1, wob: 3, gap: 1.25, rad: 2, lip: 0.3 });
+    for (let i = 0; i < 8; i++) B.crack(B.D, B.r() * U, B.r() * U, B.r() * 6.3, 4, 3, 0.9, 2);
   },
-  // rubble: rough stones of every size in mortar, each rounded by its own shading
-  rubble(px, r, F, v) {
-    const f = new Float32Array(px * px),
-      n = [5, 4, 6][v],
-      cell = px / n,
-      at = stones(px, n, r, 0.9);
-    for (let y = 0; y < px; y++)
-      for (let x = 0; x < px; x++) {
-        const c = at(x, y),
-          gap = (c.d2 - c.d1) / cell;
-        f[y * px + x] =
-          gap < 0.05 ? 0.15 : 0.45 + (c.b - 0.5) * 0.28 + Math.min(0.12, gap * 0.5) - (c.dy / cell) * 0.1 + F[y * px + x] * 0.25;
-      }
-    return f;
+  rubble(B, v) {
+    setStones(B, V3(v, 5, 4, 6), 0.85, 2, 0.72, true);
+    for (let i = 0; i < 10; i++) B.crack(B.D, B.r() * U, B.r() * U, B.r() * 6.3, 5, 3, 0.9, 1.5);
   },
-  // planks running across, with grain, knots and dark gaps
-  wood(px, r, F, v) {
-    const f = new Float32Array(px * px),
-      planks = [5, 4, 7][v],
-      knots = [];
-    for (let k = 0; k < planks * 1.5; k++) knots.push([r() * px, r() * px, (1 + r() * 1.5) * (px / 64)]);
-    for (let y = 0; y < px; y++)
-      for (let x = 0; x < px; x++) {
-        const p = Math.floor((y / px) * planks),
-          fy = ((y / px) * planks) % 1,
-          b = rnd(p * 17 + 3 + v * 51)() - 0.5,
-          i = y * px + x;
-        let g = 0.52 + b * 0.25 + 0.07 * Math.sin((y / px) * planks * 40 + F[i] * 14 + p * 3) + F[i] * 0.12;
-        for (const [kx, ky, kr] of knots) {
-          const d = Math.hypot(x - kx, (y - ky) * 2);
-          if (d < kr * 2) g -= 0.18 * (1 - d / (kr * 2));
+  // boards running across, each in lengths, with grain, knots and nails
+  wood(B, v) {
+    const rows = V3(v, 6, 5, 8),
+      { hs, cuts } = courses(B, rows, 1, { vary: 0.35, jag: 1, wob: 1.5, gap: 1.2, rad: 1.5, lip: 0 });
+    let y = 0;
+    for (let i = 0; i < rows; i++) {
+      const h = hs[i],
+        x = cuts[i][0].x;
+      for (const e of [4.5, -4.5]) for (const t of [0.28, 0.72]) B.spot(B.D, x + e, y + h * t, 1.3); // nails either side of a joint
+      for (let g = 0; g < 5; g++) {
+        const gx = B.r() * U,
+          gy = y + h * (0.18 + 0.64 * B.r()),
+          len = 25 + B.r() * 70,
+          bow = (B.r() - 0.5) * 5;
+        B.stroke(B.D, gx, gy, gx + len / 2, gy + bow, 0.15, 0.75);
+        B.stroke(B.D, gx + len / 2, gy + bow, gx + len, gy, 0.75, 0.1);
+      }
+      if (B.r() < 0.55) {
+        // a knot, with the grain parting round it
+        const kx = B.r() * U,
+          ky = y + h * 0.5;
+        B.stroke(B.D, kx - 2, ky, kx + 2, ky, 1.8, 1.8);
+        for (const q of [-1, 1]) {
+          B.stroke(B.D, kx - 15, ky + q * 1.5, kx, ky + q * h * 0.26, 0.2, 0.7);
+          B.stroke(B.D, kx, ky + q * h * 0.26, kx + 15, ky + q * 1.5, 0.7, 0.2);
         }
-        if (fy < 0.06) g = 0.16;
-        else if (fy < 0.12) g -= 0.1;
-        f[i] = g;
       }
-    return f;
-  },
-  // logs laid one on another: rounded, barked, dark where they meet
-  logs(px, r, F, v) {
-    const f = new Float32Array(px * px),
-      rows = [5, 4, 6][v];
-    for (let y = 0; y < px; y++)
-      for (let x = 0; x < px; x++) {
-        const row = Math.floor((y / px) * rows),
-          fy = ((y / px) * rows) % 1,
-          b = rnd(row * 29 + v * 7)() - 0.5,
-          i = y * px + x,
-          round = Math.sin(fy * Math.PI);
-        f[i] =
-          fy < 0.05 || fy > 0.95
-            ? 0.12
-            : 0.3 + round * 0.32 + b * 0.12 + 0.06 * Math.sin((x / px) * 70 + F[i] * 10 + row) + F[i] * 0.18;
+      if (B.r() < 0.6) {
+        const lx = B.r() * U;
+        B.stroke(B.L, lx, y + h * 0.84, lx + 30 + B.r() * 50, y + h * 0.84, 0.9, 0.3);
       }
-    return f;
-  },
-  // thatch: crowded straws in layers, each layer's lip shading the one below
-  thatch(px, r, F, v) {
-    const f = new Float32Array(px * px),
-      s = px / 64,
-      layers = 4;
-    for (let i = 0; i < f.length; i++) f[i] = 0.42 + F[i] * 0.3;
-    for (let k = 0, m = [900, 650, 1200][v] * s * s; k < m; k++)
-      stroke(f, px, r() * px, r() * px, (r() - 0.5) * 0.15, 1, (6 + r() * 10) * s, 0, r() < 0.5 ? -0.16 : 0.2);
-    for (let y = 0; y < px; y++) {
-      const fy = ((y / px) * layers) % 1;
-      for (let x = 0; x < px; x++) f[y * px + x] += fy > 0.88 ? -0.22 : fy < 0.1 ? 0.08 : 0;
+      y += h;
     }
-    return f;
   },
-  // roof tiles: overlapping rows of rounded scales
-  tiles(px, r, F, v) {
-    const f = new Float32Array(px * px),
-      rows = [8, 6, 10][v],
-      cols = [8, 6, 9][v];
-    for (let y = 0; y < px; y++)
-      for (let x = 0; x < px; x++) {
-        const c = cellOf(x, y, px, rows, cols, true, false),
-          dx = c.fx - 0.5,
-          lip = c.fy - (0.75 + Math.sqrt(Math.max(0, 0.25 - dx * dx)) * 0.5),
-          tone = (rnd(c.row * 5 + c.col + v * 9)() - 0.5) * 0.16,
-          i = y * px + x;
-        f[i] = lip > 0 ? 0.2 : 0.38 + c.fy * 0.32 - Math.abs(dx) * 0.3 + tone + F[i] * 0.12;
-      }
-    return f;
-  },
-  // wooden shingles: short boards in staggered rows, each its own weathering
-  shingle(px, r, F, v) {
-    const f = new Float32Array(px * px),
-      rows = [10, 8, 12][v],
-      cols = [6, 5, 8][v];
-    for (let y = 0; y < px; y++)
-      for (let x = 0; x < px; x++) {
-        const c = cellOf(x, y, px, rows, cols, true, true),
-          b = rnd(c.row * 41 + c.col + v * 3)() - 0.5,
-          i = y * px + x;
-        f[i] =
-          c.fy > 0.88 || c.fx < 0.04
-            ? 0.18
-            : 0.4 + c.fy * 0.22 + b * 0.24 + 0.05 * Math.sin((x / px) * cols * 18 + F[i] * 8) + F[i] * 0.12;
-      }
-    return f;
-  },
-  // woven cloth: threads over and under, and a soft fold
-  cloth(px, r, F, v) {
-    const f = new Float32Array(px * px),
-      t = Math.max(1, Math.round(px / 64));
-    for (let y = 0; y < px; y++)
-      for (let x = 0; x < px; x++) {
-        const over = (Math.floor(x / t) + Math.floor(y / t)) % 2;
-        f[y * px + x] = 0.52 + (over ? 0.06 : -0.06) + F[y * px + x] * 0.3;
-      }
-    return f;
-  },
-  // plaster or daub: smooth, faintly mottled, with a few hairline cracks and a fine grit
-  plaster(px, r, F, v) {
-    const f = new Float32Array(px * px),
-      s = px / 64;
-    for (let i = 0; i < f.length; i++) f[i] = 0.54 + F[i] * [0.22, 0.3, 0.16][v] + (r() - 0.5) * 0.05;
-    for (let k = 0, m = [4, 8, 1][v]; k < m; k++) {
-      let x = r() * px,
-        y = r() * px,
-        a = r() * 6.28;
-      for (let j = 0; j < 6; j++) {
-        a += (r() - 0.5) * 1.4;
-        stroke(f, px, x, y, Math.cos(a), Math.sin(a), 3 * s, 0, -0.08);
-        x += Math.cos(a) * 3 * s;
-        y += Math.sin(a) * 3 * s;
-      }
+  // planed wood, for furniture: grain running one way, a knot or two, no joints
+  grain(B, v) {
+    const n = noiseField(B.px, 3, 61 + v),
+      m = noiseField(B.px, 9, 63 + v);
+    B.each((x, y, i) => {
+      const q = ((y + (n[i] - 0.5) * 26 + (m[i] - 0.5) * 5) / U) * 7,
+        f = q - Math.floor(q);
+      B.T[i] = f < 0.22 ? 0.4 : f > 0.8 ? 0.6 : 0.5;
+    });
+    for (let g = 0; g < 30; g++) {
+      const x = B.r() * U,
+        y = B.r() * U,
+        l = 30 + B.r() * 70,
+        bow = (B.r() - 0.5) * 7;
+      B.stroke(B.D, x, y, x + l / 2, y + bow, 0.1, 0.75);
+      B.stroke(B.D, x + l / 2, y + bow, x + l, y, 0.75, 0.1);
     }
-    return f;
-  },
-  // adobe: smoothed mud over big bricks, flecked with straw
-  adobe(px, r, F, v) {
-    const f = new Float32Array(px * px),
-      s = px / 64,
-      rows = [4, 3, 5][v];
-    for (let y = 0; y < px; y++)
-      for (let x = 0; x < px; x++) {
-        const c = cellOf(x, y, px, rows, 2, true, true);
-        f[y * px + x] = 0.54 + F[y * px + x] * 0.24 - (c.edge < 0.03 ? 0.07 : 0) + (r() - 0.5) * 0.04;
-      }
-    for (let k = 0; k < 160 * s * s; k++)
-      stroke(f, px, r() * px, r() * px, r() - 0.5, r() - 0.5, 2 * s, 0, r() < 0.5 ? 0.16 : -0.1);
-    return f;
-  },
-  // cobbles: rounded stones set close, dark between
-  cobble(px, r, F, v) {
-    const f = new Float32Array(px * px),
-      n = [7, 6, 9][v],
-      cell = px / n,
-      at = stones(px, n, r, 0.6);
-    for (let y = 0; y < px; y++)
-      for (let x = 0; x < px; x++) {
-        const c = at(x, y),
-          gap = (c.d2 - c.d1) / cell,
-          dome = Math.min(1, gap * 4);
-        f[y * px + x] = gap < 0.06 ? 0.3 : 0.36 + dome * 0.22 + (c.b - 0.5) * 0.18 - (c.dy / cell) * 0.12 + F[y * px + x] * 0.12;
-      }
-    return f;
-  },
-  // packed dirt: grit, pebbles light and dark, a faint wheel rut
-  dirt(px, r, F, v) {
-    const f = new Float32Array(px * px),
-      s = px / 64;
-    for (let y = 0; y < px; y++)
-      for (let x = 0; x < px; x++)
-        f[y * px + x] =
-          0.5 + F[y * px + x] * 0.3 + (r() - 0.5) * 0.12 - (v === 1 ? 0.05 * Math.exp(-(((x / px - 0.3) * 12) ** 2)) : 0);
-    for (let k = 0; k < [22, 16, 34][v] * s * s; k++) {
-      const x = r() * px,
-        y = r() * px,
-        rad = (0.35 + r() * 0.7) * s,
-        light = r() < 0.5;
-      for (let j = -Math.ceil(rad); j <= rad; j++)
-        for (let i = -Math.ceil(rad); i <= rad; i++) {
-          const d = Math.hypot(i, j);
-          if (d > rad) continue;
-          const q = (((Math.round(y + j) % px) + px) % px) * px + (((Math.round(x + i) % px) + px) % px);
-          f[q] = light ? 0.6 - (j / rad) * 0.06 : 0.4;
-        }
+    for (let k = 0; k < 2; k++) {
+      const x = B.r() * U,
+        y = B.r() * U;
+      B.stroke(B.D, x - 3, y, x + 3, y, 2, 2);
+      for (const q of [-1, 1])
+        B.stroke(B.D, x - 16, y + q * 2, x, y + q * 7, 0.2, 0.8), B.stroke(B.D, x, y + q * 7, x + 16, y + q * 2, 0.8, 0.2);
     }
-    return f;
+  },
+  // logs laid one on another, each the whole length of the wall: lit along the top, the round of its belly in shade,
+  // moss and mud packed between, bark in long strokes and a knot here and there
+  logs(B, v) {
+    const rows = V3(v, 6, 5, 7),
+      n = noiseField(B.px, 3, 5 + rows),
+      m = noiseField(B.px, 12, 9),
+      hs = [],
+      top = [];
+    let tot = 0;
+    for (let i = 0; i < rows; i++) hs.push(1 + (B.r() - 0.5) * 0.25), (tot += hs[i]);
+    for (let i = 0, y = 0; i < rows; i++) (hs[i] *= U / tot), top.push(y), (y += hs[i]);
+    B.each((x, y, i) => {
+      const yy = (y + (n[i] - 0.5) * 5 + (m[i] - 0.5) * 1.6 + U) % U;
+      let r = rows - 1;
+      while (r > 0 && yy < top[r]) r--;
+      const f = (yy - top[r]) / hs[r];
+      B.J[i] = Math.min(REACH, Math.min(f, 1 - f) * hs[r] - 1.7);
+      B.T[i] = f < 0.26 ? 0.16 : f < 0.7 ? 0.5 : 0.78;
+    });
+    for (let i = 0; i < rows; i++) {
+      for (let g = 0; g < 6; g++) {
+        const x = B.r() * U,
+          gy = top[i] + hs[i] * (0.25 + 0.55 * B.r()),
+          l = 18 + B.r() * 40;
+        B.stroke(B.D, x, gy, x + l, gy + (B.r() - 0.5) * 2, 0.9, 0.2);
+      }
+      if (B.r() < 0.6) B.spot(B.D, B.r() * U, top[i] + hs[i] * 0.52, 2.6);
+    }
+  },
+  // thatch: straws in combed layers, each layer's ragged lip shading the one below
+  thatch(B, v) {
+    const layers = V3(v, 4, 3, 5),
+      h = U / layers,
+      rag = noiseField(B.px, 32, 5),
+      sl = noiseField(B.px, 6, 6);
+    B.each((x, y, i) => {
+      const f = ((((y + (rag[i] - 0.5) * 12 + (sl[i] - 0.5) * 10) / h) % 1) + 1) % 1;
+      B.J[i] = Math.min(REACH, Math.min(f, 1 - f) * h - 1.6 + (rag[i] - 0.5) * 3);
+      B.T[i] = f > 0.76 ? 0.2 : f > 0.4 ? 0.5 : 0.68;
+    });
+    for (let k = 0; k < V3(v, 210, 160, 260); k++) {
+      const x = B.r() * U,
+        y = B.r() * U,
+        l = 10 + B.r() * 22,
+        lean = (B.r() - 0.5) * 5;
+      B.stroke(B.r() < 0.55 ? B.D : B.L, x, y, x + lean, y + l, 0.85, 0.15);
+    }
+  },
+  // roof tiles: rows of rounded scales lapping one another, each its own tone, lit at the shoulder
+  tiles(B, v) {
+    scales(B, V3(v, 7, 6, 8), V3(v, 7, 6, 8), 0.5, 0.36);
+  },
+  // wooden shingles: short boards in staggered rows, split and weathered
+  shingle(B, v) {
+    const rows = V3(v, 7, 6, 8),
+      per = V3(v, 6, 5, 7);
+    courses(B, rows, per, {
+      vary: 0.1,
+      jag: 0.5,
+      cut: 0.4,
+      wob: 1,
+      gap: 1.2,
+      rad: 1,
+      lip: 0.25,
+      tone: (c, fy) => tones(c.tone, 0.34) - (fy > 0.8 ? 0.16 : 0),
+    });
+    for (let i = 0; i < rows * per * 0.9; i++) {
+      const x = B.r() * U,
+        y = (Math.floor(B.r() * rows) + 0.12) * (U / rows);
+      B.stroke(B.D, x, y, x + (B.r() - 0.5) * 2, y + (U / rows) * (0.3 + B.r() * 0.4), 0.8, 0.15);
+    }
+  },
+  // cloth: flat colour with a few long soft creases and stitches
+  cloth(B, v) {
+    const n = noiseField(B.px, 4, 11 + v);
+    B.each((x, y, i) => (B.T[i] = n[i] > 0.62 ? 0.62 : n[i] < 0.36 ? 0.38 : 0.5));
+    for (let i = 0; i < V3(v, 7, 10, 5); i++) {
+      const x = B.r() * U,
+        y = B.r() * U;
+      B.stroke(B.D, x, y, x + (B.r() - 0.5) * 16, y + 26 + B.r() * 40, 0.2, 1.1);
+    }
+  },
+  // plaster or daub: flat, with a few patches of another tone, trowel marks and hairline cracks
+  plaster(B, v) {
+    const n = noiseField(B.px, 5, 21 + v),
+      m = noiseField(B.px, 19, 23 + v);
+    B.each((x, y, i) => {
+      const q = n[i] * 0.8 + m[i] * 0.2;
+      B.T[i] = q > 0.66 ? 0.6 : q < 0.33 ? 0.38 : 0.5;
+    });
+    for (let i = 0; i < V3(v, 3, 5, 1); i++) B.crack(B.D, B.r() * U, B.r() * U, B.r() * 6.3, 9, 5, 0.9, 1.5);
+    for (let i = 0; i < 12; i++) {
+      const x = B.r() * U,
+        y = B.r() * U;
+      B.stroke(i % 3 ? B.D : B.L, x, y, x + 5 + B.r() * 12, y + (B.r() - 0.5) * 3, 0.7, 0.1);
+    }
+  },
+  // adobe: hand-smoothed mud flecked with straw, a mud brick showing here and there
+  adobe(B, v) {
+    MAKERS.plaster(B, v);
+    for (let k = 0; k < 90; k++) {
+      const x = B.r() * U,
+        y = B.r() * U,
+        a = B.r() * 6.3,
+        l = 2.5 + B.r() * 4;
+      B.stroke(B.r() < 0.5 ? B.L : B.D, x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, 0.75, 0.4);
+    }
+  },
+  // cobbles: rounded stones set close, each with its crescent of light
+  cobble(B, v) {
+    setStones(B, V3(v, 7, 6, 8), 0.6, 1.7, 0.62, true);
+  },
+  // packed dirt: patches trodden and loose, a few pebbles
+  dirt(B, v) {
+    const n = noiseField(B.px, 5, 31 + v),
+      m = noiseField(B.px, 21, 33 + v);
+    B.each((x, y, i) => {
+      const q = n[i] * 0.65 + m[i] * 0.35;
+      B.T[i] = q > 0.6 ? 0.62 : q < 0.4 ? 0.36 : 0.5;
+    });
+    for (let k = 0; k < V3(v, 26, 18, 40); k++) {
+      const x = B.r() * U,
+        y = B.r() * U,
+        w = 1.4 + B.r() * 2.4;
+      B.stroke(B.D, x, y - 1, x + w, y - 1, w, w * 0.8);
+      B.stroke(B.L, x, y, x + w, y, w * 0.9, w * 0.7);
+    }
+  },
+  // bark: long ridges splitting and joining, with dark clefts between
+  bark(B, v) {
+    const n = V3(v, 9, 7, 12),
+      w1 = noiseField(B.px, 5, 41 + v),
+      w2 = noiseField(B.px, 12, 43 + v);
+    B.each((x, y, i) => {
+      const q = (((((x + (w1[i] - 0.5) * 46 + (w2[i] - 0.5) * 12) / U) * n) % 1) + 1) % 1,
+        d = (Math.min(q, 1 - q) * U) / n;
+      B.J[i] = Math.min(REACH, d - 1.4 - (w2[i] - 0.4) * 4);
+      B.T[i] = q < 0.32 ? 0.7 : q < 0.7 ? 0.5 : 0.28;
+    });
+    for (let i = 0; i < 18; i++) {
+      const x = B.r() * U,
+        y = B.r() * U;
+      B.stroke(B.D, x, y, x + 8 + B.r() * 9, y + (B.r() - 0.5) * 5, 1.2, 0.3);
+    }
+  },
+  // living rock: broad planes of a few tones, cracks between some, chips along them
+  rock(B, v) {
+    const at = stones(B.px, V3(v, 4, 3, 5), B.r, 0.95),
+      n = noiseField(B.px, 14, 47 + v);
+    B.each((x, y, i) => {
+      const c = at(x / B.k - 0.5, y / B.k - 0.5),
+        d = ((c.d2 - c.d1) * B.k) / 2 + (n[i] - 0.5) * 3;
+      B.T[i] = tones(c.b, 0.3);
+      if (c.b > 0.45) B.J[i] = Math.min(REACH, d - 0.9);
+      B.L[i] = Math.min(1.2 - Math.abs(d - 3), (c.dy * B.k) / 6, c.b * 5 - 2.5);
+    });
+    for (let i = 0; i < 9; i++) B.crack(B.D, B.r() * U, B.r() * U, B.r() * 6.3, 11, 5, 1.6, 1.1);
+  },
+  // hammered iron and bronze: a few dents and scratches
+  metal(B) {
+    for (let i = 0; i < 26; i++) {
+      const x = B.r() * U,
+        y = B.r() * U,
+        a = B.r() * 6.3;
+      B.stroke(i % 2 ? B.D : B.L, x, y, x + Math.cos(a) * 7, y + Math.sin(a) * 7, 0.8, 0.2);
+    }
+  },
+  // fish-scale shell and coral crust for drowned places
+  shell(B, v) {
+    scales(B, V3(v, 5, 4, 6), V3(v, 5, 4, 6), 0.5, 0.5);
   },
 };
+// Rows of round-ended scales, each lapping the row below: roof tiles and shells.
+function scales(B, rows, per, round, k) {
+  const h = U / rows,
+    w = U / per,
+    tone = [];
+  for (let i = 0; i < rows * per; i++) tone.push(B.r());
+  B.each((x, y, i) => {
+    // rows hang downward (v falls): the scale whose rounded tip covers this point, looking at the row above first
+    const yy = U - y;
+    let row = Math.floor(yy / h),
+      best = null;
+    for (const q of [row - 1, row]) {
+      const off = (((q % 2) + 2) % 2) * 0.5,
+        cx = Math.floor(x / w - off),
+        fx = (x / w - off - cx - 0.5) * w,
+        fy = yy - q * h, // from the top of this scale's own row, down to 1.3 rows
+        tip = h * 1.36,
+        rad = w * 0.5,
+        cy = tip - rad * (0.6 + round * 0.4),
+        d = fy < cy ? Math.min(rad - Math.abs(fx), tip) : rad - Math.hypot(fx, (fy - cy) * (rad / (tip - cy)));
+      if (d > 0 || q === row) {
+        best = {
+          d,
+          fx,
+          fy,
+          t: tone[((((q % rows) + rows) % rows) * per + (((cx % per) + per) % per)) | 0],
+          side: rad - Math.abs(fx),
+          cy,
+          tip,
+          rad,
+        };
+        if (d > 0) break;
+      }
+    }
+    B.J[i] = Math.min(REACH, best.d - 1.3);
+    B.T[i] = tones(best.t, k) - (best.fy < h * 0.42 ? 0.2 : 0);
+    B.L[i] = Math.min(1.4 - Math.abs(best.d - 3.6), best.fx * -0.4 - 0.5, best.fy - h * 0.62);
+  });
+}
+const SURF = {};
 // A surface's texture by name, in one of three variants (v: 0, 1, 2: other sizes of block, plank or tile, another
-// seed), at the quality's size, or null when the look is plain.
+// seed), at the quality's size.
 function surface(name, v) {
   if (!MAKERS[name]) return null;
   v = Math.abs(v | 0) % 3;
   const px = Q.texPx || 128,
     key = name + ':' + v + ':' + px;
   if (SURF[key]) return SURF[key];
-  const F = fbm(px, name.length * 7 + 1 + v * 13 + name.charCodeAt(1) * 31),
-    f = MAKERS[name](px, rnd(name.charCodeAt(0) * 101 + v * 7919), F, v),
-    d = new Uint8Array(px * px * 4);
-  for (let i = 0; i < px * px; i++) {
-    const c = toByte(Math.min(1, f[i] * 1.6)); // centred near 0.8 so a texture darkens a colour only a little
-    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = c;
-    d[i * 4 + 3] = 255;
-  }
-  const t = dataTexture(d, px);
+  const B = board(px, name.charCodeAt(0) * 101 + name.length * 977 + v * 7919);
+  MAKERS[name](B, v);
+  const t = B.tex();
   t.dispose = () => {}; // shared by every build
   return (SURF[key] = t);
 }
+/* Leaves for a crown (CEL_LEAF): r is a field of overlapping leaves, highest in the middle of each, so that the edge of
+   the light across a crown breaks into leaf shapes. kind: 'broad', 'small', 'needle'. */
+function leaves(kind) {
+  const px = Math.min(256, (Q.texPx || 128) * 2),
+    key = 'leaf:' + kind + ':' + px;
+  if (SURF[key]) return SURF[key];
+  const r = rnd(kind.length * 331),
+    N = px * px,
+    f = new Float32Array(N),
+    big = noiseField(px, 6, 71),
+    n = { broad: 150, small: 330, needle: 420 }[kind] || 200,
+    len = ({ broad: 26, small: 15, needle: 30 }[kind] / 256) * px,
+    wid = ({ broad: 0.42, small: 0.5, needle: 0.13 }[kind] || 0.4) * len;
+  for (let k = 0; k < n; k++) {
+    const x = r() * px,
+      y = r() * px,
+      a = kind === 'needle' ? -Math.PI / 2 + (r() - 0.5) * 1.5 : -Math.PI / 2 + (r() - 0.5) * 2.6,
+      c = Math.cos(a),
+      s = Math.sin(a),
+      h = 0.3 + r() * 0.6,
+      m = Math.ceil(len);
+    for (let j = -m; j <= m; j++)
+      for (let i = -m; i <= m; i++) {
+        const u = (i * c + j * s) / len + 0.5, // along the leaf
+          w = (-i * s + j * c) / wid;
+        if (u < 0 || u > 1) continue;
+        const half = Math.sin(Math.PI * Math.pow(u, 0.8)) * 0.5; // pointed at both ends, widest near the stalk
+        if (Math.abs(w) > half) continue;
+        const q = (((Math.round(y + j) % px) + px) % px) * px + (((Math.round(x + i) % px) + px) % px),
+          v = h + 0.16 * (1 - Math.abs(w) / Math.max(half, 0.01)) - 0.12 * u;
+        if (v > f[q] || r() < 0) f[q] = v;
+      }
+  }
+  const d = new Uint8Array(N * 4);
+  for (let i = 0; i < N; i++) {
+    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = toByte((f[i] || 0.15) * 0.8 + (big[i] - 0.5) * 0.35 + 0.02);
+    d[i * 4 + 3] = 255;
+  }
+  const t = dataTexture(d, px);
+  t.dispose = () => {};
+  return (SURF[key] = t);
+}
 const SURFACES = Object.keys(MAKERS);
-export { groundMaterial, groundTexture, surfaceOf, surface, paintOn, SURFACES, warmSurfaces };
-export { rnd, noiseField, stroke, fbm, stones, dataTexture, toByte, cellOf, bevel };
+export { surface, leaves, SURFACES, warmSurfaces };
+export { rnd, noiseField, stones, dataTexture, toByte, board, courses, heights, tones, U as UNITS, REACH };
 // Make every surface ahead of need, one at a time when the page is idle, so the first town seen does not wait for its
 // textures (each takes up to a few tens of milliseconds at High's size).
 function warmSurfaces() {

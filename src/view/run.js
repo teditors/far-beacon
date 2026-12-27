@@ -18,20 +18,22 @@ import {
 import { closeModal, lock, openCreate, render, showEnd } from './ui.js';
 import { Q, SET } from './quality.js';
 import { perfBuild, perfFrame, perfSave, perfWork } from './perf.js';
-import { hideSky, kindOf, updateSky } from './sky.js';
+import { hideSky, kindOf, skyBand, updateSky } from './sky.js';
 import { guard } from './oops.js';
-import { lightIndoors, lightOutdoors } from './light.js';
+import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
 import { WIND } from './kit.js';
 import { setNight } from './buildings.js';
 import { animateActors, forgetActors, shiftActors } from './actors.js';
 import { updateSound } from './sound.js';
 import { catFrame } from './catpov.js';
 import { updateFx } from './fx.js';
+import { flickerPools } from './pools.js';
+import { updateLevels } from './levels.js';
 import { setWaterSky } from './water.js';
 import { warmSurfaces } from './paint.js';
 import { draw as drawFrame } from './post.js';
 import { updateLook } from './mood.js';
-import { fogBandsOn, setBands } from './toon.js';
+import { fogBandsOn, setBands, setCel } from './cel.js';
 import { setOutline } from './outline.js';
 
 /* ---------- codex: what you have learned across every run ---------- */
@@ -112,6 +114,15 @@ function placePlayer() {
   shown.land = landKey();
 }
 // What has to be built to show where the player is: a level of the locked place, or a region (with its town).
+let FAR = 0;
+// how far the camera sees (FAR: as far as ever)
+function seeTo(d) {
+  if (!FAR) FAR = camera.far;
+  d = d || FAR;
+  if (Math.abs(camera.far - d) < 0.5) return;
+  camera.far = d;
+  camera.updateProjectionMatrix();
+}
 const landKey = () => (R.isLevel(V.S) ? V.S.area : R.outdoorRec(V.S).id);
 function enter(state) {
   V.S = state;
@@ -290,6 +301,25 @@ function tick(dt, now) {
   P.z = nz;
 }
 const DIRN = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const INK_BELOW = [0.1, 0.1, 0.15]; // the lines' colour underground
+/* The sun follows the traveller, and so does the box its shadows are drawn in: in whole steps of a shadow's grain, so
+   the shadows' edges stand still as one walks. */
+const sX = new THREE.Vector3(),
+  sY = new THREE.Vector3(),
+  sD = new THREE.Vector3();
+function aimSun() {
+  sD.copy(sun.position).normalize();
+  sX.set(-sD.z, 0, sD.x).normalize();
+  sY.crossVectors(sD, sX);
+  const cam = sun.shadow.camera,
+    step = (cam.right - cam.left) / sun.shadow.mapSize.x,
+    a = P.x * sX.x + P.z * sX.z,
+    b = P.x * sY.x + (P.y - 2) * sY.y + P.z * sY.z,
+    da = Math.round(a / step) * step - a,
+    db = Math.round(b / step) * step - b;
+  sun.target.position.set(P.x + sX.x * da + sY.x * db, P.y - 2 + sY.y * db, P.z + sX.z * da + sY.z * db);
+  sun.position.add(sun.target.position);
+}
 function frame() {
   shown.t = lerp(shown.t, V.S.time, 0.06);
   const h = ((360 + shown.t) / 60) % 24,
@@ -322,24 +352,32 @@ function frame() {
   if (R.isDark(V.S) || look) {
     // underground: no sky, and you see only as far as your light reaches (a level with a glow of its own is lit by it)
     const lit = R.stat(V.S, 'nightSight', 0) > 0,
-      bg = look && look.bg !== undefined ? look.bg : 0x050608,
+      bg = look && look.bg !== undefined ? look.bg : lit ? 0x0b0c16 : 0x050608,
       glowing = look && !look.dark;
     scene.background.setHex(bg);
     scene.fog.color.setHex(bg);
     shown.far = lerp(shown.far, glowing ? look.far || 34 : lit ? 26 : 6, 0.1);
     scene.fog.far = shown.far;
     scene.fog.near = 1;
-    hemi.intensity = glowing ? look.light || 0.45 : 0.05;
-    hemi.color.setHex(glowing && look.glow ? look.glow : 0xdfe7ee);
-    lightIndoors();
+    const under = !glowing ? (lit ? 'dark' : 'black') : !look.void ? 'glow' : look.bg < 0x303030 ? 'moon' : 'sky';
+    lightIndoors(under, look && look.glow ? look.glow : 0xdfe7ee, 0.24 + 0.55 * ((look && look.light) || 0.45));
+    setCel(INK_BELOW, sun.position);
+    sun.castShadow = !!Q.shadows && !!(look && look.void); // under a roof no sun throws shadows: a fifth of the frame saved
+    aimSun();
+    setBands(3, 0.2);
+    setOutline(null, window.innerHeight);
     setNight((nightNow = 1));
-    lamp.intensity = lit || glowing ? 1.1 : 0.25;
+    lamp.intensity = { dark: 0.8, black: 0.3, glow: 0.34 }[under] || 0; // by day up there the lantern is not seen
     lamp.distance = lit || glowing ? 26 : 6;
     lamp.position.set(P.x, P.y + 0.8, P.z);
+    // past the last of the light there is nothing to see, so nothing there is drawn
+    seeTo(look && look.void ? FAR : shown.far + 2);
     hideSky();
     return finishFrame();
   }
   lamp.distance = 45;
+  sun.castShadow = !!Q.shadows;
+  seeTo(FAR);
   const storm = V.S.weather.storm;
   WIND.time.value = still ? 0 : performance.now() / 1000;
   WIND.strength.value = lerp(WIND.strength.value, storm ? 2.6 : 1, 0.02);
@@ -352,31 +390,43 @@ function frame() {
   shown.far = lerp(shown.far, far, 0.05);
   scene.fog.far = shown.far;
   scene.fog.near = Math.min(40, shown.far * 0.2);
-  if (lk && fogBandsOn()) scene.fog.near = -Math.max(0.01, scene.fog.near); // in steps (toon.js)
+  if (lk && fogBandsOn()) scene.fog.near = -Math.max(0.01, scene.fog.near); // in steps (cel.js)
   if (lk) setBands(lk.bands, lk.soft);
-  else setBands(3, 0.45);
+  else setBands(3, 0.2);
   setOutline(lk, window.innerHeight);
-  lightOutdoors(h, day, dusk, skyC, !!storm, sight, lk);
+  lightOutdoors(h, day, dusk, !!storm, sight, lk);
+  if (R.areaRec(V.S).kind === 'house') lightRoom(day);
+  setCel(lk ? lk.ink : null, sun.position);
   // the sun shines the same way from wherever the player is, so its shadows follow them
-  sun.position.x += P.x;
-  sun.position.z += P.z;
-  sun.target.position.set(P.x, P.y - 2, P.z);
+  aimSun();
   nightNow = clamp(1 - day * 1.3 + (storm ? 0.3 : 0), 0, 1);
   setNight(nightNow);
   const sa = ((h - 6) / 14) * Math.PI;
   sunDir.set(-Math.cos(sa) * 300, Math.max(20, Math.sin(sa) * 300), 120);
-  lamp.intensity = sight && day < 0.5 ? 1.4 * (1 - day * 2) : 0;
+  lamp.intensity = sight && day < 0.5 ? 0.8 * (1 - day * 2) : 0;
   lamp.position.set(P.x, P.y + 0.3, P.z);
   if (R.areaRec(V.S).kind === 'house') {
-    // indoors (C7): the sky's light comes in at the windows and the door, and a hearth or a candle is always lit
-    sun.intensity *= 0.35;
-    hemi.intensity = Math.max(hemi.intensity * 0.9, 0.55); // C8.6: rooms a little lighter, so what is in them reads
-    lamp.intensity = 1.2 + 0.5 * nightNow;
-    lamp.distance = 18;
-    lamp.position.set(P.x, P.y + 0.9, P.z);
+    // indoors (C7, C10): the sky's light comes in at the windows and the door; the lamp stands where a fire burns
+    // nearest, wavering a little, or if the house has none goes with the traveller
+    let f = null,
+      fd = 7;
+    for (const q of V.fires || []) {
+      const d = Math.hypot(q.x - P.x, q.z - P.z);
+      if (d < fd) (fd = d), (f = q);
+    }
+    if (f) {
+      const t = still ? 0 : performance.now() / 1000;
+      lamp.intensity = (0.5 + 0.35 * nightNow) * (1 + 0.05 * Math.sin(t * 9) * Math.sin(t * 5.3 + 1));
+      lamp.distance = 8.5;
+      lamp.position.set(f.x, f.y, f.z);
+    } else {
+      lamp.intensity = 0.26 + 0.34 * nightNow;
+      lamp.distance = 14;
+      lamp.position.set(P.x, P.y + 0.9, P.z);
+    }
   }
-  setWaterSky(scene.fog.color);
   updateSky(skyC, sunDir, day, storm ? R.stormOfNow(V.S) : null, frameDt);
+  setWaterSky(mixC.copy(scene.fog.color).lerp(skyBand(), 0.6)); // the sky a little above the horizon
   finishFrame();
 }
 function finishFrame() {
@@ -386,8 +436,13 @@ function finishFrame() {
   guard('the cat', () => catFrame(frameDt, still)); // C9: whiskers, paw prints (catpov.js)
   guard('sound', () => updateSound(frameDt));
   updateFx(frameDt, nightNow, still);
+  if (!still) flickerPools(performance.now() / 1000), updateLevels(performance.now() / 1000);
   // over water you stand in it, and on deep water (a boat, swimming) you are at its surface
-  const wat = V.base && V.base.waterAt && V.terrain === V.base ? V.base.waterAt(P.x, P.z) - 0.5 : -Infinity;
+  const land = V.base && V.terrain === V.base ? V.base : {},
+    wat = Math.max(
+      land.waterAt ? land.waterAt(P.x, P.z) - 0.5 : -Infinity,
+      land.deck ? land.deck(P.x, P.z) : -Infinity, // a bridge is walked on
+    );
   const target =
     Math.max(V.terrain.height(P.x, P.z), wat) + EYE + (R.aloft(V.S) ? 28 : still ? 0 : Math.sin(P.walked * 1.7) * 0.05); // flying: high above the land
   P.y = lerp(P.y, target, Math.abs(target - P.y) > 3 ? 0.06 : 0.35); // rise and fall slowly

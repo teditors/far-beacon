@@ -1,19 +1,15 @@
-/* The finish (C5.19), High only: the scene is drawn into a picture of its own (multisampled, so edges stay smooth),
+/* The finish (C5.19), Low and up: the scene is drawn into a picture of its own (multisampled, so edges stay smooth),
    then finished on the way to the screen, like a painting varnished:
    - bloom: what is brightest (the sun and its glow, fires, lamps, lit windows, glints on water) bleeds a soft light
      round itself, made from a quarter-size copy blurred twice;
    - grading: a touch more contrast and colour, the light warmed and the shadows cooled, the storybook palette;
    - a vignette: the corners darkened a little, to hold the eye in the middle.
    Three small extra passes a frame.
-   Commission 6 adds, in the last pass:
-   - the look's grade (above, `grade`);
-   - paper: a painted grain, fine speckle and long faint brush strokes fixed to the screen, so flat colour reads as
-     paint on paper (the look's `paper`). Medium and High. */
-import { Q } from './quality.js';
+   The look's own grade (above, `grade`) is in the last pass. */
+import { Q, lookOn } from './quality.js';
 import { NOW } from './mood.js';
 
 const postOn = () => !!Q.post;
-const paperOn = () => !!Q.paper && !!NOW.look;
 
 let T = null; // the render targets, sized to the screen
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)),
@@ -26,8 +22,10 @@ const bright = new THREE.ShaderMaterial({
   uniforms: { src: { value: null } },
   vertexShader: VERT,
   fragmentShader: `uniform sampler2D src; varying vec2 vUv;
-    void main(){ vec3 c = texture2D(src, vUv).rgb; float l = dot(c, vec3(0.3, 0.59, 0.11));
-      gl_FragColor = vec4(c * smoothstep(0.8, 1.0, l), 1.0); }`,
+    void main(){ vec4 t = texture2D(src, vUv); vec3 c = t.rgb; float m = max(c.r, max(c.g, c.b)), s = m - min(c.r, min(c.g, c.b));
+      // bright and coloured: fire, lamps, lit windows, the sun's own glow; not white snow or cloud, nor anything that is
+      // only lit by the sun, whatever its colour (cel.js writes 0 in alpha there)
+      gl_FragColor = vec4(c * smoothstep(0.86, 1.0, m) * smoothstep(0.4, 0.62, s) * t.a, 1.0); }`,
   depthTest: false,
   depthWrite: false,
 });
@@ -60,7 +58,6 @@ const FU = Object.assign(
     src: { value: null },
     glow: { value: null },
     strength: { value: 0.5 },
-    paper: { value: 0 },
   },
   G,
 );
@@ -69,12 +66,7 @@ const finish = new THREE.ShaderMaterial({
   vertexShader: VERT,
   fragmentShader: `uniform sampler2D src; uniform sampler2D glow; uniform float strength; varying vec2 vUv;
     uniform float sat; uniform float contrast; uniform vec3 liftT; uniform vec3 gainT; uniform vec3 liftC;
-    uniform float vignette; uniform float paper; uniform vec3 gainC; uniform float wash;
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-    float vnoise(vec2 p) {
-      vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0)), f.x), f.y);
-    }
+    uniform float vignette; uniform vec3 gainC; uniform float wash;
     void main(){
       vec3 c = texture2D(src, vUv).rgb + texture2D(glow, vUv).rgb * strength;
       float l = dot(c, vec3(0.3, 0.59, 0.11));
@@ -83,13 +75,6 @@ const finish = new THREE.ShaderMaterial({
       c *= mix(liftT, gainT, smoothstep(0.15, 0.8, l));           // the lights and the darks each lean their way
       c += liftC * (1.0 - smoothstep(0.0, 0.45, l));              // shade the colour of the air, never black
       c = mix(c, gainC, wash);                                    // washed pale toward the paper (other worlds)
-      if (paper > 0.0) {
-        vec2 px = gl_FragCoord.xy;
-        float grain = hash(floor(px / 1.5)) - 0.5;                                     // a fine speckle
-        vec2 q = vec2(px.x * 0.8 + px.y * 0.6, px.y * 0.8 - px.x * 0.6);                 // dabs on the slant
-        float dab = vnoise(q * vec2(0.025, 0.07)) + vnoise(q * vec2(0.06, 0.15)) * 0.5 - 0.75; // soft brush dabs
-        c *= 1.0 + paper * (grain * 0.045 + dab * 0.045) * (0.4 + 0.6 * smoothstep(0.05, 0.4, l));
-      }
       vec2 d = vUv - 0.5; c *= 1.0 - dot(d, d) * vignette;        // the vignette
       gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`,
   depthTest: false,
@@ -127,12 +112,15 @@ function targets(renderer) {
   if (T && T.w === w && T.h === h) return T;
   if (T) for (const k of ['main', 'a', 'b']) if (T[k]) T[k].dispose();
   const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat },
-    mopt = Object.assign({ stencilBuffer: true }, opt), // the outlines need the stencil (C7.1)
     main =
       renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget
-        ? new THREE.WebGLMultisampleRenderTarget(w, h, mopt)
-        : new THREE.WebGLRenderTarget(w, h, mopt);
+        ? new THREE.WebGLMultisampleRenderTarget(w, h, opt)
+        : new THREE.WebGLRenderTarget(w, h, opt);
   if (main.samples !== undefined) main.samples = 4;
+  if (renderer.capabilities.isWebGL2) {
+    // depth in 24 bits: with three's 16, a window's pane or a rug's pattern would sink into what it lies on
+    main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
+  }
   const qw = Math.max(1, w >> 2),
     qh = Math.max(1, h >> 2);
   T = { w, h, main, a: new THREE.WebGLRenderTarget(qw, qh, opt), b: new THREE.WebGLRenderTarget(qw, qh, opt), qw, qh };
@@ -153,7 +141,7 @@ function draw(renderer, scene, camera) {
   const t = targets(renderer),
     to = t.main;
   grade(NOW.look);
-  FU.paper.value = paperOn() ? NOW.look.paper : 0;
+  FU.strength.value = lookOn('glow') ? 0.8 : 0;
   renderer.setRenderTarget(to);
   renderer.render(scene, camera);
   const info = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };

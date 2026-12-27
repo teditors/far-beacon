@@ -1,23 +1,26 @@
-/* Ground with character (commission 8): eight kinds of ground you can tell apart at a glance, and no visible tiling.
+/* Ground with character: eight kinds of ground you can tell apart at a glance, drawn in clean shapes (commission 10
+   drew them anew; the kinds are commission 8's).
 
-   - EIGHT KINDS, in two textures of four channels each, all made in code: grass (tufts of blades), sand (wind ripples),
-     rock (broad plates and cracks), snow (soft drifts, glitter) | earth (clods and cracks), gravel (round pebbles, lit
-     on top), mud (dark wet pools and streaks), crust (a salt or ash pan's polygons). Each has its own scale and shape of
-     pattern, exaggerated, the cartoon way, and a tint of its own over the biome's colour.
+   - EIGHT KINDS, in two textures of four channels each, all made in code: grass (blades in tufts), sand (wind ripples),
+     rock (broad planes, cracks), snow (drifts with blue hollows) | earth (clods, cracks, pebbles), gravel (round stones),
+     mud (wet pools with a pale rim), crust (a salt or ash pan's plates). A channel holds a height of a sort: what stands
+     above 0.68 is drawn in the kind's light tone, what lies below 0.32 in its dark one, cut crisp at any size, so the
+     ground is always two to four flat tones and never a speckle.
    - WHICH KIND each point of the land is (kindsOf) comes from its colour (the biome's palette, so generated biomes work),
      how steep it is, and what the rules say lies there: a bog is mud, a salt pan crust, a frozen lake snow, scree gravel,
      a wood's floor earth and leaf, a stream's bank mud.
-   - NO TILING: a macro texture (four noises, one 168 m tile) warps where the grain is read, so its repeat slides and
-     never lines up; on High a second, rotated reading at another scale is blended in by the macro noise. The same macro
-     colours the land in patches a painter would lay in: lusher and drier grass, bare earth, and a meadow's flowers close
-     to (a few dots of white, yellow and violet).
+   - NO TILING: a macro texture (one 168 m tile) slides where the grain is read, so its repeat never lines up; on High a
+     second, larger and turned reading is laid in between. The same macro paints the land in broad flat patches: lusher
+     and drier grass, bare earth, drifts.
+   - CLIFFS: steep ground is rock lying in beds, drawn by height, so a hillside has strata and a cliff has ledges.
    - EDGES: where two kinds meet, the weights are sharpened and wobbled by noise, so a sand bank or a bare patch has a
-     crisp, irregular edge, and a thin darker line runs along it, like an outline in a storybook.
+     crisp, irregular edge, with a thin darker line along it.
 
-   Cost: on Low and Medium two texture reads a pixel, as before (the macro is given to each point of the ground,
-   and there is no finer second reading or flowers); on High seven, and the flowers. */
+   Cost: three texture reads a pixel (five on High, one on Fallback). */
+import { lerp } from './ctx.js';
 import { Q } from './quality.js';
-import { rnd, noiseField, stroke, fbm, stones, dataTexture, toByte } from './paint.js';
+import { CEL, celMat, patch } from './cel.js';
+import { REACH, UNITS as U, board, heights, noiseField, dataTexture, stones, toByte } from './paint.js';
 
 /* ---------- the textures ---------- */
 let TEX = null;
@@ -33,143 +36,132 @@ function pack(px, a, b, c, d) {
   t.dispose = () => {}; // made once, for every build
   return t;
 }
-// Voronoi cracks: for a pixel, how near it is to the edge between two cells (0 on the crack), and the cell's number.
-function cracks(px, n, seed, jit) {
-  const at = stones(px, n, rnd(seed), jit);
-  return (x, y) => {
-    const c = at(x, y);
-    return { edge: (c.d2 - c.d1) / (px / n), b: c.b, dy: c.dy / (px / n) };
-  };
-}
 function textures() {
   const px = Q.texPx >= 256 ? 256 : 128;
   if (TEX && TEX.px === px) return TEX;
-  const sm = (a, b, v) => (v <= a ? 0 : v >= b ? 1 : ((v - a) / (b - a)) ** 2 * (3 - (2 * (v - a)) / (b - a))),
-    S = px / 128,
-    r = rnd(1913),
-    N = px * px,
-    big = noiseField(px, 4, 11),
-    mid = noiseField(px, 12, 12),
-    fine = noiseField(px, 40, 13),
-    F = fbm(px, 14);
-  // grass: tufts of upright blades in clumps, light tips and dark roots, over a mottle
-  const grass = new Float32Array(N);
-  for (let i = 0; i < N; i++) grass[i] = 0.5 + (big[i] - 0.5) * 0.3 + (mid[i] - 0.5) * 0.35;
-  for (let k = 0; k < 260 * S * S; k++) {
-    const cx = r() * px,
-      cy = r() * px;
-    for (let b = 0; b < 6; b++) {
-      const x = cx + (r() - 0.5) * 5 * S,
-        y = cy + (r() - 0.5) * 3 * S,
-        lean = (r() - 0.5) * 0.7,
-        len = (3 + Math.floor(r() * 5)) * S;
-      stroke(grass, px, x, y + len, lean * 0.4, -1, Math.ceil(len * 0.4), 0, -0.2); // the root, in shade
-      stroke(grass, px, x, y, lean, -1, Math.ceil(len * 0.6), 0, 0.24); // the blade, in the light
+  const mid = noiseField(px, 12, 12),
+    big = noiseField(px, 4, 11);
+  // grass: tufts of blades, each blade a tapering stroke, light ones over dark roots
+  let B = board(px, 1913);
+  for (let k = 0; k < 120; k++) {
+    const x = B.r() * U,
+      y = B.r() * U,
+      n = 2 + Math.floor(B.r() * 3),
+      dark = B.r() < 0.5;
+    for (let b = 0; b < n; b++) {
+      const lean = (b - (n - 1) / 2) * 3.4 + (B.r() - 0.5) * 2,
+        len = 8 + B.r() * 8;
+      B.stroke(dark ? B.D : B.L, x + (b - n / 2) * 1.6, y, x + lean * 1.6, y - len, 1.25, 0.2);
     }
   }
-  // sand: long wind ripples, bent by the noise, with a light crest and a shaded lee; a few grains
-  const sand = new Float32Array(N);
-  for (let y = 0; y < px; y++)
-    for (let x = 0; x < px; x++) {
-      const i = y * px + x,
-        ph = (y / px) * 9 + big[i] * 2.2 + mid[i] * 0.8,
-        w = ph - Math.floor(ph);
-      sand[i] = 0.5 + (w < 0.72 ? (w / 0.72) * 0.3 - 0.1 : 0.2 - ((w - 0.72) / 0.28) * 0.5) * 0.75 + F[i] * 0.12;
-    }
-  for (let k = 0; k < 500 * S * S; k++) sand[Math.floor(r() * N)] += r() < 0.5 ? -0.2 : 0.18;
-  // rock: broad plates, each its own tone, split by dark cracks, with a lit upper edge
-  const rock = new Float32Array(N),
-    plates = cracks(px, 5, 21, 0.9);
-  for (let y = 0; y < px; y++)
-    for (let x = 0; x < px; x++) {
-      const i = y * px + x,
-        c = plates(x, y);
-      rock[i] =
-        0.12 +
-        (0.38 + (c.b - 0.5) * 0.3 - c.dy * 0.12 + (c.edge < 0.09 ? 0.08 : 0) + F[i] * 0.25 + (fine[i] - 0.5) * 0.1) *
-          sm(0.02, 0.05, c.edge);
-    }
-  // snow: soft drifts, a few blue shadows, and glitter
-  const snow = new Float32Array(N);
-  for (let i = 0; i < N; i++) snow[i] = 0.58 + (big[i] - 0.5) * 0.3 + (mid[i] - 0.5) * 0.14;
-  for (let k = 0; k < 220 * S * S; k++) snow[Math.floor(r() * N)] += 0.3;
-  // earth: clods, each lit on top and dark beneath, with cracks between, and grit
-  const earth = new Float32Array(N),
-    clods = cracks(px, 14, 31, 1);
-  for (let y = 0; y < px; y++)
-    for (let x = 0; x < px; x++) {
-      const i = y * px + x,
-        c = clods(x, y);
-      earth[i] = 0.34 + (0.18 + (c.b - 0.5) * 0.16 - c.dy * 0.16 + F[i] * 0.2) * sm(0.03, 0.08, c.edge);
-    }
-  for (let k = 0; k < 600 * S * S; k++) earth[Math.floor(r() * N)] += r() < 0.5 ? -0.25 : 0.15;
-  // gravel: round pebbles packed close, each lit on top and shaded below, dark between
-  const gravel = new Float32Array(N),
-    peb = stones(px, 22, rnd(41), 0.95),
-    pc = px / 22;
-  for (let y = 0; y < px; y++)
-    for (let x = 0; x < px; x++) {
-      const i = y * px + x,
-        c = peb(x, y),
-        gap = (c.d2 - c.d1) / pc;
-      gravel[i] = 0.16 + (0.34 + (c.b - 0.5) * 0.4 - (c.dy / pc) * 0.45 + F[i] * 0.1) * sm(0.07, 0.17, gap);
-    }
-  // mud: dark smooth pools with light rims, streaks where it was walked
-  const mud = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    const p = mid[i] * 0.7 + big[i] * 0.3;
-    mud[i] = p > 0.56 ? 0.28 + (p - 0.56) * 0.2 : p > 0.5 ? 0.62 : 0.5 + (fine[i] - 0.5) * 0.18 + F[i] * 0.1;
+  const grass = heights(B);
+  // sand: long wind ripples, broken here and there, a lit crest and a shaded lee
+  B = board(px, 5);
+  B.each((x, y, i) => {
+    const ph = (y / U) * 7 + big[i] * 1.9 + mid[i] * 0.55,
+      w = (ph - Math.floor(ph)) * (U / 7),
+      brk = (mid[i] - 0.42) * 26; // where the ripple dies out
+    B.L[i] = Math.min(1.5 - Math.abs(w - 14), brk);
+    B.D[i] = Math.min(2.4 - Math.abs(w - 19), brk + 2);
+  });
+  for (let k = 0; k < 14; k++) B.spot(B.D, B.r() * U, B.r() * U, 1 + B.r());
+  const sand = heights(B);
+  // rock: broad planes, each its own tone, some split by cracks, with a lit upper edge
+  B = board(px, 21);
+  const plates = stones(px, 4, B.r, 0.95);
+  B.each((x, y, i) => {
+    const c = plates(x / B.k - 0.5, y / B.k - 0.5),
+      d = ((c.d2 - c.d1) * B.k) / 2 + (mid[i] - 0.5) * 5;
+    B.T[i] = c.b < 0.25 ? 0.26 : c.b > 0.75 ? 0.74 : 0.5;
+    if (c.b > 0.3) B.D[i] = Math.max(B.D[i], 1.2 - d);
+  });
+  for (let k = 0; k < 9; k++) B.crack(B.D, B.r() * U, B.r() * U, B.r() * 6.3, 12, 5, 1.9, 1.2);
+  const rock = heights(B, 2);
+  // snow: broad drifts, a hollow of blue shade under the lip of each, a few glints
+  B = board(px, 31);
+  B.each((x, y, i) => {
+    const ph = (y / U) * 2 + big[i] * 1.6 + mid[i] * 0.25,
+      w = (ph - Math.floor(ph)) * (U / 2),
+      brk = (mid[i] * 0.4 + big[i] * 0.6 - 0.46) * 60;
+    B.D[i] = Math.min(6 - Math.abs(w - 40), brk);
+    B.L[i] = Math.min(2.2 - Math.abs(w - 30), brk);
+  });
+  // (and small marks the wind left between them, so no stretch of snow is a blank sheet)
+  for (let k = 0; k < 46; k++) {
+    const x = B.r() * U,
+      y = B.r() * U,
+      l = 4 + B.r() * 9;
+    B.stroke(k % 3 ? B.D : B.L, x, y, x + l, y + (B.r() - 0.5) * 3, 0.9 + B.r() * 0.5, 0.3);
   }
-  for (let k = 0; k < 40 * S; k++) stroke(mud, px, r() * px, r() * px, r() - 0.5, r() - 0.5, 10 * S, S > 1 ? 1 : 0, -0.12);
-  // crust: a salt or ash pan, big pale polygons with thin dark raised cracks
-  const crust = new Float32Array(N),
-    pans = cracks(px, 6, 51, 0.8);
-  for (let y = 0; y < px; y++)
-    for (let x = 0; x < px; x++) {
-      const i = y * px + x,
-        c = pans(x, y);
-      crust[i] = 0.15 + (c.edge < 0.06 ? 0.57 : 0.41 + (c.b - 0.5) * 0.08 + (fine[i] - 0.5) * 0.1) * sm(0.012, 0.03, c.edge);
-    }
-  // the macro: big blotches, a middle noise, a patch noise and a fine one for wobbling edges (one tile of 190 m)
+  for (let k = 0; k < 22; k++) B.spot(B.D, B.r() * U, B.r() * U, 0.7 + B.r() * 0.7);
+  const snow = heights(B, 3);
+  // earth: clods between broken cracks, and pebbles, each with its own shade
+  B = board(px, 41);
+  const clods = stones(px, 8, B.r, 1);
+  B.each((x, y, i) => {
+    const c = clods(x / B.k - 0.5, y / B.k - 0.5);
+    if (c.b > 0.35) B.D[i] = Math.min(1.1 - ((c.d2 - c.d1) * B.k) / 2 - (mid[i] - 0.5) * 4, REACH);
+  });
+  for (let k = 0; k < 34; k++) pebble(B, B.r() * U, B.r() * U, 1.5 + B.r() * 2.6);
+  const earth = heights(B);
+  // gravel: round stones packed close, each with a crescent of light, dark between
+  B = board(px, 51);
+  const peb = stones(px, 13, B.r, 0.95),
+    cell = U / 13;
+  B.each((x, y, i) => {
+    const c = peb(x / B.k - 0.5, y / B.k - 0.5),
+      d = Math.min(((c.d2 - c.d1) * B.k) / 2 - 1.5, cell * 0.62 - c.d1 * B.k);
+    B.J[i] = Math.min(REACH, d + 1);
+    B.T[i] = 0.44 + 0.13 * c.b;
+    B.L[i] = Math.min(1.6 - Math.abs(d - 2.6), (c.dy * B.k) / 3 - 0.4);
+  });
+  const gravel = heights(B, 2);
+  // mud: dark wet pools with a pale rim, and drag marks
+  B = board(px, 61);
+  B.each((x, y, i) => {
+    const p = (mid[i] * 0.55 + big[i] * 0.45 - 0.55) * 110;
+    B.D[i] = p;
+    B.L[i] = 1.3 - Math.abs(p + 4.5);
+  });
+  for (let k = 0; k < 14; k++) {
+    const x = B.r() * U,
+      y = B.r() * U;
+    B.stroke(B.L, x, y, x + 9 + B.r() * 12, y + (B.r() - 0.5) * 4, 1, 0.2);
+  }
+  const mud = heights(B);
+  // crust: a salt or ash pan, big pale plates with thin cracks and curled, lit rims
+  B = board(px, 71);
+  const pans = stones(px, 5, B.r, 0.8);
+  B.each((x, y, i) => {
+    const c = pans(x / B.k - 0.5, y / B.k - 0.5),
+      d = ((c.d2 - c.d1) * B.k) / 2 + (mid[i] - 0.5) * 2;
+    B.J[i] = Math.min(REACH, d - 1.1);
+    B.L[i] = Math.min(1.1 - Math.abs(d - 4.2), (c.dy * B.k) / 4);
+    B.T[i] = c.b < 0.2 ? 0.42 : 0.52;
+  });
+  const crust = heights(B, 2);
+  // the macro (one tile of 168 m): r broad patches, g a middle noise, b patches of another kind, a small wobble
   const M = 256,
-    m1 = noiseField(M, 5, 61),
+    m1 = noiseField(M, 7, 61),
     m2 = noiseField(M, 19, 62),
     m3 = noiseField(M, 11, 63),
-    m4 = noiseField(M, 70, 64),
+    m4 = noiseField(M, 64, 64),
     mac = new Uint8Array(M * M * 4);
   for (let i = 0; i < M * M; i++) {
-    mac[i * 4] = toByte(m1[i]);
+    mac[i * 4] = toByte(m1[i] * 0.7 + m2[i] * 0.3);
     mac[i * 4 + 1] = toByte(m2[i]);
     mac[i * 4 + 2] = toByte(m3[i] * 0.75 + m4[i] * 0.25);
     mac[i * 4 + 3] = toByte(m4[i]);
   }
   const macro = dataTexture(mac, M);
   macro.dispose = () => {};
-  TEX = { px, a: pack(px, grass, sand, rock, snow), b: pack(px, earth, gravel, mud, crust), macro, mac, M };
+  TEX = { px, a: pack(px, grass, sand, rock, snow), b: pack(px, earth, gravel, mud, crust), macro };
   return TEX;
 }
-
-// The macro noise at a point of the land (metres, the land's frame), as the shader reads it: for Low and Medium it is
-// given to each point of the ground instead (one texture read a pixel fewer). 168 m a tile: a region is six, so the
-// pattern does not jump when the land is rebuilt across a border.
-const MACRO_M = 168;
-function macroAt(x, z, out) {
-  const T = textures(),
-    n = T.M,
-    u = (((x / MACRO_M) % 1) + 1) % 1,
-    v = (((z / MACRO_M) % 1) + 1) % 1,
-    fx = u * n - 0.5,
-    fz = v * n - 0.5,
-    x0 = Math.floor(fx),
-    z0 = Math.floor(fz),
-    tx = fx - x0,
-    tz = fz - z0,
-    at = (i, j, c) => T.mac[((((j % n) + n) % n) * n + (((i % n) + n) % n)) * 4 + c] / 255;
-  for (let c = 0; c < 4; c++)
-    out[c] =
-      (at(x0, z0, c) * (1 - tx) + at(x0 + 1, z0, c) * tx) * (1 - tz) +
-      (at(x0, z0 + 1, c) * (1 - tx) + at(x0 + 1, z0 + 1, c) * tx) * tz;
-  return out;
+// a stone on the ground: a lit top and a shaded foot
+function pebble(B, x, y, w) {
+  B.stroke(B.D, x, y + 1.1, x + w, y + 1.1, w, w * 0.8);
+  B.stroke(B.L, x, y - 0.6, x + w, y - 0.6, w * 0.8, w * 0.6);
 }
 
 /* ---------- which kinds a point is ---------- */
@@ -222,82 +214,198 @@ function kindsOf(c, steep, ctx, out) {
 }
 
 /* ---------- the material ---------- */
+// Past where the haze has closed over it the land sinks away, so that a hill cut off at the edge of what is drawn never
+// stands against the sky like a wall.
+const SINK = `
+{
+  float gone = distance((modelMatrix * vec4(transformed, 1.0)).xz, cameraPosition.xz) / fogFar;
+  transformed.y -= 260.0 * smoothstep(0.93, 1.06, gone);
+}
+#include <project_vertex>`;
+const sinking = (vs) =>
+  vs.replace('#include <common>', '#include <common>\nuniform float fogFar;').replace('#include <project_vertex>', SINK);
+const TINT = (
+  a,
+  b,
+) => `${a}.x * vec3(0.97, 1.02, 0.9) + ${a}.y * vec3(1.05, 0.99, 0.84) + ${a}.z * vec3(0.9, 0.94, 1.02) + ${a}.w * vec3(1.02, 1.04, 1.08)
+  + ${b}.x * vec3(1.03, 0.88, 0.74) + ${b}.y * vec3(0.95, 0.96, 1.0) + ${b}.z * vec3(0.7, 0.66, 0.62) + ${b}.w * vec3(1.07, 1.05, 1.02)`;
+/* Fallback's: a shader of its own, since the land fills half the picture. The kinds' tints are worked out once, when the
+   land is built (plainTint), and the slope to the sun, the haze and the lantern at the corners; a pixel reads one
+   texture (broad flat patches, bare earth through the grass) and cuts the light into the same bands as cel.js. */
+const TINTS = [
+  [0.97, 1.02, 0.9],
+  [1.05, 0.99, 0.84],
+  [0.9, 0.94, 1.02],
+  [1.02, 1.04, 1.08],
+  [1.03, 0.88, 0.74],
+  [0.95, 0.96, 1.0],
+  [0.7, 0.66, 0.62],
+  [1.07, 1.05, 1.02],
+];
+// the colour of a corner (c: r, g, b) under the kinds k (eight shares), changed in place
+function plainTint(c, k) {
+  const grey = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) * 0.16 * k[0];
+  for (let e = 0; e < 3; e++) {
+    let t = 0;
+    for (let i = 0; i < 8; i++) t += k[i] * TINTS[i][e];
+    c[e] = (c[e] * (1 - 0.16 * k[0]) + grey) * t;
+  }
+  const lum = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11,
+    f = lum > 0.5 ? (0.5 + (lum - 0.5) * 0.4) / lum : 1;
+  // (snow is white, and a little blue, whatever the land's own colour)
+  for (let e = 0; e < 3; e++) c[e] = lerp(c[e] * f, [0.64, 0.7, 0.8][e], 0.8 * Math.min(1, k[3]));
+  return c;
+}
+let PLAIN = null;
+function plainGround(T) {
+  if (PLAIN) return PLAIN;
+  PLAIN = new THREE.ShaderMaterial({
+    lights: true,
+    fog: true,
+    uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.lights, THREE.UniformsLib.fog]), {
+      gM: { value: T.macro },
+      celE: CEL.celE,
+      celSunW: CEL.celSunW,
+    }),
+    vertexShader: `#include <common>
+attribute vec4 color; uniform vec3 celSunW; uniform float fogNear; uniform float fogFar;
+varying vec4 vCol; varying vec4 vG; varying vec2 vS;
+#if NUM_POINT_LIGHTS > 0
+struct PointLight { vec3 position; vec3 color; float distance; float decay; }; uniform PointLight pointLights[NUM_POINT_LIGHTS];
+varying float vP;
+#endif
+void main() {
+  vS = vec2(position.y * 0.21, 1.0 - normal.y);
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  #if NUM_POINT_LIGHTS > 0
+    vP = 1.0 - distance(pointLights[0].position, mv.xyz) / max(0.01, pointLights[0].distance);
+  #endif
+  vCol = color;
+  vG = vec4(position.xz / 168.0, dot(normal, celSunW) / max(0.05, celSunW.y) - 0.45, smoothstep(abs(fogNear), fogFar, -mv.z));
+  mv.xyz -= viewMatrix[1].xyz * (260.0 * smoothstep(0.93, 1.06, length(mv.xyz) / fogFar));
+  gl_Position = projectionMatrix * mv;
+}`,
+    fragmentShader: `uniform sampler2D gM; uniform vec4 celE; uniform vec3 fogColor; uniform float fogNear;
+struct DirectionalLight { vec3 direction; vec3 color; }; uniform DirectionalLight directionalLights[1];
+struct HemisphereLight { vec3 direction; vec3 skyColor; vec3 groundColor; }; uniform HemisphereLight hemisphereLights[1];
+varying vec4 vCol; varying vec4 vG; varying vec2 vS;
+#if NUM_POINT_LIGHTS > 0
+struct PointLight { vec3 position; vec3 color; float distance; float decay; }; uniform PointLight pointLights[NUM_POINT_LIGHTS];
+varying float vP;
+#endif
+void main() {
+  vec4 M = texture2D(gM, vG.xy);
+  vec4 s = clamp((vec4(vG.zz, M.rb) - vec4(celE.xy, 0.5, 0.62)) * vec4(25.0, 25.0, 20.0, 25.0) + 0.5, 0.0, 1.0);
+  vec3 light = hemisphereLights[0].skyColor + directionalLights[0].color * mix(celE.z * s.x, 1.0, s.y);
+  #if NUM_POINT_LIGHTS > 0
+    light += pointLights[0].color * (0.5 * step(0.15, vP) + 0.5 * step(0.5, vP));
+  #endif
+  vec3 c = min(vCol.rgb * light * (0.95 + 0.09 * s.z - vec3(-0.18, 0.14, 0.34) * (s.w * vCol.a)) * (1.0 - 0.16 * step(0.24, vS.y) * step(0.5, fract(vS.x + M.g))), vec3(1.0));
+  float b = vG.w * 5.0, i = floor(b);
+  gl_FragColor = vec4(mix(c, fogColor, fogNear < 0.0 ? (i + clamp((b - i) * 3.3 - 1.15, 0.0, 1.0)) * 0.2 : vG.w), 0.0);
+}`,
+  });
+  PLAIN.dispose = () => {}; // kept for the next land
+  return PLAIN;
+}
 function groundsMaterial() {
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }),
-    T = textures(),
-    hi = !!Q.shadows && Q.ratio > 2; // High: the macro and the fine detail read per pixel, a second rotated reading, flowers
-  mat.onBeforeCompile = (sh) => {
+  const T = textures();
+  if (Q.lite) return plainGround(T);
+  const mat = celMat({}, { ground: true }),
+    hi = !!Q.shadows && Q.ratio > 2; // High: a second, larger reading
+  return patch(mat, 'grounds' + (hi ? '-hi' : ''), (sh) => {
     sh.uniforms.gA = { value: T.a };
     sh.uniforms.gB = { value: T.b };
     sh.uniforms.gM = { value: T.macro };
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute vec4 surf;\nattribute vec4 surf2;\nattribute vec4 mac;\nvarying vec4 vSurf;\nvarying vec4 vSurf2;\nvarying vec4 vMac;\nvarying vec2 vGround;\nvarying float vNear;',
+        '#include <common>\nattribute vec4 surf;\nattribute vec4 surf2;\nvarying vec4 vSurf;\nvarying vec4 vSurf2;\nvarying vec2 vGround;\nvarying vec4 vLie;',
       )
       .replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\nvSurf = surf;\nvSurf2 = surf2;\nvMac = mac;\nvGround = position.xz / 4.8;\nvNear = clamp(1.0 - (-mvPosition.z - 50.0) / 170.0, 0.0, 1.0);',
+        '#include <project_vertex>\nvSurf = surf;\nvSurf2 = surf2;\nvGround = position.xz / 4.8;\nvLie = vec4(normal, position.y);',
       );
+    sh.vertexShader = sinking(sh.vertexShader);
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
 uniform sampler2D gA; uniform sampler2D gB; uniform sampler2D gM;
-varying vec4 vSurf; varying vec4 vSurf2; varying vec4 vMac; varying vec2 vGround; varying float vNear;
+varying vec4 vSurf; varying vec4 vSurf2; varying vec2 vGround; varying vec4 vLie;
+float hash1(float n) { return fract(sin(n * 91.345) * 47453.545); }
 float maxOf(vec4 v) { return max(max(v.x, v.y), max(v.z, v.w)); }`,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-${hi ? 'vec4 M = texture2D(gM, vGround * (4.8 / 168.0));' : 'vec4 M = vMac;'}
-// crisp, wobbling edges between kinds: each weight nudged by noise, then cubed, so the stronger kind wins
+vec4 M = texture2D(gM, vGround * (4.8 / 168.0));
+// crisp, wobbling edges between kinds: each weight nudged by noise, then raised, so the stronger kind wins
 vec4 w1 = vSurf * (0.55 + 0.9 * vec4(M.a, M.g, 1.0 - M.a, M.b));
 vec4 w2 = vSurf2 * (0.55 + 0.9 * vec4(1.0 - M.g, M.a, M.b, 1.0 - M.b));
-w1 = w1 * w1 * w1; w2 = w2 * w2 * w2;
-float wt = dot(w1, vec4(1.0)) + dot(w2, vec4(1.0)) + 1e-4;
+w1 = w1 * w1 * w1; w2 = w2 * w2 * w2; w1 *= w1; w2 *= w2;
+float wt = dot(w1, vec4(1.0)) + dot(w2, vec4(1.0)) + 1e-6;
 w1 /= wt; w2 /= wt;
 // bare earth in patches through the grass, sharp-edged
-float bare = smoothstep(0.58, 0.61, M.b) * w1.x;
+float bare = cutS(0.62, M.b) * w1.x;
 w2.x += bare; w1.x -= bare;
 // the grain, read where the macro has slid it, so it never repeats in line
-vec2 uv = vGround + (M.rg - 0.5) * 1.7;
+vec2 uv = vGround + (M.rg - 0.5) * 2.2;
 float grain = dot(texture2D(gA, uv), w1) + dot(texture2D(gB, uv), w2);
 ${
   hi
-    ? `vec2 uv2 = mat2(0.8, -0.6, 0.6, 0.8) * vGround * 0.63 + 0.37;
-float grain2 = dot(texture2D(gA, uv2), w1) + dot(texture2D(gB, uv2), w2);
-grain = mix(grain, grain2, smoothstep(0.3, 0.7, M.g));`
+    ? `vec2 uv2 = mat2(0.8, -0.6, 0.6, 0.8) * vGround * 0.27 + 0.37;
+float g2 = dot(texture2D(gA, uv2), w1) + dot(texture2D(gB, uv2), w2);
+grain = mix(grain, g2, cutS(0.56, M.g) * 0.999);`
     : ''
 }
-${hi ? 'float fineG = dot(texture2D(gA, uv * 4.37 + 0.31), w1) + dot(texture2D(gB, uv * 4.37 + 0.31), w2);' : 'float fineG = 0.5;'}
 // each kind's own tint over the biome's colour
-vec3 tint = w1.x * vec3(0.97, 1.01, 0.92) + w1.y * vec3(1.03, 0.99, 0.86) + w1.z * vec3(0.9, 0.94, 1.02) + w1.w * vec3(1.03, 1.04, 1.08)
-  + w2.x * vec3(1.02, 0.88, 0.74) + w2.y * vec3(0.93, 0.95, 1.0) + w2.z * vec3(0.72, 0.68, 0.62) + w2.w * vec3(1.08, 1.06, 1.02);
-// lusher and drier grass in big patches
-float lushG = smoothstep(0.38, 0.62, M.r * 0.6 + M.g * 0.4);
-tint *= mix(vec3(1.0), mix(vec3(1.08, 1.02, 0.8), vec3(0.8, 0.92, 0.8), lushG), w1.x);
+vec3 tint = ${TINT('w1', 'w2')};
+// broad patches in flat tones: lusher and drier grass, lighter and darker ground
+float pf = M.r + (grain - 0.5) * 0.09 + (M.a - 0.5) * 0.05;
+float p1 = cutS(0.42, pf), p2 = cutS(0.57, pf);
+tint *= mix(mix(vec3(0.95), vec3(1.0), p1), vec3(1.05), p2);
+tint *= mix(vec3(1.0), mix(mix(vec3(1.1, 1.03, 0.8), vec3(1.0), p1), vec3(0.84, 0.96, 0.86), p2), w1.x);
 diffuseColor.rgb *= tint;
-// pale ground (salt, snow, chalk) stays chalky, never blown to white in the sun: its lightness is eased above 0.5
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), 0.16 * w1.x); // grass is never neon
+// pale ground (salt, snow, chalk, sand) keeps room above it for the light: its lightness is eased past 0.5
 float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-if (lum > 0.5) diffuseColor.rgb *= (0.5 + (lum - 0.5) * 0.35) / lum;
-diffuseColor.rgb *= mix(1.0, 0.5 + 1.0 * grain, 0.4 + 0.6 * vNear) * mix(1.0, 0.72 + 0.56 * fineG, vNear * vNear);
+if (lum > 0.5) diffuseColor.rgb *= (0.5 + (lum - 0.5) * 0.4) / lum;
+// snow is white, whatever the land's own colour under it, and blue where it lies in hollows
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.665, 0.73), 0.72 * w1.w);
+// the drawing: a light tone and a dark one, each kind as strong as suits it
+float lt = cutS(0.68, grain), dk = 1.0 - cutS(0.32, grain);
+float kl = dot(w1, vec4(0.2, 0.1, 0.12, 0.09)) + dot(w2, vec4(0.14, 0.2, 0.3, 0.09));
+float kd = dot(w1, vec4(0.2, 0.13, 0.26, 0.1)) + dot(w2, vec4(0.24, 0.34, 0.26, 0.24));
+// steep ground is rock, and rock lies in beds: each bed its own tone, a lit lip above and a dark seam below, split
+// here and there from top to bottom
+vec3 lie = normalize(vLie.xyz);
+vec3 gp = vec3(vGround.x * 4.8, vLie.w, vGround.y * 4.8), gn = normalize(cross(dFdy(gp), dFdx(gp)) + 1e-9);
+float cliff = cutS(0.235, max(1.0 - lie.y, (1.0 - abs(gn.y)) * 0.85) + (M.a - 0.5) * 0.12) * (1.0 - w1.w * 0.6);
+if (cliff > 0.0) {
+  float run = abs(lie.x) > abs(lie.z) ? vGround.y : vGround.x, by = vLie.w * 0.3 + 0.42 * sin(vLie.w * 0.62 + M.r * 5.0) + (M.g - 0.5) * 1.3 + (M.a - 0.5) * 0.45 + (M.r - 0.5) * 3.0;
+  float bw = clamp(fwidth(vLie.w) * 0.42 + 0.004, 0.004, 0.5), bed = floor(by), bf = by - bed, h = hash1(bed);
+  float jx = run * (0.7 + h * 1.1) + h * 17.0 + (M.a - 0.5) * 0.9 + sin(vLie.w * 1.9 + h * 9.0) * 0.07, jw = clamp(fwidth(run) * 2.0 + 0.004, 0.004, 0.5), jn = floor(jx), jf = jx - jn, jh = hash1(jn + bed * 7.3);
+  float seen = 1.0 - smoothstep(0.25, 0.5, max(bw, jw * 0.6)); // too far off to draw: one tone
+  float tone = 0.94 + 0.2 * floor(h * 3.0) * 0.5 + (jh > 0.8 ? -0.07 : 0.0) + 0.07 * cutS(0.6, M.a);
+  tone *= 1.0 + 0.16 * smoothstep(0.8 - bw, 0.8 + bw, bf);
+  tone *= 1.0 - 0.34 * (1.0 - smoothstep(0.1 - bw, 0.1 + bw, bf));
+  tone *= 1.0 - 0.3 * (1.0 - smoothstep(0.045 - jw, 0.045 + jw, abs(jf - 0.5))) * step(0.72, jh) * step(bf, 0.45 + jh * 0.4);
+  float gl = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+  vec3 face = mix(diffuseColor.rgb, gl * vec3(1.06, 0.99, 0.9), 0.55);
+  lt *= 1.0 - cliff; dk *= 1.0 - cliff;
+  diffuseColor.rgb = mix(diffuseColor.rgb, face * mix(1.0, tone, seen), cliff);
+  celBump += cliff * seen * (h - 0.5) * 0.18;
+}
+diffuseColor.rgb *= 1.0 + lt * kl;
+diffuseColor.rgb *= 1.0 - dk * kd * mix(vec3(1.05, 1.0, 0.82), vec3(2.0, 1.35, 0.55), w1.w);
 // a thin darker line where two kinds meet
 float edge = 1.0 - max(maxOf(w1), maxOf(w2));
-diffuseColor.rgb *= 1.0 - 0.22 * smoothstep(0.32, 0.46, edge) * (0.5 + 0.5 * vNear);
-${hi ? '' : '/*'}
-// a meadow's flowers, close to: a few dots in the grass where the patch noise is low
-vec2 fp = vGround * 30.0, fc = floor(fp);
-float h = fract(sin(dot(fc, vec2(12.9898, 78.233))) * 43758.5453);
-vec2 fo = fract(fp) - 0.5 - (vec2(fract(h * 17.0), fract(h * 31.0)) - 0.5) * 0.5;
-float fl = step(0.97, h) * (1.0 - smoothstep(0.12, 0.2, length(fo))) * smoothstep(0.34, 0.22, M.b) * step(0.5, w1.x) * vNear * vNear;
-vec3 petal = h > 0.99 ? vec3(0.62, 0.48, 0.86) : h > 0.98 ? vec3(1.0, 0.84, 0.3) : vec3(1.0, 0.98, 0.92);
-diffuseColor.rgb = mix(diffuseColor.rgb, petal * 0.9, fl * 0.85);
-${hi ? '' : '*/'}`,
+diffuseColor.rgb *= 1.0 - 0.16 * cutS(0.4, edge);
+// snow and sand lie in drifts: the light's bands wander over them
+celBump += (M.g - 0.5) * (0.2 * w1.w + 0.16 * w1.y + 0.06);`,
       );
-  };
-  mat.customProgramCacheKey = () => 'ground-grounds' + (hi ? '-hi' : '-lo');
-  return mat;
+  });
 }
 
-export { groundsMaterial, kindsOf, specialKind, macroAt, KINDS, textures as groundsTextures };
+export { groundsMaterial, kindsOf, plainTint, specialKind, KINDS, textures as groundsTextures };

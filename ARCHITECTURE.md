@@ -167,13 +167,14 @@ Every place you walk into is an area; commission 4 added four kinds of level and
 - **Rooms by use** (`rules/rooms.js`, data `content/rooms.js`, merged into `C.things` in content/index.js):
   `furnishByUse` furnishes houses (`furnish` still does ruins and levels): `far` and `rows` placement, seats round
   tables, `groups` (what goes with a piece), `near` (where a small thing belongs), abandoned houses. A dwelling's rooms
-  come from `plans` by wealth. The view draws new kinds and grade or broken variants in `view/furniture.js`.
+  come from `plans` by wealth. The view draws furniture in `view/furniture.js` and small things in `view/trinkets.js`.
 - **The ground** (`view/grounds.js`): eight kinds in two textures; `kindsOf` gives each point of the land its weights
   (`surf`, `surf2` attributes) and `macroAt` its macro noise on Low and Medium (`mac`); High reads the macro per pixel.
 - **Roads** (`view/roads.js`): `roadLines` turns the road tiles into smoothed lines; `roadsGroup` lays the ribbons
-  (street, old, track) and the instanced edges and bridges; `T.roadNear` tells grass and fields where the way is.
+  (street, old, track) and the instanced edges and lists the `bridges`, which scene.js builds (`view/bridges.js`); `T.roadNear`
+  tells grass, trees and fields where the way is, and `T.deck(x, z)` how high a bridge stands, for whoever is on it.
 - **Fields** (`view/fields.js`): fields round towns in sight, built with the land; `T.inField` keeps trees, rocks and
-  grass off them.
+  grass off them. A crop is an entry in `PLANTS`, a wall or hedge one in `BOUND`; both are drawn through `makeLODs`.
 
 ## Themes: Super Feline Mode (commission 9)
 
@@ -192,7 +193,7 @@ chance. The rules only say which theme a world wears and turn text into it; the 
   (ui.js rebuilds the scene and shows the splash, `view/catsplash.js`). Text that must not be turned sits under an
   element with `data-notheme`. New text needs nothing: it is turned because it is shown.
 - **Models**: the view's model makers read `feline()` (themeflag.js) and use the catted kit: `view/catkit.js` (cat
-  heads, tails, the feline foes, on the same joints as actors.js) and `view/catworld.js` (the beacon, the camp, ruins,
+  heads, tails), `view/catfoes.js` (the feline foes and the town's cats, on the same joints as actors.js) and `view/catworld.js` (the beacon, the camp, ruins,
   roofs, cat trees, the sun). The theme is in `cachedModel`'s key (scene.js) and in actors' and trees' model keys.
 - **Sound**: sound.js asks `bank()` (the theme's `sounds`): each instrument of the score becomes a voice in
   `view/catsound.js` (meow, mrrow, trill, purr), the foes' calls and events (nap, fight, click) become cat sounds.
@@ -205,7 +206,7 @@ chance. The rules only say which theme a world wears and turn text into it; the 
 - **Being a cat** (`view/catpov.js`, `catFrame` every frame from run.js): the overlay (ears, the paw, the nap's z's,
   the bubble; page elements over the scene, never taking a tap), the paw-print trail (one instanced mesh that moves with
   the frame through actors.js's `SHIFTS`), and the zoomies (view speed only). Cats asleep on furniture are added where
-  things.js builds a room (`catOn`, the curled cat in catkit.js).
+  things.js builds a room (`catOn`, the curled cat in catfoes.js).
 - **Another theme** is another entry in `themes` with the same fields; models and sounds for it would read `TH.id`.
 
 ## The look (commission 6)
@@ -220,12 +221,22 @@ commission 5 did" (indoors).
 | --- | --- |
 | `look.js` | resolves the look's layers into numbers (pure, tested in tests/pieces.test.js) |
 | `mood.js` | the look for this frame (`NOW.look`), blended across borders |
-| `toon.js` | soft bands of light (`toonMat`, used by `kitMat`, actors and `std`), fog in steps (the shared fog shader), wisps |
-| `outline.js` | thin tinted outlines by the inverted hull (`addOutline`), with an actor's joints or a tree's sway |
+| `cel.js` | the light everything is drawn with (commission 10; opaque surfaces write in alpha whether they shine, `celShine`, which is all the glow in `post.js` is taken from): `celMat(options, features)` gives steps of light with shadows in the same steps, a rim, drawn highlights, inner lines and drawn surfaces; `patch(mat, key, fn)` adds to a material's shader (never set `onBeforeCompile`); fog in steps; `CEL_LITE` is Fallback's cheaper version |
+| `outline.js` | thin tinted contours by the inverted hull (`addOutline`), with an actor's joints or a tree's sway; a part's `ink` scales its contour |
+| `edges.js` | how far each point of a model is from its corners, which cel.js draws the inner lines from |
+| `weld.js` | finds the points of a model that stand in the same place; a fast table used by `edges.js` and `outline.js` |
+| `shape.js` | shapes for the kit beyond boxes and cones: lofts, sculpted balls, tubes, soft corners |
 | `skyline.js` | rings of far hills beyond the drawn land |
-| `post.js` | the finish: bloom, the look's grade and wash, the paper grain |
+| `post.js` | the finish: the glow, the look's grade and wash |
+| `gallery.js` | every model alone, for `tools/gallery.py` and the naming test |
 
-`tools/look.py` photographs the look into `docs/look/` (before and after); `tools/sheet.py` makes a contact sheet.
+A new land (`buildStatic` in `scene.js`) is on screen as soon as the ground and what stands within 130 m of the player are built;
+the further places follow over the next frames, nearest first (`farPlacesG`, `buildLate`). Tools that need everything at
+once call `__g.buildStatic()`, which waits for them. Crossing a border builds the whole land a little each frame, as before.
+A model with `userData.seen` is not drawn beyond that many metres (`seenOnly`).
+
+`tools/look.py` photographs the look into `docs/look/` (before and after); `tools/sheet.py` makes a contact sheet;
+`tools/gallery.py` photographs models alone.
 
 ## The look (commission 5)
 
@@ -236,20 +247,31 @@ merged. What a level of quality draws is decided by `Q` alone.
 
 | Module | What it does |
 | --- | --- |
-| `light.js` | the sun, the sky's light and the moon, by the hour; Lambert (per-vertex) light everywhere |
+| `light.js` | the sun, the sky's light and the moon, by the hour |
 | `grounds.js` | the ground's eight kinds, the macro noise, crisp edges and flowers (C8.3) |
-| `roads.js` | roads as their own ribbons with made edges, and bridges (C8.4) |
-| `fields.js` | fields round the towns, with walls, hedges or fences (C8.7) |
-| `furniture.js` | the new furniture, poor and rich versions, broken ones (C8.5) |
-| `paint.js` | every texture, made in code: the ground's four grains (mixed per point by `surfaceOf`) and grey surfaces (stone, brick, wood, thatch, tiles, cloth, plaster) multiplied into a colour |
+| `roads.js` | roads as their own ribbons with made edges (C8.4) |
+| `bridges.js` | bridges: planks on trestles, or stone arches (C10.8) |
+| `fields.js` | fields round the towns: ridges, crops in rows, walls, hedges or fences, gates (C8.7, C10.8) |
+| `catfoes.js` | Super Feline Mode's foes and cats (C9, C10.8) |
+| `furniture.js` | all furniture, poor and rich versions, broken ones, and the skins things are made of (wood, stone, cloth, plain, fire) |
+| `trinkets.js` | all small things: cups, books, tools, food, bones |
+| `houseparts.js`, `props.js` | what buildings.js and landmarks are made from: doors, windows, chimneys, roofs; carts, barrels, stalls, tents |
+| `people.js` | people and what they wear (`dressOf`) |
+| `creatures.js` | every creature's body |
+| `paint.js` | every texture, made in code: drawn surfaces (stone, brick, wood, grain, thatch, tiles, cloth, plaster) as distance fields that cel.js cuts crisp at any size |
 | `kit.js` | the modelling kit: a model is parts (box, cone, ball...) with colours and places, merged into one geometry (one draw call; instanced, a whole forest is one); parts can hang from joints; `swaying` bends tops in the wind |
 | `plants.js` | a shape for each woodland, near and far versions, sorted by distance from the player as they walk (`updateLOD`) |
 | `buildings.js` | towns and hamlets from their climate, trade and custom (data: `content/townlooks.js`); windows and lamps glow at night (`setNight`) |
-| `levels.js` | the walls and floors of levels, by the `kit` their look names in content |
-| `ruins.js` | ruins from the lost people's five traits, laid course by course and aged |
-| `landmarks.js` | the beacon, shrine, caves, the locked place, wells, doors |
-| `actors.js` | people and creatures as jointed models worked in the vertex shader; they walk from where they were drawn (never jump), wander, rise in, fall when killed; `shiftActors` when the frame moves |
-| `fx.js` | fires, pools of water and blob shadows |
+| `levels.js` | levels: walls, floors, edges, sky and clouds below, and what each kind of place is dressed with (`DRESS`) |
+| `levelparts.js` | what levels are dressed with: wall panels, arches, pillars, stairs, lamps, tombs, carts, weed, coral |
+| `pools.js` | the pools of light lamps throw: one small picture of a level from above, which `cel.js` reads |
+| `ruins.js` | ruins from the lost people's five traits: whole buildings made of sheets of stones, then aged |
+| `landmarks.js` | what stands alone in the land: the beacon, shrine, caves, the locked place, wells, doors, camps, places in the water and the sky seen from the land |
+| `weather.js` | what falls in a storm, as small cards moved by the shader, and the splashes of rain (`FALL`: each kind) |
+| `rocks.js` | rocks and spires in three details, and the scatter of small things near the traveller (`LANDS`: what each climate has) |
+| `masonry.js` | what ruins and landmarks are built with: a wall as a sheet of stones, round stones, crags, small things gathered into one mesh |
+| `actors.js` | makes people and creatures move, their joints worked in the vertex shader; they walk from where they were drawn (never jump), wander, rise in, fall when killed; `shiftActors` when the frame moves |
+| `fx.js` | fires, drawn columns of smoke and light (`pillar`), pools of water and blob shadows |
 | `water.js` | rivers, lakes and the sea: a surface over beds carved by terrain.js (`T.water`, `waterAt`), rippling and mirroring the sky in its shader |
 | `sound.js` | the voices (harpsichord, lute, organ, pipe, bells, pads, drums) and the sounds of the world, Web Audio only, started by the first tap |
 | `score.js` | the composer (C7.2): Baroque dances and slow airs from a theme per place (content/music.js), bar by bar, as notes; event pieces; pure, tested in Node |
@@ -344,9 +366,9 @@ Players can copy a run out of Menu and paste it into another device.
 | To add | Do this |
 | --- | --- |
 | An item base or affix | an entry in content/items.js, a value in content/tuning.js |
-| A thing (a cup, a loom) | an entry in `kinds` in content/things.js (a size if it is furniture), a model in `MODELS` in view/things.js, and its name in the rooms or places that hold it |
+| A thing (a cup, a loom) | an entry in `kinds` in content/things.js (a size if it is furniture), a model in `TRINKETS` in view/trinkets.js or `MODELS` in view/furniture.js, and its name in the rooms or places that hold it |
 | A trait of the lost peoples | an entry in the right list in content/peoples.js, then make the rules read its fields in civOf() |
-| A creature form | an entry in content/creatures.js, and a model in `creatureModel` in view/actors.js |
+| A creature form | an entry in content/creatures.js, and a model in view/creatures.js |
 | A way towns look | an entry (climate, trade or custom) in content/townlooks.js; a new street prop is a function in `PROPS` in view/buildings.js |
 | A tree shape | a function in `SHAPES` in view/plants.js, and `tree.shape` on the woodland in content |
 | A look for a level | a `kit` name on its `look` in content (view/levels.js lists them) |

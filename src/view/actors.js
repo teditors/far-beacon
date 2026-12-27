@@ -8,302 +8,161 @@
    - Fighting: the creature you fight crouches, lunges at you now and then, and flinches when hurt.
    Joints (bone numbers): 0 body, 1 and 2 the two halves of a gait (left leg and right foreleg, and so on), 3 and 4
    the arms, 5 the head, 6 a tail, 7 a serpent's body, 8 the eyes (on the head, and always bright). */
-import { P as PT, kit } from './kit.js';
-import { toonMat } from './toon.js';
+import { kit, linesOn } from './kit.js';
+import { celMat, patch } from './cel.js';
 import { addOutline, outlineMat, outlineOn } from './outline.js';
 import { feline } from './themeflag.js';
-import { catCreature, catHead, catTail, eyeOf, furOf } from './catkit.js';
+import { Q } from './quality.js';
+import { creatureInto, finish } from './creatures.js';
+import { eyeOf, furOf } from './catkit.js';
+import { catCreature } from './catfoes.js';
+import { FACE, FACE_AT, dressOf, faceOf, personModel } from './people.js';
 
 /* ---------- the shader ---------- */
-const COMMON = `
+const COMMON = (bend, face) => `
 attribute float bone;
 attribute vec3 pivot;
+${bend ? 'attribute vec4 knee;' : ''}
 uniform float aPhase;
 uniform float aSwing;
 uniform float aHead;
 uniform float aArm;
 uniform float aTail;
 varying float vGlow;
-vec3 joint(vec3 p, float b) {
-  float ang = 0.0;
-  if (b > 0.5 && b < 1.5) ang = sin(aPhase) * aSwing;
-  else if (b > 1.5 && b < 2.5) ang = -sin(aPhase) * aSwing;
-  else if (b > 2.5 && b < 3.5) ang = -sin(aPhase) * aSwing * 0.8 - aArm;
-  else if (b > 3.5 && b < 4.5) ang = sin(aPhase) * aSwing * 0.8 - aArm;
-  if (ang != 0.0) { float c = cos(ang), s = sin(ang); p = vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
-  float yaw = 0.0;
-  if ((b > 4.5 && b < 5.5) || b > 7.5) yaw = aHead;
-  else if (b > 5.5 && b < 6.5) yaw = aTail;
-  if (yaw != 0.0) { float c = cos(yaw), s = sin(yaw); p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
-  return p;
+${face ? 'varying vec3 vFace;' : ''}
+vec3 rotX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
+vec3 rotY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
+// how far the limb of joint b is swung, and how far its lower half is bent on top of that
+vec2 swingOf(float b) {
+  float s = sin(aPhase), c = cos(aPhase);
+  if (b < 0.5 || b > 4.5) return vec2(0.0);
+  if (b < 1.5) return vec2(s * aSwing, aSwing * 1.7 * max(0.0, -c));
+  if (b < 2.5) return vec2(-s * aSwing, aSwing * 1.7 * max(0.0, c));
+  if (b < 3.5) return vec2(-s * aSwing * 0.8 - aArm, -0.18 - aSwing * (0.5 - 0.35 * s) - aArm * 0.4);
+  return vec2(s * aSwing * 0.8 - aArm, -0.18 - aSwing * (0.5 + 0.35 * s) - aArm * 0.4);
+}
+float yawOf(float b) {
+  if ((b > 4.5 && b < 5.5) || b > 7.5) return aHead;
+  if (b > 5.5 && b < 6.5) return aTail;
+  return 0.0;
+}
+vec3 joint(vec3 p) {
+  vec2 a = swingOf(bone);
+  ${bend ? 'if (knee.w > 0.0) p = rotX(p - knee.xyz, a.y * knee.w) + knee.xyz;' : ''}
+  p -= pivot;
+  if (bone > 6.5 && bone < 7.5) p.x += sin(aPhase * 0.8 + pivot.z * 1.3) * (0.1 + aSwing * 0.4) * pivot.y;
+  if (a.x != 0.0) p = rotX(p, a.x);
+  float y = yawOf(bone);
+  if (y != 0.0) p = rotY(p, y);
+  return p + pivot;
+}
+vec3 jointN(vec3 n) {
+  vec2 a = swingOf(bone);
+  float x = a.x${bend ? ' + a.y * knee.w' : ''};
+  if (x != 0.0) n = rotX(n, x);
+  float y = yawOf(bone);
+  if (y != 0.0) n = rotY(n, y);
+  return n;
 }
 `;
 // Work the joints into a shader (the actor's own, or its outline's: outline.js), from the actor's numbers u.
-function joints(sh, u, glow) {
+// how: { bend: its limbs bend at a knee, face: it has a drawn face (people.js) }
+function joints(sh, u, how, own) {
   Object.assign(sh.uniforms, u);
   sh.vertexShader = sh.vertexShader
-    .replace('#include <common>', '#include <common>\n#define OUTLINE_JOINTS\n' + COMMON)
-    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = joint(objectNormal, bone);')
+    .replace('#include <common>', '#include <common>\n#define OUTLINE_JOINTS\n' + COMMON(how.bend, own && how.face))
+    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = jointN(objectNormal);')
     .replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
-vec3 q = transformed - pivot;
-if (bone > 6.5 && bone < 7.5) q.x += sin(aPhase * 0.8 + pivot.z * 1.3) * (0.15 + aSwing * 0.5);
-transformed = joint(q, bone) + pivot;
-vGlow = bone > 7.5 ? 1.0 : 0.0;`,
+${own && how.face ? `vFace = bone > 12.5 ? vec3(transformed.x, transformed.y - ${FACE_AT[0].toFixed(4)}, transformed.z - ${FACE_AT[1].toFixed(4)}) * ${FACE_AT[2].toFixed(3)} : vec3(0.0, 0.0, -9.0);` : ''}
+transformed = joint(transformed);
+vGlow = bone > 7.5 && bone < 8.5 ? 1.0 : 0.0;`,
     );
-  if (glow)
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vGlow;')
-      .replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vColor, vGlow);');
+  if (!own) return;
+  sh.fragmentShader = sh.fragmentShader
+    .replace(
+      '#include <common>',
+      `#include <common>
+varying float vGlow;
+${how.face ? '#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform vec2 aGaze; uniform vec3 aIris; uniform vec3 aHairC; uniform vec4 aLook; uniform vec4 aCheek;' : ''}`,
+    )
+    .replace('#include <color_fragment>', '#include <color_fragment>\n' + (how.face ? FACE : ''))
+    .replace(
+      '#include <fog_fragment>',
+      'gl_FragColor.rgb = mix(gl_FragColor.rgb, vColor, vGlow);\ncelShine = vGlow;\n#include <fog_fragment>',
+    );
 }
-// A thin outline round an actor (C6), moving with its joints.
+// The line round an actor, moving with its joints.
 function outlineActor(mesh) {
   if (!outlineOn(1) || mesh.material.transparent) return;
-  const u = mesh.material.userData.u;
+  const { u, how } = mesh.material.userData;
   addOutline(
     mesh,
     1,
-    60,
-    outlineMat(60, (sh) => joints(sh, u, false), 'actor'),
+    70,
+    outlineMat(70, (sh) => joints(sh, u, how, false), 'actor' + (how.bend ? 'b' : ''), how.face ? 0.0055 : 0.011),
   );
 }
-function actorMat(opts) {
-  const m = toonMat(opts) || new THREE.MeshLambertMaterial(Object.assign({ vertexColors: true }, opts || {})),
+function actorMat(opts, how, more) {
+  how = how || {};
+  const m = celMat(opts, { rim: true, actor: true, edge: linesOn() ? (how.face ? 0.004 : 0.01) : 0 }),
     u = { aPhase: { value: 0 }, aSwing: { value: 0 }, aHead: { value: 0 }, aArm: { value: 0 }, aTail: { value: 0 } };
+  Object.assign(u, more || {});
   m.userData.u = u;
-  m.onBeforeCompile = (sh) => joints(sh, u, true);
-  m.customProgramCacheKey = () => 'actor' + (opts && opts.transparent ? 't' : '') + (m.isMeshToonMaterial ? 'b' : '');
-  return m;
+  m.userData.how = how;
+  return patch(m, 'actor' + (how.bend ? 'b' : '') + (how.face ? 'f' : ''), (sh) => joints(sh, u, how, true));
 }
 
 /* ---------- models ---------- */
 const MODELS = {};
 const kept = (g) => ((g.dispose = () => {}), (g.kept = true), g);
-// A person about 1.8 m tall, facing +z: clothes, skin, and a hat or hair. Cached by their colours.
-/* A person about 1.8 m tall, facing +z. look: { outfit, hairdo, beard, cloak, trim } (C5.20): a tunic, a long robe, a
-   tunic under an apron, or a coat over trousers; hair cropped, long, in a bun or a braid, or none; a beard; a cloak
-   down the back; a second colour for trousers, cloak and trim. Cached by all of it. */
-function personModel(cloth, skin, hat, hair, look) {
-  look = look || {};
-  const outfit = look.outfit || 'tunic',
-    hairdo = look.hairdo || 'cap',
-    trim = look.trim || new THREE.Color(cloth).multiplyScalar(0.6).getHex(),
-    cat = look.cat || null, // C9: { fur, eye } puts a cat's head, paws and tail on them (catkit.js)
-    key = [
-      'p',
-      cloth,
-      skin,
-      hat,
-      hair,
-      outfit,
-      hairdo,
-      look.beard ? 1 : 0,
-      look.cloak ? 1 : 0,
-      trim,
-      cat ? cat.fur + ':' + cat.eye : '',
-    ].join();
-  if (cat) skin = cat.fur;
+/* The creatures' models (creatures.js), one for each form, colour, eyes and cut. The eyes carry the temper's colour, so
+   they are made per colour too. */
+function creatureModel(form, color, eye, cut, cat) {
+  const key = ['c', form, cat ? '' : color, eye, cut, cat ? 'cat' : '', Q.label].join();
   if (MODELS[key]) return MODELS[key];
-  const k = kit(),
-    dark = new THREE.Color(cloth).multiplyScalar(0.6).getHex(),
-    legs = outfit === 'coat' ? trim : dark,
-    boot = 0x3a2a1e,
-    H = [0, 1.62, 0];
-  for (const [sx, b] of [
-    [-0.12, 1],
-    [0.12, 2],
-  ]) {
-    k.add(PT.cyl(0.08, 0.065, 0.42, 6), legs, { x: sx, y: 0.67 }, { bone: b, pivot: [sx, 0.88, 0] }); // thigh
-    k.add(PT.cyl(0.065, 0.055, 0.4, 6), legs, { x: sx, y: 0.3 }, { bone: b, pivot: [sx, 0.88, 0] }); // shin
-    k.add(PT.box(0.15, 0.12, 0.3), boot, { x: sx, y: 0.06, z: 0.05 }, { bone: b, pivot: [sx, 0.88, 0] });
-  }
-  if (outfit === 'robe') {
-    // a long robe to the ankles, a rope belt
-    k.add(PT.cyl(0.23, 0.4, 1.35, 10), cloth, { y: 0.85 }, { bone: 0 });
-    k.add(PT.cyl(0.25, 0.25, 0.06, 10), 0xc8b080, { y: 0.98 }, { bone: 0 });
-  } else {
-    k.add(PT.cyl(0.22, 0.27, 0.58, 10), cloth, { y: 1.22 }, { bone: 0 }); // chest
-    k.add(
-      PT.cyl(0.27, outfit === 'coat' ? 0.38 : 0.33, outfit === 'coat' ? 0.55 : 0.36, 10),
-      cloth,
-      { y: outfit === 'coat' ? 0.68 : 0.76 },
-      { bone: 0 },
-    ); // skirt of the tunic or coat
-    k.add(PT.cyl(0.255, 0.255, 0.07, 10), 0x3a2a1e, { y: 0.93 }, { bone: 0 }); // belt
-    k.add(PT.box(0.07, 0.06, 0.02), 0xc8a040, { y: 0.93, z: 0.26 }, { bone: 0 }); // its buckle
-    if (outfit === 'apron') {
-      k.add(PT.box(0.38, 0.62, 0.03), 0xe6dcc6, { y: 0.66, z: 0.3, rx: -0.12 }, { bone: 0 });
-      k.add(PT.box(0.3, 0.3, 0.03), 0xe6dcc6, { y: 1.15, z: 0.24 }, { bone: 0 });
-    }
-    if (outfit === 'coat') k.add(PT.box(0.42, 0.12, 0.3), trim, { y: 1.5 }, { bone: 0 }); // a collar
-  }
-  if (look.cloak) {
-    k.add(PT.box(0.56, 1.05, 0.04), trim, { y: 1.0, z: -0.26, rx: 0.08 }, { bone: 0 });
-    k.add(PT.cyl(0.3, 0.3, 0.08, 10), trim, { y: 1.5 }, { bone: 0 });
-  }
-  for (const [sx, b] of [
-    [-0.31, 3],
-    [0.31, 4],
-  ]) {
-    k.add(PT.ball(0.09, 8, 6), cloth, { x: sx, y: 1.47 }, { bone: b, pivot: [sx, 1.47, 0] }); // shoulder
-    k.add(PT.cyl(0.065, 0.06, 0.34, 6), cloth, { x: sx, y: 1.28 }, { bone: b, pivot: [sx, 1.47, 0] }); // upper arm
-    k.add(
-      PT.cyl(0.058, 0.05, 0.32, 6),
-      outfit === 'apron' ? skin : cloth,
-      { x: sx, y: 0.98, z: 0.03 },
-      { bone: b, pivot: [sx, 1.47, 0] },
-    ); // forearm (bare with an apron's sleeves rolled)
-    k.add(PT.ball(0.06, 6, 4), skin, { x: sx, y: 0.8, z: 0.03 }, { bone: b, pivot: [sx, 1.47, 0] }); // hand
-  }
-  k.add(PT.cyl(0.07, 0.08, 0.14, 6), skin, { y: 1.6 }, { bone: 0 });
-  if (cat) {
-    catHead(k, cat.fur, cat.eye, H, 1.8);
-    catTail(k, cat.fur, 0.95);
-    if (hat) {
-      k.add(PT.cyl(0.25, 0.25, 0.04, 12), hat, { y: 1.97 }, { bone: 5, pivot: H });
-      k.add(PT.cone(0.13, 0.3, 10), hat, { y: 2.13 }, { bone: 5, pivot: H });
-    }
-    return (MODELS[key] = kept(k.build()));
-  }
-  k.add(PT.ball(0.16, 12, 9), skin, { y: 1.8, sy: 1.12 }, { bone: 5, pivot: H });
-  k.add(PT.ball(0.035, 6, 4), skin, { y: 1.78, z: 0.16 }, { bone: 5, pivot: H }); // nose
-  k.add(PT.ball(0.03, 6, 4), 0x1a1410, { x: -0.055, y: 1.83, z: 0.14 }, { bone: 5, pivot: H });
-  k.add(PT.ball(0.03, 6, 4), 0x1a1410, { x: 0.055, y: 1.83, z: 0.14 }, { bone: 5, pivot: H });
-  if (look.beard) k.add(PT.cone(0.12, 0.24, 8), hair, { y: 1.66, z: 0.08, rx: Math.PI }, { bone: 5, pivot: H });
-  if (hat) {
-    k.add(PT.cyl(0.25, 0.25, 0.04, 12), hat, { y: 1.95 }, { bone: 5, pivot: H });
-    k.add(PT.cone(0.16, 0.34, 10), hat, { y: 2.12 }, { bone: 5, pivot: H });
-  } else if (hairdo !== 'bald') {
-    k.add(
-      new THREE.SphereGeometry(0.172, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.55),
-      hair,
-      { y: 1.83, z: -0.02, sy: 1.1 },
-      { bone: 5, pivot: H },
-    );
-    if (hairdo === 'long') k.add(PT.box(0.3, 0.36, 0.08), hair, { y: 1.66, z: -0.13 }, { bone: 5, pivot: H });
-    if (hairdo === 'bun') k.add(PT.ball(0.08, 8, 6), hair, { y: 1.9, z: -0.16 }, { bone: 5, pivot: H });
-    if (hairdo === 'braid') k.add(PT.cyl(0.035, 0.025, 0.5, 6), hair, { y: 1.55, z: -0.17, rx: 0.15 }, { bone: 5, pivot: H });
-  } else k.add(PT.cyl(0.165, 0.165, 0.06, 12), hair, { y: 1.76, z: -0.01 }, { bone: 5, pivot: H }); // a fringe round a bald pate
-  return (MODELS[key] = kept(k.build()));
-}
-// The creatures, one model for each form, white where the creature's own tint goes and coloured where it should not
-// change (eyes, teeth, claws). The eyes carry the temper's colour, so they are made per colour.
-function creatureModel(form, eye, cat) {
-  const key = ['c', form, eye, cat ? 'cat' : ''].join();
-  if (MODELS[key]) return MODELS[key];
-  if (cat) {
-    // C9: what a cat fears (catkit.js)
-    const kc = kit();
-    catCreature(kc, form, eye);
-    return (MODELS[key] = kept(kc.build()));
-  }
-  const k = kit(),
-    W = 0xffffff,
-    D = 0xb8b8b8,
-    H = [0, 0, 0];
-  if (form === 'hound') {
-    k.add(PT.blob(0.5, 1), W, { y: 0.85, sx: 0.62, sy: 0.6, sz: 1.5 }, { bone: 0 });
-    k.add(PT.blob(0.36, 1), W, { y: 0.95, z: 0.55, sx: 1.05, sy: 1.05 }, { bone: 0 });
-    const hp = [0, 1.05, 0.75];
-    k.add(PT.box(0.36, 0.34, 0.42), W, { y: 1.2, z: 0.98 }, { bone: 5, pivot: hp });
-    k.add(PT.box(0.24, 0.2, 0.32), D, { y: 1.1, z: 1.3 }, { bone: 5, pivot: hp });
-    k.add(PT.cone(0.08, 0.22, 4), D, { x: -0.13, y: 1.45, z: 0.9 }, { bone: 5, pivot: hp, flat: true });
-    k.add(PT.cone(0.08, 0.22, 4), D, { x: 0.13, y: 1.45, z: 0.9 }, { bone: 5, pivot: hp, flat: true });
-    k.add(PT.box(0.08, 0.06, 0.03), eye, { x: -0.1, y: 1.28, z: 1.2 }, { bone: 8, pivot: hp });
-    k.add(PT.box(0.08, 0.06, 0.03), eye, { x: 0.1, y: 1.28, z: 1.2 }, { bone: 8, pivot: hp });
-    for (const [x, z, b] of [
-      [-0.2, 0.55, 1],
-      [0.2, 0.55, 2],
-      [-0.2, -0.55, 2],
-      [0.2, -0.55, 1],
-    ])
-      k.add(PT.cyl(0.07, 0.09, 0.75, 5), W, { x, y: 0.4, z }, { bone: b, pivot: [x, 0.8, z] });
-    k.add(PT.cyl(0.03, 0.07, 0.7, 5), W, { y: 1.05, z: -0.95, rx: -0.9 }, { bone: 6, pivot: [0, 1, -0.75] });
-  } else if (form === 'brute') {
-    for (const [x, b] of [
-      [-0.45, 1],
-      [0.45, 2],
-    ])
-      k.add(PT.cyl(0.24, 0.3, 1, 6), W, { x, y: 0.5 }, { bone: b, pivot: [x, 1, 0] });
-    k.add(PT.blob(0.9, 1), W, { y: 1.9, z: 0.1, sx: 1.05, sy: 0.9, sz: 0.75, rx: 0.25 }, { bone: 0 });
-    k.add(PT.blob(0.5, 0), D, { y: 2.55, z: -0.3, sx: 1.3 }, { bone: 0, flat: true }); // a hump of shoulders
-    const hp = [0, 2.5, 0.4];
-    k.add(PT.blob(0.36, 1), W, { y: 2.7, z: 0.62 }, { bone: 5, pivot: hp });
-    k.add(PT.box(0.4, 0.12, 0.2), 0xe8e0c8, { y: 2.55, z: 0.9 }, { bone: 5, pivot: hp }); // teeth
-    k.add(PT.box(0.11, 0.07, 0.03), eye, { x: -0.13, y: 2.8, z: 0.95 }, { bone: 8, pivot: hp });
-    k.add(PT.box(0.11, 0.07, 0.03), eye, { x: 0.13, y: 2.8, z: 0.95 }, { bone: 8, pivot: hp });
-    for (const [x, b] of [
-      [-1.05, 3],
-      [1.05, 4],
-    ]) {
-      k.add(PT.cyl(0.2, 0.26, 1.6, 6), W, { x, y: 1.65, z: 0.2 }, { bone: b, pivot: [x, 2.4, 0.2] });
-      k.add(PT.blob(0.3, 0), D, { x, y: 0.85, z: 0.2 }, { bone: b, pivot: [x, 2.4, 0.2], flat: true });
-    }
-  } else if (form === 'wight') {
-    // a hooded robe that tapers to rags and never touches the ground
-    k.add(PT.cone(0.55, 2.1, 9), W, { y: 1.35, rx: Math.PI }, { bone: 0 });
-    k.add(PT.cyl(0.3, 0.55, 0.6, 9), W, { y: 2.3 }, { bone: 0 });
-    const hp = [0, 2.5, 0];
-    k.add(PT.cone(0.33, 0.75, 9), W, { y: 2.85 }, { bone: 5, pivot: hp });
-    k.add(PT.ball(0.24, 8, 6), 0x101418, { y: 2.68, z: 0.12 }, { bone: 5, pivot: hp });
-    k.add(PT.box(0.08, 0.04, 0.02), eye, { x: -0.08, y: 2.72, z: 0.35 }, { bone: 8, pivot: hp });
-    k.add(PT.box(0.08, 0.04, 0.02), eye, { x: 0.08, y: 2.72, z: 0.35 }, { bone: 8, pivot: hp });
-    for (const [x, b] of [
-      [-0.5, 3],
-      [0.5, 4],
-    ])
-      k.add(PT.cyl(0.05, 0.1, 1.4, 5), W, { x, y: 1.7, z: 0.15 }, { bone: b, pivot: [x, 2.35, 0.1] });
-  } else {
-    // a serpent: a ripple of segments, head raised
-    for (let i = 0; i < 8; i++) {
-      const z = 1.1 - i * 0.5,
-        r = 0.32 - i * 0.025;
-      k.add(PT.blob(r, 1), i % 2 ? D : W, { y: r * 0.9, z, sz: 1.5 }, { bone: 7, pivot: [0, 0, i] });
-    }
-    const hp = [0, 0.7, 1.2];
-    k.add(PT.blob(0.3, 1), W, { y: 0.75, z: 1.5, sx: 1.1, sy: 0.75, sz: 1.4 }, { bone: 5, pivot: hp });
-    k.add(PT.box(0.07, 0.05, 0.03), eye, { x: -0.13, y: 0.85, z: 1.8 }, { bone: 8, pivot: hp });
-    k.add(PT.box(0.07, 0.05, 0.03), eye, { x: 0.13, y: 0.85, z: 1.8 }, { bone: 8, pivot: hp });
-  }
-  return (MODELS[key] = kept(k.build()));
+  const k = kit();
+  if (cat)
+    catCreature(k, form, eye, cut); // C9: what a cat fears (catfoes.js)
+  else creatureInto(k, form, color, eye, cut);
+  return (MODELS[key] = kept(finish(k.build())));
 }
 
 /* ---------- actors in the scene ---------- */
-const SKIN = [0xe8c4a0, 0xd9b08c, 0xc08a64, 0x9a6a48, 0x6e4a32],
-  HAIR = [0x2a1e16, 0x4a3020, 0x7a5a30, 0xb08a50, 0x8a8478];
-// a person, for the view: the colour of their clothes and hat; seed picks their skin and hair
-const TRIMS = [0x4a3a2a, 0x2e3a4a, 0x5a2e2a, 0x3a4a2e, 0x6a5a3a, 0x2a2a2e, 0x7a6a50];
-// a person, for the view: the colour of their clothes and hat; seed picks the rest (skin, hair and its style, a beard,
-// a cloak, the second colour, how tall and broad); outfit, if given, is what their trade wears
-function personActor(cloth, hat, seed, outfit) {
+// A person, for the view: the colours of their clothes and hat, a seed for all else about them, the outfit if their
+// trade has one, what they are (people.js dressOf) and the climate they dress for.
+function personActor(cloth, hat, seed, outfit, what, climate) {
   const s = Math.abs(seed | 0),
-    r = (k) => (((s * 2654435761 + k * 40503) >>> 0) % 997) / 997,
-    look = {
-      outfit: outfit || ['tunic', 'tunic', 'coat', 'apron', 'robe'][Math.floor(r(1) * 5)],
-      hairdo: ['cap', 'long', 'bun', 'braid', 'bald', 'cap'][Math.floor(r(2) * 6)],
-      beard: r(3) < 0.3,
-      cloak: r(4) < 0.25,
-      trim: TRIMS[Math.floor(r(5) * TRIMS.length)],
-      cat: feline() ? { fur: furOf(s), eye: eyeOf(s) } : null,
-    },
-    mesh = new THREE.Mesh(personModel(cloth, SKIN[s % 5], hat || 0, HAIR[(s >> 3) % 5], look), actorMat());
-  mesh.scale.set(0.9 + r(6) * 0.25, 0.92 + r(7) * 0.16, 0.9 + r(6) * 0.25);
+    { look, r } = dressOf(cloth, hat, s, outfit, what, climate);
+  if (feline()) look.cat = { fur: furOf(s), eye: eyeOf(s) };
+  const mesh = new THREE.Mesh(
+    personModel(look),
+    actorMat(null, { bend: true, face: !look.cat }, look.cat ? null : faceOf(look, r)),
+  );
+  const tall = (look.bust ? 0.94 : 1) * (0.96 + r(40) * 0.09);
+  mesh.scale.set(tall * 1.03, tall, tall * 1.03);
   mesh.userData.actor = { kind: 'person', seed: s };
   outlineActor(mesh);
   return mesh;
 }
-function creatureActor(form, color, eye, rare) {
-  const cat = feline();
+// A creature of a form, in its land's colour, with its temper's eyes; seed (its species' name) gives its own cut.
+function creatureActor(form, color, eye, rare, seed) {
+  const cat = feline(),
+    n = Math.abs(seed | 0);
   if (cat) {
     if (rare === 'docile') form = 'dustbunny'; // C9: the docile ones are dust bunnies
-    color = form === 'dustbunny' ? 0xffffff : new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.65).getHex(); // the foes' own colours show
+  } else if (rare !== 'gilded') {
+    // each species a little lighter or darker, warmer or cooler, than the land's colour for its creatures
+    const c = new THREE.Color(color).multiplyScalar(1.15 + (((n >> 4) % 5) - 1) * 0.12);
+    c.offsetHSL((((n >> 7) % 5) - 2) * 0.012, 0.03, 0.02);
+    if (rare === 'elder') c.lerp(new THREE.Color(0xd8d4cc), 0.3); // grey with age
+    color = c.getHex();
   }
-  const ghost = form === 'wight',
-    mesh = new THREE.Mesh(
-      creatureModel(form, eye, cat),
-      actorMat(ghost ? { color, transparent: true, opacity: 0.8, depthWrite: false } : { color }),
-    );
+  const mesh = new THREE.Mesh(
+    creatureModel(form, color, eye, n % 4, cat),
+    actorMat(null, { bend: !cat && form !== 'wight' && form !== 'serpent' }),
+  );
   mesh.userData.actor = { kind: form };
   outlineActor(mesh);
   return mesh;
@@ -359,6 +218,7 @@ function track(g, mesh, o) {
       anchor: to.clone(),
       to: to.clone(),
       ground: o.ground || null,
+      lies: o.lies ? { x: 1e9, z: 1e9, yaw: 9, p: 0, r: 0 } : null, // its body follows the slope it is on
       roam: o.fight ? 0 : o.roam || 0,
       // far to go: hurry, so as to be there within a few seconds
       speed: Math.max(o.speed || 3, dist / 3),
@@ -488,6 +348,14 @@ function animateActors(dt, px, pz, still) {
       near = Math.hypot(tx, tz) < 18,
       look = near ? Math.max(-1, Math.min(1, angDiff(a.yaw, Math.atan2(tx, tz)))) : Math.sin(t * 0.37) * Math.sin(t * 0.21) * 0.8;
     u.aHead.value += (look - u.aHead.value) * Math.min(1, dt * 4);
+    if (u.aBlink) {
+      // a blink every few seconds, and now and then two; the eyes go a little ahead of the head
+      const bl = (t * 0.27 + Math.sin(t * 0.13) * 0.4) % 1;
+      u.aBlink.value = still
+        ? 0
+        : Math.max(0, 1 - Math.abs(bl - 0.5) / 0.022, 1 - Math.abs(bl - 0.58) / 0.022 - (Math.floor(t * 0.27) % 3));
+      u.aGaze.value.set(Math.max(-0.045, Math.min(0.045, (look - u.aHead.value) * 0.12)), near ? 0.004 : 0);
+    }
     u.aTail.value = Math.sin(t * (a.fight || moving ? 9 : 4)) * 0.35;
     // breath when standing; a bob in the stride when walking; a crouch and lunge in a fight; a flinch when hurt
     let bob = moving ? Math.abs(Math.sin(a.phase)) * 0.07 : Math.sin(t * 1.8) * 0.012;
@@ -511,6 +379,20 @@ function animateActors(dt, px, pz, still) {
       fwd -= a.hurt * 0.5;
     }
     a.mesh.position.set(0, bob, fwd);
+    if (a.lies && !a.fight) {
+      const l = a.lies,
+        q = g.position;
+      if (Math.abs(l.x - q.x) + Math.abs(l.z - q.z) > 0.15 || Math.abs(angDiff(l.yaw, a.yaw)) > 0.05) {
+        const s = Math.sin(a.yaw),
+          c = Math.cos(a.yaw),
+          h = (f, r) => a.ground(q.x + s * f + c * r, q.z + c * f - s * r);
+        l.p = -Math.atan((h(1, 0) - h(-1, 0)) / 2);
+        l.r = Math.atan((h(0, 1) - h(0, -1)) / 2);
+        (l.x = q.x), (l.z = q.z), (l.yaw = a.yaw);
+      }
+      lean += l.p;
+      a.mesh.rotation.z = l.r;
+    }
     a.mesh.rotation.x = lean;
     if (a.key) keep.set(a.key, { pos: g.position.clone(), yaw: a.yaw, phase: a.phase });
   }

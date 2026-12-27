@@ -16,12 +16,14 @@ DAY, NIGHT = 'S.time = 13 * 60 - 360;', 'S.time = 23 * 60 - 360;'
 def region(biome, when):
     return """const p = Rules.places(S).find((p) => p.group === 'Regions' && p.label.includes(%r));
       if (!p) return false; Rules.jumpTo(S, p.id); %s g.refresh(); g.buildStatic(); g.refresh();
-      // look the way the land is open and dry: the longest clear sight over land
-      let best = 0, top = -1; const T = g.V.terrain, wat = g.V.base && g.V.base.waterAt;
-      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, sx = -Math.sin(a), sz = -Math.cos(a); let d = 20;
-        for (; d < 300; d += 20) if (T.height(g.P.x + sx * d, g.P.z + sz * d) > T.height(g.P.x, g.P.z) + 1.7 + d * 0.02) break;
-        if (wat && wat(g.P.x + sx * 40, g.P.z + sz * 40) > T.height(g.P.x + sx * 40, g.P.z + sz * 40)) d -= 150;
-        if (d > top) { top = d; best = a; } }
+      // stand somewhere dry near by, and look the way the land is open and dry: a long clear sight, little water before you
+      const T = g.V.terrain, wat = g.V.base && g.V.base.waterAt, wet = (x, z) => wat && wat(x, z) > T.height(x, z) - 0.2, x0 = g.P.x, z0 = g.P.z;
+      let best = null;
+      for (let q = 0; q < 17; q++) { const qa = q * 2.4, qr = q ? 14 + q * 7 : 0, px = x0 + Math.cos(qa) * qr, pz = z0 + Math.sin(qa) * qr; if (wet(px, pz)) continue; const h0 = T.height(px, pz);
+        for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, sx = -Math.sin(a), sz = -Math.cos(a); let v = -qr * 0.1, open = true;
+          for (const d of [6, 12, 20, 32, 48, 70, 100, 150, 220]) { const h = T.height(px + sx * d, pz + sz * d); if (d < 110 && wet(px + sx * d, pz + sz * d)) v -= 14; if (h > h0 + 1.2 + d * 0.03) { if (open && d < 60) v -= 40; open = false; } if (h < h0 - 2 - d * 0.12) v -= 4; if (open) v += 8; }
+          if (!best || v > best.v) best = { v, px, pz, a }; } }
+      if (best) { g.P.x = best.px; g.P.z = best.pz; g.P.y = T.height(best.px, best.pz) + 1.75; best = best.a; } else best = 0;
       g.P.yaw = best; g.P.pitch = -0.03;""" % (biome, when)
 def town(n, when):
     return """const t = Rules.places(S).filter((p) => p.group === 'Towns')[%d]; if (!t) return false;
@@ -47,15 +49,20 @@ THING = """const L = Rules.thingsLeft(S, S.area).filter((t) => %s || !Rules.thin
   const ts = Rules.isLevel(S) ? 4 : 28, hw = 18 * ts, mx = (T.x + 0.5) * ts - hw, mz = (T.y + 0.5) * ts - hw, qx = mx + T.px * ts, qz = mz + T.pz * ts;
   S.player.x = T.x; S.player.y = T.y; g.refresh(); const d = %s, l = Math.hypot(qx - mx, qz - mz) || 1;
   g.P.x = qx - ((qx - mx) / l) * d + 0.01; g.P.z = qz - ((qz - mz) / l) * d; g.P.yaw = Math.atan2(-(qx - g.P.x), -(qz - g.P.z)); g.P.pitch = %s; await wait(800);"""
+# Stand in a room so that the picture shows it: of every free spot and way of looking, the one with the most furniture
+# in view, none of it in the traveller's face, and the longest clear look across. room: which room (-1: any).
+ROOMCAM = """const L = Rules.houseOf(S, S.area), ts = 5 * 28 / 36 / 3, h = 18 * ts, cell = (x, z) => { const i = Math.floor((x + h) / ts), j = Math.floor((z + h) / ts); return i < 0 || j < 0 || i > 35 || j > 35 ? -1 : L.cells[j * 36 + i]; };
+  const F = L.things.map((t) => ({ x: (t.x + 0.5 + (t.px || 0)) * ts - h, z: (t.y + 0.5 + (t.pz || 0)) * ts - h, big: !!Rules.thingKind(t.k).fixed, r: L.cells[t.y * 36 + t.x] })), room = ROOM, want = room < 0 ? null : Math.min(room, L.rooms.length - 1);
+  let best = null;
+  for (let k = 0; k < 1296; k++) { const r = L.cells[k]; if (r < 0 || (want !== null && r !== want)) continue; const x = (k %% 36 + 0.5) * ts - h, z = (Math.floor(k / 36) + 0.5) * ts - h;
+    if ([[0.75, 0], [-0.75, 0], [0, 0.75], [0, -0.75]].some(([a, b]) => cell(x + a, z + b) !== r) || F.some((f) => f.big && Math.hypot(f.x - x, f.z - z) < 1.1)) continue;
+    for (let i = 0; i < 24; i++) { const yaw = (i / 24) * Math.PI * 2, dx = -Math.sin(yaw), dz = -Math.cos(yaw); let far = 0.5; while (far < 9 && cell(x + dx * far, z + dz * far) === r) far += 0.25;
+      let v = Math.min(far, 6) * 0.5; if (far < 2.5) v -= 6;
+      for (const f of F) { if (f.r !== r) continue; const a = f.x - x, b = f.z - z, d = a * dx + b * dz, s = Math.abs(a * dz - b * dx); if (d < 0.3) continue; if (f.big && d < 1.9 && s < 0.8) v -= 4; else if (s < d * 0.42 + 0.2) v += f.big ? 1.2 : 0.35; }
+      if (!best || v > best.v) best = { v, x, z, yaw }; } }
+  if (!best) return false; g.P.x = best.x; g.P.z = best.z; g.P.yaw = best.yaw; g.P.pitch = -0.2; await wait(600);"""
 HOUSE = """const p = Rules.places(S).filter((p) => p.group === 'Houses')[%d]; if (!p) return false;
-  Rules.jumpTo(S, p.id); %s g.refresh(); g.buildStatic(); g.refresh();
-  // stand toward one end of the room and look across it, at the side with the most furniture
-  const L = Rules.houseOf(S, S.area), ts = 5 * 28 / 36 / 3, h = 18 * ts; let x0 = 99, x1 = 0, y0 = 99, y1 = 0;
-  for (let k = 0; k < 36 * 36; k++) if (L.cells[k] === 0) { x0 = Math.min(x0, k %% 36); x1 = Math.max(x1, k %% 36); y0 = Math.min(y0, Math.floor(k / 36)); y1 = Math.max(y1, Math.floor(k / 36)); }
-  const cx = ((x0 + x1 + 1) / 2) * ts - h, cz = ((y0 + y1 + 1) / 2) * ts - h, F = L.things.filter((t) => Rules.thingKind(t.k).fixed && L.cells[t.y * 36 + t.x] === 0);
-  let ax = 0, az = 0; for (const t of F) { ax += (t.x + 0.5) * ts - h - cx; az += (t.y + 0.5) * ts - h - cz; }
-  const l = Math.hypot(ax, az) || 1; g.P.x = cx - (ax / l) * 2.5 + (az / l) * 1.5; g.P.z = cz - (az / l) * 2.5 - (ax / l) * 1.5;
-  g.P.yaw = Math.atan2(-(ax / l) - (az / l) * 0.5, -(az / l) + (ax / l) * 0.5); g.P.pitch = -0.22; await wait(600);"""
+  Rules.jumpTo(S, p.id); %s g.refresh(); g.buildStatic(); g.refresh(); """ + ROOMCAM.replace('ROOM', '-1')
 DOOR = """const bs = Rules.buildingsOf(S, S.area); const b = bs.find((x) => x.kind === 'house') || bs[0]; if (!b) return false;
   const ts = 5 * 28 / 36, h = 18 * ts, dx = b.door.ox - b.door.x, dy = b.door.oy - b.door.y;
   const qx = (b.door.x + 0.5) * ts - h, qz = (b.door.y + 0.5) * ts - h;
@@ -69,12 +76,7 @@ KIND = """let ok = false; for (const t of Rules.places(S).filter((p) => p.group 
     const b = Rules.buildingsOf(S, S.area).find((x) => %s); if (!b) continue;
     S.player.x = b.door.ox; S.player.y = b.door.oy; %s Rules.move(S, b.door.x - b.door.ox, b.door.y - b.door.oy); ok = S.area === b.id; break; }
   if (!ok) return false; g.refresh(); g.buildStatic(); g.refresh();
-  const L = Rules.houseOf(S, S.area), ts = 5 * 28 / 36 / 3, h = 18 * ts; let x0 = 99, x1 = 0, y0 = 99, y1 = 0; const room = %d;
-  for (let k = 0; k < 36 * 36; k++) if (L.cells[k] === Math.min(room, L.rooms.length - 1)) { x0 = Math.min(x0, k %% 36); x1 = Math.max(x1, k %% 36); y0 = Math.min(y0, Math.floor(k / 36)); y1 = Math.max(y1, Math.floor(k / 36)); }
-  // stand in the room's corner nearest its door and look across to the far corner, down a little
-  const e = L.entry, near = (a, b, v) => (Math.abs(v - a) <= Math.abs(v - b) ? a + 0.9 : b + 0.1);
-  const sx = near(x0, x1, e.x), sy = near(y0, y1, e.y), fx = sx < (x0 + x1) / 2 ? x1 + 1 : x0, fy = sy < (y0 + y1) / 2 ? y1 + 1 : y0;
-  g.P.x = sx * ts - h; g.P.z = sy * ts - h; g.P.yaw = Math.atan2(-(fx - sx), -(fy - sy)); g.P.pitch = -0.14; await wait(600);"""
+  """ + ROOMCAM.replace('ROOM', '%d')
 EMPTY = "Rules.houseLayout(S, S.area, x).empty"
 # an open field underfoot and toward the horizon, and a road looked along
 FIELD = " g.P.pitch = %s; await wait(400);"
@@ -101,6 +103,13 @@ BRIDGE = """let f = null; for (const id of Object.keys(S.areas)) { const rec = S
 HAMLET = """const t = (S.towns || []).find((t) => t.hamlet && !t.realm); if (!t) return false; const d = Rules.townDoor(S, t);
   Rules.travelTo(S, t.area, d.x, d.y + 2); %s g.refresh(); g.buildStatic(); g.refresh(); const a = g.V.townAt; if (!a) return false;
   g.P.x = a.x + 6; g.P.z = a.z + 95; g.P.yaw = 0.05; g.P.pitch = -0.02; await wait(600);"""
+# on a shore, looking out over the most water that can be seen, with some of the bank in view
+SHORE = """{ const T = g.V.terrain, wat = g.V.base.waterAt, wet = (x, z) => wat(x, z) > T.height(x, z), x0 = g.P.x, z0 = g.P.z; let best = null;
+    for (let i = -24; i <= 24; i++) for (let j = -24; j <= 24; j++) { const x = x0 + i * 14, z = z0 + j * 14; if (wet(x, z) || Math.hypot(i, j) > 24) continue;
+      for (let q = 0; q < 16; q++) { const a = (q / 16) * Math.PI * 2, sx = -Math.sin(a), sz = -Math.cos(a); if (!wet(x + sx * 11, z + sz * 11)) continue;
+        let v = -Math.hypot(i, j) * 0.1; for (let d = 11; d < 200; d += 8) for (const e of [-0.35, 0, 0.35]) if (wet(x + (sx + sz * e) * d, z + (sz - sx * e) * d)) v += 1;
+        if (T.height(x, z) - wat(x + sx * 11, z + sz * 11) > 4) v -= 20; if (!best || v > best.v) best = { v, x, z, a }; } }
+    if (!best) return false; g.P.x = best.x; g.P.z = best.z; g.P.y = T.height(best.x, best.z) + 1.75; g.P.yaw = best.a + 0.25; await wait(900); }"""
 SHOTS = [
     ('salt-day', 11, {}, region('Salt', DAY)),
     ('salt-night', 11, {}, region('Salt', NIGHT)),
@@ -116,7 +125,7 @@ SHOTS = [
     ('town-night', 11, {}, town(0, NIGHT)),
     ('ruin', 11, {}, RUIN % DAY),
     ('street', 11, {}, town(0, 'S.time = 16 * 60 - 360;') + "g.P.z -= 46; g.P.x += 3; g.P.yaw = -0.5; g.P.pitch = 0.05;"),
-    ('creature', 11, {}, "Rules.travelTo(S, 'overworld', 18, 18); " + DAY + " g.refresh(); const c = S.creatures.find((c) => !c.bound); if (!c) return false; c.cool = 999; S.player.x = c.x; S.player.y = Math.min(35, c.y + 1); g.refresh(); let a = null; g.scene.traverse((o) => { if (!a && o.userData.actor && o.userData.actor.kind !== 'person') a = o; }); if (!a) return false; const w = new THREE.Vector3(); a.parent.getWorldPosition(w); g.P.x = w.x + 2.4; g.P.z = w.z + 5.2; g.P.yaw = Math.atan2(-(w.x - g.P.x), -(w.z - g.P.z)); g.P.pitch = -0.3; await wait(2500);"),
+    ('creature', 11, {}, "Rules.travelTo(S, 'overworld', 18, 18); " + DAY + " g.refresh(); const c = S.creatures.find((c) => !c.bound); if (!c) return false; c.cool = 999; S.player.x = c.x; S.player.y = Math.min(35, c.y + 1); g.refresh(); let a = null; g.scene.traverse((o) => { if (!a && o.userData.actor && o.userData.actor.kind !== 'person') a = o; }); if (!a) return false; const w = new THREE.Vector3(); a.parent.getWorldPosition(w); { const f = a.getWorldDirection(new THREE.Vector3()), T = g.V.terrain; let bs = null; for (const t of [0.7, -0.7, 0.2, 1.2, -1.2, 1.9, -1.9, 2.6]) { const dx = f.x * Math.cos(t) - f.z * Math.sin(t), dz = f.x * Math.sin(t) + f.z * Math.cos(t), up = Math.abs(T.height(w.x + dx * 4.2, w.z + dz * 4.2) - w.y); if (!bs || up < bs.up - 0.25) bs = { up, dx, dz }; } g.P.x = w.x + bs.dx * 4.2; g.P.z = w.z + bs.dz * 4.2; g.P.y = T.height(g.P.x, g.P.z) + 1.75; } g.P.yaw = Math.atan2(-(w.x - g.P.x), -(w.z - g.P.z)); g.P.pitch = -0.2; await wait(2500);"),
     # a townsperson up close, as Andrew saw one on his phone (C7.1), and from a few steps
     ('person-close', 11, {}, town(0, 'S.time = 16 * 60 - 360;') + PERSON % (0.75, 0.75, 0.0)),
     ('person-near', 11, {}, town(0, 'S.time = 16 * 60 - 360;') + PERSON % (3.0, 3.0, -0.1)),
@@ -148,13 +157,13 @@ SHOTS = [
     ('shop', 222, {}, KIND % ("x.kind === 'shop'", DAY, 0)),
     ('smithy', 11, {}, KIND % ("x.kind === 'smith'", DAY, 0)),
     ('hamlet', 11, {}, HAMLET % DAY),
-    ('fields', 11, {}, "const d = Rules.townDoor(S); Rules.travelTo(S, Rules.townArea(S), d.x, d.y + 2); " + DAY + " g.refresh(); g.buildStatic(); g.refresh(); let f = null; g.scene.traverse((o) => { if (!f && o.userData.fields === true) f = o; }); if (!f) return false; const p = f.geometry.attributes.position, w = new THREE.Vector3(p.getX(0), 0, p.getZ(0)).applyMatrix4(f.matrixWorld), c = new THREE.Vector3(p.getX(40), 0, p.getZ(40)).applyMatrix4(f.matrixWorld); g.P.x = w.x - 12; g.P.z = w.z - 12; g.P.yaw = Math.atan2(-(c.x - g.P.x), -(c.z - g.P.z)); g.P.pitch = -0.12; await wait(800);"),
+    ('fields', 8, {}, "const d = Rules.townDoor(S); Rules.travelTo(S, Rules.townArea(S), d.x, d.y + 2); " + DAY + " g.refresh(); g.buildStatic(); g.refresh(); let L = null; g.scene.traverse((o) => { if (!L && o.userData.fields) L = o.userData.fields; }); if (!L || !L.length) return false; const f = L.find((f) => f.crop[0] && f.crop[0] !== 'hay') || L[0], x = (f.x0 + f.x1) / 2, z = (f.z0 + f.z1) / 2, [a, b] = { e: [1, 0], w: [-1, 0], s: [0, 1], n: [0, -1] }[f.gate], o = (a ? f.x1 - f.x0 : f.z1 - f.z0) / 2 + 3.5; g.P.x = x + a * o; g.P.z = z + b * o; g.P.yaw = Math.atan2(a, b) - 0.35; g.P.pitch = -0.08; await wait(1200);"),
     ('rare-sepia', 9, {}, region('Home', DAY)),
     ('rare-reds', 251, {}, region('Home', 'S.time = 17.8 * 60 - 360;')),
     ('storm', 222, {}, region('(1, 1)', DAY + 'S.weather.storm = Rules.stormOfNow ? true : true;')),
     ('dungeon', 31, {}, place('Below', '')),
     ('sky', 32, {'sky': 1, 'trouble': 'tyrant'}, place('Above', DAY)),
-    ('sea', 34, {'sea': 1, 'size': '5x5'}, "if (!Rules.jumpTo(S, 'region:' + S.seaPlaces[0].area)) return false; " + DAY + " g.refresh(); g.buildStatic(); g.refresh(); g.P.pitch = -0.02;"),
+    ('sea', 34, {'sea': 1, 'size': '5x5'}, "if (!Rules.jumpTo(S, 'region:' + S.seaPlaces[0].area)) return false; " + DAY + " g.refresh(); g.buildStatic(); g.refresh(); g.P.pitch = -0.1;" + SHORE),
     ('under-sea', 34, {'sea': 1, 'size': '5x5'}, place('Water', DAY)),
     ('other-world', 35, {'doors': 1}, REALM % DAY),
     ('other-world-2', 36, {'doors': 1}, REALM % 'S.time = 17.5 * 60 - 360;'),
@@ -170,7 +179,7 @@ CAMP = """Rules.travelTo(S, 'overworld', 18, 18); %s S.camp = { area: S.area, i:
   g.P.yaw = Math.atan2(-(bx - 1.5 - g.P.x), -(bz + 1 - g.P.z)); g.P.pitch = -0.32; await wait(800);"""
 BEACON = """const b = Rules.findSite(S, 'beacon'); if (!b) return false; Rules.travelTo(S, b.area, b.x, Math.min(35, b.y + 3)); %s g.refresh(); g.buildStatic(); g.refresh();
   const cx = (b.x + 0.5) * 28 - 504, cz = (b.y + 0.5) * 28 - 504; g.P.x = cx + 10; g.P.z = cz + 60; g.P.yaw = Math.atan2(-(cx - g.P.x), -(cz - g.P.z)); g.P.pitch = 0.22; await wait(800);"""
-SUN = region('(0, 1)', 'S.time = 17.2 * 60 - 360;') + """ await wait(500); let s = null; g.scene.traverse((o) => { if (!s && o.userData.cat) s = o; }); if (!s) return false;
+SUN = region('(0, 1)', 'S.time = 17.2 * 60 - 360;') + """ await wait(500); let s = null; g.scene.traverse((o) => { if (!s && o.userData.cat && o.visible && o.parent && o.position.length() > 200) s = o; }); if (!s) return false;
   const d = s.position.clone().sub(new THREE.Vector3(g.P.x, s.position.y - 1, g.P.z)); d.y = s.position.y - (g.P.y || 0); d.normalize(); g.P.yaw = Math.atan2(-d.x, -d.z); g.P.pitch = Math.asin(Math.max(-0.2, Math.min(0.6, d.y))) - 0.05; await wait(600);"""
 FELINE_SHOTS = [
     ('feline-person-close', 11, {}, town(0, 'S.time = 16 * 60 - 360;') + PERSON % (0.75, 0.75, 0.0)),
@@ -189,7 +198,7 @@ FELINE_SHOTS = [
     ('feline-sun', 11, {}, SUN),
     ('feline-house', 11, {}, HOUSE % (2, DAY)),
     ('feline-kibble-river', 222, {}, BRIDGE % DAY),
-    ('feline-kibble-sea', 34, {'sea': 1, 'size': '5x5'}, "if (!Rules.jumpTo(S, 'region:' + S.seaPlaces[0].area)) return false; " + DAY + " g.refresh(); g.buildStatic(); g.refresh(); g.P.pitch = -0.25;"),
+    ('feline-kibble-sea', 34, {'sea': 1, 'size': '5x5'}, "if (!Rules.jumpTo(S, 'region:' + S.seaPlaces[0].area)) return false; " + DAY + " g.refresh(); g.buildStatic(); g.refresh(); g.P.pitch = -0.16;" + SHORE),
     ('feline-dwelling', 11, {}, KIND % ("x.kind === 'house' && !" + EMPTY, DAY, 1)),
     ('feline-inn', 222, {}, HOUSE % (1, 'S.time = 21 * 60 - 360;')),
 ]
@@ -212,7 +221,10 @@ async def main():
             ok = await pg.evaluate("""async ([seed, set, js, feline]) => {
               const g = window.__g, wait = (ms) => new Promise((r) => setTimeout(r, ms));
               g.newWorld(seed, set); document.querySelectorAll('#modal-close').forEach((b) => b.click());
-              const S = g.S; S.weather.storm = false; S.weather.changeAt = 1e9; Rules.setGodMode(S, true);
+              const S = g.S;
+              // a world that rolled Super Feline Mode by itself (seed 7) is photographed plain, without the splash
+              if (!feline) { Rules.setTheme(S, null); g.refresh(); for (const c of document.querySelectorAll('#catsplash')) c.remove(); }
+              S.weather.storm = false; S.weather.changeAt = 1e9; Rules.setGodMode(S, true);
               if (feline) { Rules.setTheme(S, 'feline'); g.refresh(); await wait(300); const c = document.getElementById('catsplash'); if (c) c.remove(); }
               S.creatures.forEach((c) => (c.cool = 999));
               const r = await (new Function('g', 'S', 'wait', 'return (async () => {' + js + '})()'))(g, S, wait);

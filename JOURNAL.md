@@ -1,3 +1,296 @@
+# Commission 10
+
+The brief (COMMISSION.md): a big graphical overhaul to a cel-shaded look that is still detailed, realistic and easily
+recognized, on every level of graphics. When those conflict: recognizable, then cel shaded, then realistic, then
+detailed. Only the look changes: the rules, the worlds and the saves are as they were. Families, newest first below.
+
+## Summary
+
+**What the player sees.** The whole game is a drawn world now: light in clear steps with crisp shadows, thin tinted lines,
+surfaces drawn as shapes instead of blurry noise, and nearly every model made anew so that it can be named at a
+glance. All four quality levels have the look.
+
+**The families, in order.**
+
+| Piece | Family | Commit |
+| --- | --- | --- |
+| C10.1 | the light, the lines, people, creatures, trees, ground, sky, towns | `4e069bd` |
+| C10.2 | rooms, furniture and 110 things | `861b92a` |
+| C10.3 | dungeons, places under the sea and in the sky | `11756ea` |
+| C10.4 | ruins | `e4ab926` |
+| C10.5 | landmarks, camps, fires | `7a5f0a4` |
+| C10.6 | the land: rock, snow, stones, what grows and lies about | `3457712` |
+| C10.7 | water, ice, storms, smoke | `eaa4621` |
+| C10.8 | fields, bridges, Super Feline Mode's foes | `a912956` |
+| C10.9 | the naming test and what it changed; quick new worlds | `87a0b9a` |
+| C10.10 | the squint test: the glow, trees that part | `b691bb8`, `8a37657` |
+
+**The naming test** (Medium, names removed, helpers who had not seen the game): on the models both versions have, 106.5
+of 137 before and 135 of 137 now (78% and 99%); with the kinds that could not be shown before, 225 of 228. Before anything
+was redone it was 219 of 228 (96%). Only what failed was asked again, so the last figures flatter a little. By family in
+C10.9.
+
+**Speed** against v0.20 on the same machine (a slow software renderer; a frame's time changes by a tenth from run to run,
+more on Fallback, whose frames are short). Land is the mean of three worlds; the rooms are an elder's hall and a house;
+levels are the mean of eight kinds.
+
+| Level | Land | Hall | House | Levels | Allowed |
+| --- | --- | --- | --- | --- | --- |
+| Fallback | +32% | +13% | +9% | +31% | about the same |
+| Low | -3% | -21% | -6% | +11% | +10% |
+| Medium | -1% | -12% | -7% | +11% | +25% |
+| High | -13% | -27% | -31% | +20% | +50% |
+
+**Fallback is over its budget**: about 7 ms more a frame here on open land. A finer measurement put it at 12%, so take the
+figure as between the two, and try it on a real weak phone before trusting either. The page is 1.7 MB (allowed 2.5). A new world appears in 0.6 s
+here, as before; what stands further than 130 m follows over the next second or so.
+
+**The three best.** Rooms (windows with the day outside, hearthlight, things one can name); the land with its beds of
+rock, blue-shaded snow and drawn water; people and beasts, who were pegs and pebbles.
+
+**Still weak.**
+
+- Fallback's speed, above; its rooms and night squares are also rather bright.
+- The stablehand is taken for a farmer. The trainer's sign was redrawn after its second failure and not asked again.
+- Merfolk's halls cost the most of any level (+37% on Medium); mines and warrens are dark.
+- Ferns are crude close to; springs far off are flat blue discs; one side of some roofs has no snow.
+- It has only been seen in a software renderer. The colours and the speed want a look on a real phone.
+
+**For CHANGELOG.md, on merging:**
+
+| Version | What it added |
+| --- | --- |
+| v0.21 | Commission 10: a new cel-shaded look on every quality level. Light in clear steps with crisp shadows and thin tinted lines; people with trades you can tell by what they carry; beasts with real builds; rooms with windows, hearthlight and 110 things modelled anew; dungeons, sunken halls and sky cities each with their own walls and light; ruins that show who built them; landmarks you know from the next hill; land in beds of rock, drawn water, ice and storms; farmed fields, and bridges you walk over. The rules, worlds and saves are unchanged. See `JOURNAL.md` |
+
+## C10.10 The squint test: nothing burns out in the sun
+
+**The squint test.** All 72 scenes of `tools/look.py` were shrunk to thumbnails, in colour and in black and white. Most
+read; what did not has been put right.
+
+**Glow only from what shines.** The soft glow used to be taken from anything bright and coloured, so sunlit yellow ground, a
+road or a lamplit floor burned out into a blank glare. Now each surface says whether it gives light of its own (fire,
+lamps, lit windows, the sun), and only that glows, a little more strongly than before.
+
+**A clear view.** No tree stands where the player arrives in a place, and walking up to a tree its leaves part before the eye
+instead of filling the screen with dark. Snow on High is no longer strewn with autumn leaves.
+
+**Quicker.** Contours that have thinned to nothing in the distance are no longer drawn: a sixth of all triangles on Medium.
+
+**Pictures.** The `sea` and kibble sea shots now stand on the shore (`SHORE` in `tools/look.py`).
+
+**Where.** `cel.js` (`celShine`, `laid`), `post.js`, `things.js`, `actors.js`, `grounds.js`, `roads.js`, `plants.js`
+(`parting`), `scene.js` (`seenOnly`, `ARRIVE`), `grass.js`. Commit: "Nothing burns out in the sun, and trees part before
+you". A second one mends roofs that C10.9's quicker boxes had turned black on one side, and lets the joints of far walls and
+roofs fade to a tone.
+
+## C10.9 The naming test, and new worlds as quick as before
+
+**The naming test.** One picture of each model on Medium, names removed, was shown to helper agents that had not seen the
+game, for v0.20 and for now. What the first round got wrong was redone and shown to another.
+
+| Family | v0.20 | First round | After redoing |
+| --- | --- | --- | --- |
+| People, by their trade | 4.5 of 12 | 9 of 12 | 11 of 12 |
+| Buildings, by climate, kind and sign | 9 of 15 | 13 of 15 | 14 of 15 |
+| Creatures | 4 of 4 | 4 of 4 | |
+| Trees and plants | 7 of 7 | 7 of 7 | |
+| Landmarks and fires | 7 of 7 | 17 of 17 | |
+| Furniture and things | 75 of 92 | 89 of 92 | 92 of 92 |
+| Pieces of levels | (not models) | 47 of 48 | |
+| Fields, bridges, rocks, what lies about | (not models) | 33 of 33 | |
+
+Some of it is judgement ("market trader" for a shopkeeper counts), the v0.20 pictures are a little washed out by the
+gallery's lamp, and only what failed was asked again. Still taken for something else: the stablehand (a farmer). The
+trainer's sign failed twice; it has been drawn a third time since and not asked again yet.
+
+**Redone.** More people have their trade in their hand: the shopkeeper a pair of scales, the innkeeper a foaming
+tankard, the stablehand a hay fork, the mapmaker an unrolled map. The trainer's sign is a shield on crossed swords, the
+mapmaker's a map one can read. Bowls hold their stew (their painted rim used to close them like a lid), plates have the
+end of a meal on them, a fishing float is red and white with its line.
+
+**New worlds.** One took three times as long to appear as in v0.20 (1.8 s against 0.6 s here). Now what is near the
+player is built first and the places further than 130 m follow within the next moments, nearest first; and boxes, balls and
+the finding of corners are quicker to make. It is 0.6 s again.
+
+**Movement.** Walking through three lands and a town, frame by frame: the part of the picture that flickers is a third of
+what it was in two of the lands (0.5% against 2.0%, 2.1% against 6.1%) and about the same in the third (0.23% against
+0.17%) and in town (0.35% against 0.37%).
+
+**Where.** `people.js`, `houseparts.js`, `trinkets.js`, `scene.js` (`farPlacesG`), `weld.js` (new), `kit.js`, `gallery.js`
+(buildings alone). Commit: "Everyone carries their trade, and new worlds appear as fast as before".
+
+## C10.8 Farms, bridges and the household foes
+
+**What it is.** The fields round a town are farmed: ridges and furrows, and on them real crops in rows, by climate (wheat,
+barley, millet, cabbages, turnips, flax in flower, beans on poles), hay cut and stacked, or bare ploughland. Round them
+drystone walls with their coping, leafy hedges, mud walls showing their bricks, or post-and-rail; a five-barred gate
+standing open toward the town, and one scarecrow to a town. None on Fallback, as before.
+
+**Bridges you can cross.** Tracks go over water on planked bridges with rails and trestles standing in the river; paved
+roads on stone arches with parapets. They were rungs hanging in the air. And you now walk over them, as do others: before,
+you waded through the river beside your own bridge. (Only where the eye is: the rules are as they were.)
+
+**Super Feline Mode's foes** are modelled like the wild ones: four breeds of dog with a lolling tongue, an upright vacuum
+cleaner with glaring headlights, a half-full spray bottle, a very long cucumber, a dust bunny that has found a button; and the
+town's cats and the sleeping ones are cats all round. Kibble is drawn piece by piece, with no rows in it.
+
+**Also.** No tree stands in the middle of a road. Conifers are green in their shade, not black. Snow has small wind marks
+where it was a blank sheet. Town smoke no longer twists like a rope.
+
+**Where.** `fields.js` (rewritten), `bridges.js` and `catfoes.js` (new), `roads.js`, `water.js`, `plants.js`, `grounds.js`.
+Open land against v0.20: Low -1%, Medium +8%. Commit: "Farms with crops in rows and bridges you can cross".
+
+## C10.7 Water, weather and smoke
+
+**What it is.** Water is drawn: a drifting net of light strokes, thick and thin and broken, over three depths, with the sky
+mirrored further out and a line of foam that follows the bank exactly (each point of the surface knows how far it is from the
+shore) and a second, broken one washing in. Frozen water is plates of clear blue with white cracks between them, and snow
+blown over it in drifts.
+
+**Storms look like what they are.** Rain falls in slanting streaks and splashes where it lands; snow is round flakes that
+rock as they fall; hail is ice; dust goes by in long wisps; ash tumbles with sparks among it; stars fall with tails. They
+come in gusts. The clouds gather, broad, low and dark, before and during a storm. By night the lantern lights the
+nearest drops. In Super Feline Mode it rains hairballs and hails kibble. Fallback has a little of each too (it had none).
+
+**Smoke.** A town's smoke is one plume edged in billows, torn to wisps toward the top, where it was a string of beads;
+the chimneys' puffs each turn their own way.
+
+**Also.** Fallback's snow is white, not minty, and its ice has its drifts.
+
+**Where.** `water.js`, `weather.js` (new, taken out of `sky.js` and moved wholly to the graphics card), `sky.js`, `fx.js`
+(smoke), `buildings.js` (chimneys). Commit: "Water, ice and storms drawn as shapes".
+
+**Speed.** On Medium the open land stands at +7% against v0.20 with it (it was +6%).
+
+**Pictures.** `docs/look/`: `sea`, `ice`, `rain`, `blizzard`.
+
+## C10.6 The land
+
+**What it is.** The land has shapes in it now, not only patterns on it. Steep ground is rock lying in beds, each its own
+tone, with a lit lip and a dark seam, split here and there, so mesas have strata and river cliffs have ledges. Snow is white
+with blue hollows whatever the land's own colour. Rocks have planes and cracks, with snow or moss on top where the climate
+has it, and the great ones stand as spires. Springs lie in a bank of stones. An old road's slabs read as slabs.
+
+**Underfoot.** Within a few dozen metres there is more than grass: stones, shrubs, berries, flowers, ferns, stumps, fallen
+logs, toadstools, bulrushes, cactus and prickly pear, dry bushes, snowdrifts, burnt stumps. Which of them, and how many, is
+the climate's own, in the open and in woods.
+
+**In play.** None of it is in the way and none of it can be picked up. It keeps off roads, water, fields, towns and sites.
+
+**Where.** `rocks.js` (rocks, spires, the scatter), `grounds.js` (cliffs, snow), `fx.js` (springs), `roads.js`. Commit: "A land
+with bones in it".
+
+**Speed.** The ground is now cut into squares, so what lies behind you is not drawn, and trees past 170 m on Medium (300 m on
+High) are drawn as a few plain masses with a real silhouette where they used to be one diamond. In the open against v0.20:
+Low about +16%, Medium +6% (it was +29% before those two), High +16%, all inside the brief. **Fallback is over**: about 30% (17 ms
+to 22 ms a frame here), partly the drawn sky and ground, partly more in view; the timings on this machine wobble by as much
+as is left to find, so it wants a real weak phone to judge. A new land takes about 0.95 s to build where it took 0.4 s.
+
+**Pictures.** `docs/look/`: `dunes`, `snow`, `meadow`, in `v20` and `c10-low`, `c10-medium`, `c10-high`.
+
+## C10.5 Landmarks and camps
+
+**What it is.** Everything that stands alone in the land and is walked to is modelled anew, so that you know it from the
+next hill. The beacon is a lighthouse of an older people: buttressed foot, lit slits, a gallery, a lantern house of slim
+pillars under a bronze dome with the fire in it. The locked place is a real castle (four round towers, a gatehouse with its
+grating down, a keep), a long barrow (turf mound, kerb stones, a slab ajar, rings cut in it) or a stepped temple. Also the
+god's shrine, caves and dens, wells with a windlass, doors to other worlds with a sky wheeling in them, raiders' camps, a
+wayfarer's fire, lean-tos, caches, the black stone; from the shore, wrecks, raft towns, merfolk's halls and drowned
+pillars; overhead, castles, cities, isles and the moon. Fires have a flame in flat tones that licks and throws sparks.
+
+**In play.** Nothing moved. The barrow wears the turf of its own land.
+
+**Super Feline Mode.** The beacon is a proper cat tower: rope wound coil on coil, plush platforms, a cat's own house, toys.
+Ruins are cardboard overgrown with yarn, with taped boxes about, some with a round door that has ears. The camp's bed and
+the cat trees match.
+
+**Where.** `landmarks.js`, `masonry.js` (walls as sheets of stones, round stones, crags: shared with the ruins), `fx.js`
+(the fire), `catworld.js`. The box models they replace are gone from `scene.js`. Commit: "Landmarks you know from the next
+hill".
+
+**Speed**, turning beside a camp, a cave, a castle, a temple and a shrine, against v0.20: Fallback +11% (runs differ by as
+much), Low +7%, Medium +7%, High -10%.
+
+## C10.4 Ruins
+
+**What it is.** A ruin was a building first. Each is now built whole, the way its people built, and then aged: a wall is a
+sheet of stones from which stones go missing, so it breaks along ragged courses, corners stand longest, and you look through
+the gap at the far side of the hall. Five buildings (a cistern with its fountain, a watchtower with floors and a winding
+stair, a tomb with a porch and a sealed slab, a storehouse with loft and rafters, a waystation's arch over the road) by
+five peoples (stepped brick with glazed tile; fieldstone between upright slabs; white walls leaning inward under a red
+band, with strings of flags; columns and red tiles; dark stone and carved timber). The people's beast (heron, bear, ibex,
+owl, ox) is carved and painted on a stone by the way in and over it, where there was only a coloured lump.
+
+**In play.** The five signs the game tells you to read (age, habit, style, doom, beast) can all be read from a distance.
+
+**Where.** `ruins.js`. Commit: the one after this family's name in the log ("Ruins that show what they were").
+
+**Speed**, turning beside a ruin, against v0.20: Fallback +0%, Low +15% (one noisy run), Medium -1%.
+
+**Choices.** Fire bowls at a tomb are cold: nobody has lit them for a hundred years. The door of a roofed ruin is dark, since
+the inside is not modelled.
+
+## C10.3 Levels: dungeons, drowned places and places in the sky
+
+**What it is.** Every level says what kind of place it is before you read its name. A mine has timbers, ore carts and
+veins; a crypt niches, tombs and candles; a cistern arches over dark water; fungus caves giant toadstools that light them; a
+hold banners, carpets and a floor medallion; a warren roots and nests. Under the sea: shafts of light, weed that sways,
+coral, a wreck's ribs, merfolk's halls roofed with shells. In the sky: an edge with a balustrade, battlements or a grassy
+lip, broken rock hanging below it, and a sea of heaped clouds a long way down; the raft has rope rails and water all round.
+The castle, barrow and temple of the quest have their own walls and floors.
+
+**Light.** Lamps throw pools of light in the same clear steps as the sun does (`pools.js`: one small picture of a level's
+lamps seen from above, read by everything that is drawn). They flicker, on Medium and High. Deep places stay dark between
+their lamps, and what you carry still matters.
+
+**In play.** Nothing moved: walls, doors, stairs and what can be taken are where they were. The dressing is only a picture:
+most of it stands against walls or in corners, but a few things (a crypt's tombs, a fallen column, a moon's boulders, a
+wreck's mast) stand on open floor, and the traveller walks through them.
+
+**Where.** `levels.js` (which level is dressed with what), `levelparts.js` (the panels and the parts), `pools.js`.
+
+**Choices.** Nothing past the edge of what your light shows is drawn, which pays for the rest. Fallback has the panels, the
+lamps and the floor, but few of the small things. The stairs up are wood where a place is built of wood.
+
+**Speed.** Under a roof the sun no longer throws shadows, which nobody could see and which cost a fifth of the frame. A
+level's furniture is cut into blocks, so what is behind you is not drawn. The mean hides one weak spot: open places in the
+sky (the city, the isle) cost about a quarter to a third more than before on Low, 60% on Medium and up to twice on High,
+since they had almost nothing in them. The first time you enter a level it takes about a quarter of a second to build on
+this slow machine (it was a fiftieth); after that it is kept.
+
+## C10.2 Rooms, furniture and small things
+
+**What it is.** Every one of the 110 things that stand in rooms or can be picked up is modelled anew, so that it can be
+named without its label: chairs with rush seats, looms with a web on them, books with spines, a loaf with a crust. Rooms
+have a day outside: windows with panes, sills, curtains and pot plants show the sky of the hour and lay a patch of sun on
+the floor. The hearth lights the room and wavers a little; a house with no fire is lit by what the traveller carries.
+Skirting boards, beams and joined planks. The outer walls no longer poke through the inner ones.
+
+**In play.** Nothing moved: what can be taken, opened or walked round is where it was.
+
+**Where.** `furniture.js` (what stands on the floor), `trinkets.js` (what can be picked up), `things.js` (puts them in their
+places), `rooms.js`.
+
+**Speed.** What stands on the ground is now drawn before the ground, and furniture before the room, so nothing is painted
+that will be covered. Fallback has a land and a sky shader of its own. A town that comes into sight is built a house at a
+time: it used to stop the game for a quarter of a second.
+
+**Choices.** A window is left out, or moved along a little, where a hearth or a tall cupboard would stand in front of it. On
+Fallback, curtains, rivets and crumbs go. Indoors the town outside is drawn after the room and its shadows are kept from
+frame to frame, which pays for the finer furniture.
+
+## C10.1 The first pass: light, lines, people, creatures, trees, ground, sky and towns
+
+**What it is.** One light for everything (`cel.js`): clear steps with crisp edges, cast shadows in the same steps, shade
+with a hue of its own, a rim on figures, drawn highlights. Tinted contours that thin with distance, and inner lines only at
+real corners (`outline.js`, `edges.js`). Surfaces drawn as shapes rather than noise (`paint.js`). On that: people with
+faces, hands and clothes (`people.js`), four creature bodies (`creatures.js`), trees with limbs and leaf clumps, ground,
+far hills, clouds, and towns with real windows, doors, roofs and street furniture (`houseparts.js`, `props.js`).
+
+**Switch.** Lines (Settings, "Lines: contours and inner lines"). Commit `4e069bd`.
+
+**Choices.** Lines are never drawn on faces. Fallback has the bands and the drawn surfaces too, in a cheaper shader.
+
 # Commission 9
 
 **On merging (v0.20):** Andrew merged all of it, and asked for the option switches of everything already incorporated

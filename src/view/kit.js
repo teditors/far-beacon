@@ -2,14 +2,48 @@
    colour and place, merged into one geometry with the colours in its vertices. One merged model is one draw call, and
    with instancing a whole forest of them is one draw call too. Trees, buildings, people and creatures are all built
    with it. Parts with few sides keep cut faces; round parts are smooth. */
-import { toonMat } from './toon.js';
+import { celMat, patch } from './cel.js';
+import { Q } from './quality.js';
+import { edgeOf, edged, hardSides, linesOn } from './edges.js';
 
+// which way a part is longest: 0 x, 1 y, 2 z
+function longest(a) {
+  const lo = [1e9, 1e9, 1e9],
+    hi = [-1e9, -1e9, -1e9];
+  for (let i = 0; i < a.length; i++) (lo[i % 3] = Math.min(lo[i % 3], a[i])), (hi[i % 3] = Math.max(hi[i % 3], a[i]));
+  const d = [0, 1, 2].map((k) => hi[k] - lo[k]);
+  return d.indexOf(Math.max(...d));
+}
+// A part with every triangle's points its own, and without triangles that have no face (at the tip of a cone).
+function whole(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone(),
+    p = g.attributes.position.array,
+    n = p.length / 9,
+    same = (a, b) => p[a] === p[b] && p[a + 1] === p[b + 1] && p[a + 2] === p[b + 2],
+    keep = [];
+  for (let t = 0; t < n; t++) {
+    const o = t * 9;
+    if (!same(o, o + 3) && !same(o + 3, o + 6) && !same(o, o + 6)) keep.push(t);
+  }
+  if (keep.length === n) return g;
+  for (const k of Object.keys(g.attributes)) {
+    const a = g.attributes[k],
+      w = a.itemSize * 3,
+      out = new a.array.constructor(keep.length * w);
+    keep.forEach((t, i) => out.set(a.array.subarray(t * w, (t + 1) * w), i * w));
+    g.setAttribute(k, new THREE.BufferAttribute(out, a.itemSize, a.normalized));
+  }
+  return g;
+}
 const PREP = new Map(); // parts already made non-indexed, by shape and size
 const _m = new THREE.Matrix4(),
   _q = new THREE.Quaternion(),
   _e = new THREE.Euler(),
   _v = new THREE.Vector3(),
   _s = new THREE.Vector3(),
+  _a = new THREE.Vector3(),
+  _b = new THREE.Vector3(),
+  _n = new THREE.Vector3(),
   _c = new THREE.Color();
 
 // a matrix from a place: { x, y, z, rx, ry, rz, sx, sy, sz, s }
@@ -23,24 +57,35 @@ function placeMatrix(p) {
   return _m.compose(_v, _q, _s);
 }
 
+/* A geometry already turned or moved by hand must be passed through raw() first: the kit keeps the usual shapes (box,
+   drum, ball...) ready made by their measures, and would otherwise use the unturned one. */
+const raw = (g) => ((g.parameters = undefined), g);
 /* A model being put together. add(geometry, colour, place, opts) puts in one part: opts.flat gives it cut faces,
-   opts.shade(y) darkens it by height (for a crown darker underneath), opts.jitter varies the colour a little by
-   vertex, opts.round lights a blob as the ball it stands for. build() gives one non-indexed BufferGeometry with position, normal and colour. */
+   opts.shade(y) darkens it by height (for a crown darker underneath), opts.jitter gives each part (each face, if cut) a
+   tone of its own, opts.round lights a blob as the ball it stands for, opts.gloss (0 to 1) gives it a drawn highlight, opts.ink: 0
+   leaves it without a line round it, opts.edge: 0 without inner lines. build() gives one non-indexed BufferGeometry
+   with position, normal, colour, uv and edge. Shapes with more form than these: shape.js. */
 function kit() {
   const parts = [];
-  let anyBone = false;
+  let anyBone = false,
+    anyBend = false,
+    anyInk = false;
   const self = {
     add(geo, color, place, opts) {
       opts = opts || {};
-      let g;
+      let g, hard;
       if (geo.parameters) {
         // the same part again (a block, a drum): reuse its prepared form rather than making it anew
         const key = geo.type + JSON.stringify(geo.parameters),
-          pre = PREP.get(key) || PREP.set(key, geo.index ? geo.toNonIndexed() : geo.clone()).get(key);
+          pre = PREP.get(key) || PREP.set(key, whole(geo)).get(key);
         g = new THREE.BufferGeometry();
         g.setAttribute('position', pre.attributes.position.clone());
         if (pre.attributes.normal) g.setAttribute('normal', pre.attributes.normal.clone());
-      } else g = geo.index ? geo.toNonIndexed() : geo.clone();
+        if (linesOn() && opts.edge !== 0) hard = pre.hard || (pre.hard = hardSides(pre.attributes.position.array));
+      } else {
+        g = whole(geo);
+        if (linesOn() && opts.edge !== 0) hard = hardSides(g.attributes.position.array);
+      }
       geo.dispose();
       if (opts.round) {
         // a blob lit as the ball it stands for: each point's normal points out from the middle (C6: few faces, no facets)
@@ -83,25 +128,55 @@ function kit() {
       for (let i = 0; i < p.count; i++) {
         let k = 1;
         if (opts.shade) k *= opts.shade(hi > lo ? (p.getY(i) - lo) / (hi - lo) : 1);
-        if (opts.jitter) k *= 1 + Math.sin(i * 12.9898 + p.getX(i) * 78.233) * 0.5 * opts.jitter;
+        if (opts.jitter)
+          k *= 1 + Math.sin((opts.flat ? Math.floor(i / 3) * 12.9898 : 0) + p.getX(0) * 78.233 + p.getZ(0) * 37.7) * opts.jitter; // a tone of its own for each part (each face, if cut)
         col[i * 3] = _c.r * k;
         col[i * 3 + 1] = _c.g * k;
         col[i * 3 + 2] = _c.b * k;
       }
+      if (geo.attributes.color && opts.own) col.set(g.attributes.color.array); // a part with colours of its own
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       // texture coordinates from where each point is, a repeat every opts.uv metres: walls take theirs across and up,
-      // floors and roofs from above, so a texture is never stretched and lines up from part to part
-      const uv = new Float32Array(p.count * 2),
-        nr = g.attributes.normal,
-        rep = opts.uv || 1;
+      // floors from above, roofs (opts.slope) across and up the slope, so a texture lines up from part to part
+      let uv = new Float32Array(p.count * 2);
+      const N = g.attributes.normal.array,
+        A = p.array,
+        rep = opts.uv || 1,
+        long = opts.along ? longest(p.array) : -1; // the grain of wood runs along a part
       for (let i = 0; i < p.count; i++) {
-        const ax = Math.abs(nr.getX(i)),
-          ay = Math.abs(nr.getY(i)),
-          az = Math.abs(nr.getZ(i));
-        uv[i * 2] = (ay > ax && ay > az ? p.getX(i) : ax > az ? p.getZ(i) : p.getX(i)) / rep;
-        uv[i * 2 + 1] = (ay > ax && ay > az ? p.getZ(i) : p.getY(i)) / rep;
+        if (opts.slope) {
+          // a roof's face: across the slope and up it, so tiles run in rows and hang the right way
+          const t = i - (i % 3);
+          if (t === i) {
+            _a.fromBufferAttribute(p, t);
+            _b.fromBufferAttribute(p, t + 1).sub(_a);
+            _v.fromBufferAttribute(p, t + 2).sub(_a);
+            _n.crossVectors(_b, _v).normalize();
+            const l = Math.hypot(_n.x, _n.z);
+            if (l > 0.05) _a.set(_n.z / l, 0, -_n.x / l);
+            else _a.set(1, 0, 0);
+            _b.crossVectors(_n, _a);
+          }
+          _v.fromBufferAttribute(p, i);
+          uv[i * 2] = _v.dot(_a) / rep;
+          uv[i * 2 + 1] = _v.dot(_b) / rep;
+          continue;
+        }
+        const j = i * 3,
+          ax = Math.abs(N[j]),
+          ay = Math.abs(N[j + 1]),
+          az = Math.abs(N[j + 2]),
+          f = ay > ax && ay > az ? 1 : ax > az ? 0 : 2, // the way it faces
+          u = f === 0 ? 2 : 0,
+          v = f === 1 ? 2 : 1,
+          turn = v === long;
+        uv[i * 2] = A[j + (turn ? v : u)] / rep + (opts.skin || 0);
+        uv[i * 2 + 1] = A[j + (turn ? u : v)] / rep;
       }
+      if (opts.ownUv) uv = g.attributes.uv.array; // a part that says itself where its surface lies
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      if (linesOn()) g.setAttribute('edge', new THREE.BufferAttribute(edgeOf(p.array, hard, opts.gloss, !hard), 4, true));
+      if (opts.ink !== undefined) (g.userData.ink = opts.ink), (anyInk = true);
       // a moving part (actors.js): which joint it hangs from, and where that joint is
       if (opts.bone !== undefined) {
         const pv = opts.pivot || [0, 0, 0];
@@ -109,8 +184,19 @@ function kit() {
         g.userData.pivot = pv;
         anyBone = true;
       }
+      // a second joint down the same limb (a knee, an elbow): where it is, and how far each point turns with it
+      if (opts.bend) {
+        const kn = new Float32Array(p.count * 4);
+        for (let i = 0; i < p.count; i++) {
+          kn.set(opts.bend.pivot, i * 4);
+          kn[i * 4 + 3] = opts.bend.w(p.getX(i), p.getY(i), p.getZ(i));
+        }
+        g.setAttribute('knee', new THREE.BufferAttribute(kn, 4));
+        anyBend = true;
+      }
       for (const k of Object.keys(g.attributes))
-        if (k !== 'position' && k !== 'normal' && k !== 'color' && k !== 'uv') g.deleteAttribute(k);
+        if (k !== 'position' && k !== 'normal' && k !== 'color' && k !== 'uv' && k !== 'edge' && k !== 'knee')
+          g.deleteAttribute(k);
       parts.push(g);
       return self;
     },
@@ -123,13 +209,17 @@ function kit() {
       const pos = new Float32Array(n * 3),
         nor = new Float32Array(n * 3),
         col = new Float32Array(n * 3),
-        uv = new Float32Array(n * 2);
+        uv = new Float32Array(n * 2),
+        edge = linesOn() ? new Int16Array(n * 4) : null,
+        ink = anyInk ? new Float32Array(n) : null;
       let o = 0;
       for (const g of parts) {
         pos.set(g.attributes.position.array, o * 3);
         nor.set(g.attributes.normal.array, o * 3);
         col.set(g.attributes.color.array, o * 3);
         uv.set(g.attributes.uv.array, o * 2);
+        if (edge && g.attributes.edge) edge.set(g.attributes.edge.array, o * 4);
+        if (ink) ink.fill(g.userData.ink === undefined ? 1 : g.userData.ink, o, o + g.attributes.position.count);
         o += g.attributes.position.count;
         g.dispose();
       }
@@ -138,6 +228,8 @@ function kit() {
       out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
       out.setAttribute('color', new THREE.BufferAttribute(col, 3));
       out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      if (edge) out.setAttribute('edge', new THREE.BufferAttribute(edge, 4, true));
+      if (ink) out.setAttribute('ink', new THREE.BufferAttribute(ink, 1)); // folded into the outline's normals (outline.js)
       if (anyBone) {
         const bone = new Float32Array(n),
           piv = new Float32Array(n * 3);
@@ -155,6 +247,15 @@ function kit() {
         }
         out.setAttribute('bone', new THREE.BufferAttribute(bone, 1));
         out.setAttribute('pivot', new THREE.BufferAttribute(piv, 3));
+        if (anyBend) {
+          const kn = new Float32Array(n * 4);
+          let w = 0;
+          for (const g of parts) {
+            if (g.attributes.knee) kn.set(g.attributes.knee.array, w * 4);
+            w += g.attributes.position.count;
+          }
+          out.setAttribute('knee', new THREE.BufferAttribute(kn, 4));
+        }
       }
       out.computeBoundingSphere();
       return out;
@@ -163,15 +264,40 @@ function kit() {
   return self;
 }
 // shorthand for the usual parts
+const few = (n, most) => (Q.lite ? Math.min(n, most) : n); // Fallback's round things have fewer sides
 const P = {
-  box: (w, h, d) => new THREE.BoxGeometry(w, h, d),
-  cyl: (rt, rb, h, n) => new THREE.CylinderGeometry(rt, rb, h, n || 6),
-  cone: (r, h, n) => new THREE.ConeGeometry(r, h, n || 6),
-  ball: (r, w, h) => new THREE.SphereGeometry(r, w || 8, h || 6),
-  blob: (r, d) => new THREE.IcosahedronGeometry(r, d || 0),
+  box,
+  cyl: (rt, rb, h, n, _, open) => new THREE.CylinderGeometry(rt, rb, h, few(n || 6, 6), 1, !!open), // open: no ends
+  cone: (r, h, n) => new THREE.ConeGeometry(r, h, few(n || 6, 6)),
+  ball: (r, w, h) => new THREE.SphereGeometry(r, few(w || 8, 7), few(h || 6, 4)),
+  blob: (r, d) => Object.assign(gem(d || 0).scale(r, r, r), { parameters: { radius: r, detail: d || 0 } }),
   plane: (w, h) => new THREE.PlaneGeometry(w, h),
   prism, // a gable roof: w wide (x), h high (y, from 0), d long (z)
 };
+/* Boxes and many-sided balls are most of what everything is made of, and three.js is slow to make them, so each is made
+   once at size one and copied. */
+let BOX = null;
+function box(w, h, d) {
+  BOX = BOX || new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+  const g = new THREE.BufferGeometry(),
+    p = BOX.attributes.position.array.slice();
+  for (let i = 0; i < p.length; i += 3) (p[i] *= w), (p[i + 1] *= h), (p[i + 2] *= d);
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setAttribute('normal', BOX.attributes.normal.clone());
+  g.setAttribute('uv', BOX.attributes.uv.clone());
+  g.type = 'BoxGeometry';
+  g.parameters = { width: w, height: h, depth: d };
+  return g;
+}
+const GEMS = [];
+// a ball of 20 * 4^detail even faces, a metre in radius, free to be bent into anything
+function gem(detail) {
+  const of = GEMS[detail] || (GEMS[detail] = new THREE.IcosahedronGeometry(1, detail)),
+    g = new THREE.BufferGeometry();
+  for (const k in of.attributes) g.setAttribute(k, of.attributes[k].clone());
+  g.type = 'IcosahedronGeometry';
+  return g;
+}
 function prism(w, h, d) {
   const a = w / 2,
     b = d / 2,
@@ -199,9 +325,9 @@ function prism(w, h, d) {
   g.computeVertexNormals();
   return g;
 }
-// A material for kit models: white Lambert reading the vertex colours (and, if given, a painted texture); toon bands
-// from Low up (C6, toon.js).
-const kitMat = (extra) => toonMat(extra) || new THREE.MeshLambertMaterial(Object.assign({ vertexColors: true }, extra || {}));
+/* The material for kit models: cel-shaded, reading the vertex colours, with their inner lines (at most `edge` metres
+   wide) and, if given, a drawn surface (paint.js) as its map. f: more features of cel.js. */
+const kitMat = (extra, f) => celMat(extra, Object.assign({ edge: linesOn() ? 0.012 : 0, surf: !!(extra && extra.map) }, f || {}));
 
 /* Wind: a shared clock, and a material change that sways the top of an instanced model (trees, grass, banners) while
    its foot stays put. Each instance sways in its own time, from where it stands. */
@@ -226,23 +352,7 @@ transformed.z += sin(windTime * 0.9 + wph * 1.7) * wk * 0.6;`,
     );
 }
 function swaying(mat, amount) {
-  mat.onBeforeCompile = (sh) => swayPatch(sh, amount);
-  mat.customProgramCacheKey = () => 'sway' + amount;
   mat.userData.sway = amount; // for its outline (outline.js), which sways with it
-  return mat;
+  return patch(mat, 'sway' + amount, (sh) => swayPatch(sh, amount));
 }
-// A two-sided Lambert material lit as its front on both sides (C8.6): three lights a back face as if it faced the other
-// way, so half of every tuft of grass, seen from behind, was black against the lit ground.
-function frontLit(mat) {
-  const was = mat.onBeforeCompile,
-    key = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => {
-    if (was) was(sh, r);
-    sh.fragmentShader = sh.fragmentShader
-      .replace('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack', 'vIndirectFront')
-      .replace('( gl_FrontFacing ) ? vLightFront : vLightBack', 'vLightFront');
-  };
-  mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + '-front';
-  return mat;
-}
-export { kit, P, kitMat, placeMatrix, WIND, swaying, swayPatch, frontLit };
+export { P, WIND, edged, gem, kit, kitMat, linesOn, placeMatrix, raw, swayPatch, swaying };

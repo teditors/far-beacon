@@ -26,6 +26,24 @@ makes a contact sheet of a set.
 | `sea`, `under-sea` | a coast in a world with a sea, and a drowned place under it |
 | `other-world`, `other-world-2`, `other-world-3` | through a door: pale flat colour, a palette per world |
 
+**Commission 10, the cel-shaded look**: `v20/` is v0.20 on High, and `c10-high/`, `c10-medium/` and
+`c10-low/` the same places now on each level.
+
+| Picture | What it shows |
+| --- | --- |
+| `street`, `person-near`, `creature`, `wild-day` | a town street, a townsperson, a creature, open land with a tree and the sky |
+| `trades` | elder, innkeeper, shopkeeper, healer, trainer, smith, mapmaker, stablehand (v0.20's on Medium) |
+| `town-night` | the same town at night |
+| `house-home`, `house-inn` | a kitchen by day, with windows and a fire; an inn's hall at night |
+| `level-hold`, `level-mine`, `level-crypt`, `level-fungus` | dungeons: a hold, a mine, a crypt and a fungus cave |
+| `level-merhall`, `level-city`, `level-raft` | merfolk's halls under the sea, a city in the sky, a raft town |
+| `ruin` | a ruin as you walk up to it |
+| `castle`, `door`, `camp` | landmarks: the locked place as a castle, a door to another world, a raiders' camp at dusk |
+| `dunes`, `snow`, `meadow` | the land: a mesa's beds of rock, a cold land with a spire, a moor with ferns, logs and toadstools |
+| `sea`, `ice`, `rain`, `blizzard` | water: a bay and a frozen lake; storms |
+| `fields`, `bridge` | a farmed field through its gate; a bridge |
+| `feline-vacuum` | a foe of Super Feline Mode |
+
 **Commission 8** (`before/` is v0.18 on High; `after/` is commission 8 on High; same places and framing):
 
 | Picture | What it shows |

@@ -4,29 +4,35 @@ const clampI = (i, n) => (i < 0 ? 0 : i > n ? n : i);
 import { EW, MARGIN, PAD, SINK, makeTerrainG } from './terrain.js';
 import { Q, SET } from './quality.js';
 import { PF, perfBuild } from './perf.js';
-import { groundMaterial, paintOn, surface, surfaceOf } from './paint.js';
-import { groundsMaterial, kindsOf, macroAt, specialKind } from './grounds.js';
-import { climateOf } from './buildings.js';
+import { surface } from './paint.js';
+import { groundsMaterial, kindsOf, plainTint, specialKind } from './grounds.js';
+import { signOf, climateOf } from './buildings.js';
 import { roadsGroup, roadsOn } from './roads.js';
 import { fieldsGroup } from './fields.js';
-import { hamletGroup, townGroup } from './buildings.js';
-import { levelFloor, levelKit, levelMat, levelWalls } from './levels.js';
+import { hamletGroup, townGroupG } from './buildings.js';
+import { facing, levelGroup, levelPart, usePools } from './levels.js';
+import { dk } from './furniture.js';
 import { ruinGroup } from './ruins.js';
 import * as FX from './fx.js';
-import { landmark } from './landmarks.js';
+import { LANDMARKS } from './landmarks.js';
 import { makeGrass } from './grass.js';
+import { makeScatter, rockMat, rockModel, spireModel } from './rocks.js';
 import { seaSheet, waterMesh } from './water.js';
-import { blob, fire, water } from './fx.js';
+import { blob, fire, pillar, water } from './fx.js';
+import { tent } from './props.js';
+import { addOutline } from './outline.js';
 import { clearActors, creatureActor, markKilled, personActor, settleActors, shiftActors, track } from './actors.js';
 R.on('killed', (s, d) => d && d.c && markKilled(d.c.id));
-import { kitMat } from './kit.js';
-import { toonMat } from './toon.js';
+import { edged, kit, kitMat, linesOn } from './kit.js';
+import { celMat } from './cel.js';
 import { smoothNormals } from './outline.js';
-import { makeLOD, treeMat, treeModel, updateLOD } from './plants.js';
-import { thingsGroup } from './things.js';
+import { makeLOD, makeLODs, treeMat, treeModel, updateLOD } from './plants.js';
+import { asThing, stuffMat, thingsGroup } from './things.js';
 import { TH, feline } from './themeflag.js';
 import { catBed, cardboard } from './catworld.js';
-import { FURS, curledCat } from './catkit.js';
+import { FURS } from './catkit.js';
+import { bridgeMesh } from './bridges.js';
+import { curledCat } from './catfoes.js';
 import { HOUSE_TS, houseGroup, houseOrigin } from './rooms.js';
 
 /* ---------- scene ---------- */
@@ -43,13 +49,13 @@ scene.add(hemi, sun, lamp, sun.target);
 // that follows the player. Everything else keeps its painted shading and blob shadows.
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 700 });
-sun.shadow.bias = -0.0015;
-sun.shadow.normalBias = 0.4;
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 0.12;
 const shadowsOn = () => !!Q.shadows;
 function setShadows() {
   const on = shadowsOn();
   renderer.shadowMap.enabled = on;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap; // soft edges (C5.18)
+  renderer.shadowMap.type = THREE.PCFShadowMap; // read and cut crisp by cel.js
   sun.castShadow = on;
   const px = Q.shadowPx || 2048; // finer on High (C6)
   if (sun.shadow.mapSize.x !== px) {
@@ -61,11 +67,22 @@ scene.fog = new THREE.Fog(0xb9c7d1, 40, 600);
 scene.background = new THREE.Color(0xb9c7d1);
 let staticGroup = null,
   dynGroup = null;
-// A plain painted surface. With the look's light on (light.js) it is a Lambert material, lit per vertex: smooth, and
-// the cheapest light there is. Faceted shapes (roofs, rocks) get their facets from their geometry instead (facet()).
+// A plain surface in one colour, cel-shaded, with inner lines where its shape has corners (withLines gives it those).
 const std = (color, extra) =>
-  toonMat(Object.assign({ color, vertexColors: false }, extra || {})) ||
-  new THREE.MeshLambertMaterial(Object.assign({ color }, extra || {}));
+  celMat(Object.assign({ color, vertexColors: false }, extra || {}), {
+    edge: linesOn() ? 0.02 : 0,
+    surf: !!(extra && extra.map),
+  });
+// Every model in a finished group whose material draws inner lines gets the numbers for them (kit.js edged).
+function withLines(group) {
+  group.traverse((o) => {
+    if (!o.isMesh || !o.material.defines || !o.material.defines.CEL_EDGE || o.geometry.attributes.edge) return;
+    const g = edged(o.geometry);
+    if (g !== o.geometry && !o.geometry.kept) o.geometry.dispose();
+    o.geometry = g;
+  });
+  return group;
+}
 // Shapes with few sides (a four-sided roof, a six-sided tower, a rock) read as cut faces, not as a blur: each face gets
 // its own normals. Run over a finished group; shared geometry (marked kept) is left alone.
 const FACETED = {
@@ -91,28 +108,6 @@ function facet(group) {
   });
   return group;
 }
-/* A rock. With the toon bands on (C6), a stone a little squashed and dented the same way every time, with its normals
-   smoothed so its light falls in soft bands rather than facets (polygons should not read as polygons); otherwise the
-   old cut-faced one. Twenty faces either way: there are thousands of rocks. */
-function rockGeo() {
-  const smooth = !!toonMat(),
-    g = new THREE.IcosahedronGeometry(1, 0); // twenty faces: there are thousands of rocks
-  if (smooth) {
-    const p = g.attributes.position,
-      v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i);
-      const k = 1 + 0.12 * Math.sin(v.x * 3.1 + 1.3) * Math.cos(v.z * 2.7) + 0.07 * Math.sin(v.y * 4.3 + 0.5);
-      p.setXYZ(i, v.x * k, v.y * k * 0.85, v.z * k);
-    }
-    g.computeVertexNormals();
-    smoothNormals(g);
-    g.setAttribute('normal', g.attributes.outN);
-    g.deleteAttribute('outN');
-  } else g.computeVertexNormals(); // one normal per face: a rock with cut faces
-  g.faceted = true;
-  return g;
-}
 // unlit; lights skip the fog, dark or coloured things pass fog = true so they fade with distance like the land (C7.1)
 const glow = (color, opacity, fog) =>
   new THREE.MeshBasicMaterial({ color, fog: !!fog, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 });
@@ -133,382 +128,37 @@ const dispose = (g) => {
     }
   });
 };
-// The ground's grain: soft speckles and a few darker strokes, tiled. Made once.
-const GRAIN = (() => {
-  const n = 64,
-    d = new Uint8Array(n * n * 4);
-  let a = 7;
-  const r = () => (a = (a * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < n * n; i++) {
-    const v = 214 + Math.floor(r() * 41);
-    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v;
-    d[i * 4 + 3] = 255;
-  }
-  for (let k = 0; k < 40; k++) {
-    let x = Math.floor(r() * n),
-      y = Math.floor(r() * n);
-    for (let j = 0; j < 4; j++) {
-      const i = ((y & (n - 1)) * n + (x & (n - 1))) * 4;
-      d[i] = d[i + 1] = d[i + 2] = 190;
-      x += r() < 0.5 ? 1 : 0;
-      y += 1;
-    }
-  }
-  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.needsUpdate = true;
-  return t;
-})();
+// Everything that stands in the land: the landmarks of landmarks.js, and those that need more of the scene.
 const BUILD = {
-  // the shadow of a place in the sky, and the place itself hanging high above it, seen from far off
-  shadow(S, st) {
-    const g = new THREE.Group(),
-      k = (S.skies || []).find((x) => x.id === st.sky),
-      kind = k ? k.kind : 'isle',
-      d = new THREE.Mesh(new THREE.CircleGeometry(16, 20).rotateX(-Math.PI / 2), glow(0x1d2430, 0.35, true));
-    d.position.y = 0.4;
-    g.add(d);
-    // seen from far off, through any haze: drawn without fog, a little faded, like a mountain on the skyline
-    const up = new THREE.Group(),
-      far = (c) => std(c, { fog: false, transparent: true, opacity: 0.85 });
-    if (kind === 'moon') {
-      up.add(new THREE.Mesh(new THREE.SphereGeometry(55, 18, 12), glow(0xdcdce4, 0.9)));
-      up.position.y = 420;
-    } else {
-      const rock = new THREE.Mesh(new THREE.ConeGeometry(34, 46, 9).rotateX(Math.PI), far(0x6e6458));
-      rock.position.y = -23;
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(34, 34, 2, 9), far(kind === 'city' ? 0xe8ecf2 : 0x6f8f52));
-      up.add(rock, top);
-      if (kind === 'castle')
-        for (const [x, z, h] of [
-          [0, 0, 30],
-          [12, 8, 18],
-          [-12, 8, 18],
-          [0, -12, 22],
-        ])
-          up.add(box(7, h, 7, far(0xd2cfc7), x, h / 2, z));
-      if (kind === 'city')
-        for (let i = 0; i < 9; i++)
-          up.add(box(6, 5 + (i % 3) * 3, 6, far(0xf4f4f6), Math.cos(i) * 20, 4, Math.sin(i * 1.7) * 20));
-      if (kind === 'isle') up.add(box(5, 9, 3, far(0xb9b4a6), 6, 4.5, -4), box(3, 6, 6, far(0xb9b4a6), -8, 3, 6));
-      up.position.y = 130;
-    }
-    g.add(up);
-    return g;
-  },
+  ...LANDMARKS,
   // someone at a small fire in the wilds (only the ashes, once they have gone on)
   wayfarer(S, st) {
-    const g = new THREE.Group();
-    // a small fire, and someone sitting by it (gone on: only the ashes)
-    if (st.gone) g.add(box(1.4, 0.15, 1.4, std(0x3a3027), 0, 0.08, 0));
-    else {
-      g.add(fire(0.9));
-      const who = person(0x6a5a40, 0x8a7a5a, st.who ? String(st.who).length : 3);
-      who.position.set(2.2, 0, 0.6);
-      who.rotation.y = -1.9;
-      g.add(who);
-      // Super Feline Mode (C9.6): a stray curled up by the fire, closer to it than is wise
-      if (feline()) {
-        const cat = new THREE.Mesh(curledCat(FURS[(st.who ? String(st.who).length : 3) % FURS.length]), kitMat());
-        cat.position.set(-1.1, 0, 0.9);
-        cat.scale.setScalar(1.3);
-        cat.rotation.y = 0.8;
-        g.add(cat);
-      }
+    const g = LANDMARKS.wayfarer(S, st),
+      n = st.who ? String(st.who).length : 3;
+    if (st.gone) return g;
+    const who = person(0x6a5a40, 0x8a7a5a, n);
+    who.position.set(1.75, 0, 0.55);
+    who.rotation.y = -1.9;
+    g.add(who);
+    // Super Feline Mode (C9.6): a stray curled up by the fire, closer to it than is wise
+    if (feline()) {
+      const cat = new THREE.Mesh(curledCat(FURS[n % FURS.length]), kitMat());
+      cat.position.set(-1.1, 0, 0.9);
+      cat.scale.setScalar(1.3);
+      cat.rotation.y = 0.8;
+      g.add(cat);
     }
     return g;
   },
-  // a door of old stone, alone in the land, with another sky showing through it
-  door(S, st) {
-    const g = new THREE.Group(),
-      stone = std(0x77736a);
-    g.add(box(1.2, 7, 1.2, stone, -2.6, 3.5, 0), box(1.2, 7, 1.2, stone, 2.6, 3.5, 0), box(6.6, 1.2, 1.4, stone, 0, 7.4, 0));
-    const sky = new THREE.Mesh(new THREE.PlaneGeometry(4, 6.8), glow(st.back ? 0xbfd8f0 : 0xb48ce0, 0.85));
-    sky.material.side = THREE.DoubleSide;
-    sky.position.y = 3.4;
-    g.add(sky);
-    return g;
-  },
-  // a place in the water: a mast for a wreck, a cluster of hulls for a floating town, a ring of standing stones for
-  // the merfolk's halls or a drowned shrine, and a dark cave mouth on the shore
-  seaplace(S, st) {
-    const g = new THREE.Group(),
-      p = (S.seaPlaces || []).find((x) => x.id === st.place),
-      kind = p ? p.kind : 'wreck';
-    if (kind === 'wreck') g.add(box(0.5, 9, 0.5, std(0x4a3a2a), 0, 2.5, 0), box(4, 0.3, 0.3, std(0x4a3a2a), 0, 5.5, 0));
-    else if (kind === 'raft') {
-      for (let i = 0; i < 7; i++) g.add(box(3, 1.2, 7, std(0x6a4a30), Math.cos(i * 0.9) * 7, 0.2, Math.sin(i * 0.9) * 7));
-      g.add(box(0.3, 7, 0.3, std(0x4a3a2a), 0, 3.5, 0), box(3, 2, 0.1, std(0xe8e0c8), 1.6, 5, 0));
-    } else if (kind === 'seacave') {
-      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(6, 1), std(0x3a3a38));
-      m.scale.set(1, 0.6, 1);
-      g.add(m, box(3, 2.5, 1, std(0x050608), 0, 1.2, 5.6));
-    } else
-      for (let i = 0; i < 6; i++) g.add(box(0.8, 3, 0.8, std(0x7a8a80), Math.cos(i * 1.05) * 4, 0.5, Math.sin(i * 1.05) * 4));
-    return g;
-  },
-  well() {
-    const lm = landmark('well');
-    if (lm) return lm;
-    const g = new THREE.Group(),
-      m = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, 1, 10), std(0x5d5a55));
-    m.position.y = 0.5;
-    const w = new THREE.Mesh(
-      new THREE.CircleGeometry(1.3, 12).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x3f8fc0 }),
-    );
-    w.position.y = 1.02;
-    g.add(m, w);
-    return g;
-  },
-  cave() {
-    const lm = landmark('cave');
-    if (lm) return lm;
-    const g = new THREE.Group(),
-      m = new THREE.Mesh(new THREE.IcosahedronGeometry(7, 1), std(0x55524c));
-    m.scale.set(1.35, 0.8, 1.1);
-    m.position.y = 1.5;
-    const d = new THREE.Mesh(new THREE.SphereGeometry(3.1, 10, 8), new THREE.MeshBasicMaterial({ color: 0x08090b }));
-    d.position.set(0, 0.6, 6.2);
-    d.scale.set(1, 1, 0.5);
-    g.add(m, d);
-    return g;
-  },
+  // a few small houses round a well, in the region's own style (buildings.js)
   hamlet(S, st, at) {
-    // a few small houses round a well, in the region's own style when the towns are (buildings.js)
-    if (at) return cachedModel('hamlet' + S.seed + ':' + at.seed, () => hamletGroup(S, at.biome, at.seed).add(BUILD.well()));
-    const g = new THREE.Group(),
-      wall = std(0xb8a888),
-      roof = std(0x6a4a32);
-    g.add(BUILD.well());
-    for (const [x, z, r] of [
-      [-5, -3, 0.3],
-      [4, -4, -0.4],
-      [5, 4, 1.2],
-      [-4, 5, 2],
-    ]) {
-      const h = new THREE.Group();
-      h.add(box(4, 2.6, 3.2, wall, 0, 1.3, 0));
-      const top = new THREE.Mesh(new THREE.ConeGeometry(3.2, 2, 4), roof);
-      top.position.y = 3.6;
-      top.rotation.y = Math.PI / 4;
-      h.add(top);
-      h.position.set(x, 0, z);
-      h.rotation.y = r;
-      g.add(h);
-    }
-    return g;
-  },
-  // the places of the plots (rules/plots.js): a den, a camp, someone's lean-to, a black stone, a herb patch
-  den(s) {
-    const g = BUILD.cave(s),
-      bone = std(0xd8d2bf);
-    for (let i = 0; i < 5; i++) g.add(box(0.2, 0.2, 1.4, bone, Math.cos(i * 1.3) * 3, 0.1, 8 + Math.sin(i * 2.1) * 1.5));
-    return g;
-  },
-  camp() {
-    const g = new THREE.Group(),
-      cloth = std(0x7a5a3a),
-      fire = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.4, 6), glow(0xff8a2a, 1));
-    for (const [x, z, r] of [
-      [-4, -2, 0.4],
-      [3, -3, -0.6],
-      [0, 4, 1.8],
-    ]) {
-      const t = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.6, 4), cloth);
-      t.position.set(x, 1.3, z);
-      t.rotation.y = r;
-      g.add(t);
-    }
-    fire.position.y = 0.7;
-    g.add(FX.fire(1.3), box(0.15, 4, 0.15, std(0x3a2a1a), 2, 2, 1), box(1.4, 0.9, 0.05, glow(0xb03a2a, 1, true), 2.7, 3.4, 1));
-    return g;
-  },
-  siege(s) {
-    return BUILD.camp(s);
-  },
-  shelter() {
-    const g = new THREE.Group(),
-      hide = std(0x8a6a48),
-      pole = std(0x4a3a2a),
-      roof = box(3.4, 0.12, 3, hide, 0, 1.5, 0);
-    roof.rotation.x = 0.5;
-    g.add(roof, box(0.15, 2.4, 0.15, pole, -1.5, 1.2, -1.2), box(0.15, 2.4, 0.15, pole, 1.5, 1.2, -1.2));
-    return g;
-  },
-  lost() {
-    const g = new THREE.Group(),
-      w = std(0x6a5038),
-      lean = box(3, 0.15, 2.4, w, 0, 1.1, 0);
-    lean.rotation.x = 0.6;
-    g.add(lean, box(0.15, 1.6, 0.15, w, -1.4, 0.8, -0.8), box(0.15, 1.6, 0.15, w, 1.4, 0.8, -0.8));
-    return g;
-  },
-  stone() {
-    const g = new THREE.Group(),
-      m = box(1.6, 7, 1.1, std(0x161616), 0, 3.3, 0);
-    m.rotation.z = 0.08;
-    const ring = new THREE.Mesh(
-      new THREE.CircleGeometry(6, 16).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x5c5c58 }),
-    );
-    ring.position.y = 0.06;
-    g.add(m, ring);
-    return g;
-  },
-  herbs() {
-    const g = new THREE.Group(),
-      leaf = std(0x6f9a5a);
-    for (let i = 0; i < 9; i++) {
-      const c = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.9, 5), leaf);
-      c.position.set(Math.cos(i * 2.4) * (1 + (i % 3)), 0.45, Math.sin(i * 2.4) * (1 + (i % 3)));
-      g.add(c);
-    }
-    return g;
-  },
-  cache() {
-    const g = new THREE.Group(),
-      s = std(0x6b675f);
-    g.add(box(1.6, 0.8, 1.4, s, 0, 0.4, 0), box(1.1, 0.7, 1, s, 0.1, 1.15, 0), box(0.7, 0.6, 0.6, s, 0, 1.8, 0.1));
-    return g;
-  },
-  shrine(s) {
-    const g = new THREE.Group(),
-      st = std(0x8d8a84);
-    for (let i = 0; i < 3; i++) {
-      const a = i * 2.094;
-      g.add(box(0.7, 6, 0.7, st, Math.cos(a) * 3, 3, Math.sin(a) * 3));
-    }
-    const o = new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 8), glow(R.godOf(s).color, 1));
-    o.position.y = 4.4;
-    g.add(o);
-    return g;
-  },
-  vault(s) {
-    const g = new THREE.Group(),
-      id = s.quest.vault.id,
-      st = std(id === 'temple' ? 0x5c7a78 : id === 'barrow' ? 0x5d6a4a : 0x55524e),
-      dark = new THREE.MeshBasicMaterial({ color: 0x08090b });
-    if (id === 'castle') {
-      g.add(box(16, 7, 16, st, 0, 3.5, 0));
-      for (const [x, z] of [
-        [-8, -8],
-        [8, -8],
-        [-8, 8],
-        [8, 8],
-      ]) {
-        const tw = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.9, 13, 8), st);
-        tw.position.set(x, 6.5, z);
-        g.add(tw);
-      }
-      g.add(box(3, 4, 0.4, dark, 0, 2, 8.05));
-    } else if (id === 'barrow') {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(11, 12, 8, 0, 6.283, 0, 1.571), st);
-      m.scale.y = 0.55;
-      g.add(
-        m,
-        box(1.2, 4, 1.2, std(0x8d8a84), -2, 2, 10.6),
-        box(1.2, 4, 1.2, std(0x8d8a84), 2, 2, 10.6),
-        box(5.6, 1, 1.4, std(0x8d8a84), 0, 4.4, 10.6),
-        box(2.6, 3.4, 0.4, dark, 0, 1.7, 10.2),
-      );
-    } else {
-      for (let i = 0; i < 3; i++) g.add(box(18 - i * 4, 1.6, 18 - i * 4, st, 0, 0.8 + i * 1.6, 0));
-      for (const [x, z] of [
-        [-5, -5],
-        [5, -5],
-        [-5, 5],
-        [5, 5],
-      ])
-        g.add(box(1, 7, 1, st, x, 8.2, z));
-      g.add(box(12, 1, 12, st, 0, 12.2, 0), box(3, 3, 0.4, dark, 0, 6.2, 5.05));
-    }
-    return g;
-  },
-  beacon() {
-    const g = new THREE.Group(),
-      p = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.4, 30, 6), std(0x4b4843));
-    p.position.y = 15;
-    const o = new THREE.Mesh(new THREE.SphereGeometry(4, 12, 8), glow(0xffb84a, 1));
-    o.position.y = 33;
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 420, 8, 1, true), glow(0xffb040, 0.45));
-    b.position.y = 240;
-    b.material.side = THREE.DoubleSide;
-    g.add(p, o, b);
-    return g;
+    return cachedModel('hamlet' + S.seed + ':' + at.seed, () => hamletGroup(S, at.biome, at.seed).add(BUILD.well()));
   },
   ruin(s, site, at) {
-    if (at)
-      return cachedModel('ruin' + s.seed + ':' + at.seed, () =>
-        feline() ? cardboard(ruinGroup(s, at.seed), at.seed) : ruinGroup(s, at.seed),
-      ); // laid block by block and aged (ruins.js); cardboard in Super Feline Mode (C9)
-    // shape = building habit, stone = style, height = age, tint and props = doom, flag = affinity
-    const g = new THREE.Group(),
-      body = new THREE.Group(),
-      hb = s.civ.habit,
-      doom = s.civ.doom,
-      col = new THREE.Color(R.trait(s, 'style').stone);
-    if (doom === 'fire') col.multiplyScalar(0.3);
-    if (doom === 'plague') col.lerp(new THREE.Color(0xe6e6d6), 0.35);
-    const st = std(col),
-      dark = new THREE.MeshBasicMaterial({ color: 0x0b0c0e });
-    if (hb === 'cistern') {
-      body.add(
-        box(9, 2.6, 0.9, st, 0, 1.3, -4),
-        box(9, 1.8, 0.9, st, 0, 0.9, 4),
-        box(0.9, 2.2, 8, st, -4, 1.1, 0),
-        box(0.9, 3, 8, st, 4, 1.5, 0),
-      );
-      const w = new THREE.Mesh(new THREE.CircleGeometry(2.2, 12).rotateX(-Math.PI / 2), std(0x2c3a44));
-      w.position.y = 0.15;
-      g.add(w);
-    } else if (hb === 'tower') {
-      const tw = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 3, 17, 8), st);
-      tw.position.y = 8.5;
-      const c = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 2.6, 2.2, 8), st);
-      c.position.y = 18;
-      body.add(tw, c);
-    } else if (hb === 'tomb')
-      body.add(
-        box(10, 2.4, 7, st, 0, 1.2, 0),
-        box(11.5, 0.8, 8.5, st, 0, 2.7, 0),
-        box(0.9, 4.2, 0.9, st, -2.2, 2.1, 4.2),
-        box(0.9, 4.2, 0.9, st, 2.2, 2.1, 4.2),
-        box(2.4, 2.1, 0.3, dark, 0, 1.05, 3.55),
-      );
-    else if (hb === 'granary') {
-      const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 4.6, 3, 4, 1), st);
-      roof.rotation.y = Math.PI / 4;
-      roof.scale.set(1, 1, 2.1);
-      roof.position.y = 5.5;
-      body.add(box(6, 4, 13, st, 0, 2, 0), roof, box(1.8, 2.4, 0.3, dark, 0, 1.2, 6.55));
-    } else
-      body.add(
-        box(1.4, 6, 1.4, st, -3.2, 3, 0),
-        box(1.4, 6, 1.4, st, 3.2, 3, 0),
-        box(9, 1.3, 1.8, st, 0, 6.6, 0),
-        box(7, 0.3, 12, st, 0, 0.15, 0),
-      );
-    body.scale.y = R.trait(s, 'age').scale;
-    g.add(body);
-    const prop = (geo, mat, n, rad, y) => {
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * 6.283 + 0.4,
-          m = new THREE.Mesh(geo, mat);
-        m.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad);
-        g.add(m);
-      }
-    };
-    if (doom === 'plague') prop(new THREE.CylinderGeometry(0.12, 0.12, 7, 5), std(0xf2f2ea), 3, 8.5, 3.5);
-    if (doom === 'war') prop(new THREE.ConeGeometry(0.35, 2.6, 5), std(0x3a3027), 12, 8.5, 1.3);
-    if (doom === 'famine') prop(new THREE.CylinderGeometry(0.5, 0.35, 1, 8), std(0xa8623a), 4, 6.5, 0.5);
-    const pole = box(0.2, 5, 0.2, std(0x3a3027), 6, 2.5, 6),
-      flag = box(1.8, 1.1, 0.1, new THREE.MeshBasicMaterial({ color: R.trait(s, 'affinity').color }), 6.95, 4.4, 6);
-    g.add(pole, flag);
-    return g;
+    // built as its people built, then aged (ruins.js); of cardboard in Super Feline Mode (C9)
+    return cachedModel('ruin' + s.seed + ':' + at.seed, () =>
+      feline() ? cardboard(ruinGroup(s, at.seed), at.seed) : ruinGroup(s, at.seed),
+    );
   },
 };
 /* Built models of places (towns, ruins, hamlets) kept between builds: after a border is crossed most of the same places
@@ -517,8 +167,9 @@ const BUILD = {
    from (the world's seed, the site, the quality and the theme). */
 const MODELS = new Map();
 const noop = () => {};
+const modelKey = (key) => key + '|' + Q.label + '|' + JSON.stringify(SET.off) + '|' + (TH.id || ''); // C9: a theme dresses models
 function cachedModel(key, make) {
-  key += '|' + Q.label + '|' + JSON.stringify(SET.off) + '|' + (TH.id || ''); // C9: a theme dresses models
+  key = modelKey(key);
   let m = MODELS.get(key);
   if (!m) {
     m = make();
@@ -547,244 +198,126 @@ function interiorGroup(map, rec, ts, id) {
     isWall = (x, y) => x < 0 || y < 0 || x >= R.W || y >= R.H || T[y * R.W + x] === R.WALL;
   if (town) {
     // built in its own style (buildings.js), with the hearth smoke over it as before
-    return cachedModel('town' + V.S.seed + ':' + (id || 'town') + ':' + (V.S.realm || ''), () => {
-      const g = townGroup(V.S, id || 'town', map, ts);
-      hearthSmoke(g, map, ts, at);
-      return g;
+    return cachedModel(townKey(id), () => {
+      let q;
+      const gen = townG(map, id, ts);
+      do q = gen.next();
+      while (!q.done);
+      return q.value;
     });
   }
-  const look = town ? null : R.levelLook(V.S) || { stone: 0x6a6660, floor: 0x3e3a35 };
-  const LK = town ? null : levelKit(look); // walls and floors with shape and surface (levels.js)
-  if (look && look.void) group.add(skyGround(map, ts, at, look, LK));
-  else if (LK) group.add(levelFloor(LK, size, look.floor));
-  else {
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), std(town ? 0x8f8a80 : look.floor));
-    floor.position.y = town ? 0.08 : 0;
-    group.add(floor);
-  }
-  const stone = town ? 0xc9bba0 : look.stone,
-    tiles = [];
-  for (let y = 0; y < R.H; y++)
-    for (let x = 0; x < R.W; x++) {
-      if (!isWall(x, y)) continue;
-      if (
-        !isWall(x + 1, y) ||
-        !isWall(x - 1, y) ||
-        !isWall(x, y + 1) ||
-        !isWall(x, y - 1) ||
-        !isWall(x + 1, y + 1) ||
-        !isWall(x - 1, y - 1) ||
-        !isWall(x + 1, y - 1) ||
-        !isWall(x - 1, y + 1) ||
-        town // the town's outer wall is seen from outside too
-      )
-        tiles.push([x, y]);
-    }
-  const outer = (x, y) => x === 0 || y === 0 || x === R.W - 1 || y === R.H - 1;
-  const groups = town ? [tiles.filter(([x, y]) => outer(x, y)), tiles.filter(([x, y]) => !outer(x, y))] : [tiles];
-  groups.forEach((list, gi) => {
-    if (LK)
-      return group.add(
-        levelWalls(
-          LK,
-          ts,
-          5,
-          stone,
-          list.map(([x, y]) => [at(x), at(y)]),
-        ),
-      );
-    const h = town ? (gi === 0 ? 6 : 4.5) : 5,
-      inst = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(ts, h + (town ? 3 : 0), ts),
-        std(town && gi === 0 ? 0x8d8579 : stone),
-        Math.max(1, list.length),
-      ),
-      m = new THREE.Matrix4();
-    list.forEach(([x, y], i) => {
-      m.makeTranslation(at(x), (h - (town ? 3 : 0)) / 2, at(y)); // town walls reach 3 m into the ground, for uneven land
-      inst.setMatrixAt(i, m);
-    });
-    inst.count = list.length;
-    inst.frustumCulled = false;
-    group.add(inst);
-  });
-  if (town) {
-    // roofs: a flat dark cap on the house blocks reads as roof from the street
-    const caps = groups[1],
-      inst = new THREE.InstancedMesh(new THREE.BoxGeometry(ts * 1.02, 0.4, ts * 1.02), std(0x7a3f2c), Math.max(1, caps.length)),
-      m = new THREE.Matrix4();
-    caps.forEach(([x, y], i) => {
-      m.makeTranslation(at(x), 4.7, at(y));
-      inst.setMatrixAt(i, m);
-    });
-    inst.count = caps.length;
-    inst.frustumCulled = false;
-    group.add(inst);
-    hearthSmoke(group, map, ts, at);
-  } else if (look.ceiling !== false) {
-    const ceiling = LK
-      ? levelFloor(LK, size, look.roof || 0x2a2622, true)
-      : new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(Math.PI / 2), std(look.roof || 0x1c1a18));
-    ceiling.position.y = 5;
-    group.add(ceiling);
-  }
-  return group;
+  const look = R.levelLook(V.S) || { stone: 0x6a6660, floor: 0x3e3a35 };
+  return cachedModel(['level', V.S.seed, rec.id].join(':'), () => levelGroup(V.S, rec, map, look, ts));
+}
+const townKey = (id) => 'town' + V.S.seed + ':' + (id || 'town') + ':' + (V.S.realm || '');
+function* townG(map, id, ts) {
+  const g = yield* townGroupG(V.S, id || 'town', map, ts),
+    size = R.W * ts;
+  hearthSmoke(g, map, ts, (t) => (t + 0.5) * ts - size / 2);
+  return g;
 }
 // hearth smoke over the hall and the inn, to find the town by from far off
 function hearthSmoke(group, map, ts, at) {
   for (const k in map.sites) {
     const st = map.sites[k];
     if (st.kind !== 'elder' && st.kind !== 'inn') continue;
-    const sm = new THREE.Mesh(new THREE.CylinderGeometry(1, 2.4, 170, 8, 1, true), glow(0xd9d4c4, 0.42));
-    sm.material.side = THREE.DoubleSide;
+    const sm = pillar('smoke', 170, 3.4, 0xe4e0d8);
     sm.position.set(
       at(k % R.W) + (st.kind === 'inn' ? 3 * ts : 0),
-      90,
+      7,
       at(Math.floor(k / R.W)) - (st.kind === 'elder' ? 3 * ts : 0),
     );
     group.add(sm);
   }
 }
-// A place in the sky: a slab of ground under every tile you can stand on, and rock hanging below it, with the open air
-// all round (VOID tiles are not drawn at all).
-function skyGround(map, ts, at, look, LK) {
-  const g = new THREE.Group(),
-    T = map.terrain,
-    tiles = [];
-  for (let i = 0; i < T.length; i++) if (T[i] !== R.VOID) tiles.push(i);
-  const slab = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(ts, 1.2, ts),
-      LK ? levelMat({ color: look.floor, map: surface(LK.floor) }) : std(look.floor),
-      Math.max(1, tiles.length),
-    ),
-    under = new THREE.InstancedMesh(
-      new THREE.ConeGeometry(ts * 0.75, ts * 3, 5).rotateX(Math.PI),
-      std(look.stone),
-      Math.max(1, tiles.length),
-    ),
-    m = new THREE.Matrix4();
-  tiles.forEach((i, n) => {
-    const x = at(i % R.W),
-      z = at(Math.floor(i / R.W));
-    m.makeTranslation(x, -0.6, z);
-    slab.setMatrixAt(n, m);
-    m.makeTranslation(x, -1.2 - ts * 1.5 - ((i * 7) % 5), z);
-    under.setMatrixAt(n, m);
-  });
-  slab.count = under.count = tiles.length;
-  slab.frustumCulled = under.frustumCulled = false;
-  g.add(slab, under);
-  if (look.water) {
-    // a town that floats: the sea all round, a little below the decks
-    const sea = seaSheet(R.W * ts * 6, 0x2f6f9a);
-    sea.position.y = -0.9;
-    under.visible = false;
-    g.add(sea);
-  }
-  return g;
-}
 // Things inside that can change: people, stairs, traps, and anything lying on the floor.
-function person(color, hat, seed, outfit) {
+function person(color, hat, seed, outfit, what) {
   // a jointed person who breathes, looks about and walks (actors.js), each dressed and built their own way
   const g = new THREE.Group();
-  g.add(personActor(color, hat, seed || color, outfit));
+  g.add(personActor(color, hat, seed || color, outfit, what, climateOf(R.biomeOf(V.S))));
   g.add(blob(0.5));
   return g;
 }
+// a tent of a colour, its open end to +z, as three meshes (props.js)
+function tentModel(col, s) {
+  const K = { cloth: kit(), wood: kit(), plain: kit() },
+    g = new THREE.Group();
+  tent(K, 0, 0, 0, 0, col, s);
+  for (const [k, mat] of [
+    [K.cloth, kitMat({ map: surface('cloth'), side: THREE.DoubleSide })],
+    [K.wood, kitMat({ map: surface('wood') })],
+    [K.plain, kitMat({ side: THREE.DoubleSide })],
+  ]) {
+    const m = new THREE.Mesh(k.build(), mat);
+    m.castShadow = m.receiveShadow = true;
+    g.add(m);
+    addOutline(m, 2, 60);
+  }
+  return g;
+}
 const FOLK = [0x6a6a5a, 0x7a5a3a, 0x4a5a7a, 0x8a6a4a, 0x5a6a4a, 0x8a4a3a, 0x6a5a7a, 0xa08a60];
-function interiorSite(st, ts, inTown, k) {
-  const g = new THREE.Group();
-  if (st.kind === 'elder') g.add(person(0x8a2c2c, 0x5a1c1c, k, 'robe'));
-  else if (st.kind === 'inn') g.add(person(0x7a5a2e, 0, k, 'apron'), box(1.6, 0.9, 0.8, std(0x5a3d22), 1.2, 0.45, 0));
-  else if (st.kind === 'shop')
-    g.add(
-      person(0x2f5f8f, 0, k, 'coat'),
-      box(1.8, 0.9, 0.9, std(0x6b4a2a), 0, 0.45, -1.1),
-      box(0.4, 0.4, 0.4, std(0xc9a227), -0.4, 1.1, -1.1),
+// one of the made parts of levelparts.js, standing by itself
+function part(name, more) {
+  const g = new THREE.Group(),
+    look = R.levelLook(V.S),
+    m = levelPart(
+      name,
+      0,
+      Object.assign({ ts: 4, h: 5, c: look ? dk(look.stone, 1.4) : 0xa49c8c, wood: !!look && look.kit === 'planks' }, more),
     );
+  if (m.prop) {
+    const q = new THREE.Mesh(asThing(m.prop), stuffMat());
+    q.castShadow = q.receiveShadow = true;
+    g.add(q);
+    addOutline(q, 2, 60);
+  }
+  return g;
+}
+function interiorSite(st, ts, inTown, k) {
+  const g = new THREE.Group(),
+    look = R.levelLook(V.S),
+    roofed = !!look && look.ceiling !== false;
+  if (st.kind === 'elder') g.add(person(0x8a2c2c, 0x5a1c1c, k, 'robe', 'elder'));
+  else if (st.kind === 'inn') g.add(person(0x7a5a2e, 0, k, 'apron', 'inn'), part('barrels').translateX(1.4));
+  else if (st.kind === 'shop') g.add(person(0x2f5f8f, 0, k, 'coat', 'shop'), part('crates').translateZ(-1.1));
   else if (st.kind === 'well') g.add(BUILD.well());
   else if (st.kind === 'folk') g.add(person(FOLK[hashStr(st.name || '') % FOLK.length], 0, hashStr(st.name || '')));
-  else if (st.kind === 'grave') g.add(box(0.5, 1, 0.2, std(0x8a8a86), 0, 0.5, 0), box(1.2, 0.15, 2, std(0x5a5650), 0, 0.08, 0.9));
+  else if (st.kind === 'grave') g.add(part('grave'));
   else if (R.C.townLife && R.byId(R.C.townLife.services, st.kind)) {
-    // a person at the door of their trade, and a painted sign above it
+    // a person at the door of their trade, and the sign of it
     const sv = R.byId(R.C.townLife.services, st.kind);
-    g.add(person(sv.color, sv.hat, k), box(1.4, 0.8, 0.12, std(sv.hat), 0, 3.4, -ts / 2 + 0.2));
-  } else if ((st.kind === 'exit' || st.kind === 'gate') && inTown)
-    g.add(
-      box(0.6, 5, 0.6, std(0x6b6358), -ts / 2, 2.5, 0),
-      box(0.6, 5, 0.6, std(0x6b6358), ts / 2, 2.5, 0),
-      box(ts + 0.6, 0.6, 0.6, std(0x6b6358), 0, 5, 0),
-    );
-  else if (st.kind === 'exit' || st.kind === 'stairsUp') {
-    for (let i = 0; i < 4; i++)
-      g.add(box(ts * 0.8, 0.3 + i * 0.4, 0.6, std(0x77716a), 0, (0.3 + i * 0.4) / 2, -ts / 2 + 0.3 + i * 0.6));
-    const shaft = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.5, 0.9, 5, 10, 1, true),
-      new THREE.MeshBasicMaterial({
-        color: st.kind === 'exit' ? 0xfff1c0 : 0xe0a84a,
-        transparent: true,
-        opacity: 0.1,
-        depthWrite: false,
-      }),
-    );
-    shaft.material.side = THREE.DoubleSide;
-    shaft.position.set(0, 2.5, -ts * 0.35);
-    g.add(shaft);
-  } else if (st.kind === 'stairsDown') {
-    g.add(
-      new THREE.Mesh(
-        new THREE.PlaneGeometry(ts * 0.8, ts * 0.8).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0x050505 }),
-      ),
-    );
-    g.children[0].position.y = 0.02;
-    for (let i = 0; i < 3; i++) g.add(box(ts * 0.7, 0.12, 0.5, std(0x5a554e), 0, 0.04 - i * 0.01, -ts * 0.3 + i * 0.6));
-    const marker = new THREE.Mesh(new THREE.TorusGeometry(ts * 0.42, 0.06, 6, 24).rotateX(Math.PI / 2), glow(0xe0a84a, 0.5));
-    marker.position.y = 0.05;
-    g.add(marker);
-  } else if (st.kind === 'trap' && (st.sprung || st.seen))
-    g.add(box(ts * 0.6, 0.06, ts * 0.6, std(st.sprung ? 0x2a2522 : 0x9a2a22), 0, 0.03, 0));
-  else if (st.kind === 'landing' || st.kind === 'skyway') {
-    // a post with a pennant where you came in; a stair is a ring of gold, as below
-    if (st.kind === 'landing')
-      g.add(box(0.15, 3, 0.15, std(0x5a4632), 0, 1.5, 0), box(1, 0.6, 0.05, glow(0xe0a84a, 0.9), 0.55, 2.7, 0));
-    const marker = new THREE.Mesh(new THREE.TorusGeometry(ts * 0.42, 0.06, 6, 24).rotateX(Math.PI / 2), glow(0xe0a84a, 0.6));
-    marker.position.y = 0.05;
-    g.add(marker);
-  } else if (st.kind === 'trader') g.add(person(0x3a6a9a, 0xd8dde4, k));
-  // a plot's places, when a plot puts them down below, up above or under the water
-  else if (st.kind === 'throne')
-    g.add(
-      box(1.6, 0.6, 1.4, std(0x5a1c1c), 0, 0.3, 0),
-      box(1.6, 2.6, 0.3, std(0x5a1c1c), 0, 1.3, -0.6),
-      box(2.2, 0.15, 2, std(0x8a7a50), 0, 0.05, 0),
-    );
-  else if (st.kind === 'stone') g.add(box(0.9, 3.4, 0.7, std(0x111111), 0, 1.7, 0));
-  else if (st.kind === 'herbs')
-    for (let i = 0; i < 6; i++) {
-      const c = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.6, 5), std(0x6fae4f));
-      c.position.set(Math.cos(i) * 0.7, 0.3, Math.sin(i * 1.3) * 0.7);
-      g.add(c);
+    g.add(person(sv.color, sv.hat, k, null, sv.id));
+    if (!(R.interiorsOn && R.interiorsOn(V.S, V.townId))) {
+      // no house of their own to hang it on: the sign stands on a post beside them
+      const m = signOf(sv.id, 0.9);
+      m.position.set(1.5, 2.5, -0.6);
+      m.rotation.y = 0.4;
+      g.add(m, box(0.14, 3.3, 0.14, std(0x5a4030), 1.5, 1.65, -1.05));
     }
-  else if (st.kind === 'den')
-    for (let i = 0; i < 5; i++) g.add(box(0.7, 0.12, 0.12, std(0xe8e0d0), Math.cos(i * 2) * 0.6, 0.06, Math.sin(i * 2) * 0.6));
-  else if (st.kind === 'camp' || st.kind === 'lost') {
-    const tent = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.8, 4), std(st.kind === 'camp' ? 0x7a5a3a : 0x8a9a6a));
-    tent.position.y = 0.9;
-    g.add(tent);
-  } else if (st.kind === 'cellar') {
-    g.add(box(ts * 0.8, 0.04, ts * 0.8, new THREE.MeshBasicMaterial({ color: 0x050505 }), 0, 0.02, 0));
-    const marker = new THREE.Mesh(new THREE.TorusGeometry(ts * 0.42, 0.06, 6, 24).rotateX(Math.PI / 2), glow(0xe0a84a, 0.5));
-    marker.position.y = 0.05;
-    g.add(marker);
-  } else if (st.kind === 'ruin')
-    g.add(box(1.4, 2.2, 1.4, std(0xa49f92), 0, 1.1, 0), box(2.6, 0.5, 0.6, std(0xa49f92), 0.6, 0.25, 1));
+  } else if ((st.kind === 'exit' || st.kind === 'gate') && inTown) g.add(part('gate', { ts }));
+  else if (st.kind === 'exit' || st.kind === 'stairsUp') {
+    g.add(part('up', { roofed }));
+    const beam = pillar('beam', roofed ? 6 : 14, 1.7, st.kind === 'exit' ? 0xfff1c0 : 0xe0a84a, 0.35);
+    beam.position.set(0, 0, -1.2);
+    g.add(beam);
+  } else if (st.kind === 'stairsDown') {
+    // (the well itself is part of the level's floor)
+  } else if (st.kind === 'trap' && (st.sprung || st.seen)) g.add(part('trap', { sprung: !!st.sprung, dye: st.sprung ? 1 : 0 }));
+  else if (st.kind === 'landing') g.add(part('landing'));
+  else if (st.kind === 'skyway') {
+    g.add(part('skyway'), pillar('beam', 30, 2.0, 0xffe6a0, 0.4));
+  } else if (st.kind === 'trader') g.add(person(0x3a6a9a, 0xd8dde4, k, null, 'trader'));
+  // a plot's places, when a plot puts them down below, up above or under the water
+  else if (st.kind === 'throne') g.add(part('throne'));
+  else if (st.kind === 'stone') g.add(part('monolith'));
+  else if (st.kind === 'herbs') g.add(part('herbs'));
+  else if (st.kind === 'den') g.add(part('nest'), part('bones').translateX(1.2));
+  else if (st.kind === 'camp' || st.kind === 'lost') g.add(tentModel(st.kind === 'camp' ? 0x9a7448 : 0x8a9a6a, 0.8));
+  else if (st.kind === 'cellar') g.add(part('hatch'));
+  else if (st.kind === 'ruin') g.add(part('ruinbit'));
   else if (st.kind === 'spring' || st.kind === 'pool') {
-    const w = new THREE.Mesh(
-      new THREE.CircleGeometry(ts * 0.4, 12).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x3f8fc0 }),
-    );
-    w.position.y = 0.05;
+    const w = water(ts * 0.36, st.known && st.foul);
+    w.position.y = 0.08;
     g.add(w);
   }
   return g;
@@ -807,14 +340,16 @@ function applyFrame() {
   staticGroup.position.set(-FR.x - sh.x, -FR.y, -FR.z - sh.z);
   V.terrain = inTown ? { height: (x, z) => V.base.height(x + FR.x, z + FR.z) - FR.y } : V.base;
 }
-function buildStatic() {
+// all: with the far places too, rather than a little later (buildLate)
+function buildStatic(all) {
   setShadows();
   const t0 = performance.now();
   buildStaticInner();
+  if (all) while (late) buildLate(1000);
   perfBuild(performance.now() - t0);
 }
 function buildStaticInner() {
-  pending = null;
+  pending = late = null;
   V.raw = null;
   V.shift = { x: 0, z: 0 };
   if (R.isLevel(V.S)) {
@@ -827,13 +362,35 @@ function buildStaticInner() {
     setGeometry('vault');
     FR.x = FR.y = FR.z = 0;
     V.base = V.terrain = FLAT;
-    staticGroup.add(facet(interiorGroup(V.S, R.areaRec(V.S), G.ts)));
+    staticGroup.add(interiorGroup(V.S, R.areaRec(V.S), G.ts));
+    usePools(V.S, R.areaRec(V.S));
     return;
   }
   const g = buildLand(V.S, true);
   let r;
   while (!(r = g.next()).done);
   install(r.value);
+  if (r.value.far.length) late = { gen: farPlacesG(r.value), at: performance.now() };
+}
+/* A new land is on screen as soon as what stands near the player is built. The places further off (LATER metres) follow
+   over the next few frames, nearest first, so that a new world does not keep anyone waiting. */
+const LATER = 130;
+let late = null;
+function* farPlacesG(land) {
+  for (const make of land.far) {
+    const g = yield* make();
+    if (g) {
+      g.visible = !shut || g.userData.townGroup === V.townId;
+      land.group.add(dressed(g));
+    }
+    yield;
+  }
+}
+function buildLate(budget) {
+  const t0 = performance.now();
+  budget = Math.max(budget, Math.min(60, (t0 - late.at) / 4)); // a slow device has few frames, and gives more of each
+  late.at = t0;
+  while (performance.now() - t0 < budget) if (late.gen.next().done) return (late = null);
 }
 /* Inside a building (C7), only the town is drawn of the land: through the door you see the street and the houses
    across it, and nothing of the land behind the walls costs anything. */
@@ -845,6 +402,7 @@ function indoorView(on) {
 }
 // Put a finished land on screen in place of the old one.
 function install(res) {
+  late = null;
   shut = false;
   dispose(staticGroup);
   staticGroup = res.group;
@@ -883,10 +441,12 @@ function buildStaticSoon(rx, rz) {
   };
   townsHere();
   applyFrame();
+  late = null;
   pending = { gen: buildLand(V.S, false), busy: 0 };
 }
 // Spend up to `budget` milliseconds on the land being built; swap it in when it is done.
 function stepBuild(budget) {
+  if (!pending && late) return buildLate(budget * 2), true;
   if (!pending) return false;
   const t0 = performance.now();
   let r;
@@ -907,6 +467,8 @@ function stepBuild(budget) {
   buildDynamic();
   return true;
 }
+// Where in a tile of the open land the player is put (placePlayer in run.js), in metres from its corner.
+const ARRIVE = [20, 21];
 // The land of the region the player is in (with its margin of the regions around), built into a group of its own and
 // returned with its height field and towns, touching nothing else: so it can be built all at once, or a little each
 // frame while the old land stays on screen (buildStaticSoon). It yields every so often.
@@ -950,7 +512,7 @@ function* buildLand(S, timed) {
     MUD = new THREE.Color(0x3a3226);
   // The colour of the ground at a point: each biome's own palette, mixed where two biomes meet.
   const here = { forest: 0, water: 0, special: 0, spec: 'earth', cold: false, road: 0 },
-    chars = paintOn(), // the ground with character (grounds.js), and roads of their own (C8.3, C8.4)
+    chars = true, // the ground with character (grounds.js), and roads of their own (C8.3, C8.4)
     roadsDrawn = roadsOn();
   const colourAt = (x, z) => {
     const l = T.level(x, z),
@@ -1019,16 +581,12 @@ function* buildLand(S, timed) {
       cnt = N1 * N1,
       P = new Float32Array(cnt * 3),
       UV = new Float32Array(cnt * 2),
-      col = new Float32Array(cnt * 3),
+      col = new Float32Array(cnt * (Q.lite ? 4 : 3)),
       keep = HALF - g.cell * 1.5,
       inner = (x, z) => Math.abs(x) < keep && Math.abs(z) < keep;
-    const painted = paintOn(),
-      NR = new Float32Array(cnt * 3),
-      SF = painted ? new Float32Array(cnt * 4) : null,
-      SF2 = painted && chars ? new Float32Array(cnt * 4) : null,
-      MAC = SF2 ? new Float32Array(cnt * 4) : null,
-      m4 = [0, 0, 0, 0],
-      sw = [0, 0, 0, 0],
+    const NR = new Float32Array(cnt * 3),
+      SF = new Float32Array(cnt * 4),
+      SF2 = new Float32Array(cnt * 4),
       k8 = new Float32Array(8),
       H = (ix, iz) => g.h[clampI(iz, n) * N1 + clampI(ix, n)];
     for (let iz = 0; iz <= n; iz++) {
@@ -1058,71 +616,92 @@ function* buildLand(S, timed) {
           bulge = clamp((g.h[k] - around) / (g.cell * 0.9), -1, 1),
           steep = 1 - d / nl;
         shade = 1 + bulge * 0.16 - steep * 0.22;
-        if (painted) {
-          // what kind of ground this is, for its painted grain (paint.js)
-          if (SF2) {
-            kindsOf(c, steep, here, k8);
-            MAC.set(macroAt(x, z, m4), k * 4);
-            SF.set(k8.subarray(0, 4), k * 4);
-            SF2.set(k8.subarray(4, 8), k * 4);
-          } else {
-            surfaceOf(c, steep, sw);
-            SF.set(sw, k * 4);
-          }
+        kindsOf(c, steep, here, k8); // what kind of ground this is (grounds.js)
+        if (Q.lite) {
+          // Fallback: the kinds' tints go into the colour here, and how grassy it is beside it
+          col.set(plainTint([c.r * shade, c.g * shade, c.b * shade], k8), k * 4);
+          col[k * 4 + 3] = k8[0] > 0.5 ? 1 : 0;
+          continue;
         }
+        SF.set(k8.subarray(0, 4), k * 4);
+        SF2.set(k8.subarray(4, 8), k * 4);
         col[k * 3] = c.r * shade;
         col[k * 3 + 1] = c.g * shade;
         col[k * 3 + 2] = c.b * shade;
       }
       if (iz & 1) yield; // every two rows: the fine ground of Medium and High is long (C6)
     }
-    const idx = new Uint32Array(n * n * 6);
-    let m = 0;
-    for (let iz = 0; iz < n; iz++)
-      for (let ix = 0; ix < n; ix++) {
-        const a = iz * N1 + ix,
-          b = a + N1,
-          c = b + 1,
-          d = a + 1,
-          za = -g.half + iz * g.cell,
-          xa = -g.half + ix * g.cell,
-          zb = za + g.cell,
-          xd = xa + g.cell;
-        // in the coarse ground, a triangle wholly under the fine ground is left out
-        if (!hollow || !(inner(xa, za) && inner(xa, zb) && inner(xd, za))) {
-          idx[m++] = a;
-          idx[m++] = b;
-          idx[m++] = d;
-        }
-        if (!hollow || !(inner(xa, zb) && inner(xd, zb) && inner(xd, za))) {
-          idx[m++] = b;
-          idx[m++] = c;
-          idx[m++] = d;
-        }
+    // the triangles, square by square: each square is its own mesh over the same points, so that what lies behind the
+    // traveller is not drawn at all
+    const SQ = 5,
+      side = Math.ceil(n / SQ),
+      squares = [];
+    for (let sz = 0; sz < n; sz += side)
+      for (let sx = 0; sx < n; sx += side) {
+        const idx = new Uint32Array(side * side * 6),
+          ez = Math.min(n, sz + side),
+          ex = Math.min(n, sx + side);
+        let m = 0,
+          lo = 1e9,
+          hi = -1e9;
+        for (let iz = sz; iz < ez; iz++)
+          for (let ix = sx; ix < ex; ix++) {
+            const a = iz * N1 + ix,
+              b = a + N1,
+              c = b + 1,
+              d = a + 1,
+              za = -g.half + iz * g.cell,
+              xa = -g.half + ix * g.cell,
+              zb = za + g.cell,
+              xd = xa + g.cell;
+            lo = Math.min(lo, g.h[a]);
+            hi = Math.max(hi, g.h[a]);
+            // in the coarse ground, a triangle wholly under the fine ground is left out
+            if (!hollow || !(inner(xa, za) && inner(xa, zb) && inner(xd, za))) {
+              idx[m++] = a;
+              idx[m++] = b;
+              idx[m++] = d;
+            }
+            if (!hollow || !(inner(xa, zb) && inner(xd, zb) && inner(xd, za))) {
+              idx[m++] = b;
+              idx[m++] = c;
+              idx[m++] = d;
+            }
+          }
+        if (!m) continue;
+        const wx = ((ex - sx) * g.cell) / 2,
+          wz = ((ez - sz) * g.cell) / 2,
+          wy = (hi - lo) / 2 + 4;
+        squares.push({
+          index: new THREE.BufferAttribute(idx.slice(0, m), 1),
+          ball: new THREE.Sphere(
+            new THREE.Vector3(-g.half + sx * g.cell + wx, (hi + lo) / 2 - sink, -g.half + sz * g.cell + wz),
+            Math.hypot(wx, wy, wz),
+          ),
+        });
       }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
-    geo.setIndex(new THREE.BufferAttribute(idx.subarray(0, m), 1));
     yield;
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    // with the old light, no vertex normals: flat shading takes each face's from the screen
+    geo.setAttribute('color', new THREE.BufferAttribute(col, Q.lite ? 4 : 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(NR, 3));
-    if (painted) geo.setAttribute('surf', new THREE.BufferAttribute(SF, 4));
-    if (SF2) geo.setAttribute('surf2', new THREE.BufferAttribute(SF2, 4));
-    if (MAC) geo.setAttribute('mac', new THREE.BufferAttribute(MAC, 4));
-    const mat = SF2 ? groundsMaterial() : groundMaterial();
-    if (Q.grain && !painted) {
-      // a fine pattern of light and dark in the ground, about every six metres, so near ground reads as ground
-      const tex = GRAIN.clone();
-      tex.needsUpdate = true;
-      tex.repeat.set((g.half * 2) / 6, (g.half * 2) / 6);
-      mat.map = tex;
+    if (!Q.lite) {
+      geo.setAttribute('surf', new THREE.BufferAttribute(SF, 4));
+      geo.setAttribute('surf2', new THREE.BufferAttribute(SF2, 4));
     }
-    const gm = new THREE.Mesh(geo, mat);
-    gm.userData.ground = !hollow; // only the fine ground takes shadows (they never reach the far land)
-    gm.userData.farGround = hollow;
-    group.add(gm);
+    const mat = groundsMaterial();
+    for (const q of squares) {
+      const part = new THREE.BufferGeometry();
+      for (const k in geo.attributes) part.setAttribute(k, geo.attributes[k]);
+      part.setIndex(q.index);
+      part.boundingSphere = q.ball;
+      const gm = new THREE.Mesh(part, mat);
+      gm.userData.ground = !hollow; // only the fine ground takes shadows (they never reach the far land)
+      gm.userData.farGround = hollow;
+      gm.renderOrder = hollow ? 61 : 60; // after what stands on it, so only the ground you can see is painted (the sky: 70)
+      group.add(gm);
+    }
   };
   yield* ground(T.fine, 0, false);
   yield* ground(T.coarse, SINK, true);
@@ -1155,9 +734,15 @@ function* buildLand(S, timed) {
   // the roads, each its own narrow made way with its edges (roads.js), where the old grey tiles were
   if (roadsDrawn) {
     yield;
-    const rd = roadsGroup(S, T, (x, z) => colourAt(x, z));
+    const snow = new THREE.Color(0.845, 0.907, 0.995),
+      rd = roadsGroup(S, T, (x, z) => {
+        const c = colourAt(x, z);
+        return here.cold && c.g > 0.7 ? c.lerp(snow, 0.72) : c; // (snow is whiter than its land's colour: grounds.js)
+      });
     group.add(rd.group);
     T.roadNear = rd.near;
+    T.deck = rd.deck;
+    for (const b of rd.bridges) rd.group.add(bridgeMesh(b.pts, b.w, b.stone, (x, z) => T.height(x, z)));
     part('roads');
   }
   // Rocks and trees, tile by tile, from a source that depends only on where the tile is in the world.
@@ -1167,6 +752,7 @@ function* buildLand(S, timed) {
     v = new THREE.Vector3(),
     sc = new THREE.Vector3(),
     rocks = pal.map(() => []),
+    spires = pal.map(() => []),
     trees = pal.map(() => []),
     treesNear = pal.map(() => []),
     tints = pal.map(() => ({ n: [], f: [] }));
@@ -1185,6 +771,7 @@ function* buildLand(S, timed) {
   const fd = fieldsGroup(S, T, towns, townHalf);
   group.add(fd.group);
   T.inField = fd.inField;
+  if (fd.lods.length) group.userData.lods = (group.userData.lods || []).concat(fd.lods);
   const nearSite = (x, z) => {
     if (fd.inField(x, z)) return true;
     for (const t of towns) if (Math.abs(x - t.x) < townHalf + 4 && Math.abs(z - t.z) < townHalf + 4) return true;
@@ -1228,7 +815,7 @@ function* buildLand(S, timed) {
           pz = z0 + r() * TS,
           s = 1.8 + r() * 1.6,
           sy = s * (3 + r() * 2.5);
-        if (!nearSite(px, pz)) put(rocks[bi], px, pz, s, sy, s, r() * 0.15, r() * 6.28, r() * 0.15);
+        if (!nearSite(px, pz)) put(spires[bi], px, pz, s, sy, s, r() * 0.15, r() * 6.28, r() * 0.15);
       }
       if (land.terrain[en] !== 3) continue;
       const tr = bio.forest.tree;
@@ -1238,7 +825,8 @@ function* buildLand(S, timed) {
           hgt = tr.h[0] + r() * (tr.h[1] - tr.h[0]),
           wd = tr.w * (0.7 + r() * 0.6),
           ry = r() * 6.28;
-        if (nearSite(px, pz)) continue;
+        if (nearSite(px, pz) || (T.roadNear && T.roadNear(px, pz) < 4)) continue; // (nor in the way of a road)
+        if (Math.hypot(px - x0 - ARRIVE[0], pz - z0 - ARRIVE[1]) < 6) continue; // nor in the eye of who arrives here
         // a shaped tree stands from its foot, leans a little, and is a shade lighter or darker than its neighbours
         const lean = (r() - 0.5) * 0.08,
           band = Math.ceil(Q.treeNear / TS),
@@ -1265,6 +853,12 @@ function* buildLand(S, timed) {
     S.seed,
   );
   if (gr) group.userData.grass = gr;
+  group.userData.scatter = makeScatter(
+    group,
+    T,
+    S.seed,
+    (x, z) => !nearSite(x, z) && !(T.water && T.water.mask(x, z) > 0.05) && !(T.roadNear && T.roadNear(x, z) < 4),
+  );
   part('trees');
   const instances = (geom, mat, list, tint) => {
     if (!list.length) return;
@@ -1275,15 +869,62 @@ function* buildLand(S, timed) {
     group.add(inst);
   };
   yield;
-  pal.forEach((p, bi) => {
-    const rock = rockGeo();
-    instances(rock, std(p.cols[2].clone().multiplyScalar(0.85)), rocks[bi]);
+  for (let bi = 0; bi < pal.length; bi++) {
+    // rocks: the stone of the land's own colour, a shade lighter
+    const bio = land.biomes[bi],
+      stone = pal[bi].cols[2].clone().lerp(new THREE.Color(0xa8a094), 0.35),
+      white = (list) => new Float32Array((list.length / 16) * 3).map((_, i) => 0.88 + 0.24 * ((Math.floor(i / 3) * 0.618) % 1));
+    for (const [list, model, reach] of [
+      [rocks[bi], rockModel, { close: Q.treeClose, near: 150 }],
+      [spires[bi], spireModel, { close: 130, near: 420 }],
+    ]) {
+      const set = makeLODs(group, (d) => [model(d), rockMat(bio, stone, d === 2)], list, white(list), reach);
+      if (set) (group.userData.lods = group.userData.lods || []).push(set);
+    }
     const forest = land.biomes[bi].forest;
-    instances(treeModel(forest, true), treeMat(forest), trees[bi], tints[bi].f);
+    // each tree model is worth a pause of its own
+    for (const d of [0, 1, 2]) {
+      yield;
+      if (trees[bi].length + treesNear[bi].length && (d < 2 || Q.treeClose)) treeModel(forest, d);
+    }
+    instances(treeModel(forest, 0), treeMat(forest, 0), trees[bi], tints[bi].f);
     const lod = makeLOD(group, forest, treesNear[bi], tints[bi].n);
     if (lod) (group.userData.lods = group.userData.lods || []).push(lod);
-  });
-  for (const site of land.sites) {
+  }
+  // a place's model, standing where it is (null: nothing to see)
+  function* placeG(site, x, z) {
+    const st = site.st;
+    if (st.kind === 'town') {
+      // the town itself, wall by wall, standing where it is
+      const id = st.town || 'town',
+        tw = towns.find((t) => t.id === id);
+      if (!S.areas[id] || !R.mapOf(S, id) || !tw) return null;
+      if (!MODELS.has(modelKey(townKey(id)))) {
+        // seen for the first time: built a house at a time, then kept
+        const made = yield* townG(R.mapOf(S, id), id, TOWN_TS);
+        cachedModel(townKey(id), () => made);
+        yield;
+      }
+      const g = interiorGroup(R.mapOf(S, id), S.areas[id], TOWN_TS, id);
+      g.position.set(tw.x, tw.y, tw.z);
+      g.userData.townGroup = id;
+      return g;
+    }
+    if (!BUILD[st.kind]) return null; // a kind of place with no model yet is still on the map
+    const g = BUILD[st.kind](S, st, {
+      biome: land.biomes[land.biome[(site.y + MARGIN) * EW + site.x + MARGIN]],
+      seed: S.seed ^ Math.imul(site.k + 1, 2654435761) ^ (land.cx * 977 + land.cy * 131),
+    });
+    g.position.set(x, T.height(x, z), z);
+    if (st.kind !== 'beacon') g.rotation.y = (site.k % 7) * 0.9;
+    return g;
+  }
+  const far = [],
+    kind = R.areaRec(S).kind,
+    inTown = kind === 'town' || kind === 'house',
+    me = timed && (inTown ? towns.find((t) => t.here) : { x: centre(S.player.x), z: centre(S.player.y) }), // where the player is
+    off = (q) => (me ? Math.hypot(centre(q.x) - me.x, centre(q.y) - me.z) : 0);
+  for (const site of land.sites.slice().sort((a, b) => off(a) - off(b))) {
     if (site.st.kind !== 'spring') yield;
     const st = site.st,
       x = centre(site.x),
@@ -1298,49 +939,59 @@ function* buildLand(S, timed) {
       group.add(w);
       continue;
     }
-    if (st.kind === 'town') {
-      // the town itself, wall by wall, standing where it is
-      const id = st.town || 'town',
-        tw = towns.find((t) => t.id === id);
-      if (!S.areas[id] || !R.mapOf(S, id) || !tw) continue;
-      const g = interiorGroup(R.mapOf(S, id), S.areas[id], TOWN_TS, id);
-      g.position.set(tw.x, tw.y, tw.z);
-      g.userData.townGroup = id;
-      group.add(g);
+    if (off(site) > LATER) {
+      far.push(() => placeG(site, x, z));
       continue;
     }
-    if (!BUILD[st.kind]) continue; // a kind of place with no model yet is still on the map
-    const g =
-      (st.kind !== 'well' && st.kind !== 'cave' && landmark(st.kind, S, st)) ||
-      BUILD[st.kind](S, st, {
-        biome: land.biomes[land.biome[(site.y + MARGIN) * EW + site.x + MARGIN]],
-        seed: S.seed ^ Math.imul(site.k + 1, 2654435761) ^ (land.cx * 977 + land.cy * 131),
-      });
-    g.position.set(x, T.height(x, z), z);
-    if (st.kind !== 'beacon') g.rotation.y = (site.k % 7) * 0.9;
-    group.add(g);
+    const g = yield* placeG(site, x, z);
+    if (g) group.add(g);
   }
-  facet(group);
+  yield;
+  dressed(group);
+  part('places');
+  return { group, base, towns, far };
+}
+// The last touches to a finished group: cut faces, inner lines, what throws a shadow and what takes one.
+function dressed(group) {
+  withLines(facet(group));
   if (shadowsOn())
     group.traverse((o) => {
       if (!o.isMesh || o.material.transparent || o.material.isMeshBasicMaterial) return;
-      if (o.userData.ground) o.receiveShadow = true;
-      else if (o.userData.farGround) return;
-      else if (!o.isInstancedMesh || o.userData.near) o.castShadow = true; // not the land's far trees and rocks
+      if (o.userData.farGround) return;
+      o.receiveShadow = true;
+      if (o.userData.ground) return;
+      if (!o.isInstancedMesh || o.userData.near) o.castShadow = true; // not the land's far trees and rocks
     });
-  part('places');
-  return { group, base, towns };
+  return group;
 }
 // Trees near the player in their full shape, the rest in their far one (plants.js). Called every frame; it does work
 // only when the player has walked a little way. The land's group may be shifted (a border just crossed) or seen from
 // the town's frame, so the player is put into the land's own coordinates first.
+/* Models that are not drawn from far off (userData.seen, in metres): contours that have thinned to nothing (outline.js),
+   and on Fallback small things. Looked over every few frames. */
+let glance = 0;
+const _at = new THREE.Vector3();
+function seenOnly(px, pz) {
+  if (glance++ % 8) return;
+  for (const g of [staticGroup, dynGroup])
+    if (g)
+      g.traverse((o) => {
+        const far = o.userData.seen;
+        if (!far) return;
+        const ball = o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere);
+        _at.copy(ball.center).applyMatrix4(o.matrixWorld);
+        o.visible = Math.hypot(_at.x - px, _at.z - pz) - ball.radius < far + 4;
+      });
+}
 function treesNear(force) {
   const lods = (staticGroup && staticGroup.userData.lods) || [];
   if (!staticGroup) return;
+  seenOnly(P.x, P.z);
   const x = P.x - staticGroup.position.x,
     z = P.z - staticGroup.position.z;
   for (const rec of lods) updateLOD(rec, x, z, Q.treeNear, force);
   if (staticGroup.userData.grass) staticGroup.userData.grass.update(x, z, force);
+  if (staticGroup.userData.scatter) staticGroup.userData.scatter.update(x, z, force);
 }
 // each townsperson's own id: the rules keep the same object for them as they move about (two may share a name)
 const FOLK_IDS = new WeakMap();
@@ -1355,6 +1006,9 @@ const hashStr = (s) => {
 const REEDS = { name: 'reeds', tree: { color: 0x6f8f48 } }; // round a spring, drawn as a clump of grass
 // Everything that can change, for every area in view: outdoors that is the region and, if it stands here, the town.
 function buildDynamic() {
+  // indoors the shadows out in the street are drawn once and kept, not made again each frame
+  renderer.shadowMap.autoUpdate = R.areaRec(V.S).kind !== 'house';
+  renderer.shadowMap.needsUpdate = true;
   clearActors();
   dispose(dynGroup);
   dynGroup = new THREE.Group();
@@ -1387,7 +1041,23 @@ function drawHouses() {
     here = R.areaRec(S),
     inHouse = here.kind === 'house',
     list = [];
-  if (inHouse) list.push({ id: S.area, L: R.houseOf(S, S.area) });
+  V.fires = [];
+  if (inHouse) {
+    const L = R.houseOf(S, S.area),
+      o = L && houseOrigin(L),
+      hh = (R.W * HOUSE_TS) / 2;
+    list.push({ id: S.area, L });
+    // where a fire burns in this house: the room's light comes from there (run.js)
+    for (const t of (L && !L.empty && L.things) || []) {
+      const h = { hearth: 0.75, forge: 1.2, stove: 0.6, candlestand: 1.6, altar: 1.5 }[t.k];
+      if (h)
+        V.fires.push({
+          x: (t.x + 0.5 + (t.px || 0)) * HOUSE_TS - hh + V.townAt.x + o.x - FR.x + Math.sin(t.ry || 0) * 0.55,
+          y: h + V.townAt.y + 0.08 - FR.y,
+          z: (t.y + 0.5 + (t.pz || 0)) * HOUSE_TS - hh + V.townAt.z + o.z - FR.z + Math.cos(t.ry || 0) * 0.55,
+        });
+    }
+  }
   if (R.interiorsOn(S, V.townId)) {
     const tsz = TOWN_TS,
       th = (R.W * tsz) / 2;
@@ -1395,7 +1065,7 @@ function drawHouses() {
       if (inHouse && b.id === S.area) continue;
       const dx = (b.door.x + 0.5) * tsz - th + V.townAt.x - FR.x - P.x,
         dz = (b.door.y + 0.5) * tsz - th + V.townAt.z - FR.z - P.z;
-      if (dx * dx + dz * dz < 22 * 22) list.push({ id: b.id, L: R.houseLayout(S, V.townId, b) });
+      if (dx * dx + dz * dz < (inHouse ? 14 * 14 : 22 * 22)) list.push({ id: b.id, L: R.houseLayout(S, V.townId, b) });
     }
   }
   for (const { id, L } of list.slice(0, 4)) {
@@ -1405,6 +1075,9 @@ function drawHouses() {
     g.position.set(V.townAt.x + o.x - FR.x, V.townAt.y + 0.08 - FR.y, V.townAt.z + o.z - FR.z);
     if (g.parent) g.parent.remove(g);
     dynGroup.add(g);
+    // the room you are in is drawn first, its furniture before its walls: what they hide need not be coloured
+    g.renderOrder = id === S.area ? -5 : 0;
+    if ((inHouse || Q.lite) && id !== S.area) continue; // from across a street you see the room, not the cups on its table
     if (S.areas[id]) drawArea(id, 'house', null, L);
     else {
       // a house not walked into: its things straight from its layout, less any taken before
@@ -1425,6 +1098,7 @@ function drawHouses() {
       if (tg) dynGroup.add(tg);
     }
   }
+  if (inHouse) for (const c of dynGroup.children) if (c.userData.things === S.area) c.renderOrder = -6;
 }
 function drawArea(id, kind, nb, L) {
   const map = R.mapOf(V.S, id),
@@ -1447,7 +1121,7 @@ function drawArea(id, kind, nb, L) {
       x += V.townAt.x + o.x;
       z += V.townAt.z + o.z;
       y = V.townAt.y + 0.08;
-    } else if (kind === 'region') y = V.base.height(x, z);
+    } else if (kind === 'region') y = Math.max(V.base.height(x, z), V.base.deck ? V.base.deck(x, z) : -Infinity);
     return [x - FR.x, y - FR.y, z - FR.z];
   };
   const ground = (x, z) => V.terrain.height(x, z);
@@ -1464,7 +1138,7 @@ function drawArea(id, kind, nb, L) {
           d = 5.5 + (i % 3) * 1.6,
           rx = x + Math.cos(a) * d,
           rz = z + Math.sin(a) * d,
-          c = new THREE.Mesh(treeModel(REEDS, false), treeMat(REEDS));
+          c = new THREE.Mesh(treeModel(REEDS, 2), treeMat(REEDS, 2));
         c.scale.set(1.3, 2.2 + (i % 3) * 0.6, 1.3);
         c.position.set(rx, ground(rx, rz) - 0.2, rz);
         dynGroup.add(c);
@@ -1478,6 +1152,8 @@ function drawArea(id, kind, nb, L) {
       g.position.set(x, y, z);
       if (st.kind === 'elder' || st.kind === 'inn' || st.kind === 'shop') g.rotation.y = Math.atan2(P.x - x, P.z - z);
       else if (st.kind === 'folk') g.rotation.y = (+k * 2.4) % 6.28;
+      else if (kind !== 'town' && ['exit', 'stairsUp', 'throne', 'stone', 'grave'].includes(st.kind))
+        g.rotation.y = facing(map, +k);
       dynGroup.add(g);
       let who = null; // the person's figure, within the group of their place
       g.traverse((o) => (who = who || (o.userData.actor ? o : null)));
@@ -1544,7 +1220,7 @@ function drawArea(id, kind, nb, L) {
           sp.rare === 'docile' ? 0x9fe39f : sp.temper === 'hunter' ? 0xff3b2f : sp.temper === 'skittish' ? 0xffe06a : 0xff9a2a,
         fog: false,
       });
-    g.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare));
+    g.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form)));
     g.add(blob({ hound: 0.9, brute: 1.4, wight: 0.7, serpent: 1.1 }[sp.form] || 1));
     g.scale.setScalar(k * (sp.form === 'wight' ? 0.85 : 1.1));
     let x, y, z;
@@ -1567,6 +1243,8 @@ function drawArea(id, kind, nb, L) {
         [0, -1.2],
       ])
         y = Math.min(y, ground(x + ox, z + oz));
+    const long = sp.form === 'serpent' || sp.form === 'hound'; // a long body lies along the slope instead (actors.js)
+    if (long && !indoor) y = ground(x, z);
     g.position.set(x, y, z);
     dynGroup.add(g);
     // walks from where it was drawn; in a fight it lunges, and flinches when hurt
@@ -1581,7 +1259,10 @@ function drawArea(id, kind, nb, L) {
       // outdoors its feet keep to the ground as it goes (the lowest point under its body, as when it stands)
       ground: indoor
         ? null
-        : (gx, gz) => Math.min(ground(gx + 1.2, gz), ground(gx - 1.2, gz), ground(gx, gz + 1.2), ground(gx, gz - 1.2)),
+        : long
+          ? ground
+          : (gx, gz) => Math.min(ground(gx + 1.2, gz), ground(gx - 1.2, gz), ground(gx, gz + 1.2), ground(gx, gz - 1.2)),
+      lies: long && !indoor,
     });
   }
   if (camp !== null && feline()) {
@@ -1599,18 +1280,14 @@ function drawArea(id, kind, nb, L) {
     f.position.set(x - 3.5, ground(x - 3.5, z + 3) + 0.05, z + 3);
     dynGroup.add(f);
   } else if (camp !== null) {
-    const [x, y, z] = at(camp, 5, 3),
-      t = new THREE.Mesh(new THREE.ConeGeometry(3, 3.6, 4), std(0xd9a24a));
-    t.position.set(x, y + 1.8, z);
     // your camp: the tent of cloth, and a fire before it that lights up the night
-    t.material = kitMat({ vertexColors: false, color: 0xd9a24a, map: surface('cloth') });
-    const f = fire(1);
+    const [x, y, z] = at(camp, 5, 3),
+      f = fire(1),
+      sm = pillar('smoke', 150, 2.6, 0xf2f0ea);
     f.position.set(x - 3.5, ground(x - 3.5, z + 3) + 0.05, z + 3);
-    dynGroup.add(f);
-    const sm = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.6, 150, 8, 1, true), glow(0xf2f2ee, 0.38));
-    sm.material.side = THREE.DoubleSide;
-    sm.position.set(x + 3, y + 76, z - 2);
-    dynGroup.add(t, sm);
+    dynGroup.add(tentModel(0xd9a24a, 1.45).translateX(x).translateY(y).translateZ(z), f);
+    sm.position.set(x - 3.5, y + 2, z + 3);
+    dynGroup.add(sm);
   }
 }
 function resize() {

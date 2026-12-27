@@ -3,110 +3,310 @@
    - the beacon is a great scratching-post tower, wrapped in sisal, with carpeted platforms, a dangling toy, and a red
      laser dot at its top for the beam (catBeacon);
    - your camp is a round cat bed with a cushion, and a warm laptop glowing by the fire (catBed);
-   - ruins are cardboard: their stones turn the colour of old boxes, and big boxes with tape and open flaps lie
-     among them (cardboard);
+   - ruins are cardboard, overgrown with yarn, and big boxes with tape, open flaps and a round door lie among them
+     (cardboard);
    - town roofs grow a pair of cat ears at each end of the ridge (roofEars);
    - trees are cat trees: sisal posts with round carpeted platforms in the woodland's own colour (SHAPES.cattree in
      plants.js uses catTree);
    - the sun has whiskers and ears (sunWhiskers).
    Built with the same kit as everything else, in the look's palette where it can be, so the light colours them. */
-import { P, kit, kitMat } from './kit.js';
+import { P, kit, kitMat, raw } from './kit.js';
+import { loft, sculpt, tube } from './shape.js';
+import { pillar } from './fx.js';
 import { addOutline } from './outline.js';
 import { surface } from './paint.js';
+import { Q } from './quality.js';
 
-const SISAL = 0xc8ae7a,
-  CARPET = 0x8a6aa8,
-  CARD = 0xb88a58;
-const mesh = (k, tex) => {
-  const m = new THREE.Mesh(k.build(), kitMat(tex ? { map: surface(tex) } : undefined));
-  addOutline(m, 2);
+const PI = Math.PI,
+  SISAL = 0xd2b47c,
+  CARPET = 0x9a78c0,
+  CARD = 0xc89a66;
+const mesh = (k, tex, side) => {
+  const m = new THREE.Mesh(k.build(), kitMat({ map: tex ? surface(tex) : null, side: side || THREE.FrontSide }));
+  addOutline(m, 2, 90);
   return m;
 };
 const glowMat = (c, o) =>
   new THREE.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o, fog: false, depthWrite: o >= 1 });
+// a post wound round with rope, coil on coil: r thick, from y0 to y1
+const sisal = (k, x, z, r, y0, y1, coil, seg) => {
+  const n = Math.max(2, Math.round((y1 - y0) / coil)),
+    rings = [];
+  for (let i = n; i >= 0; i--) {
+    const y = ((y1 - y0) * i) / n;
+    if (i < n) rings.push({ y: y + ((y1 - y0) / n) * 0.5, r: r * 1.05 });
+    rings.push({ y, r: r * 0.93 });
+  }
+  k.add(raw(loft(rings, { seg: seg || 14, top: true })), SISAL, { x, y: y0, z }, { edge: 0 });
+};
+// a platform in deep carpet: its edge rolled over, its top a little paler
+const plush = (k, x, y, z, r, h, c, seg) => {
+  const C = new THREE.Color(c);
+  k.add(
+    raw(
+      loft(
+        [
+          { y: h, r: r * 0.9 },
+          { y: h * 0.8, r: r * 0.985 },
+          { y: h * 0.45, r: r * 1.02 },
+          { y: h * 0.1, r: r * 0.97 },
+          { y: 0, r: r * 0.86 },
+        ],
+        { seg: seg || 22, top: true, bottom: true },
+      ),
+    ),
+    c,
+    { x, y, z },
+    { edge: 0 },
+  );
+  k.add(
+    P.cyl(r * 0.8, r * 0.8, 0.03, seg || 22),
+    C.clone().lerp(new THREE.Color(0xffffff), 0.2).getHex(),
+    { x, y: y + h + 0.012, z },
+    { edge: 0, ink: 0 },
+  );
+};
+// a paw print lying flat: s across
+const paw = (k, x, y, z, s, c, ry) => {
+  const put = (dx, dz, r, sx) =>
+    k.add(
+      P.cyl(r * s, r * s, 0.03, 12),
+      c,
+      {
+        x: x + (dx * Math.cos(ry || 0) + dz * Math.sin(ry || 0)) * s,
+        y,
+        z: z + (dz * Math.cos(ry || 0) - dx * Math.sin(ry || 0)) * s,
+        sx: sx || 1,
+      },
+      { edge: 0, ink: 0 },
+    );
+  put(0, 0.16, 0.27, 1.15);
+  for (const [dx, dz] of [
+    [-0.36, -0.1],
+    [-0.13, -0.33],
+    [0.13, -0.33],
+    [0.36, -0.1],
+  ])
+    put(dx, dz, 0.115);
+};
 
-// The beacon as a scratching-post tower, 30 m: a sisal post in courses, platforms, a bed at the top, the red dot.
+// The beacon as a scratching-post tower, 30 m: a rope post, plush platforms on posts of their own, a hammock, toys, a
+// bed at the top with ears, the red dot.
 function catBeacon() {
   const g = new THREE.Group(),
     k = kit();
-  for (let i = 0; i < 24; i++)
-    k.add(P.cyl(2.2, 2.2, 1.2, 10), i % 2 ? SISAL : 0xb89c68, { y: i * 1.2 + 0.6, ry: i * 0.4 }, { jitter: 0.05 });
-  for (const [y, r, x, z] of [
-    [8, 5, 1.5, 0],
-    [16, 4.2, -1.2, 1],
-    [23, 4.6, 0.8, -1.2],
+  plush(k, 0, 0, 0, 6.2, 1.1, CARPET, 28);
+  sisal(k, 0, 0, 2.2, 1.1, 29, 0.62, 18);
+  for (const [y, r, x, z, c] of [
+    [8, 5, 1.5, 0, 0xe88ab0],
+    [16, 4.2, -1.2, 1, 0x6ab0c0],
+    [23, 4.6, 0.8, -1.2, CARPET],
   ]) {
-    k.add(P.cyl(r, r, 0.6, 16), CARPET, { x, y, z }, { jitter: 0.05 });
-    k.add(P.cyl(0.3, 0.3, 4, 6), SISAL, { x: x + r * 0.7, y: y - 2.2, z }); // a post under its edge
+    plush(k, x, y, z, r, 0.9, c, 26);
+    sisal(k, x + r * 0.72, z, 0.34, y - 4.6, y, 0.3, 9); // a short post under its edge, with its foot
+    plush(k, x + r * 0.72, y - 5, z, 0.8, 0.4, c, 12);
   }
-  // the bed at the top, a rim round a cushion
-  k.add(P.cyl(4.2, 3.6, 1.8, 16), CARPET, { y: 29.3 });
-  k.add(P.cyl(3.4, 3.4, 0.4, 16), 0xe8c0d8, { y: 30.1 });
-  // a toy on a string, from the lowest platform
-  k.add(P.cyl(0.05, 0.05, 3, 4), 0xeeeeee, { x: 6, y: 6.5 });
-  k.add(P.ball(0.6, 10, 8), 0xe8344a, { x: 6, y: 4.8 });
-  k.add(P.box(1.6, 3, 0.3), 0x15120f, { y: 1.5, z: 2.25 }); // its door (a cat flap, large)
+  // a cat's own house on the lowest platform, with a round door
+  k.add(P.box(3, 2.6, 2.6), 0xf0d8e4, { x: 3.3, y: 10.2, z: 1.6, ry: 0.4 }, { edge: 0.12 });
+  k.add(P.prism(3.4, 1.3, 3), 0xc85a86, { x: 3.3, y: 11.5, z: 1.6, ry: 0.4 });
+  k.add(
+    raw(P.cyl(0.78, 0.78, 0.06, 18).rotateX(PI / 2)),
+    0x2a1c2c,
+    { x: 3.3 + Math.sin(0.4) * 1.32, y: 10, z: 1.6 + Math.cos(0.4) * 1.32, ry: 0.4 },
+    { edge: 0 },
+  );
+  // the bed at the top: a rolled rim round a cushion, two ears on it
+  plush(k, 0, 28.8, 0, 4.2, 0.9, CARPET, 26);
+  k.add(raw(new THREE.TorusGeometry(3.5, 0.8, 9, 28).rotateX(PI / 2)), 0xe88ab0, { y: 30.1 }, { edge: 0 });
+  k.add(
+    sculpt(16, 7, (a, b, c) => [a * 3, b * 0.5, c * 3]),
+    0xf8dce8,
+    { y: 30.2 },
+    { edge: 0 },
+  );
+  for (const s of [-1, 1]) {
+    k.add(raw(P.cone(1.1, 2.2, 4)), 0xe88ab0, { x: s * 2.5, y: 31.7, z: 2.2, rz: s * -0.25 }, { flat: true });
+    k.add(raw(P.cone(0.62, 1.3, 4)), 0xffc8d8, { x: s * 2.46, y: 31.5, z: 2.72, rz: s * -0.25 }, { flat: true });
+  }
+  // toys on strings: a ball, and a fish
+  k.add(P.cyl(0.05, 0.05, 3, 5), 0xf4f0e8, { x: -2.9, y: 6.6, z: 1.2 });
+  k.add(P.ball(0.7, 16, 12), 0xe8344a, { x: -2.9, y: 4.8, z: 1.2 }, { edge: 0, gloss: 0.8 });
+  k.add(P.cyl(0.05, 0.05, 2.4, 5), 0xf4f0e8, { x: -4.4, y: 14.9, z: 2.6 });
+  k.add(
+    sculpt(12, 8, (a, b, c) => [a * 1.0, b * 0.52, c * 0.3]),
+    0x6ab0e0,
+    { x: -4.4, y: 13.2, z: 2.6 },
+    { edge: 0 },
+  );
+  k.add(
+    raw(
+      P.cone(0.5, 0.8, 4)
+        .rotateZ(-PI / 2)
+        .scale(1, 1, 0.35),
+    ),
+    0x4a90c8,
+    { x: -5.6, y: 13.2, z: 2.6 },
+  );
+  k.add(P.ball(0.09, 8, 6), 0x1c1a24, { x: -3.75, y: 13.35, z: 2.86 }, { edge: 0 });
+  // its door: a flap with a paw on it
+  k.add(P.box(2.4, 3.4, 0.4), 0x7a5aa0, { y: 2.7, z: 2.2 });
+  k.add(P.box(1.8, 2.8, 0.2), 0x2a1c2c, { y: 2.5, z: 2.4 });
   g.add(mesh(k));
-  const dot = new THREE.Mesh(new THREE.SphereGeometry(2.2, 14, 10), glowMat(0xff2030, 0.95));
-  dot.position.y = 33;
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 420, 8, 1, true), glowMat(0xff3040, 0.45));
-  beam.material.side = THREE.DoubleSide;
-  beam.position.y = 240;
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(2, 18, 12), glowMat(0xff2030, 0.95));
+  dot.position.y = 33.4;
+  const beam = pillar('beam', 420, 1.1, 0xff3040);
+  beam.position.y = 30;
   g.add(dot, beam);
   return g;
 }
-// Your camp: a round cat bed (rim and cushion, a paw print on it) where the tent stood, and a warm laptop by the fire.
+// Your camp: a round cat bed (a rolled rim, a cushion with a paw print) where the tent stood, and a warm laptop by the fire.
 function catBed() {
   const g = new THREE.Group(),
     k = kit();
-  k.add(P.cyl(2.8, 2.5, 1.1, 18), 0xd85a8a, { y: 0.55 }); // the rim
-  k.add(P.cyl(2.2, 2.2, 0.5, 18), 0xf4d8e4, { y: 0.9 }); // the cushion
-  k.add(P.cyl(0.55, 0.55, 0.04, 10), 0xd85a8a, { x: 0.2, y: 1.17, z: 0.3 }); // a paw print on it
-  for (const [x, z] of [
-    [-0.45, -0.45],
-    [-0.05, -0.75],
-    [0.45, -0.75],
-    [0.85, -0.45],
-  ])
-    k.add(P.cyl(0.18, 0.18, 0.04, 8), 0xd85a8a, { x, y: 1.17, z: z + 0.2 });
-  // the warm laptop: a base, and its lid open
-  k.add(P.box(1.4, 0.08, 1.0), 0x3a3a44, { x: -3.2, y: 0.05, z: 0.8 });
-  k.add(P.box(1.4, 0.9, 0.06), 0x3a3a44, { x: -3.2, y: 0.5, z: 0.3, rx: -0.25 });
+  k.add(raw(new THREE.TorusGeometry(2.25, 0.62, 10, 26).rotateX(PI / 2)), 0xe0608e, { y: 0.55 }, { uv: 2, edge: 0 });
+  k.add(
+    raw(
+      loft(
+        [
+          { y: 0.55, r: 2.2 },
+          { y: 0, r: 2.3 },
+        ],
+        { seg: 24, bottom: true },
+      ),
+    ),
+    0xc84a7a,
+    {},
+    { edge: 0 },
+  );
+  k.add(
+    sculpt(20, 7, (a, b, c) => [a * 2.05, b * 0.28, c * 2.05]),
+    0xfae0ea,
+    { y: 0.78 },
+    { edge: 0 },
+  );
+  paw(k, 0.7, 1.05, 0.9, 1.1, 0xe0608e, 0.3);
+  for (const s of [-1, 1])
+    k.add(raw(P.cone(0.62, 1.1, 4)), 0xe0608e, { x: s * 1.35, y: 1.35, z: -1.9, rz: s * -0.3 }, { flat: true }); // ears at its head
+  // the warm laptop: a base with its keys, and its lid open
+  k.add(P.box(1.4, 0.08, 1.0), 0xb8bcc8, { x: -3.2, y: 0.08, z: 0.8 });
+  k.add(P.box(1.18, 0.02, 0.5), 0x3a3a44, { x: -3.2, y: 0.13, z: 0.7 }, { edge: 0 });
+  k.add(P.box(1.4, 0.95, 0.06), 0xb8bcc8, { x: -3.2, y: 0.54, z: 0.2, rx: -0.25 });
   g.add(mesh(k, 'cloth'));
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.72), glowMat(0x9ad0ff, 1));
-  screen.position.set(-3.2, 0.5, 0.34);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 0.78), glowMat(0x9ad0ff, 1));
+  screen.position.set(-3.2, 0.55, 0.245);
   screen.rotation.x = -0.25;
   g.add(screen);
   return g;
 }
-// Over a ruin: its stones turned the colour of old cardboard, and big boxes among them (seeded, the same each time).
+/* Over a ruin: every stone the colour of old boxes, what grows on it turned to yarn, and big cardboard boxes among the
+   stones, taped, one flap up, a round door cut in some (seeded, the same each time). */
 function cardboard(group, seed) {
+  const c1 = new THREE.Color(CARD),
+    yarn = new THREE.Color(0xf088b0);
   group.traverse((o) => {
-    if (o.isMesh && o.material && o.material.color && !o.material.transparent && !o.userData.outline) {
-      o.material = o.material.clone();
-      o.material.color.multiply(new THREE.Color(0xd8b088));
+    const at = o.isMesh && !o.userData.outline && o.geometry && o.geometry.attributes.color;
+    if (!at || !o.material.map) return;
+    const c = at.array;
+    for (let i = 0; i < c.length; i += at.itemSize) {
+      const lum = c[i] * 0.3 + c[i + 1] * 0.59 + c[i + 2] * 0.11,
+        green = c[i + 1] > c[i] * 1.08 && c[i + 1] > c[i + 2] * 1.2,
+        to = green ? yarn : c1,
+        k = green ? 0.55 + lum : 0.45 + lum * 0.9;
+      c[i] = to.r * k;
+      c[i + 1] = to.g * k;
+      c[i + 2] = to.b * k;
     }
+    at.needsUpdate = true;
   });
   let a = (seed | 0) + 12345;
-  const r = () => (a = (a * 16807) % 2147483647) / 2147483647;
+  const r = () => (a = (Math.abs(a) * 16807 + 1) % 2147483647) / 2147483647;
   const k = kit();
-  for (let i = 0; i < 5; i++) {
-    const s = 1.6 + r() * 2.4,
-      x = (r() - 0.5) * 14,
-      z = (r() - 0.5) * 14,
-      ry = r() * 3;
-    k.add(P.box(s * 1.3, s, s), CARD, { x, y: s / 2, z, ry }, { jitter: 0.06 });
-    k.add(P.box(s * 1.32, s * 0.12, s * 0.25), 0xd8c8a0, { x, y: s + 0.01, z, ry }); // tape
-    // two flaps, open
-    for (const sg of [-1, 1])
-      k.add(P.box(s * 1.3, 0.05, s * 0.5), CARD, {
-        x: x + Math.sin(ry) * sg * s * 0.62,
-        y: s + s * 0.18,
-        z: z + Math.cos(ry) * sg * s * 0.62,
-        ry,
-        rx: sg * 0.9,
-      });
+  for (let i = 0; i < 6; i++) {
+    const w = 1.5 + r() * 1.8,
+      h = w * (0.65 + r() * 0.3),
+      d = w * (0.75 + r() * 0.2),
+      an = (i / 6) * 2 * PI + r() * 0.6,
+      ds = 6.4 + r() * 2.4,
+      x = Math.sin(an) * ds,
+      z = Math.cos(an) * ds,
+      ry = an + (r() - 0.5) * 1.2,
+      put = (geo, c, lx, ly, lz, o, e) =>
+        k.add(
+          geo,
+          c,
+          Object.assign(
+            { x: x + lx * Math.cos(ry) + lz * Math.sin(ry), y: ly, z: z + lz * Math.cos(ry) - lx * Math.sin(ry), ry },
+            o,
+          ),
+          e,
+        );
+    put(P.box(w, h, d), CARD, 0, h / 2 - 0.02, 0, null, { jitter: 0.05 });
+    put(P.box(w * 1.004, h * 1.004, 0.2), 0xe8d8a8, 0, h / 2 - 0.01, 0, null, { edge: 0, ink: 0 }); // tape, right round
+    if (i % 3 === 0) {
+      put(raw(P.cyl(h * 0.27, h * 0.27, 0.03, 18).rotateX(PI / 2)), 0x4a3022, w * 0.16, h * 0.4, d / 2 + 0.01, null, { edge: 0 });
+      for (const s of [-1, 1])
+        put(
+          raw(P.cone(h * 0.13, h * 0.2, 3).scale(1, 1, 0.15)),
+          0x4a3022,
+          w * 0.16 + s * h * 0.17,
+          h * 0.66,
+          d / 2 + 0.01,
+          null,
+          { edge: 0, ink: 0 },
+        ); // (the door has ears)
+    } else {
+      // this way up
+      for (const s of [-1, 1]) {
+        put(P.box(0.07, h * 0.24, 0.02), 0x8a5a34, w * 0.2 + s * h * 0.1, h * 0.36, d / 2 + 0.01, null, { edge: 0, ink: 0 });
+        put(raw(P.cone(h * 0.075, h * 0.12, 3).scale(1, 1, 0.1)), 0x8a5a34, w * 0.2 + s * h * 0.1, h * 0.53, d / 2 + 0.01, null, {
+          edge: 0,
+          ink: 0,
+        });
+      }
+    }
+    for (const s of [-1, 1]) {
+      // the flaps, hinged on the long edges, standing open
+      const tilt = s * (0.5 + r() * 0.5);
+      put(
+        raw(
+          P.box(w, 0.045, d * 0.48)
+            .translate(0, 0, s * d * 0.24)
+            .rotateX(-tilt),
+        ),
+        new THREE.Color(CARD).multiplyScalar(1.1).getHex(),
+        0,
+        h,
+        (s * d) / 2,
+        null,
+        { jitter: 0.05 },
+      );
+    }
   }
+  // a ball of yarn someone left, unwinding
+  const yx = 5.2,
+    yz = 5.4;
+  k.add(P.ball(0.62, 16, 12), 0xf088b0, { x: yx, y: 0.6, z: yz }, { edge: 0 });
+  for (let i = 0; i < 4; i++)
+    k.add(
+      raw(new THREE.TorusGeometry(0.61, 0.045, 5, 20).rotateY(i * 0.8).rotateX(i * 0.7)),
+      0xc85a86,
+      { x: yx, y: 0.6, z: yz },
+      { edge: 0, ink: 0 },
+    );
+  k.add(
+    tube(
+      [
+        [yx, 0.06, yz + 0.5, 0.045],
+        [yx + 1.2, 0.06, yz + 1.1, 0.045],
+        [yx + 1.6, 0.06, yz + 0.1, 0.045],
+        [yx + 2.8, 0.06, yz + 0.7, 0.045],
+      ],
+      { seg: 5, smooth: 4 },
+    ),
+    0xf088b0,
+    {},
+    { edge: 0, ink: 0 },
+  );
   group.add(mesh(k));
   return group;
 }
@@ -134,17 +334,18 @@ function catTree(k, leaf, far) {
     for (const y of [1.6, 3.0, 4.2]) k.add(P.cyl(0.9, 0.9, 0.22, 6), leaf, { y });
     return;
   }
-  for (let i = 0; i < 7; i++) k.add(P.cyl(0.16, 0.16, 0.6, 6), i % 2 ? SISAL : 0xb89c68, { y: i * 0.6 + 0.3, ry: i });
+  sisal(k, 0, 0, 0.17, 0, 4.2, Q.lite ? 0.6 : 0.2, 8);
   for (const [y, r, x, z] of [
     [1.5, 0.95, 0.25, 0],
     [2.8, 0.8, -0.2, 0.15],
     [4.0, 0.85, 0, -0.1],
-  ]) {
-    k.add(P.cyl(r, r, 0.2, 10), leaf, { x, y, z });
-  }
-  k.add(P.cyl(0.75, 0.6, 0.45, 10), leaf, { y: 4.3 }); // a bed at the top
-  k.add(P.cyl(0.015, 0.015, 0.7, 3), 0xeeeeee, { x: 0.9, y: 1.1 });
-  k.add(P.ball(0.13, 6, 4), 0xe8344a, { x: 0.9, y: 0.72 }); // a toy on a string
+  ])
+    plush(k, x, y, z, r, 0.24, leaf, 14);
+  // a bed at the top: a rolled rim, a cushion
+  k.add(raw(new THREE.TorusGeometry(0.62, 0.17, 6, 14).rotateX(PI / 2)), leaf, { y: 4.42, z: -0.1 }, { edge: 0 });
+  k.add(P.cyl(0.56, 0.56, 0.12, 12), 0xf8e4d4, { y: 4.4, z: -0.1 }, { edge: 0 });
+  k.add(P.cyl(0.015, 0.015, 0.7, 4), 0xf4f0e8, { x: 0.98, y: 1.2 }, { edge: 0 });
+  k.add(P.ball(0.14, 10, 8), 0xe8344a, { x: 0.98, y: 0.8 }, { edge: 0 }); // a toy on a string
 }
 // Whiskers and ears on the sun's disc (radius r), shown only in the mode.
 function sunWhiskers(disc, r, color) {

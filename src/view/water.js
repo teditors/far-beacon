@@ -1,93 +1,143 @@
-/* Water (C5.14): rivers, lakes and the sea as a surface of their own over a carved bed (terrain.js), instead of blue
-   ground. The surface is a mesh over the same grid as the ground, only where there is water, and its shader does the
-   rest per pixel:
-   - ripples: the normal is stirred by a few crossing waves that drift with time, so the light breaks on it;
-   - the sky: at a low angle the water mirrors the sky's colour (a Fresnel term), looking down you see into it;
-   - the sun: a sharp glint where the sun's reflection falls (Phong's highlight);
-   - depth: shallow water is clear and tinted, deep water darker and nearly opaque, and it fades out at the banks;
+/* Water: rivers, lakes and the sea as a surface of their own over a carved bed (terrain.js), drawn rather than
+   simulated (commission 10). The surface is a mesh over the same grid as the ground, only where there is water, and its
+   shader draws on it, in clean shapes:
+   - the depths in three steps with wandering edges: clear and pale at the banks, deep and dark in the middle;
+   - waves: a net of light strokes, thick and thin and broken, that drifts and stretches; darker troughs between;
+   - the sky, mirrored at a low angle, in two steps broken up by the waves; and the sun's road, in bright shapes;
+   - foam: a line that follows the bank exactly (each point knows how far it is from the shore), and a second, broken
+     one washing in;
    - swell: deep water rises and falls in long slow waves;
-   - ice: a frozen river is still, pale and opaque, with a cold gleam.
-   On Low it is a plain see-through surface lit per vertex. */
+   - ice: clear blue plates with white cracks between them, and snow blown over them in drifts.
+   What is too fine to draw at a distance is left out there, so nothing glitters. Fallback has the depths, the sky and the
+   foam. */
 import { Q } from './quality.js';
 import { WIND } from './kit.js';
+import { celMat, patch } from './cel.js';
 import { feline } from './themeflag.js';
 
 const SKY = { value: new THREE.Color(0xa8c4dc) };
 
 const MATS = {};
-// the shared material, rich (ripples, Fresnel, glints, swell) or plain
+// the shared material: near water with all its drawing, far water with less of it
 function waterMat(far) {
   if (feline()) return kibbleMat(); // C9: in Super Feline Mode, water is kibble, and looks it
-  const rich = !Q.lite && !far,
-    key = rich ? 'rich' : 'plain';
+  const rich = !Q.lite,
+    key = (rich ? 'rich' : 'plain') + (far ? '-far' : '');
   if (MATS[key]) return MATS[key];
-  const m = rich
-    ? new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, shininess: 90, specular: 0x9a9a90, depthWrite: false })
-    : new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false });
-  m.onBeforeCompile = (sh) => {
+  const m = celMat({ transparent: true, depthWrite: false }, { ground: true });
+  patch(m, 'water-' + key, (sh) => {
     sh.uniforms.wTime = WIND.time;
     sh.uniforms.wSky = SKY;
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute vec3 wa;\nvarying vec3 vWa;\nvarying vec2 vWp;\nuniform float wTime;',
+        '#include <common>\nattribute vec3 wa;\nattribute float shore;\nvarying vec3 vWa;\nvarying float vSh;\nvarying vec2 vWp;\nuniform float wTime;',
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
 vWa = wa;
+vSh = shore;
 vWp = position.xz;
-${rich ? 'transformed.y += (sin(position.x * 0.045 + wTime * 0.7) + sin(position.z * 0.06 - wTime * 0.55)) * 0.22 * wa.y * (1.0 - wa.z);' : ''}`,
+${far ? '' : 'transformed.y += (sin(position.x * 0.045 + wTime * 0.7) + sin(position.z * 0.06 - wTime * 0.55)) * 0.22 * wa.y * (1.0 - wa.z);'}`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 vWa;\nvarying vec2 vWp;\nuniform float wTime;\nuniform vec3 wSky;',
+        '#include <common>\nvarying vec3 vWa;\nvarying float vSh;\nvarying vec2 vWp;\nuniform float wTime;\nuniform vec3 wSky;',
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-diffuseColor.a = vWa.x * mix(mix(0.62, 0.92, vWa.y), 1.0, vWa.z);
+float ice = smoothstep(0.02, 0.3, vWa.z), calm = 1.0 - ice, tm = wTime;
+vec2 p = vWp;
+// slow, crossing waves: a height whose crests are cut out as shapes
+vec2 q = p + vec2(sin(p.y * 0.31 + tm * 0.35), cos(p.x * 0.27 - tm * 0.3)) * 1.1;
+float h1 = sin(q.x * 0.85 + tm * 0.7 + 1.3 * sin(q.y * 0.55)) * sin(q.y * 1.15 - tm * 0.55 + 1.1 * sin(q.x * 0.42));
+float h2 = sin(q.x * 2.1 - tm * 0.9 + sin(q.y * 1.7)) * sin(q.y * 2.9 + tm * 0.8 + sin(q.x * 1.3));
+float hh = h1 * 0.65 + h2 * 0.35;
+float fine = (1.0 - smoothstep(0.1, 0.45, fwidth(hh))) * calm; // less of them where they would be finer than a pixel
+hh *= fine;
+// the depths, in steps with wandering edges
+float dp = vWa.y + (hh * 0.05 + 0.02 * sin(p.x * 0.13 + p.y * 0.17)) * calm;
+float d1 = cutS(0.22, dp) * cutS(1.5, vSh + hh * 0.5 + 0.4 * sin(p.x * 0.4 + p.y * 0.33)), d2 = cutS(0.62, dp);
+diffuseColor.rgb *= mix(1.2, mix(1.0, 0.82, d2), d1) * mix(vec3(1.0), vec3(0.92, 1.06, 1.04), (1.0 - d1) * calm);
+diffuseColor.a = mix(mix(0.58, mix(0.84, 0.95, d2), d1), 1.0, ice);
+// how squarely one looks down into it, and so how much it mirrors the sky, in two steps broken up by the waves
+float look = abs(dot(normalize(vViewPosition), normalize(vNormal)));
+float mir = 0.45 * cutS(0.0, 0.36 + hh * 0.16 * fine - look) + 0.25 * cutS(0.0, 0.13 + hh * 0.07 * fine - look);
+mir *= 1.0 - ice * 0.75;
+// (snow blown over the ice, thickest by the bank)
+float drift = sin(p.x * 0.11 + 1.4 * sin(p.y * 0.13)) * sin(p.y * 0.17 + 1.2 * sin(p.x * 0.09)) + 0.18 * sin(p.x * 0.6 + p.y * 0.35) + 0.9 * (1.0 - smoothstep(0.0, 3.0, vSh));
 ${
   rich
-    ? `{
-  // light dappling the water, and a soft line of foam where it meets the bank
-  float calm0 = 1.0 - vWa.z;
-  float dap = sin(vWp.x * 1.3 + wTime * 1.2 + sin(vWp.y * 0.9 + wTime)) * sin(vWp.y * 1.1 - wTime * 0.9 + sin(vWp.x * 0.7));
-  diffuseColor.rgb *= 1.0 + 0.12 * dap * calm0;
-  float foam = smoothstep(0.8, 0.3, vWa.x) * calm0 * (0.6 + 0.4 * sin(vWp.x * 2.7 + vWp.y * 1.9 + wTime * 1.6));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.95), foam * 0.55);
-  diffuseColor.a = max(diffuseColor.a, foam * 0.7);
+    ? `// the troughs, a shade darker, and a net of light strokes along the crests, thick and thin and broken
+diffuseColor.rgb *= 1.0 - 0.1 * cutS(0.26, -h1 * fine);
+float n1 = sin(q.x * 0.95 + tm * 0.35 + 1.7 * sin(q.y * 0.62 + tm * 0.21)), n2 = sin(q.y * 1.3 - tm * 0.3 + 1.6 * sin(q.x * 0.55 - tm * 0.17));
+float net = min(abs(n1), abs(n2)), nw = max(0.0, 0.05 + 0.13 * h2 + 0.03 * h1) * fine;
+float crest = (1.0 - cutS(nw, net)) * step(0.012, nw);
+diffuseColor.rgb = mix(diffuseColor.rgb, mix(wSky, diffuseColor.rgb * 1.5, 0.35), crest * 0.5);
+// ice: plates of clear blue, white cracks between them, scratches, and snow blown over in drifts
+if (ice > 0.02) {
+  vec2 c = p * 0.17 + 0.35 * vec2(sin(p.y * 0.21), sin(p.x * 0.19)), ci = floor(c), cf = c - ci;
+  float e1 = 9.0, e2 = 9.0, id = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 o = vec2(float(i), float(j)), k = ci + o;
+    vec2 r = o + 0.15 + 0.7 * fract(sin(vec2(dot(k, vec2(127.1, 311.7)), dot(k, vec2(269.5, 183.3)))) * 43758.5453) - cf;
+    float d = dot(r, r);
+    if (d < e1) { e2 = e1; e1 = d; id = fract(sin(dot(k, vec2(12.9, 78.2))) * 4375.5); } else e2 = min(e2, d);
+  }
+  float gap = sqrt(e2) - sqrt(e1);
+  vec3 iced = mix(vec3(0.42, 0.62, 0.78), vec3(0.6, 0.78, 0.9), 0.35 * id + 0.65 * (1.0 - d2));
+  float scr = sin(dot(p, vec2(0.6, 1.9)) + 2.0 * id) * sin(p.x * 0.33 + id * 9.0);
+  iced = mix(iced, vec3(0.72, 0.87, 0.96), 0.7 * cutS(0.93, scr));
+  iced = mix(iced, iced * 0.8, 1.0 - cutS(0.11, gap));
+  iced = mix(iced, vec3(0.9, 0.96, 1.0), 1.0 - cutS(0.045, gap));
+  iced = mix(iced, vec3(0.6, 0.7, 0.84), cutS(0.24, drift));
+  iced = mix(iced, vec3(0.76, 0.82, 0.9), cutS(0.3, drift));
+  diffuseColor.rgb = mix(diffuseColor.rgb, iced, ice);
+  mir *= 1.0 - ice * cutS(0.24, drift);
 }`
+    : `// ice, plainer: clear blue and drifts of snow
+diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.42, 0.6, 0.76), vec3(0.62, 0.68, 0.77), cutS(0.24, drift)), ice);`
+}
+// the shore: a line of foam along the bank, and a second, broken one washing in
+float sh0 = vSh + 0.16 * sin(p.x * 1.3 + p.y * 0.9 + tm * 0.5) + hh * 0.2;
+float foam = (1.0 - cutS(0.36, sh0)) * calm;
+${
+  rich
+    ? `float wash = 1.35 + 0.45 * sin(tm * 0.7 + p.x * 0.2 + p.y * 0.16);
+foam = max(foam, cutS(0.0, 0.1 - abs(sh0 - wash) + 0.16 * h2) * fine * 0.8);`
     : ''
-}`,
-      );
-    if (rich)
-      sh.fragmentShader = sh.fragmentShader
-        .replace(
-          '#include <normal_fragment_maps>',
-          `#include <normal_fragment_maps>
+}
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.94), foam);
+diffuseColor.a = max(diffuseColor.a, foam * 0.95);
+mir *= 1.0 - foam;
+diffuseColor.a *= cutS(0.09, vWa.x);`,
+      )
+      .replace(
+        '#include <fog_fragment>',
+        `// the mirrored sky takes no shade of its own
+gl_FragColor.rgb = mix(gl_FragColor.rgb, wSky, mir * calm);
+gl_FragColor.a = max(gl_FragColor.a, mir * step(0.09, vWa.x));
+${
+  rich
+    ? `// the sun's road: bright shapes where the waves would throw it back
+#if NUM_DIR_LIGHTS > 0
 {
-  vec2 p = vWp;
-  float t = wTime;
-  float calm = 1.0 - vWa.z;
-  vec2 g = vec2(
-    sin(p.x * 0.9 + t * 1.7) + sin(p.x * 0.37 + p.y * 0.6 - t * 1.1) + 0.5 * sin((p.x + p.y) * 2.3 + t * 2.9),
-    cos(p.y * 0.8 - t * 1.5) + cos(p.y * 0.41 - p.x * 0.5 + t * 1.3) + 0.5 * cos((p.x - p.y) * 2.1 - t * 2.6));
-  normal = normalize(normal + (viewMatrix * vec4(g.x * 0.13 * calm, 0.0, g.y * 0.13 * calm, 0.0)).xyz);
-}`,
-        )
-        .replace(
-          '#include <fog_fragment>',
-          `{
-  float fres = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, wSky, fres * 0.6 * (1.0 - vWa.z * 0.6));
-  gl_FragColor.a = mix(gl_FragColor.a, vWa.x, fres);
+  vec3 up = normalize(vNormal);
+  vec3 n2 = normalize(up + (viewMatrix * vec4(cos(q.x * 0.85 + tm * 0.7), 0.0, cos(q.y * 1.15 - tm * 0.55), 0.0)).xyz * 0.09 + (viewMatrix * vec4(h2, 0.0, h1, 0.0)).xyz * 0.07);
+  float sp = dot(n2, normalize(directionalLights[0].direction + normalize(vViewPosition)));
+  float gl = cutS(0.9965, sp) * calm * smoothstep(0.15, 0.7, fine);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, min(vec3(1.0), directionalLights[0].color * 1.5 + 0.25), gl * 0.9);
+  gl_FragColor.a = max(gl_FragColor.a, gl * step(0.09, vWa.x));
+}
+#endif`
+    : ''
 }
 #include <fog_fragment>`,
-        );
-  };
-  m.customProgramCacheKey = () => 'water-' + key;
+      );
+  });
   m.dispose = () => {};
   return (MATS[key] = m);
 }
@@ -98,8 +148,8 @@ ${
    frozen is pale: frost-dried). One material for every quality. */
 function kibbleMat() {
   if (MATS.kibble) return MATS.kibble;
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: true });
-  m.onBeforeCompile = (sh) => {
+  const m = celMat({ transparent: true, depthWrite: true }, { ground: true });
+  patch(m, 'kibble', (sh) => {
     sh.uniforms.wTime = WIND.time;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 wa;\nvarying vec3 vWa;\nvarying vec2 vWp;')
@@ -110,37 +160,38 @@ function kibbleMat() {
         '#include <color_fragment>',
         `#include <color_fragment>
 {
-  // pieces about 30 cm across (kibble for giants, so it reads from a distance), in two jumbled layers so they pile up,
-  // drifting where the water would run
+  // pieces about 30 cm across (kibble for giants, so it reads from a distance), three jumbled layers of them, each lying
+  // at its own angle so no rows show, drifting where the water would run; far off they run together into flat browns
   vec2 drift = vec2(wTime * 0.12, wTime * 0.05) * (1.0 - vWa.z) * (1.0 - vWa.y * 0.7);
-  vec3 kib = vec3(0.16, 0.09, 0.05); // the dark between the pieces
-  for (int L = 0; L < 2; L++) {
-    vec2 q = (vWp * 3.2 + drift) * (L == 0 ? 1.0 : 1.13) + (L == 0 ? vec2(0.0) : vec2(0.5, 0.37));
-    vec2 c = floor(q);
-    vec2 f = fract(q) - 0.5;
-    float h = fract(sin(dot(c + float(L) * 31.7, vec2(12.9898, 78.233))) * 43758.5453);
-    vec2 o = (vec2(fract(h * 17.0), fract(h * 29.0)) - 0.5) * 0.3;
-    float rot = h * 6.28;
-    vec2 d2 = mat2(cos(rot), -sin(rot), sin(rot), cos(rot)) * (f - o);
-    float a = atan(d2.y, d2.x);
-    float r = length(d2 * vec2(1.0, 1.0 + h * 0.5));
-    float edge = 0.46 + (h > 0.72 ? 0.08 * cos(a * 5.0) : 0.0); // some are stars
-    float piece = smoothstep(edge + 0.04, edge - 0.04, r);
-    if (h < 0.28) piece *= smoothstep(0.06, 0.11, r); // some have a hole
-    vec3 brown = mix(vec3(0.42, 0.24, 0.11), vec3(0.78, 0.5, 0.25), fract(h * 7.0));
-    brown = mix(brown, vec3(0.62, 0.32, 0.2), step(0.85, fract(h * 3.0))); // a few fish-flavoured ones
-    float round = clamp(1.0 - r / max(edge, 0.01), 0.0, 1.0);
-    brown *= 0.7 + 0.45 * round - 0.22 * smoothstep(0.0, 0.3, d2.y); // lit from above, as if rounded
-    kib = mix(kib, brown, piece);
+  float far = smoothstep(0.12, 0.4, max(fwidth(vWp.x), fwidth(vWp.y)));
+  vec3 kib = vec3(0.17, 0.095, 0.055); // the dark between the pieces
+  for (int L = 0; L < 3; L++) {
+    float n = float(L), an = 0.6 + n * 1.13;
+    vec2 q = mat2(cos(an), -sin(an), sin(an), cos(an)) * (vWp + drift) * (2.5 + n * 0.23) + n * vec2(3.71, 8.13);
+    vec2 c = floor(q), f = fract(q) - 0.5;
+    float h = fract(sin(dot(c + n * 31.7, vec2(12.9898, 78.233))) * 43758.5453), h2 = fract(h * 91.7), h3 = fract(h * 37.3);
+    vec2 d = f - (vec2(h2, h3) - 0.5) * 0.18;
+    float rot = h * 6.28, cs = cos(rot), sn = sin(rot);
+    vec2 e = mat2(cs, -sn, sn, cs) * d;
+    float a = atan(e.y, e.x), r = length(e * vec2(1.0, h2 > 0.6 ? 1.35 : 1.0));
+    float size = 0.375 + (h > 0.7 ? 0.05 * cos(a * 5.0) : h < 0.18 ? 0.05 * cos(a * 2.0) : 0.0); // stars and bones
+    float in1 = cutS(0.0, size - r);
+    if (h > 0.18 && h < 0.42) in1 *= cutS(0.1, r); // some have a hole
+    vec3 brown = h3 < 0.36 ? vec3(0.66, 0.4, 0.19) : h3 < 0.7 ? vec3(0.54, 0.3, 0.14) : h3 < 0.88 ? vec3(0.76, 0.52, 0.27) : vec3(0.63, 0.29, 0.19);
+    // rounded: a light side and a shaded one, cut clean, and a dark rim
+    brown *= 1.0 - 0.26 * cutS(0.1, d.y + d.x * 0.5) + 0.2 * cutS(0.14, -d.y - d.x * 0.5);
+    brown *= 1.0 - 0.45 * cutS(-0.035, r - size);
+    kib = mix(kib, brown, in1);
   }
+  float swell = sin(vWp.x * 0.11 + 2.0 * sin(vWp.y * 0.07) + wTime * 0.1) * sin(vWp.y * 0.13 + 1.3 * sin(vWp.x * 0.05));
+  kib = mix(kib, mix(vec3(0.47, 0.27, 0.135), vec3(0.58, 0.35, 0.18), cutS(0.1, swell)), far);
   kib *= mix(1.0, 0.72, vWa.y * (1.0 - vWa.z)); // deep: a deeper heap, darker
   kib = mix(kib, vec3(0.86, 0.8, 0.72), vWa.z * 0.55); // frozen: frost-dried
   diffuseColor.rgb = kib;
   diffuseColor.a = smoothstep(0.0, 0.25, vWa.x);
 }`,
       );
-  };
-  m.customProgramCacheKey = () => 'kibble';
+  });
   m.dispose = () => {};
   return (MATS.kibble = m);
 }
@@ -160,6 +211,7 @@ function* waterMesh(T, g, sink, hollow, keep, colourAt) {
     m = new Float32Array(N1 * N1),
     pos = [],
     wa = [],
+    shore = [],
     col = [],
     tri = [],
     c = new THREE.Color(),
@@ -178,9 +230,13 @@ function* waterMesh(T, g, sink, hollow, keep, colourAt) {
     idx[k] = pos.length / 3;
     pos.push(x, W.level(x, z) - sink, z);
     wa.push(Math.min(1, m[k] * 1.6), deep, ice);
+    // how far from the shore, in metres (less than nothing on land), from the depth over the bed and how steep that is
+    const H = (i, j) => g.h[Math.max(0, Math.min(n, j)) * N1 + Math.max(0, Math.min(n, i))],
+      steep = Math.hypot(H(ix + 1, iz) - H(ix - 1, iz), H(ix, iz + 1) - H(ix, iz - 1)) / (2 * g.cell);
+    shore.push(Math.max(-6, Math.min(6, (W.level(x, z) - g.h[k]) / Math.max(0.12, steep))));
     colourAt(x, z, c);
-    if (ice > 0) c.lerp(new THREE.Color(0xe4eef4), ice);
-    else c.multiplyScalar(1 - 0.45 * deep);
+    if (ice > 0) c.lerp(new THREE.Color(0xc8dae6), ice);
+    else c.multiplyScalar(1 - 0.3 * deep);
     col.push(c.r, c.g, c.b);
     return idx[k];
   };
@@ -203,6 +259,7 @@ function* waterMesh(T, g, sink, hollow, keep, colourAt) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('wa', new THREE.Float32BufferAttribute(wa, 3));
+  geo.setAttribute('shore', new THREE.Float32BufferAttribute(shore, 1));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const nrm = new Float32Array(pos.length);
   for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
@@ -227,6 +284,7 @@ function seaSheet(size, color) {
     col.set([c.r, c.g, c.b], i * 3);
   }
   geo.setAttribute('wa', new THREE.BufferAttribute(wa, 3));
+  geo.setAttribute('shore', new THREE.BufferAttribute(new Float32Array(n).fill(6), 1));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return new THREE.Mesh(geo, waterMat());
 }
