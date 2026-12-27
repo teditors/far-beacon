@@ -139,7 +139,8 @@ function kit() {
       // texture coordinates from where each point is, a repeat every opts.uv metres: walls take theirs across and up,
       // floors from above, roofs (opts.slope) across and up the slope, so a texture lines up from part to part
       let uv = new Float32Array(p.count * 2);
-      const nr = g.attributes.normal,
+      const N = g.attributes.normal.array,
+        A = p.array,
         rep = opts.uv || 1,
         long = opts.along ? longest(p.array) : -1; // the grain of wood runs along a part
       for (let i = 0; i < p.count; i++) {
@@ -161,15 +162,16 @@ function kit() {
           uv[i * 2 + 1] = _v.dot(_b) / rep;
           continue;
         }
-        const ax = Math.abs(nr.getX(i)),
-          ay = Math.abs(nr.getY(i)),
-          az = Math.abs(nr.getZ(i));
-        const f = ay > ax && ay > az ? 1 : ax > az ? 0 : 2, // the way it faces
-          q = [p.getX(i), p.getY(i), p.getZ(i)],
+        const j = i * 3,
+          ax = Math.abs(N[j]),
+          ay = Math.abs(N[j + 1]),
+          az = Math.abs(N[j + 2]),
+          f = ay > ax && ay > az ? 1 : ax > az ? 0 : 2, // the way it faces
           u = f === 0 ? 2 : 0,
-          v = f === 1 ? 2 : 1;
-        uv[i * 2] = q[v === long ? v : u] / rep + (opts.skin || 0);
-        uv[i * 2 + 1] = q[v === long ? u : v] / rep;
+          v = f === 1 ? 2 : 1,
+          turn = v === long;
+        uv[i * 2] = A[j + (turn ? v : u)] / rep + (opts.skin || 0);
+        uv[i * 2 + 1] = A[j + (turn ? u : v)] / rep;
       }
       if (opts.ownUv) uv = g.attributes.uv.array; // a part that says itself where its surface lies
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
@@ -264,14 +266,38 @@ function kit() {
 // shorthand for the usual parts
 const few = (n, most) => (Q.lite ? Math.min(n, most) : n); // Fallback's round things have fewer sides
 const P = {
-  box: (w, h, d) => new THREE.BoxGeometry(w, h, d),
-  cyl: (rt, rb, h, n) => new THREE.CylinderGeometry(rt, rb, h, few(n || 6, 6)),
+  box,
+  cyl: (rt, rb, h, n, _, open) => new THREE.CylinderGeometry(rt, rb, h, few(n || 6, 6), 1, !!open), // open: no ends
   cone: (r, h, n) => new THREE.ConeGeometry(r, h, few(n || 6, 6)),
   ball: (r, w, h) => new THREE.SphereGeometry(r, few(w || 8, 7), few(h || 6, 4)),
-  blob: (r, d) => new THREE.IcosahedronGeometry(r, d || 0),
+  blob: (r, d) => Object.assign(gem(d || 0).scale(r, r, r), { parameters: { radius: r, detail: d || 0 } }),
   plane: (w, h) => new THREE.PlaneGeometry(w, h),
   prism, // a gable roof: w wide (x), h high (y, from 0), d long (z)
 };
+/* Boxes and many-sided balls are most of what everything is made of, and three.js is slow to make them, so each is made
+   once at size one and copied. */
+let BOX = null;
+function box(w, h, d) {
+  BOX = BOX || new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+  const g = new THREE.BufferGeometry(),
+    p = BOX.attributes.position.array.slice();
+  for (let i = 0; i < p.length; i += 3) (p[i] *= w), (p[i + 1] *= h), (p[i + 2] *= d);
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setAttribute('normal', BOX.attributes.normal.clone());
+  g.setAttribute('uv', BOX.attributes.uv.clone());
+  g.type = 'BoxGeometry';
+  g.parameters = { width: w, height: h, depth: d };
+  return g;
+}
+const GEMS = [];
+// a ball of 20 * 4^detail even faces, a metre in radius, free to be bent into anything
+function gem(detail) {
+  const of = GEMS[detail] || (GEMS[detail] = new THREE.IcosahedronGeometry(1, detail)),
+    g = new THREE.BufferGeometry();
+  for (const k in of.attributes) g.setAttribute(k, of.attributes[k].clone());
+  g.type = 'IcosahedronGeometry';
+  return g;
+}
 function prism(w, h, d) {
   const a = w / 2,
     b = d / 2,
@@ -329,4 +355,4 @@ function swaying(mat, amount) {
   mat.userData.sway = amount; // for its outline (outline.js), which sways with it
   return patch(mat, 'sway' + amount, (sh) => swayPatch(sh, amount));
 }
-export { kit, raw, P, kitMat, placeMatrix, edged, linesOn, WIND, swaying, swayPatch };
+export { P, WIND, edged, gem, kit, kitMat, linesOn, placeMatrix, raw, swayPatch, swaying };

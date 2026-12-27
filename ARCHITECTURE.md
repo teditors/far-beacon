@@ -224,6 +224,7 @@ commission 5 did" (indoors).
 | `cel.js` | the light everything is drawn with (commission 10): `celMat(options, features)` gives steps of light with shadows in the same steps, a rim, drawn highlights, inner lines and drawn surfaces; `patch(mat, key, fn)` adds to a material's shader (never set `onBeforeCompile`); fog in steps; `CEL_LITE` is Fallback's cheaper version |
 | `outline.js` | thin tinted contours by the inverted hull (`addOutline`), with an actor's joints or a tree's sway; a part's `ink` scales its contour |
 | `edges.js` | how far each point of a model is from its corners, which cel.js draws the inner lines from |
+| `weld.js` | finds the points of a model that stand in the same place; a fast table used by `edges.js` and `outline.js` |
 | `shape.js` | shapes for the kit beyond boxes and cones: lofts, sculpted balls, tubes, soft corners |
 | `skyline.js` | rings of far hills beyond the drawn land |
 | `post.js` | the finish: the glow, the look's grade and wash |

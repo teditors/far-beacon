@@ -417,27 +417,30 @@ const ICONS = {
       add(P.cone(0.065, i % 2 ? 0.14 : 0.2, 4), '#f2c84a', Math.sin(a) * 0.32, Math.cos(a) * 0.32, 0, -a);
     }
   },
-  // two swords crossed over a shield
+  // a round shield before two crossed swords, their hilts below it
   trainer(add) {
-    add(disc(0.24, 0.07), '#b04a34', 0, 0);
-    add(disc(0.08, 0.13), BRASS, 0, 0);
+    add(disc(0.235, 0.06), '#e0b040', 0, 0.05, 0.05);
+    add(disc(0.195, 0.08), '#c03a2c', 0, 0.05, 0.05);
+    add(disc(0.065, 0.13), '#e0b040', 0, 0.05, 0.05);
     for (const s of [-1, 1]) {
-      add(P.box(0.06, 0.62, 0.04), '#d4d8e0', s * 0.04, 0.05, 0.06, s * 0.75);
-      add(P.box(0.22, 0.05, 0.07), BRASS, s * 0.2, -0.16, 0.06, s * 0.75);
-      add(P.box(0.05, 0.16, 0.05), '#6a4428', s * 0.27, -0.24, 0.06, s * 0.75);
+      const a = s * 0.78,
+        at = (d) => [Math.sin(a) * -d, Math.cos(a) * d + 0.05]; // d along the blade from the shield's middle
+      add(P.box(0.06, 0.72, 0.035), '#dfe4ec', ...at(0.06), 0, a);
+      add(raw(P.cone(0.042, 0.1, 4).rotateY(Math.PI / 4)), '#dfe4ec', ...at(0.47), 0, a);
+      add(P.box(0.22, 0.05, 0.07), '#e0b040', ...at(-0.3), 0, a);
+      add(P.box(0.05, 0.14, 0.06), '#7a4a2c', ...at(-0.39), 0, a);
+      add(P.ball(0.045, 7, 5), '#e0b040', ...at(-0.48), 0);
     }
   },
-  // a map with rolled ends and a red cross
+  // a map: green land and blue sea on parchment with rolled ends, a dotted road, a red cross
   mapmaker(add) {
-    add(P.box(0.6, 0.42, 0.05), '#f0e2b8', 0, 0);
-    for (const s of [-1, 1]) add(P.cyl(0.06, 0.06, 0.54, 8), '#d8c08a', s * 0.33, 0);
-    for (const [x, y, a] of [
-      [-0.18, -0.1, 0.6],
-      [-0.08, -0.02, 0.9],
-      [0.02, 0.0, 1.4],
-    ])
-      add(P.box(0.03, 0.08, 0.06), '#6a5a3a', x, y, 0.01, a - Math.PI / 2);
-    for (const a of [0.8, -0.8]) add(P.box(0.045, 0.2, 0.07), '#c8382c', 0.15, 0.06, 0.01, a);
+    add(P.box(0.7, 0.56, 0.05), '#f4e6bc', 0, 0);
+    for (const s of [-1, 1]) add(raw(P.cyl(0.055, 0.055, 0.78, 8).rotateZ(Math.PI / 2)), '#c8a860', 0, s * 0.3);
+    const flat = (w, h) => sculpt(9, 6, (p, q, r) => [p * w * (1 + 0.2 * q), q * h, r * 0.035]);
+    add(flat(0.17, 0.17), '#6aa84f', -0.13, 0.03);
+    add(flat(0.13, 0.08), '#4a90c0', 0.18, -0.14);
+    for (let i = 0; i < 4; i++) add(P.box(0.05, 0.03, 0.09), '#5a3a20', -0.12 + i * 0.085, -0.04 + i * 0.045, 0, 0.5);
+    for (const a of [0.8, -0.8]) add(P.box(0.055, 0.24, 0.1), '#d02a20', 0.22, 0.13, 0, a);
   },
   // a horseshoe
   stable(add) {
@@ -452,7 +455,7 @@ const BOARD = {
   smith: '#e2c890',
   healer: '#2f5a4a',
   temple: '#34487e',
-  trainer: '#e2d2a4',
+  trainer: '#28384e',
   mapmaker: '#3c5a78',
   stable: '#7a4a2c',
 };

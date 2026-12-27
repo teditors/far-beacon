@@ -14,6 +14,7 @@ import { BOUND, PLANTS, fieldModel } from './fields.js';
 import { bridgeMesh } from './bridges.js';
 import { ruinGroup } from './ruins.js';
 import { fire } from './fx.js';
+import { buildingModel } from './buildings.js';
 import { feline } from './themeflag.js';
 import { FURS } from './catkit.js';
 import { curledCat } from './catfoes.js';
@@ -70,6 +71,9 @@ function list() {
         ].join('-'),
       );
   out.push('fire');
+  for (const c of ['temperate', 'cold', 'hot', 'wet', 'steppe', 'ashen']) out.push('building-' + c);
+  for (const k of ['elder', 'inn', 'shop']) out.push('building-temperate-' + k);
+  for (const s of R.C.townLife.services) out.push('building-cold-' + s.id);
   return out;
 }
 function make(name) {
@@ -163,6 +167,11 @@ function make(name) {
       4242 + name.length,
     );
   }
+  // building-<climate>[-<elder, inn, shop, or a trade>]
+  if (fam === 'building') {
+    const own = ['elder', 'inn', 'shop'].includes(rest[1]);
+    return buildingModel(V.S, rest[0], own ? rest[1] : null, own ? null : rest[1]);
+  }
   if (fam === 'fire') return fire(1);
   return null;
 }
@@ -202,11 +211,13 @@ function show(name, view) {
     mid = b.getCenter(new THREE.Vector3()),
     s = b.getSize(new THREE.Vector3()),
     yaw = view.yaw || 0,
-    pitch = view.pitch === undefined ? 0.12 : view.pitch,
-    old = [camera.aspect, camera.fov];
+    // (what lies flat is looked down on, as you would)
+    pitch = view.pitch === undefined ? (s.y < 0.45 * Math.max(s.x, s.z) && s.y < 0.6 ? 0.75 : 0.12) : view.pitch,
+    old = [camera.aspect, camera.fov, camera.near];
   if (view.at !== undefined) mid.y = b.min.y + s.y * view.at;
   camera.aspect = w / h;
   camera.fov = view.fov || 30;
+  camera.near = Math.min(old[2], s.length() * 0.3);
   camera.updateProjectionMatrix();
   const fit =
       Math.max(s.y * 0.56 + 0.05, (Math.hypot(s.x, s.z) * 0.5) / camera.aspect + 0.05) / Math.tan((camera.fov * Math.PI) / 360),
@@ -244,7 +255,7 @@ function show(name, view) {
   renderer.setSize(w, h, false);
   draw(renderer, scene, camera);
   const url = renderer.domElement.toDataURL('image/png');
-  [camera.aspect, camera.fov] = old;
+  [camera.aspect, camera.fov, camera.near] = old;
   camera.updateProjectionMatrix();
   return url;
 }

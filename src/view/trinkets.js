@@ -53,7 +53,11 @@ const TRINKETS = {
       {},
       { edge: 0 },
     );
-    T.p(P.cyl(0.093, 0.09, 0.004, seg(14)), dk(c, 0.92), { y: 0.012 }, flat);
+    T.p(P.cyl(0.093, 0.09, 0.004, seg(14)), dk(c, 0.72), { y: 0.012 }, flat);
+    T.p(P.cyl(0.082, 0.082, 0.004, seg(14)), dk(c, 0.92), { y: 0.0145 }, flat);
+    // what is left of a meal: a crust, a rind of cheese
+    T.p(raw(P.ball(0.034, 8, 6).scale(1.2, 0.7, 0.8)), 0xb87a3c, { x: 0.025, y: 0.03, z: 0.01, ry: 0.5 }, { ink: 0.4 });
+    T.p(raw(P.cyl(0.036, 0.036, 0.02, 3)), 0xf0c850, { x: -0.035, y: 0.026, z: -0.02, ry: 1 }, { ink: 0.4 });
     if (t.g)
       T.p(
         raw(ring(0.107, 0.006))
@@ -81,7 +85,7 @@ const TRINKETS = {
       {},
       { edge: 0, gloss: t.g ? 0.5 : 0.1 },
     );
-    T.p(P.cyl(0.1, 0.1, 0.004, seg(12)), 0xc88a48, { y: 0.07 }, flat); // stew
+    T.p(P.cyl(0.1, 0.1, 0.004, seg(12)), 0x8e4e20, { y: 0.07 }, flat); // stew
     for (const [x, z, q] of [
       [0.03, 0.02, 0xd8582c],
       [-0.04, 0.01, 0xe8c868],
@@ -766,10 +770,32 @@ const TRINKETS = {
         z: Math.cos(i * 1.7 + 0.4) * 0.2,
       });
   },
-  float(T, c) {
-    T.p(P.ball(0.075, 12, 8), c, { y: 0.075 }, { edge: 0 });
-    T.p(P.cyl(0.0765, 0.0765, 0.03, seg(12), 1, true), 0xc84a34, { y: 0.075 }, flat);
-    T.p(raw(ring(0.02, 0.006)), 0xe8dcc0, { y: 0.162 });
+  // a fisher's float: red above the water and white below, on a peg the line goes through
+  float(T) {
+    T.p(P.ball(0.07, 12, 8), 0xf4ecdc, { y: 0.1 }, { edge: 0 });
+    T.p(
+      raw(new THREE.SphereGeometry(0.0715, seg(12), 5, 0, Math.PI * 2, 0, Math.PI / 2)),
+      0xd8402c,
+      { y: 0.101 },
+      { edge: 0, ink: 0.4 },
+    );
+    T.w(P.cyl(0.011, 0.009, 0.26, 7), 0x8a5a34, { y: 0.115 });
+    T.p(raw(ring(0.016, 0.005)), 0x6a6e78, { y: 0.255 });
+    T.c(
+      tube(
+        [
+          [0, 0.25, 0, 0.005],
+          [0.06, 0.2, 0.03, 0.005],
+          [0.12, 0.05, 0.06, 0.005],
+          [0.2, 0.006, 0.02, 0.005],
+          [0.17, 0.006, -0.07, 0.005],
+        ],
+        { seg: 5, smooth: 3 },
+      ),
+      0xe8dcc0,
+      {},
+      flat,
+    );
   },
   spindle(T, c) {
     T.w(raw(P.cyl(0.007, 0.004, 0.32, 6)).rotateZ(Math.PI / 2), c, { y: 0.045 });

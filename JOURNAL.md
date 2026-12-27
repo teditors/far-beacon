@@ -14,6 +14,42 @@ run). Land is the mean of three worlds; the rooms are an elder's hall and a hous
 | Medium | +14% | -2% | +10% | +14% | +25% |
 | High | +2% | -14% | -26% | +33% | +50% |
 
+## C10.9 The naming test, and new worlds as quick as before
+
+**The naming test.** One picture of each model on Medium, names removed, was shown to helper agents that had not seen the
+game, for v0.20 and for now. What the first round got wrong was redone and shown to another.
+
+| Family | v0.20 | First round | After redoing |
+| --- | --- | --- | --- |
+| People, by their trade | 4.5 of 12 | 9 of 12 | 11 of 12 |
+| Buildings, by climate, kind and sign | 9 of 15 | 13 of 15 | 14 of 15 |
+| Creatures | 4 of 4 | 4 of 4 | |
+| Trees and plants | 7 of 7 | 7 of 7 | |
+| Landmarks and fires | 7 of 7 | 17 of 17 | |
+| Furniture and things | 75 of 92 | 89 of 92 | 92 of 92 |
+| Pieces of levels | (not models) | 47 of 48 | |
+| Fields, bridges, rocks, what lies about | (not models) | 33 of 33 | |
+
+Some of it is judgement ("market trader" for a shopkeeper counts), the v0.20 pictures are a little washed out by the
+gallery's lamp, and only what failed was asked again. Still taken for something else: the stablehand (a farmer). The
+trainer's sign failed twice; it has been drawn a third time since and not asked again yet.
+
+**Redone.** More people have their trade in their hand: the shopkeeper a pair of scales, the innkeeper a foaming
+tankard, the stablehand a hay fork, the mapmaker an unrolled map. The trainer's sign is a shield on crossed swords, the
+mapmaker's a map one can read. Bowls hold their stew (their painted rim used to close them like a lid), plates have the
+end of a meal on them, a fishing float is red and white with its line.
+
+**New worlds.** One took three times as long to appear as in v0.20 (1.8 s against 0.6 s here). Now what is near the
+player is built first and the places further than 130 m follow within the next moments, nearest first; and boxes, balls and
+the finding of corners are quicker to make. It is 0.6 s again.
+
+**Movement.** Walking through three lands and a town, frame by frame: the part of the picture that flickers is a third of
+what it was in two of the lands (0.5% against 2.0%, 2.1% against 6.1%) and about the same in the third (0.23% against
+0.17%) and in town (0.35% against 0.37%).
+
+**Where.** `people.js`, `houseparts.js`, `trinkets.js`, `scene.js` (`farPlacesG`), `weld.js` (new), `kit.js`, `gallery.js`
+(buildings alone). Commit: "Everyone carries their trade, and new worlds appear as fast as before".
+
 ## C10.8 Farms, bridges and the household foes
 
 **What it is.** The fields round a town are farmed: ridges and furrows, and on them real crops in rows, by climate (wheat,

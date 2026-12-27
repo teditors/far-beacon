@@ -8,6 +8,7 @@
    Parts that must have no line of their own (eyes, a mouth, a nose: no lines across faces) are built with ink: 0
    (kit.js). Inner lines, at the corners of parts, are drawn by the model's own material (cel.js).
    Q.outline says what gets one: 1 people and creatures, 2 also buildings and places, 3 also near trees. */
+import { idsOf } from './weld.js';
 import { Q, lookOn } from './quality.js';
 
 const outlineOn = (n) => lookOn('lines') && (Q.outline || 0) >= n;
@@ -34,22 +35,23 @@ function smoothNormals(geo) {
     n = geo.attributes.normal.array,
     ink = geo.attributes.ink && geo.attributes.ink.array,
     count = p.length / 3,
-    slot = new Map(), // a point (to half a centimetre) -> its index in sum
     at = new Int32Array(count),
-    sum = new Float32Array(count * 3);
-  let used = 0;
+    // a number for each point (to half a centimetre); a rare clash only blurs one corner of one line
+    used = idsOf(
+      count,
+      (i) =>
+        ((Math.round(p[i * 3] * 400) * 73856093) ^
+          (Math.round(p[i * 3 + 1] * 400) * 19349663) ^
+          (Math.round(p[i * 3 + 2] * 400) * 83492791)) >>>
+        0,
+      at,
+    ),
+    sum = new Float32Array(used * 3);
   for (let i = 0; i < count; i++) {
-    // a number for the point, from its rounded coordinates (a rare clash only blurs one corner of one line)
-    const k =
-      (Math.round(p[i * 3] * 400) * 73856093) ^
-      (Math.round(p[i * 3 + 1] * 400) * 19349663) ^
-      (Math.round(p[i * 3 + 2] * 400) * 83492791);
-    let j = slot.get(k);
-    if (j === undefined) slot.set(k, (j = used++));
-    at[i] = j;
-    sum[j * 3] += n[i * 3];
-    sum[j * 3 + 1] += n[i * 3 + 1];
-    sum[j * 3 + 2] += n[i * 3 + 2];
+    const j = at[i] * 3;
+    sum[j] += n[i * 3];
+    sum[j + 1] += n[i * 3 + 1];
+    sum[j + 2] += n[i * 3 + 2];
   }
   const out = new Int8Array(count * 4);
   for (let i = 0; i < count; i++) {

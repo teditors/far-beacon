@@ -1,7 +1,7 @@
 /* Masonry (commission 10): what ruins and landmarks are built with. A wall is a sheet of stones, a grid in which a stone
    is there or is not; drum() is a round stone with its courses running round it; crag() a rock with planes and ledges;
    things() gathers small models (levelparts.js) into one mesh. */
-import { P, kit, raw } from './kit.js';
+import { P, gem, kit, raw } from './kit.js';
 import { Q } from './quality.js';
 import { tools } from './furniture.js';
 import { PARTS } from './levelparts.js';
@@ -86,7 +86,7 @@ function drum(k, rt, rb, h, n, color, place, uvs, lying) {
 /* A crag: rx, ry, rz its size, seed its shape. Planes and corners rather than a ball; ledge (0 to 1) steps it in strata.
    Its foot is flat at y = 0 when `sat`. */
 function crag(rx, ry, rz, seed, ledge, sat) {
-  const g = new THREE.IcosahedronGeometry(1, Q.lite ? 1 : Math.max(rx, rz) > 4 ? 3 : 2),
+  const g = gem(Q.lite ? 1 : Math.max(rx, rz) > 4 ? 3 : 2),
     p = g.attributes.position,
     n3 = (x, y, z) => {
       // soft noise, the same at the same place, so that faces stay joined

@@ -3,6 +3,7 @@
    needs, at each point of a triangle, how far that point is from each of the triangle's three sides, where a side is
    such a corner; those distances are worked out here. An `edge` attribute holds them as (16 - metres) / 16, so that a
    model without one shows no lines; its fourth number is minus how glossy the part is. */
+import { begin, idsOf, meet } from './weld.js';
 import { Q } from './quality.js';
 
 const linesOn = () => !Q.lite;
@@ -12,22 +13,34 @@ function hardSides(p) {
   const nT = p.length / 9,
     hard = new Uint8Array(nT * 3),
     N = new Float32Array(nT * 3),
-    ids = new Map(),
-    at = new Int32Array(nT * 3),
-    sides = new Map();
-  let lo = [Infinity, Infinity, Infinity],
-    hi = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < p.length; i++) (lo[i % 3] = Math.min(lo[i % 3], p[i])), (hi[i % 3] = Math.max(hi[i % 3], p[i]));
-  const q = 4000 / Math.max(1e-6, hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
-  for (let i = 0; i < nT * 3; i++) {
-    const k =
-      Math.round((p[i * 3] - lo[0]) * q) * 67108864 +
-      Math.round((p[i * 3 + 1] - lo[1]) * q) * 8192 +
-      Math.round((p[i * 3 + 2] - lo[2]) * q);
-    let j = ids.get(k);
-    if (j === undefined) ids.set(k, (j = ids.size));
-    at[i] = j;
+    at = new Int32Array(nT * 3);
+  let x0 = Infinity,
+    y0 = Infinity,
+    z0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity,
+    z1 = -Infinity;
+  for (let i = 0; i < p.length; i += 3) {
+    const x = p[i],
+      y = p[i + 1],
+      z = p[i + 2];
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
   }
+  const q = 4000 / Math.max(1e-6, x1 - x0, y1 - y0, z1 - z0);
+  idsOf(
+    nT * 3,
+    (i) =>
+      Math.round((p[i * 3] - x0) * q) * 67108864 +
+      Math.round((p[i * 3 + 1] - y0) * q) * 8192 +
+      Math.round((p[i * 3 + 2] - z0) * q),
+    at,
+  );
+  begin(nT * 3);
   for (let t = 0; t < nT; t++) {
     const o = t * 9,
       ax = p[o + 3] - p[o],
@@ -49,9 +62,8 @@ function hardSides(p) {
         b = at[t * 3 + ((e + 1) % 3)];
       if (a === b) continue;
       const k = a < b ? a * 1048576 + b : b * 1048576 + a,
-        was = sides.get(k);
-      if (was === undefined) {
-        sides.set(k, t * 3 + e);
+        was = meet(k, t * 3 + e);
+      if (was < 0) {
         hard[t * 3 + e] = 1; // until its neighbour is found
       } else {
         const u = Math.floor(was / 3),

@@ -7,7 +7,7 @@
      shrubs, flowers, ferns, stumps and fallen logs, toadstools, cactus, driftwood. Which of them, and how many, is the
      land's own (LANDS). Placed from where each patch is in the world, so nothing moves as you walk; only a picture. */
 import { R, mulberry } from './ctx.js';
-import { P, kit, kitMat, raw } from './kit.js';
+import { P, gem, kit, kitMat, raw } from './kit.js';
 import { patch } from './cel.js';
 import { linesOn } from './edges.js';
 import { surface } from './paint.js';
@@ -38,7 +38,7 @@ const rockModel = (d) =>
   });
 /* A boulder: a ball cut by planes, so that it has faces and corners like broken rock whatever way up it lies. */
 function boulder(detail) {
-  const g = new THREE.IcosahedronGeometry(1, detail),
+  const g = gem(detail),
     p = g.attributes.position,
     r = dice(77),
     cuts = [];
@@ -74,7 +74,7 @@ const spireModel = (d) =>
         w = (1.05 - 0.48 * t) * (0.9 + r() * 0.2) * (i === n - 2 ? 0.8 : 1),
         h = (d ? 2.3 : 1.7) / n,
         g = crag(1, 1, 1, i * 3 + 2, 0.5);
-      if (!d) g.copy(raw(new THREE.IcosahedronGeometry(1, 0)));
+      if (!d) g.copy(raw(gem(0)));
       k.add(
         g.scale(w, h, w * 0.92),
         dk(0xffffff, 0.92 + (i % 2) * 0.1),

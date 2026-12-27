@@ -1055,4 +1055,15 @@ function hamletGroup(S, biome, seed) {
   lamp(K, st, 2.4, 2.4);
   return now(finish(K, st, group));
 }
-export { townGroup, townGroupG, hamletGroup, styleOf, setNight, PROPS, climateOf, GLOW, signOf };
+// One building alone, for the gallery: a house (kind null) or an 'elder', 'inn' or 'shop' of a climate, or a trade's house.
+function buildingModel(S, climate, kind, sign) {
+  const st = Object.assign(styleOf(S, null, { id: '', parts: { climate } }), { props: ['barrel'] }),
+    K = kits(st),
+    r = dice(climate.length * 977 + (kind || sign || '').length * 31),
+    group = new THREE.Group();
+  building(K, st, r, { cx: 0, cz: 0, w: kind ? 10.5 : 7.5, d: 7.5, kind: kind || null, door: 's', sign });
+  const it = finish(K, st, group);
+  while (!it.next().done);
+  return group;
+}
+export { townGroup, townGroupG, hamletGroup, styleOf, setNight, PROPS, climateOf, GLOW, signOf, buildingModel };

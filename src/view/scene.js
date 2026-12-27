@@ -340,14 +340,16 @@ function applyFrame() {
   staticGroup.position.set(-FR.x - sh.x, -FR.y, -FR.z - sh.z);
   V.terrain = inTown ? { height: (x, z) => V.base.height(x + FR.x, z + FR.z) - FR.y } : V.base;
 }
-function buildStatic() {
+// all: with the far places too, rather than a little later (buildLate)
+function buildStatic(all) {
   setShadows();
   const t0 = performance.now();
   buildStaticInner();
+  if (all) while (late) buildLate(1000);
   perfBuild(performance.now() - t0);
 }
 function buildStaticInner() {
-  pending = null;
+  pending = late = null;
   V.raw = null;
   V.shift = { x: 0, z: 0 };
   if (R.isLevel(V.S)) {
@@ -368,6 +370,27 @@ function buildStaticInner() {
   let r;
   while (!(r = g.next()).done);
   install(r.value);
+  if (r.value.far.length) late = { gen: farPlacesG(r.value), at: performance.now() };
+}
+/* A new land is on screen as soon as what stands near the player is built. The places further off (LATER metres) follow
+   over the next few frames, nearest first, so that a new world does not keep anyone waiting. */
+const LATER = 130;
+let late = null;
+function* farPlacesG(land) {
+  for (const make of land.far) {
+    const g = yield* make();
+    if (g) {
+      g.visible = !shut || g.userData.townGroup === V.townId;
+      land.group.add(dressed(g));
+    }
+    yield;
+  }
+}
+function buildLate(budget) {
+  const t0 = performance.now();
+  budget = Math.max(budget, Math.min(60, (t0 - late.at) / 4)); // a slow device has few frames, and gives more of each
+  late.at = t0;
+  while (performance.now() - t0 < budget) if (late.gen.next().done) return (late = null);
 }
 /* Inside a building (C7), only the town is drawn of the land: through the door you see the street and the houses
    across it, and nothing of the land behind the walls costs anything. */
@@ -379,6 +402,7 @@ function indoorView(on) {
 }
 // Put a finished land on screen in place of the old one.
 function install(res) {
+  late = null;
   shut = false;
   dispose(staticGroup);
   staticGroup = res.group;
@@ -417,10 +441,12 @@ function buildStaticSoon(rx, rz) {
   };
   townsHere();
   applyFrame();
+  late = null;
   pending = { gen: buildLand(V.S, false), busy: 0 };
 }
 // Spend up to `budget` milliseconds on the land being built; swap it in when it is done.
 function stepBuild(budget) {
+  if (!pending && late) return buildLate(budget * 2), true;
   if (!pending) return false;
   const t0 = performance.now();
   let r;
@@ -862,7 +888,40 @@ function* buildLand(S, timed) {
     const lod = makeLOD(group, forest, treesNear[bi], tints[bi].n);
     if (lod) (group.userData.lods = group.userData.lods || []).push(lod);
   }
-  for (const site of land.sites) {
+  // a place's model, standing where it is (null: nothing to see)
+  function* placeG(site, x, z) {
+    const st = site.st;
+    if (st.kind === 'town') {
+      // the town itself, wall by wall, standing where it is
+      const id = st.town || 'town',
+        tw = towns.find((t) => t.id === id);
+      if (!S.areas[id] || !R.mapOf(S, id) || !tw) return null;
+      if (!MODELS.has(modelKey(townKey(id)))) {
+        // seen for the first time: built a house at a time, then kept
+        const made = yield* townG(R.mapOf(S, id), id, TOWN_TS);
+        cachedModel(townKey(id), () => made);
+        yield;
+      }
+      const g = interiorGroup(R.mapOf(S, id), S.areas[id], TOWN_TS, id);
+      g.position.set(tw.x, tw.y, tw.z);
+      g.userData.townGroup = id;
+      return g;
+    }
+    if (!BUILD[st.kind]) return null; // a kind of place with no model yet is still on the map
+    const g = BUILD[st.kind](S, st, {
+      biome: land.biomes[land.biome[(site.y + MARGIN) * EW + site.x + MARGIN]],
+      seed: S.seed ^ Math.imul(site.k + 1, 2654435761) ^ (land.cx * 977 + land.cy * 131),
+    });
+    g.position.set(x, T.height(x, z), z);
+    if (st.kind !== 'beacon') g.rotation.y = (site.k % 7) * 0.9;
+    return g;
+  }
+  const far = [],
+    kind = R.areaRec(S).kind,
+    inTown = kind === 'town' || kind === 'house',
+    me = timed && (inTown ? towns.find((t) => t.here) : { x: centre(S.player.x), z: centre(S.player.y) }), // where the player is
+    off = (q) => (me ? Math.hypot(centre(q.x) - me.x, centre(q.y) - me.z) : 0);
+  for (const site of land.sites.slice().sort((a, b) => off(a) - off(b))) {
     if (site.st.kind !== 'spring') yield;
     const st = site.st,
       x = centre(site.x),
@@ -877,33 +936,20 @@ function* buildLand(S, timed) {
       group.add(w);
       continue;
     }
-    if (st.kind === 'town') {
-      // the town itself, wall by wall, standing where it is
-      const id = st.town || 'town',
-        tw = towns.find((t) => t.id === id);
-      if (!S.areas[id] || !R.mapOf(S, id) || !tw) continue;
-      if (!MODELS.has(modelKey(townKey(id)))) {
-        // seen for the first time: built a house at a time, then kept
-        const made = yield* townG(R.mapOf(S, id), id, TOWN_TS);
-        cachedModel(townKey(id), () => made);
-        yield;
-      }
-      const g = interiorGroup(R.mapOf(S, id), S.areas[id], TOWN_TS, id);
-      g.position.set(tw.x, tw.y, tw.z);
-      g.userData.townGroup = id;
-      group.add(g);
+    if (off(site) > LATER) {
+      far.push(() => placeG(site, x, z));
       continue;
     }
-    if (!BUILD[st.kind]) continue; // a kind of place with no model yet is still on the map
-    const g = BUILD[st.kind](S, st, {
-      biome: land.biomes[land.biome[(site.y + MARGIN) * EW + site.x + MARGIN]],
-      seed: S.seed ^ Math.imul(site.k + 1, 2654435761) ^ (land.cx * 977 + land.cy * 131),
-    });
-    g.position.set(x, T.height(x, z), z);
-    if (st.kind !== 'beacon') g.rotation.y = (site.k % 7) * 0.9;
-    group.add(g);
+    const g = yield* placeG(site, x, z);
+    if (g) group.add(g);
   }
   yield;
+  dressed(group);
+  part('places');
+  return { group, base, towns, far };
+}
+// The last touches to a finished group: cut faces, inner lines, what throws a shadow and what takes one.
+function dressed(group) {
   withLines(facet(group));
   if (shadowsOn())
     group.traverse((o) => {
@@ -913,8 +959,7 @@ function* buildLand(S, timed) {
       if (o.userData.ground) return;
       if (!o.isInstancedMesh || o.userData.near) o.castShadow = true; // not the land's far trees and rocks
     });
-  part('places');
-  return { group, base, towns };
+  return group;
 }
 // Trees near the player in their full shape, the rest in their far one (plants.js). Called every frame; it does work
 // only when the player has walked a little way. The land's group may be shifted (a border just crossed) or seen from

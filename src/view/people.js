@@ -7,7 +7,7 @@
    tunic, robe, apron, coat, vest, dress, armour; hairdo: crop, side, long, bun, braid, tail, curls, bald; beard: 0 none,
    1 short, 2 full, 3 long; hatKind: straw, cap, hood, wrap, helm, beret, fur; build: broad, slim or plain; and bits:
    cloak, scarf, satchel, pack, staff, hammer, quill... Which people wear what: dressOf. */
-import { P as PT, kit } from './kit.js';
+import { P as PT, kit, raw } from './kit.js';
 import { fine, loft, sculpt, soften, sstep, tube } from './shape.js';
 import { catHead, catTail } from './catkit.js';
 import { Q } from './quality.js';
@@ -1369,6 +1369,91 @@ function extras(k, L, B) {
     k.add(PT.cyl(0.013, 0.014, 0.36, 8), 0x8a6040, { x: X, y: 0.8, z: 0.13, rx: 1.35 }, held);
     k.add(PT.box(0.062, 0.12, 0.062), 0x565b66, { x: X, y: 0.77, z: 0.29, rx: -0.22 }, Object.assign({}, held, { gloss: 0.7 }));
   }
+  // a hay fork, its tines up
+  if (L.fork) {
+    k.add(PT.cyl(0.013, 0.014, 1.5, 7), 0x9a7448, { x: X, y: 0.78, z: 0.05 }, held);
+    k.add(PT.box(0.17, 0.018, 0.018), 0x5a606c, { x: X, y: 1.53, z: 0.05 }, held);
+    for (const d of [-1, 0, 1])
+      k.add(
+        tube(
+          [
+            [X + d * 0.075, 1.53, 0.05, 0.009],
+            [X + d * 0.08, 1.66, 0.075, 0.008],
+            [X + d * 0.078, 1.83, 0.06, 0.002],
+          ],
+          { seg: 5, smooth: 2 },
+        ),
+        0x7a808c,
+        {},
+        held,
+      );
+  }
+  // a balance: a beam from the hand, a pan at each end
+  if (L.scales) {
+    const M = Object.assign({}, held, { gloss: 0.8 }),
+      z = 0.05,
+      y = 0.74;
+    k.add(PT.cyl(0.008, 0.008, 0.14, 6), 0xd8b050, { x: X, y: y + 0.05, z }, M);
+    k.add(PT.box(0.02, 0.016, 0.36), 0xd8b050, { x: X, y, z }, M);
+    for (const e of [-1, 1]) {
+      for (const d of [-1, 1])
+        k.add(
+          tube(
+            [
+              [X, y, z + e * 0.17, 0.004],
+              [X, y - 0.2, z + e * 0.17 + d * 0.06, 0.004],
+            ],
+            { seg: 4 },
+          ),
+          0xb89040,
+          {},
+          held,
+        );
+      k.add(
+        sculpt(12, 5, (a, b, c) => [a * 0.075, Math.min(b, 0) * 0.04, c * 0.075]),
+        0xd8b050,
+        { x: X, y: y - 0.195, z: z + e * 0.17 },
+        M,
+      );
+      k.add(PT.ball(0.03, 7, 5), e < 0 ? 0x8a5a34 : 0xe8e0d0, { x: X, y: y - 0.175, z: z + e * 0.17 }, held);
+    }
+  }
+  // a tankard with a head on it, by its handle
+  if (L.tankard) {
+    k.add(PT.cyl(0.058, 0.064, 0.15, 12), 0xb07838, { x: X, y: 0.83, z: 0.13 }, held);
+    for (const h of [-0.05, 0.05]) k.add(PT.cyl(0.067, 0.067, 0.018, 12), 0x5a606c, { x: X, y: 0.83 + h, z: 0.13 }, held);
+    for (const [a, b] of [
+      [0.02, 0.15],
+      [-0.028, 0.13],
+      [0.01, 0.105],
+    ])
+      k.add(PT.ball(0.036, 8, 6), 0xfff6e0, { x: X + a, y: 0.915, z: b }, Object.assign({}, held, { ink: 0.4 }));
+  }
+  // a map, unrolled down from the hand: a coast, a road, a cross
+  if (L.map) {
+    const N = Object.assign({}, held, { ink: 0 });
+    k.add(PT.box(0.014, 0.36, 0.3), 0xf2e6c4, { x: X - 0.012, y: 0.66, z: 0.09 }, held);
+    for (const h of [0.18, -0.18])
+      k.add(raw(PT.cyl(0.02, 0.02, 0.33, 9).rotateX(Math.PI / 2)), 0xd8c08a, { x: X - 0.012, y: 0.66 + h, z: 0.09 }, held);
+    for (const f of [-1, 1]) {
+      const x = X - 0.012 + f * 0.0085;
+      k.add(
+        sculpt(9, 6, (a, b, c) => [a * 0.002, b * 0.07 * (1 + 0.25 * a), c * 0.075]),
+        0x8fb868,
+        { x, y: 0.7, z: 0.13 },
+        N,
+      );
+      k.add(
+        sculpt(9, 6, (a, b, c) => [a * 0.002, b * 0.045, c * 0.11]),
+        0x7ab0d0,
+        { x, y: 0.55, z: 0.08 },
+        N,
+      );
+      for (let i = 0; i < 5; i++)
+        k.add(PT.box(0.003, 0.01, 0.026), 0x6a4a30, { x, y: 0.62 + i * 0.02, z: 0.0 + i * 0.03, rx: -0.5 }, N);
+      for (const t of [0.8, -0.8]) k.add(PT.box(0.004, 0.014, 0.075), 0xc8382c, { x, y: 0.74, z: 0.15, rx: t }, N);
+    }
+  }
   if (L.sword) {
     const s = 1;
     k.add(PT.box(0.02, 0.62, 0.05), 0x5a3a26, { x: s * 0.205, y: 0.78, z: -0.06, rx: 0.32 }, o);
@@ -1591,15 +1676,15 @@ function dressOf(cloth, hat, seed, outfit, what, climate) {
       grip: 1,
       stubble: 0,
     },
-    inn: { outfit: 'apron', build: 'stout', hatKind: 0, cloak: 0 },
-    shop: { outfit: 'coat', hatKind: 'cap', hat: dk(cloth, 0.7), satchel: 0, belted: 1, cloak: 0 },
+    inn: { outfit: 'apron', build: 'stout', hatKind: 0, cloak: 0, tankard: 1, grip: 1 },
+    shop: { outfit: 'coat', hatKind: 'cap', hat: dk(cloth, 0.7), satchel: 0, belted: 1, cloak: 0, scales: 1, grip: 1 },
     trader: { outfit: 'coat', hatKind: 'wrap', pack: 1, belted: 1, cloak: 0 },
     healer: { outfit: 'robe', hatKind: 'hood', satchel: 'cross', shoes: 1, cloak: 0, trim: 0xe4dac4 },
     temple: { outfit: 'robe', stole: 0xe8d088, shoes: 1, hatKind: 'hood', cloak: 0 },
     trainer: { outfit: 'armour', hatKind: 'helm', hat: 0x7e8794, sword: 1, build: 'broad', cloak: 1, cloakColor: cloth },
     smith: { outfit: 'apron', leather: 1, build: 'broad', hammer: 1, grip: 1, hatKind: 0, cloak: 0, beard: bust ? 0 : 2 },
-    mapmaker: { outfit: 'coat', hatKind: 'beret', scrolls: 1, cloak: 0 },
-    stable: { outfit: 'vest', hatKind: 'straw', hat: 0xd8b868, cloak: 0 },
+    mapmaker: { outfit: 'coat', hatKind: 'beret', scrolls: 1, cloak: 0, map: 1, grip: 1 },
+    stable: { outfit: 'vest', hatKind: 'straw', hat: 0xd8b868, cloak: 0, fork: 1, grip: 1 },
   }[what];
   if (L.skin < 0xa08000 && !old) L.hair = pick(5, [0x2a1e1a, 0x1c1a20, 0x3a261c]); // dark skin, dark hair, mostly
   if (set) Object.assign(L, set);

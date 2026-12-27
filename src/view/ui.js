@@ -1718,7 +1718,7 @@ window.__g = {
   input,
   scene,
   renderer,
-  buildStatic,
+  buildStatic: () => buildStatic(true), // every place at once, for the tools
   PF,
   Q,
   setQuality(name) {
