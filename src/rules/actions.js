@@ -497,7 +497,8 @@ function search(s) {
     s.known.civ = true;
     learn(s, 'habit');
     const left = AXES.filter((a) => !s.civKnown[a]);
-    if (left.length) learn(s, left[Math.floor(srand(s) * left.length)]);
+    // with the script (C11) the rest is read on their walls, not told
+    if (left.length && s.off.script) learn(s, left[Math.floor(srand(s) * left.length)]);
     let burned = 0;
     for (let i = 0; i < sr.items; i++) {
       if (srand(s) >= sr.itemChance) continue;

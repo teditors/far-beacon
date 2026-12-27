@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const { buildRules } = require('./build.js');
-const R = require(buildRules()).Rules;
+const R = require(process.env.BUILT ? '../build/rules.cjs' : buildRules()).Rules;
 const C = R.C;
 
 const covered = new Set();
@@ -1276,6 +1276,45 @@ section('Wayfarers', ['wayfarers'], () => {
     X.kinds.map((k) => [k.name, k.weight, Object.keys(k.offers).join(', '), k.talk]),
   );
   line();
+});
+
+section('The script of the lost people', ['script'], () => {
+  const X = C.script;
+  line(
+    'Signs that stand for words, cut over springs, on ruins and on standing stones (commission 11). Each world draws its own; ' +
+      'a sign with parts is two others joined, by one of the recipes here.',
+  );
+  line();
+  table(
+    ['Word', 'Group', 'Made of'],
+    X.words.map((w) => [
+      w.word || 'their own kind of ruin',
+      (X.groups.find((g) => g[0] === w.group) || [])[1],
+      w.parts === 'sky'
+        ? [...new Set(X.skies.map((k) => k[w.id].join(' + ')))].join(' or ')
+        : w.parts === 'building'
+          ? Object.values(X.buildings)
+              .map((b) => b.word + ': ' + b.parts.join(' + '))
+              .join('; ')
+          : w.parts
+            ? w.parts.map((p) => p.join(' + ')).join(' or ')
+            : '',
+    ]),
+  );
+  line('Pictures with captions, which teach them:');
+  line();
+  table(
+    ['Picture', 'Caption'],
+    X.scenes.map((q) => [q.text.replace('{beast}', 'their beast'), q.t.join(' ')]),
+  );
+  line('What became of them, one line for each trait:');
+  line();
+  table(
+    ['Trait', 'Of', 'Signs', 'Read'],
+    Object.keys(X.history).flatMap((ax) =>
+      Object.keys(X.history[ax]).map((k) => [ax, k, X.history[ax][k].t.join(' '), X.history[ax][k].text]),
+    ),
+  );
 });
 
 section('Themes: Super Feline Mode', ['themes'], () => {

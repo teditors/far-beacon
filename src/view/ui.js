@@ -11,6 +11,7 @@ import { toHex } from './look.js';
 import { setVolume, soundState } from './sound.js';
 import { syncTheme, onThemeChange } from './theme.js';
 import { catSplash, drawPaw } from './catsplash.js';
+import { openCarvings, openNotebook, startScript } from './script.js';
 import { setCatSongs, songsNote, loadList } from './catsongs.js';
 
 /* ---------- HUD and panels ---------- */
@@ -78,12 +79,20 @@ function render() {
         {
           cls: 'act',
           type: 'button',
-          on: () => (a.id === 'pactAsk' ? openPact() : a.id === 'townAsk' ? openTown(a.section) : act(() => R[a.id](V.S, a.arg))),
+          on: () =>
+            a.id === 'pactAsk'
+              ? openPact()
+              : a.id === 'townAsk'
+                ? openTown(a.section)
+                : a.id === 'readMarks'
+                  ? openMarks()
+                  : act(() => R[a.id](V.S, a.arg)),
         },
         [el('span', { text: a.label }), el('small', { text: a.hint })],
       ),
     ),
   );
+  $('btn-notes').hidden = !R.scriptOn(V.S);
   $('btn-pack').classList.toggle('has', !!R.depotHere(V.S));
   $('btn-pack').textContent = R.depotHere(V.S) ? 'Pack +' : 'Pack';
   const lg = $('log'),
@@ -128,6 +137,16 @@ function openModal(title, body) {
   $('modal').hidden = false;
   input.fx = input.fy = 0;
   input.keys = {};
+}
+// The script (C11): look at what is cut here, copy it down, and show it
+startScript(openModal, () => {
+  render();
+  save();
+});
+function openMarks() {
+  act(() => R.readMarks(V.S));
+  const mk = !V.S.over && !V.S.combat && R.markHere(V.S);
+  if (mk) openCarvings(mk.id);
 }
 // Seen taking something in someone's house (C7, the theft piece): a window says so
 R.on('caught', (s, d) => openModal(d.title, [el('p', { text: d.text })]));
@@ -738,6 +757,7 @@ const MAPC = {
   cave: '#3b332c',
   ruin: '#7b4a8c',
   cache: '#8a6a1f',
+  slab: '#e8dcc0',
   shrine: '#b8443c',
   well: '#2f7fb5',
   beacon: '#d98a1c',
@@ -1665,6 +1685,7 @@ const endTouch = (e) => {
 cv.addEventListener('touchend', endTouch);
 cv.addEventListener('touchcancel', endTouch);
 $('btn-pack').addEventListener('click', () => V.S && !V.S.over && openPack());
+$('btn-notes').addEventListener('click', () => V.S && openNotebook('signs'));
 $('btn-map').addEventListener('click', () => V.S && openMap());
 $('btn-menu').addEventListener('click', () => V.S && openMenu());
 $('modal-close').addEventListener('click', () => {

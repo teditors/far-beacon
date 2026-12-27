@@ -15,7 +15,7 @@ const findSeed = (fn, from = 1) => {
 // Pieces merged for good have no switch: one an old save (or a caller) had turned off is on again; the switches left
 // are the ones listed.
 {
-  need(R.SWITCHES.map(([id]) => id).join() === 'felineroll', 'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '));
+  need(R.SWITCHES.map(([id]) => id).join() === 'script,felineroll', 'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '));
   const all = { year: true, plots: true, weather: true, thirst: true, interiors: true, felineroll: true },
     s = R.newGame(5, all);
   need(Object.keys(s.off).join() === 'felineroll' && s.year && s.plots, 'a retired switch still switches something off');

@@ -13,6 +13,7 @@ import { hamletGroup, townGroupG } from './buildings.js';
 import { facing, levelGroup, levelPart, usePools } from './levels.js';
 import { dk } from './furniture.js';
 import { ruinGroup } from './ruins.js';
+import { stonesGroup } from './script.js';
 import * as FX from './fx.js';
 import { LANDMARKS } from './landmarks.js';
 import { makeGrass } from './grass.js';
@@ -1177,6 +1178,11 @@ function drawArea(id, kind, nb, L) {
         track(cg, cg.children[0], { key: 'cat:' + id + ':' + folkId(st), speed: 2.2, roam: ts * 0.45, rise: false });
       }
     }
+  // the stones their signs are cut in (C11)
+  if (!indoor && !nb) {
+    const sg = stonesGroup(V.S, id, at, [FR.x, FR.y, FR.z, V.shift ? V.shift.x + ',' + V.shift.z : ''].join());
+    if (sg) dynGroup.add(sg);
+  }
   const camp = !nb && V.S.camp && V.S.camp.area === id ? V.S.camp.i : null;
   // the things of the place (C7): furniture, cups, bones..., and things put down again where they were left
   if (!nb) {
