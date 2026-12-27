@@ -12,6 +12,7 @@
    - NO TILING: a macro texture (one 168 m tile) slides where the grain is read, so its repeat never lines up; on High a
      second, larger and turned reading is laid in between. The same macro paints the land in broad flat patches: lusher
      and drier grass, bare earth, drifts.
+   - CLIFFS: steep ground is rock lying in beds, drawn by height, so a hillside has strata and a cliff has ledges.
    - EDGES: where two kinds meet, the weights are sharpened and wobbled by noise, so a sand bank or a bare patch has a
      crisp, irregular edge, with a thin darker line along it.
 
@@ -258,12 +259,13 @@ function plainGround(T) {
     }),
     vertexShader: `#include <common>
 attribute vec4 color; uniform vec3 celSunW; uniform float fogNear; uniform float fogFar;
-varying vec4 vCol; varying vec4 vG;
+varying vec4 vCol; varying vec4 vG; varying vec2 vS;
 #if NUM_POINT_LIGHTS > 0
 struct PointLight { vec3 position; vec3 color; float distance; float decay; }; uniform PointLight pointLights[NUM_POINT_LIGHTS];
 varying float vP;
 #endif
 void main() {
+  vS = vec2(position.y * 0.21, 1.0 - normal.y);
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   #if NUM_POINT_LIGHTS > 0
     vP = 1.0 - distance(pointLights[0].position, mv.xyz) / max(0.01, pointLights[0].distance);
@@ -276,7 +278,7 @@ void main() {
     fragmentShader: `uniform sampler2D gM; uniform vec4 celE; uniform vec3 fogColor; uniform float fogNear;
 struct DirectionalLight { vec3 direction; vec3 color; }; uniform DirectionalLight directionalLights[1];
 struct HemisphereLight { vec3 direction; vec3 skyColor; vec3 groundColor; }; uniform HemisphereLight hemisphereLights[1];
-varying vec4 vCol; varying vec4 vG;
+varying vec4 vCol; varying vec4 vG; varying vec2 vS;
 #if NUM_POINT_LIGHTS > 0
 struct PointLight { vec3 position; vec3 color; float distance; float decay; }; uniform PointLight pointLights[NUM_POINT_LIGHTS];
 varying float vP;
@@ -288,7 +290,7 @@ void main() {
   #if NUM_POINT_LIGHTS > 0
     light += pointLights[0].color * (0.5 * step(0.15, vP) + 0.5 * step(0.5, vP));
   #endif
-  vec3 c = min(vCol.rgb * light * (0.95 + 0.09 * s.z - vec3(-0.18, 0.14, 0.34) * (s.w * vCol.a)), vec3(1.0));
+  vec3 c = min(vCol.rgb * light * (0.95 + 0.09 * s.z - vec3(-0.18, 0.14, 0.34) * (s.w * vCol.a)) * (1.0 - 0.16 * step(0.24, vS.y) * step(0.5, fract(vS.x + M.g))), vec3(1.0));
   float b = vG.w * 5.0, i = floor(b);
   gl_FragColor = vec4(mix(c, fogColor, fogNear < 0.0 ? (i + clamp((b - i) * 3.3 - 1.15, 0.0, 1.0)) * 0.2 : vG.w), 1.0);
 }`,
@@ -308,11 +310,11 @@ function groundsMaterial() {
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute vec4 surf;\nattribute vec4 surf2;\nvarying vec4 vSurf;\nvarying vec4 vSurf2;\nvarying vec2 vGround;',
+        '#include <common>\nattribute vec4 surf;\nattribute vec4 surf2;\nvarying vec4 vSurf;\nvarying vec4 vSurf2;\nvarying vec2 vGround;\nvarying vec4 vLie;',
       )
       .replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\nvSurf = surf;\nvSurf2 = surf2;\nvGround = position.xz / 4.8;',
+        '#include <project_vertex>\nvSurf = surf;\nvSurf2 = surf2;\nvGround = position.xz / 4.8;\nvLie = vec4(normal, position.y);',
       );
     sh.vertexShader = sinking(sh.vertexShader);
     sh.fragmentShader = sh.fragmentShader
@@ -320,7 +322,8 @@ function groundsMaterial() {
         '#include <common>',
         `#include <common>
 uniform sampler2D gA; uniform sampler2D gB; uniform sampler2D gM;
-varying vec4 vSurf; varying vec4 vSurf2; varying vec2 vGround;
+varying vec4 vSurf; varying vec4 vSurf2; varying vec2 vGround; varying vec4 vLie;
+float hash1(float n) { return fract(sin(n * 91.345) * 47453.545); }
 float maxOf(vec4 v) { return max(max(v.x, v.y), max(v.z, v.w)); }`,
       )
       .replace(
@@ -358,17 +361,39 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.
 // pale ground (salt, snow, chalk, sand) keeps room above it for the light: its lightness is eased past 0.5
 float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
 if (lum > 0.5) diffuseColor.rgb *= (0.5 + (lum - 0.5) * 0.4) / lum;
+// snow is white, whatever the land's own colour under it, and blue where it lies in hollows
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.665, 0.73), 0.72 * w1.w);
 // the drawing: a light tone and a dark one, each kind as strong as suits it
 float lt = cutS(0.68, grain), dk = 1.0 - cutS(0.32, grain);
 float kl = dot(w1, vec4(0.2, 0.1, 0.12, 0.09)) + dot(w2, vec4(0.14, 0.2, 0.3, 0.09));
 float kd = dot(w1, vec4(0.2, 0.13, 0.26, 0.1)) + dot(w2, vec4(0.24, 0.34, 0.26, 0.24));
+// steep ground is rock, and rock lies in beds: each bed its own tone, a lit lip above and a dark seam below, split
+// here and there from top to bottom
+vec3 lie = normalize(vLie.xyz);
+vec3 gp = vec3(vGround.x * 4.8, vLie.w, vGround.y * 4.8), gn = normalize(cross(dFdy(gp), dFdx(gp)) + 1e-9);
+float cliff = cutS(0.235, max(1.0 - lie.y, (1.0 - abs(gn.y)) * 0.85) + (M.a - 0.5) * 0.12) * (1.0 - w1.w * 0.6);
+if (cliff > 0.0) {
+  float run = abs(lie.x) > abs(lie.z) ? vGround.y : vGround.x, by = vLie.w * 0.3 + 0.42 * sin(vLie.w * 0.62 + M.r * 5.0) + (M.g - 0.5) * 1.3 + (M.a - 0.5) * 0.45 + (M.r - 0.5) * 3.0;
+  float bw = clamp(fwidth(vLie.w) * 0.42 + 0.004, 0.004, 0.5), bed = floor(by), bf = by - bed, h = hash1(bed);
+  float jx = run * (0.7 + h * 1.1) + h * 17.0 + (M.a - 0.5) * 0.9 + sin(vLie.w * 1.9 + h * 9.0) * 0.07, jw = clamp(fwidth(run) * 2.0 + 0.004, 0.004, 0.5), jn = floor(jx), jf = jx - jn, jh = hash1(jn + bed * 7.3);
+  float seen = 1.0 - smoothstep(0.25, 0.5, max(bw, jw * 0.6)); // too far off to draw: one tone
+  float tone = 0.94 + 0.2 * floor(h * 3.0) * 0.5 + (jh > 0.8 ? -0.07 : 0.0) + 0.07 * cutS(0.6, M.a);
+  tone *= 1.0 + 0.16 * smoothstep(0.8 - bw, 0.8 + bw, bf);
+  tone *= 1.0 - 0.34 * (1.0 - smoothstep(0.1 - bw, 0.1 + bw, bf));
+  tone *= 1.0 - 0.3 * (1.0 - smoothstep(0.045 - jw, 0.045 + jw, abs(jf - 0.5))) * step(0.72, jh) * step(bf, 0.45 + jh * 0.4);
+  float gl = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+  vec3 face = mix(diffuseColor.rgb, gl * vec3(1.06, 0.99, 0.9), 0.55);
+  lt *= 1.0 - cliff; dk *= 1.0 - cliff;
+  diffuseColor.rgb = mix(diffuseColor.rgb, face * mix(1.0, tone, seen), cliff);
+  celBump += cliff * seen * (h - 0.5) * 0.18;
+}
 diffuseColor.rgb *= 1.0 + lt * kl;
-diffuseColor.rgb *= 1.0 - dk * kd * vec3(1.05, 1.0, 0.82);
+diffuseColor.rgb *= 1.0 - dk * kd * mix(vec3(1.05, 1.0, 0.82), vec3(2.0, 1.35, 0.55), w1.w);
 // a thin darker line where two kinds meet
 float edge = 1.0 - max(maxOf(w1), maxOf(w2));
 diffuseColor.rgb *= 1.0 - 0.16 * cutS(0.4, edge);
 // snow and sand lie in drifts: the light's bands wander over them
-celBump = (M.g - 0.5) * (0.2 * w1.w + 0.16 * w1.y + 0.06);`,
+celBump += (M.g - 0.5) * (0.2 * w1.w + 0.16 * w1.y + 0.06);`,
       );
   });
 }

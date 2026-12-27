@@ -9,6 +9,7 @@ import { P as PT, kit, raw } from './kit.js';
 import { tools } from './furniture.js';
 import { stuffMat } from './things.js';
 import { addOutline } from './outline.js';
+import { crag } from './masonry.js';
 import { waterMat } from './water.js';
 import { R, V } from './ctx.js';
 import { Q } from './quality.js';
@@ -143,7 +144,7 @@ function fire(scale, bare) {
 // A pool of water, r metres across, murky if foul.
 function water(r, foul) {
   // the same water as rivers and the sea (water.js): rippling, mirroring the sky, clear at the rim
-  const geo = new THREE.CircleGeometry(r, 20, 0, Math.PI * 2).rotateX(-Math.PI / 2),
+  const geo = new THREE.CircleGeometry(r, 28, 0, Math.PI * 2).rotateX(-Math.PI / 2),
     n = geo.attributes.position.count,
     wa = new Float32Array(n * 3),
     col = new Float32Array(n * 3),
@@ -155,15 +156,48 @@ function water(r, foul) {
   }
   geo.setAttribute('wa', new THREE.BufferAttribute(wa, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  // its bank: a ring of damp earth and stones of every size set round it, a few standing in the water
   const g = new THREE.Group(),
-    rim = new THREE.Mesh(
-      new THREE.RingGeometry(r * 0.96, r * 1.12, 20).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: foul ? 0x4a4628 : 0x6a7a5a, transparent: true, opacity: 0.7, depthWrite: false }),
-    ),
-    m = new THREE.Mesh(geo, waterMat());
-  rim.position.y = -0.02;
+    m = new THREE.Mesh(geo, waterMat()),
+    k = kit(),
+    T_ = tools(k),
+    n2 = Q.lite ? 12 : Math.round(9 + r * 4.5);
+  k.add(
+    raw(new THREE.RingGeometry(r * 0.95, r * 1.1, 28).rotateX(-Math.PI / 2)),
+    foul ? 0x5a5230 : 0x7a6a50,
+    { y: -0.03 },
+    { edge: 0, ink: 0 },
+  );
+  for (let i = 0; i < n2; i++) {
+    const a = (i / n2) * Math.PI * 2,
+      j = ((i * 7) % 5) / 5,
+      s = r * (0.055 + 0.075 * j),
+      d = r * (1.03 + 0.06 * (((i * 3) % 4) / 4));
+    T_.p(crag(s, s, s, i * 2.3, 0), [0xa49e92, 0x948e84, 0xb2ac9e, 0x88837c][i % 4], {
+      x: Math.cos(a) * d,
+      y: s * 0.12,
+      z: Math.sin(a) * d,
+      ry: i * 1.7,
+      sy: 0.62,
+      sx: 1.25,
+    });
+  }
+  for (const [a, d] of [
+    [0.8, 0.72],
+    [1.1, 0.8],
+    [3.9, 0.76],
+  ])
+    T_.p(
+      crag(r * 0.06, r * 0.06, r * 0.06, a, 0),
+      0x948e84,
+      { x: Math.cos(a) * r * d, y: 0.02, z: Math.sin(a) * r * d, ry: a * 5, sy: 0.6 },
+      { flat: true },
+    );
+  const bank = new THREE.Mesh(k.build(), stuffMat());
+  bank.castShadow = bank.receiveShadow = true;
+  addOutline(bank, 2, 40);
   m.renderOrder = 2;
-  g.add(m, rim);
+  g.add(m, bank);
   return g;
 }
 // The shadow under someone's feet where the sun casts none (Fallback, indoors): one flat dark round, r metres across.

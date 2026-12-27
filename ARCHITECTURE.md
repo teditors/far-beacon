@@ -258,6 +258,7 @@ merged. What a level of quality draws is decided by `Q` alone.
 | `pools.js` | the pools of light lamps throw: one small picture of a level from above, which `cel.js` reads |
 | `ruins.js` | ruins from the lost people's five traits: whole buildings made of sheets of stones, then aged |
 | `landmarks.js` | what stands alone in the land: the beacon, shrine, caves, the locked place, wells, doors, camps, places in the water and the sky seen from the land |
+| `rocks.js` | rocks and spires in three details, and the scatter of small things near the traveller (`LANDS`: what each climate has) |
 | `masonry.js` | what ruins and landmarks are built with: a wall as a sheet of stones, round stones, crags, small things gathered into one mesh |
 | `actors.js` | makes people and creatures move, their joints worked in the vertex shader; they walk from where they were drawn (never jump), wander, rise in, fall when killed; `shiftActors` when the frame moves |
 | `fx.js` | fires, drawn columns of smoke and light (`pillar`), pools of water and blob shadows |

@@ -14,6 +14,30 @@ run). Land is the mean of three worlds; the rooms are an elder's hall and a hous
 | Medium | +14% | -2% | +10% | +14% | +25% |
 | High | +2% | -14% | -26% | +33% | +50% |
 
+## C10.6 The land
+
+**What it is.** The land has shapes in it now, not only patterns on it. Steep ground is rock lying in beds, each its own
+tone, with a lit lip and a dark seam, split here and there, so mesas have strata and river cliffs have ledges. Snow is white
+with blue hollows whatever the land's own colour. Rocks have planes and cracks, with snow or moss on top where the climate
+has it, and the great ones stand as spires. Springs lie in a bank of stones. An old road's slabs read as slabs.
+
+**Underfoot.** Within a few dozen metres there is more than grass: stones, shrubs, berries, flowers, ferns, stumps, fallen
+logs, toadstools, bulrushes, cactus and prickly pear, dry bushes, snowdrifts, burnt stumps. Which of them, and how many, is
+the climate's own, in the open and in woods.
+
+**In play.** None of it is in the way and none of it can be picked up. It keeps off roads, water, fields, towns and sites.
+
+**Where.** `rocks.js` (rocks, spires, the scatter), `grounds.js` (cliffs, snow), `fx.js` (springs), `roads.js`. Commit: "A land
+with bones in it".
+
+**Speed.** The ground is now cut into squares, so what lies behind you is not drawn, and trees past 170 m on Medium (300 m on
+High) are drawn as a few plain masses with a real silhouette where they used to be one diamond. In the open against v0.20:
+Low about +16%, Medium +6% (it was +29% before those two), High +16%, all inside the brief. **Fallback is over**: about 30% (17 ms
+to 22 ms a frame here), partly the drawn sky and ground, partly more in view; the timings on this machine wobble by as much
+as is left to find, so it wants a real weak phone to judge. A new land takes about 0.95 s to build where it took 0.4 s.
+
+**Pictures.** `docs/look/`: `dunes`, `snow`, `meadow`, in `v20` and `c10-low`, `c10-medium`, `c10-high`.
+
 ## C10.5 Landmarks and camps
 
 **What it is.** Everything that stands alone in the land and is walked to is modelled anew, so that you know it from the

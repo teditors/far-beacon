@@ -16,6 +16,7 @@ import { ruinGroup } from './ruins.js';
 import * as FX from './fx.js';
 import { LANDMARKS } from './landmarks.js';
 import { makeGrass } from './grass.js';
+import { makeScatter, rockMat, rockModel, spireModel } from './rocks.js';
 import { seaSheet, waterMesh } from './water.js';
 import { blob, fire, pillar, water } from './fx.js';
 import { tent } from './props.js';
@@ -25,7 +26,7 @@ R.on('killed', (s, d) => d && d.c && markKilled(d.c.id));
 import { edged, kit, kitMat, linesOn } from './kit.js';
 import { celMat } from './cel.js';
 import { smoothNormals } from './outline.js';
-import { makeLOD, treeMat, treeModel, updateLOD } from './plants.js';
+import { makeLOD, makeLODs, treeMat, treeModel, updateLOD } from './plants.js';
 import { asThing, stuffMat, thingsGroup } from './things.js';
 import { TH, feline } from './themeflag.js';
 import { catBed, cardboard } from './catworld.js';
@@ -104,27 +105,6 @@ function facet(group) {
     }
   });
   return group;
-}
-/* A rock. With the toon bands on (C6), a stone a little squashed and dented the same way every time, with its normals
-   smoothed so its light falls in soft bands rather than facets (polygons should not read as polygons); otherwise the
-   old cut-faced one. Twenty faces either way: there are thousands of rocks. */
-function rockGeo() {
-  const g = new THREE.IcosahedronGeometry(1, 0); // twenty faces: there are thousands of rocks
-  {
-    const p = g.attributes.position,
-      v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i);
-      const k = 1 + 0.12 * Math.sin(v.x * 3.1 + 1.3) * Math.cos(v.z * 2.7) + 0.07 * Math.sin(v.y * 4.3 + 0.5);
-      p.setXYZ(i, v.x * k, v.y * k * 0.85, v.z * k);
-    }
-    g.computeVertexNormals();
-    smoothNormals(g);
-    g.setAttribute('normal', g.attributes.outN);
-    g.deleteAttribute('outN');
-  }
-  g.faceted = true;
-  return g;
 }
 // unlit; lights skip the fog, dark or coloured things pass fog = true so they fade with distance like the land (C7.1)
 const glow = (color, opacity, fog) =>
@@ -621,34 +601,58 @@ function* buildLand(S, timed) {
       }
       if (iz & 1) yield; // every two rows: the fine ground of Medium and High is long (C6)
     }
-    const idx = new Uint32Array(n * n * 6);
-    let m = 0;
-    for (let iz = 0; iz < n; iz++)
-      for (let ix = 0; ix < n; ix++) {
-        const a = iz * N1 + ix,
-          b = a + N1,
-          c = b + 1,
-          d = a + 1,
-          za = -g.half + iz * g.cell,
-          xa = -g.half + ix * g.cell,
-          zb = za + g.cell,
-          xd = xa + g.cell;
-        // in the coarse ground, a triangle wholly under the fine ground is left out
-        if (!hollow || !(inner(xa, za) && inner(xa, zb) && inner(xd, za))) {
-          idx[m++] = a;
-          idx[m++] = b;
-          idx[m++] = d;
-        }
-        if (!hollow || !(inner(xa, zb) && inner(xd, zb) && inner(xd, za))) {
-          idx[m++] = b;
-          idx[m++] = c;
-          idx[m++] = d;
-        }
+    // the triangles, square by square: each square is its own mesh over the same points, so that what lies behind the
+    // traveller is not drawn at all
+    const SQ = 5,
+      side = Math.ceil(n / SQ),
+      squares = [];
+    for (let sz = 0; sz < n; sz += side)
+      for (let sx = 0; sx < n; sx += side) {
+        const idx = new Uint32Array(side * side * 6),
+          ez = Math.min(n, sz + side),
+          ex = Math.min(n, sx + side);
+        let m = 0,
+          lo = 1e9,
+          hi = -1e9;
+        for (let iz = sz; iz < ez; iz++)
+          for (let ix = sx; ix < ex; ix++) {
+            const a = iz * N1 + ix,
+              b = a + N1,
+              c = b + 1,
+              d = a + 1,
+              za = -g.half + iz * g.cell,
+              xa = -g.half + ix * g.cell,
+              zb = za + g.cell,
+              xd = xa + g.cell;
+            lo = Math.min(lo, g.h[a]);
+            hi = Math.max(hi, g.h[a]);
+            // in the coarse ground, a triangle wholly under the fine ground is left out
+            if (!hollow || !(inner(xa, za) && inner(xa, zb) && inner(xd, za))) {
+              idx[m++] = a;
+              idx[m++] = b;
+              idx[m++] = d;
+            }
+            if (!hollow || !(inner(xa, zb) && inner(xd, zb) && inner(xd, za))) {
+              idx[m++] = b;
+              idx[m++] = c;
+              idx[m++] = d;
+            }
+          }
+        if (!m) continue;
+        const wx = ((ex - sx) * g.cell) / 2,
+          wz = ((ez - sz) * g.cell) / 2,
+          wy = (hi - lo) / 2 + 4;
+        squares.push({
+          index: new THREE.BufferAttribute(idx.slice(0, m), 1),
+          ball: new THREE.Sphere(
+            new THREE.Vector3(-g.half + sx * g.cell + wx, (hi + lo) / 2 - sink, -g.half + sz * g.cell + wz),
+            Math.hypot(wx, wy, wz),
+          ),
+        });
       }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
-    geo.setIndex(new THREE.BufferAttribute(idx.subarray(0, m), 1));
     yield;
     geo.setAttribute('color', new THREE.BufferAttribute(col, Q.lite ? 4 : 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(NR, 3));
@@ -657,11 +661,17 @@ function* buildLand(S, timed) {
       geo.setAttribute('surf2', new THREE.BufferAttribute(SF2, 4));
     }
     const mat = groundsMaterial();
-    const gm = new THREE.Mesh(geo, mat);
-    gm.userData.ground = !hollow; // only the fine ground takes shadows (they never reach the far land)
-    gm.userData.farGround = hollow;
-    gm.renderOrder = hollow ? 61 : 60; // after what stands on it, so only the ground you can see is painted (the sky: 70)
-    group.add(gm);
+    for (const q of squares) {
+      const part = new THREE.BufferGeometry();
+      for (const k in geo.attributes) part.setAttribute(k, geo.attributes[k]);
+      part.setIndex(q.index);
+      part.boundingSphere = q.ball;
+      const gm = new THREE.Mesh(part, mat);
+      gm.userData.ground = !hollow; // only the fine ground takes shadows (they never reach the far land)
+      gm.userData.farGround = hollow;
+      gm.renderOrder = hollow ? 61 : 60; // after what stands on it, so only the ground you can see is painted (the sky: 70)
+      group.add(gm);
+    }
   };
   yield* ground(T.fine, 0, false);
   yield* ground(T.coarse, SINK, true);
@@ -694,7 +704,11 @@ function* buildLand(S, timed) {
   // the roads, each its own narrow made way with its edges (roads.js), where the old grey tiles were
   if (roadsDrawn) {
     yield;
-    const rd = roadsGroup(S, T, (x, z) => colourAt(x, z));
+    const snow = new THREE.Color(0.845, 0.907, 0.995),
+      rd = roadsGroup(S, T, (x, z) => {
+        const c = colourAt(x, z);
+        return here.cold && c.g > 0.7 ? c.lerp(snow, 0.72) : c; // (snow is whiter than its land's colour: grounds.js)
+      });
     group.add(rd.group);
     T.roadNear = rd.near;
     part('roads');
@@ -706,6 +720,7 @@ function* buildLand(S, timed) {
     v = new THREE.Vector3(),
     sc = new THREE.Vector3(),
     rocks = pal.map(() => []),
+    spires = pal.map(() => []),
     trees = pal.map(() => []),
     treesNear = pal.map(() => []),
     tints = pal.map(() => ({ n: [], f: [] }));
@@ -767,7 +782,7 @@ function* buildLand(S, timed) {
           pz = z0 + r() * TS,
           s = 1.8 + r() * 1.6,
           sy = s * (3 + r() * 2.5);
-        if (!nearSite(px, pz)) put(rocks[bi], px, pz, s, sy, s, r() * 0.15, r() * 6.28, r() * 0.15);
+        if (!nearSite(px, pz)) put(spires[bi], px, pz, s, sy, s, r() * 0.15, r() * 6.28, r() * 0.15);
       }
       if (land.terrain[en] !== 3) continue;
       const tr = bio.forest.tree;
@@ -804,6 +819,12 @@ function* buildLand(S, timed) {
     S.seed,
   );
   if (gr) group.userData.grass = gr;
+  group.userData.scatter = makeScatter(
+    group,
+    T,
+    S.seed,
+    (x, z) => !nearSite(x, z) && !(T.water && T.water.mask(x, z) > 0.05) && !(T.roadNear && T.roadNear(x, z) < 4),
+  );
   part('trees');
   const instances = (geom, mat, list, tint) => {
     if (!list.length) return;
@@ -815,9 +836,17 @@ function* buildLand(S, timed) {
   };
   yield;
   for (let bi = 0; bi < pal.length; bi++) {
-    const p = pal[bi],
-      rock = rockGeo();
-    instances(rock, std(p.cols[2].clone().multiplyScalar(0.85)), rocks[bi]);
+    // rocks: the stone of the land's own colour, a shade lighter
+    const bio = land.biomes[bi],
+      stone = pal[bi].cols[2].clone().lerp(new THREE.Color(0xa8a094), 0.35),
+      white = (list) => new Float32Array((list.length / 16) * 3).map((_, i) => 0.88 + 0.24 * ((Math.floor(i / 3) * 0.618) % 1));
+    for (const [list, model, reach] of [
+      [rocks[bi], rockModel, { close: Q.treeClose, near: 150 }],
+      [spires[bi], spireModel, { close: 130, near: 420 }],
+    ]) {
+      const set = makeLODs(group, (d) => [model(d), rockMat(bio, stone, d === 2)], list, white(list), reach);
+      if (set) (group.userData.lods = group.userData.lods || []).push(set);
+    }
     const forest = land.biomes[bi].forest;
     // each tree model is worth a pause of its own
     for (const d of [0, 1, 2]) {
@@ -892,6 +921,7 @@ function treesNear(force) {
     z = P.z - staticGroup.position.z;
   for (const rec of lods) updateLOD(rec, x, z, Q.treeNear, force);
   if (staticGroup.userData.grass) staticGroup.userData.grass.update(x, z, force);
+  if (staticGroup.userData.scatter) staticGroup.userData.scatter.update(x, z, force);
 }
 // each townsperson's own id: the rules keep the same object for them as they move about (two may share a name)
 const FOLK_IDS = new WeakMap();

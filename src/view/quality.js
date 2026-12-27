@@ -25,7 +25,7 @@ const OLD_HIGH = {
   sky: true,
   grain: true,
   weather: 1600,
-  treeNear: 420,
+  treeNear: 170,
   grass: 45,
   grassMax: 14000,
   texPx: 256,
@@ -74,7 +74,7 @@ const QUALITY = {
     // commission 8: High pushed further, where it shows: more land, trees whole further off, a deeper and denser ring
     // of grass and flowers, and stones and fallen leaves underfoot (`pebbles`, grass.js)
     margin: 30,
-    treeNear: 720,
+    treeNear: 300,
     grass: 74,
     grassMax: 42000,
     pebbles: 9000,

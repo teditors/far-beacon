@@ -9,6 +9,8 @@ import { creatureActor, personActor } from './actors.js';
 import { SHAPES, treeModel, treeMat } from './plants.js';
 import { thingsGroup } from './things.js';
 import { LANDMARKS } from './landmarks.js';
+import { SCATTER, rockMat, rockModel, scatterModel, spireModel } from './rocks.js';
+import { stuffMat } from './things.js';
 import { ruinGroup } from './ruins.js';
 import { fire } from './fx.js';
 import { PANELS, PARTS } from './levelparts.js';
@@ -40,6 +42,8 @@ function list() {
   for (const k of R.C.things.kinds) out.push('thing-' + k.id);
   for (const l of 'beacon shrine cave den well door wayfarer camp shelter lost stone herbs cache'.split(' '))
     out.push('land-' + l);
+  for (const n in SCATTER) out.push('scatter-' + n);
+  for (const c of ['hot', 'wet', 'cold']) out.push('rock-' + c, 'rock-spire' + c);
   for (const l of ['castle', 'barrow', 'temple']) out.push('land-vault~' + l);
   for (const l of ['wreck', 'raft', 'seacave', 'merhall', 'drowned']) out.push('land-seaplace~' + l);
   for (const l of ['castle', 'city', 'isle', 'moon']) out.push('land-shadow~' + l);
@@ -92,6 +96,20 @@ function make(name) {
     return thingsGroup(V.S, 'gallery:' + name, 4, () => [0, 0, 0], '', [
       { k: what.replace(/~.*/, ''), x: 0, y: 0, g: what.includes('~') ? +what.split('~')[1] : 1 },
     ]);
+  if (fam === 'scatter')
+    return new THREE.Mesh(
+      scatterModel(what, { cactus: 'hot', pear: 'hot', dry: 'hot', drift: 'cold', charred: 'ashen' }[what] || 'temperate'),
+      stuffMat(),
+    );
+  if (fam === 'rock') {
+    const c = what.replace('spire', ''),
+      m = new THREE.Mesh(
+        (c === what ? rockModel : spireModel)(2),
+        rockMat({ parts: { climate: c } }, { hot: 0xb08a60, wet: 0x8a8c88, cold: 0x8a96a2 }[c], true),
+      );
+    if (c !== what) m.scale.set(1, 4, 1);
+    return m;
+  }
   if (fam === 'land') {
     // land-<kind>; land-vault~castle, land-shadow~moon, land-seaplace~raft: which of them
     const [kind, sub] = what.split('~'),

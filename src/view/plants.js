@@ -161,6 +161,16 @@ const bough = (k, c, a, b, r, bend) =>
     { edge: 0 },
   );
 
+// a far crown: a few masses of leaves, eight faces each, [x, y, z, size, tone]
+const farCrown = (k, leaf, list) => {
+  for (const [x, y, z, r, tone] of list)
+    k.add(
+      new THREE.OctahedronGeometry(r * 1.12, 0),
+      dk(leaf, tone),
+      { x, y, z, ry: x * 5 + z * 3, rz: 0.4 + x, sy: 0.9 },
+      { shade: under, edge: 0 },
+    );
+};
 /* Each shape is built at its usual proportions, `aspect` tall for 1 wide (radius), then squashed to unit height, so
    that the instance's scale (width, height, width) from the rules' numbers gives it back its proportions. leaves: the
    leaves drawn on it (paint.js). */
@@ -173,8 +183,13 @@ const SHAPES = {
     leaves: 'needle',
     make(k, leaf, d) {
       if (!d) {
-        k.add(new THREE.ConeGeometry(1, 2.9, 5, 1, true), leaf, { y: 1.95 }, { shade: under, edge: 0 });
-        return k.add(new THREE.ConeGeometry(0.6, 2.1, 5, 1, true), leaf, { y: 3.4, ry: 0.6 }, { shade: under, edge: 0 });
+        for (const [r, h, y] of [
+          [1, 1.9, 1.5],
+          [0.72, 1.7, 2.5],
+          [0.42, 1.4, 3.75],
+        ])
+          k.add(new THREE.ConeGeometry(r, h, 6, 1, true), leaf, { y, ry: y }, { shade: under, edge: 0 });
+        return k.add(P.cyl(0.1, 0.15, 0.8, 3), BARK, { y: 0.35 }, { edge: 0 });
       }
       trunk(
         k,
@@ -230,7 +245,12 @@ const SHAPES = {
     make(k, leaf, d) {
       if (!d) {
         k.add(P.cyl(0.05, 0.1, 2.6, 3), PALE_BARK, { y: 1.3 }, { edge: 0 });
-        return k.add(new THREE.OctahedronGeometry(0.95, 0), leaf, { y: 3.1, sy: 1.5 }, { shade: under, edge: 0 });
+        return farCrown(k, leaf, [
+          [0.05, 3.85, 0, 0.55, 1.1],
+          [0.42, 3.1, 0.2, 0.58, 1],
+          [-0.42, 3.0, -0.1, 0.6, 0.94],
+          [0.02, 2.65, -0.3, 0.55, 0.9],
+        ]);
       }
       trunk(
         k,
@@ -302,8 +322,13 @@ const SHAPES = {
     leaves: 'broad',
     make(k, leaf, d) {
       if (!d) {
-        k.add(P.cyl(0.1, 0.17, 1.1, 3), BARK, { y: 0.55 }, { edge: 0 });
-        return k.add(P.blob(1, 0), leaf, { y: 1.75, sy: 0.82 }, { shade: under, edge: 0 });
+        k.add(P.cyl(0.09, 0.17, 1.6, 3), BARK, { y: 0.8 }, { edge: 0 });
+        return farCrown(k, leaf, [
+          [0.02, 2.1, 0, 0.62, 1.1],
+          [0.52, 1.72, 0.15, 0.56, 1.02],
+          [-0.5, 1.68, 0.12, 0.58, 0.98],
+          [0.02, 1.62, -0.48, 0.55, 0.94],
+        ]);
       }
       trunk(
         k,
@@ -354,7 +379,14 @@ const SHAPES = {
     aspect: 1.8,
     leaves: 'small',
     make(k, leaf, d) {
-      if (!d) return k.add(new THREE.OctahedronGeometry(1, 0), leaf, { y: 0.8, sy: 0.8 }, { shade: under, edge: 0 });
+      if (!d) {
+        k.add(P.cyl(0.05, 0.09, 0.9, 3), BARK, { y: 0.4 }, { edge: 0 });
+        return farCrown(k, leaf, [
+          [0.05, 1.15, 0, 0.55, 1.08],
+          [0.5, 0.85, 0.1, 0.5, 1],
+          [-0.45, 0.8, -0.15, 0.52, 0.94],
+        ]);
+      }
       const wood = mix(BARK, leaf, 0.3),
         n = d > 1 ? 7 : 4,
         tips = [];
@@ -683,10 +715,16 @@ function treeMat(forest, d) {
    are kept in a list; three instanced meshes draw them, and as the player walks the list is sorted again into the
    three (updateLOD). That is one copy of some thousands of matrices, under a millisecond, every few metres. */
 function makeLOD(group, forest, list, tint) {
+  return makeLODs(group, (d) => [treeModel(forest, d), treeMat(forest, d)], list, tint);
+}
+/* The same for anything: models(d) gives [geometry, material] for a detail; o: { close, near } metres within which the
+   close and the mid one are drawn, instead of the trees' own. */
+function makeLODs(group, models, list, tint, o) {
   const n = list.length / 16;
   if (!n) return null;
+  o = o || {};
   const mk = (d, most) => {
-    const m = new THREE.InstancedMesh(treeModel(forest, d), treeMat(forest, d), most);
+    const m = new THREE.InstancedMesh(...models(d), most);
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.frustumCulled = false;
@@ -699,7 +737,7 @@ function makeLOD(group, forest, list, tint) {
   mid.userData.near = true; // casts a shadow (scene.js)
   if (close) close.userData.near = true;
   // outlined on High (C6): the trees about you, the line swaying with them
-  if (close && outlineOn(3)) {
+  if (close && outlineOn(3) && !o.close) {
     const sway = close.material.userData.sway || 0;
     addOutline(
       close,
@@ -714,13 +752,14 @@ function makeLOD(group, forest, list, tint) {
     n,
     lods: [close, mid, mk(0, n)],
     at: null,
+    o,
   };
 }
 function updateLOD(rec, x, z, radius, force) {
   if (!force && rec.at && Math.abs(rec.at.x - x) + Math.abs(rec.at.z - z) < (Q.treeClose ? 6 : 25)) return;
   rec.at = { x, z };
-  const r2 = radius * radius,
-    c2 = (Q.treeClose || 0) ** 2,
+  const r2 = (rec.o.near || radius) ** 2,
+    c2 = Q.treeClose ? (rec.o.close || Q.treeClose) ** 2 : 0,
     L = rec.list,
     T = rec.tint,
     at = [0, 0, 0],
@@ -742,4 +781,4 @@ function updateLOD(rec, x, z, radius, force) {
     m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
   });
 }
-export { treeModel, treeMat, shapeOf, SHAPES, makeLOD, updateLOD };
+export { treeModel, treeMat, shapeOf, SHAPES, makeLOD, makeLODs, updateLOD };

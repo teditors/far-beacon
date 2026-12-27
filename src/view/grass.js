@@ -199,7 +199,9 @@ function makeGrass(group, T, lush, towns, townHalf, seed) {
           np++;
         }
         if (r() > rich * edge) continue;
-        const y = T.height(x, z) - 0.03,
+        const y0 = T.height(x, z);
+        if (Math.abs(T.height(x + 1, z) - y0) + Math.abs(T.height(x, z + 1) - y0) > 1.1) continue; // sheer rock
+        const y = y0 - 0.03,
           s = 0.7 + r() * 0.6;
         e.set((r() - 0.5) * 0.3, r() * 6.28, (r() - 0.5) * 0.3);
         q.setFromEuler(e);

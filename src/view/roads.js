@@ -26,7 +26,7 @@ const roadsOn = () => !Q.lite; // not on the hidden Fallback
 /* The kinds of road: width of the made surface (m), verge each side, colour, and what lines its edges. */
 const KINDS = {
   street: { w: 4.2, verge: 1.0, col: 0x8f8a80, edge: 'kerb', ch: 0, lift: 0.1 },
-  old: { w: 4.8, verge: 1.4, col: 0xa39a86, edge: 'blocks', ch: 1, lift: 0.07 },
+  old: { w: 4.8, verge: 1.4, col: 0x918e88, edge: 'blocks', ch: 1, lift: 0.07 },
   track: { w: 3.2, verge: 1.6, col: 0x8a7556, edge: 'posts', ch: 2, lift: 0.06 },
 };
 
@@ -445,12 +445,13 @@ float made = step(0.0, u) * step(u, 1.0);
 vec3 turf = vG * 0.92;
 if (made > 0.5) {
   diffuseColor.rgb *= 1.0 + 0.17 * cutS(0.68, t);
-  float dark = 1.0 - cutS(0.32, t);
+  float dark = 1.0 - cutS(${K.ch === 1 ? '0.14' : '0.32'}, t);
   ${
     kind === 'old'
-      ? `// turf in the joints, and whole stretches half-buried
-  float buried = cutS(0.56, T.a + abs(u - 0.5) * 0.55 + (t - 0.5) * 0.12);
-  diffuseColor.rgb = mix(diffuseColor.rgb, turf * 0.85, dark * 0.75);
+      ? `// turf in the joints, slabs of three tones, and whole stretches half-buried
+  diffuseColor.rgb *= 1.0 - 0.13 * (1.0 - cutS(0.32, t));
+  float buried = cutS(0.68, T.a + abs(u - 0.5) * 0.5 + (t - 0.5) * 0.12);
+  diffuseColor.rgb = mix(diffuseColor.rgb, min(turf * 0.5, diffuseColor.rgb * 0.55), dark);
   diffuseColor.rgb = mix(diffuseColor.rgb, turf, buried);`
       : kind === 'track'
         ? `// grass on the hump between the ruts, thinning where the wheels wander
