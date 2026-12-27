@@ -14,6 +14,25 @@ run). Land is the mean of three worlds; the rooms are an elder's hall and a hous
 | Medium | +14% | -2% | +10% | +14% | +25% |
 | High | +2% | -14% | -26% | +33% | +50% |
 
+## C10.4 Ruins
+
+**What it is.** A ruin was a building first. Each is now built whole, the way its people built, and then aged: a wall is a
+sheet of stones from which stones go missing, so it breaks along ragged courses, corners stand longest, and you look through
+the gap at the far side of the hall. Five buildings (a cistern with its fountain, a watchtower with floors and a winding
+stair, a tomb with a porch and a sealed slab, a storehouse with loft and rafters, a waystation's arch over the road) by
+five peoples (stepped brick with glazed tile; fieldstone between upright slabs; white walls leaning inward under a red
+band, with strings of flags; columns and red tiles; dark stone and carved timber). The people's beast (heron, bear, ibex,
+owl, ox) is carved and painted on a stone by the way in and over it, where there was only a coloured lump.
+
+**In play.** The five signs the game tells you to read (age, habit, style, doom, beast) can all be read from a distance.
+
+**Where.** `ruins.js`. Commit: the one after this family's name in the log ("Ruins that show what they were").
+
+**Speed**, turning beside a ruin, against v0.20: Fallback +0%, Low +15% (one noisy run), Medium -1%.
+
+**Choices.** Fire bowls at a tomb are cold: nobody has lit them for a hundred years. The door of a roofed ruin is dark, since
+the inside is not modelled.
+
 ## C10.3 Levels: dungeons, drowned places and places in the sky
 
 **What it is.** Every level says what kind of place it is before you read its name. A mine has timbers, ore carts and

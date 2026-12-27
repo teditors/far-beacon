@@ -138,8 +138,8 @@ function kit() {
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       // texture coordinates from where each point is, a repeat every opts.uv metres: walls take theirs across and up,
       // floors from above, roofs (opts.slope) across and up the slope, so a texture lines up from part to part
-      const uv = new Float32Array(p.count * 2),
-        nr = g.attributes.normal,
+      let uv = new Float32Array(p.count * 2);
+      const nr = g.attributes.normal,
         rep = opts.uv || 1,
         long = opts.along ? longest(p.array) : -1; // the grain of wood runs along a part
       for (let i = 0; i < p.count; i++) {
@@ -171,6 +171,7 @@ function kit() {
         uv[i * 2] = q[v === long ? v : u] / rep + (opts.skin || 0);
         uv[i * 2 + 1] = q[v === long ? u : v] / rep;
       }
+      if (opts.ownUv) uv = g.attributes.uv.array; // a part that says itself where its surface lies
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       if (linesOn()) g.setAttribute('edge', new THREE.BufferAttribute(edgeOf(p.array, hard, opts.gloss, !hard), 4, true));
       if (opts.ink !== undefined) (g.userData.ink = opts.ink), (anyInk = true);

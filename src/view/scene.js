@@ -425,74 +425,10 @@ const BUILD = {
     return g;
   },
   ruin(s, site, at) {
-    if (at)
-      return cachedModel('ruin' + s.seed + ':' + at.seed, () =>
-        feline() ? cardboard(ruinGroup(s, at.seed), at.seed) : ruinGroup(s, at.seed),
-      ); // laid block by block and aged (ruins.js); cardboard in Super Feline Mode (C9)
-    // shape = building habit, stone = style, height = age, tint and props = doom, flag = affinity
-    const g = new THREE.Group(),
-      body = new THREE.Group(),
-      hb = s.civ.habit,
-      doom = s.civ.doom,
-      col = new THREE.Color(R.trait(s, 'style').stone);
-    if (doom === 'fire') col.multiplyScalar(0.3);
-    if (doom === 'plague') col.lerp(new THREE.Color(0xe6e6d6), 0.35);
-    const st = std(col),
-      dark = new THREE.MeshBasicMaterial({ color: 0x0b0c0e });
-    if (hb === 'cistern') {
-      body.add(
-        box(9, 2.6, 0.9, st, 0, 1.3, -4),
-        box(9, 1.8, 0.9, st, 0, 0.9, 4),
-        box(0.9, 2.2, 8, st, -4, 1.1, 0),
-        box(0.9, 3, 8, st, 4, 1.5, 0),
-      );
-      const w = new THREE.Mesh(new THREE.CircleGeometry(2.2, 12).rotateX(-Math.PI / 2), std(0x2c3a44));
-      w.position.y = 0.15;
-      g.add(w);
-    } else if (hb === 'tower') {
-      const tw = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 3, 17, 8), st);
-      tw.position.y = 8.5;
-      const c = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 2.6, 2.2, 8), st);
-      c.position.y = 18;
-      body.add(tw, c);
-    } else if (hb === 'tomb')
-      body.add(
-        box(10, 2.4, 7, st, 0, 1.2, 0),
-        box(11.5, 0.8, 8.5, st, 0, 2.7, 0),
-        box(0.9, 4.2, 0.9, st, -2.2, 2.1, 4.2),
-        box(0.9, 4.2, 0.9, st, 2.2, 2.1, 4.2),
-        box(2.4, 2.1, 0.3, dark, 0, 1.05, 3.55),
-      );
-    else if (hb === 'granary') {
-      const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 4.6, 3, 4, 1), st);
-      roof.rotation.y = Math.PI / 4;
-      roof.scale.set(1, 1, 2.1);
-      roof.position.y = 5.5;
-      body.add(box(6, 4, 13, st, 0, 2, 0), roof, box(1.8, 2.4, 0.3, dark, 0, 1.2, 6.55));
-    } else
-      body.add(
-        box(1.4, 6, 1.4, st, -3.2, 3, 0),
-        box(1.4, 6, 1.4, st, 3.2, 3, 0),
-        box(9, 1.3, 1.8, st, 0, 6.6, 0),
-        box(7, 0.3, 12, st, 0, 0.15, 0),
-      );
-    body.scale.y = R.trait(s, 'age').scale;
-    g.add(body);
-    const prop = (geo, mat, n, rad, y) => {
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * 6.283 + 0.4,
-          m = new THREE.Mesh(geo, mat);
-        m.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad);
-        g.add(m);
-      }
-    };
-    if (doom === 'plague') prop(new THREE.CylinderGeometry(0.12, 0.12, 7, 5), std(0xf2f2ea), 3, 8.5, 3.5);
-    if (doom === 'war') prop(new THREE.ConeGeometry(0.35, 2.6, 5), std(0x3a3027), 12, 8.5, 1.3);
-    if (doom === 'famine') prop(new THREE.CylinderGeometry(0.5, 0.35, 1, 8), std(0xa8623a), 4, 6.5, 0.5);
-    const pole = box(0.2, 5, 0.2, std(0x3a3027), 6, 2.5, 6),
-      flag = box(1.8, 1.1, 0.1, new THREE.MeshBasicMaterial({ color: R.trait(s, 'affinity').color }), 6.95, 4.4, 6);
-    g.add(pole, flag);
-    return g;
+    // built as its people built, then aged (ruins.js); of cardboard in Super Feline Mode (C9)
+    return cachedModel('ruin' + s.seed + ':' + at.seed, () =>
+      feline() ? cardboard(ruinGroup(s, at.seed), at.seed) : ruinGroup(s, at.seed),
+    );
   },
 };
 /* Built models of places (towns, ruins, hamlets) kept between builds: after a border is crossed most of the same places

@@ -9,6 +9,7 @@ import { creatureActor, personActor } from './actors.js';
 import { SHAPES, treeModel, treeMat } from './plants.js';
 import { thingsGroup } from './things.js';
 import { landmark } from './landmarks.js';
+import { ruinGroup } from './ruins.js';
 import { fire } from './fx.js';
 import { PANELS, PARTS } from './levelparts.js';
 import { levelModel } from './levels.js';
@@ -40,6 +41,18 @@ function list() {
   for (const l of ['beacon', 'shrine', 'cave', 'vault', 'spring', 'pool', 'gate']) out.push('land-' + l);
   for (const k in PANELS) out.push('panel-' + k);
   for (const k in PARTS) out.push('level-' + k);
+  for (const [i, h] of R.C.civ.habit.entries())
+    for (const [j, st] of R.C.civ.style.entries())
+      out.push(
+        [
+          'ruin',
+          st.id,
+          h.id,
+          ['recent', 'old', 'ancient'][(i + j) % 3],
+          R.C.civ.doom[(i * 2 + j) % 5].id,
+          R.C.civ.affinity[(i + 2 * j) % 5].id,
+        ].join('-'),
+      );
   out.push('fire');
   return out;
 }
@@ -79,6 +92,13 @@ function make(name) {
   // a piece of a level: a stretch of its wall, or a thing that stands in it (~n: the nth of its kind)
   if (fam === 'panel' || fam === 'level')
     return levelModel(what.replace(/~.*/, ''), what.includes('~') ? +what.split('~')[1] : 0);
+  if (fam === 'ruin') {
+    const [style, habit, age, doom, affinity] = rest;
+    return ruinGroup(
+      Object.assign({}, V.S, { civ: Object.assign({}, V.S.civ, { style, habit, age, doom, affinity }) }),
+      4242 + name.length,
+    );
+  }
   if (fam === 'fire') return fire(1);
   return null;
 }

@@ -256,7 +256,7 @@ merged. What a level of quality draws is decided by `Q` alone.
 | `levels.js` | levels: walls, floors, edges, sky and clouds below, and what each kind of place is dressed with (`DRESS`) |
 | `levelparts.js` | what levels are dressed with: wall panels, arches, pillars, stairs, lamps, tombs, carts, weed, coral |
 | `pools.js` | the pools of light lamps throw: one small picture of a level from above, which `cel.js` reads |
-| `ruins.js` | ruins from the lost people's five traits, laid course by course and aged |
+| `ruins.js` | ruins from the lost people's five traits: whole buildings made of sheets of stones, then aged |
 | `landmarks.js` | the beacon, shrine, caves, the locked place, wells, doors |
 | `actors.js` | makes people and creatures move, their joints worked in the vertex shader; they walk from where they were drawn (never jump), wander, rise in, fall when killed; `shiftActors` when the frame moves |
 | `fx.js` | fires, drawn columns of smoke and light (`pillar`), pools of water and blob shadows |
