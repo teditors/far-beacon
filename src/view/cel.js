@@ -97,6 +97,9 @@ SC.color_fragment += `
 #elif defined( CEL_SURF ) && defined( USE_MAP )
     diffuseColor.rgb *= 0.78 + 0.44 * tx.r;
     vec3 sw = fwidth( tx.abg ) * 0.7 + 0.0005, se = smoothstep( 0.5 - sw, 0.5 + sw, tx.abg );
+    // far off, joints and marks finer than a pixel or two run together: there they give way to a tone between
+    vec2 ft = fwidth( vUv );
+    se = mix( se, vec3( 0.15, 0.15, 0.8 ), smoothstep( 0.012, 0.04, max( ft.x, ft.y ) ) );
     diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.13 + 0.025, se.x );
     diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.74, 0.74, 0.8 ), se.y );
     diffuseColor.rgb = mix( mix( diffuseColor.rgb * 0.42, celInk, 0.12 ), diffuseColor.rgb, se.z );

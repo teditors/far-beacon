@@ -175,6 +175,12 @@ function gableRoof(K, o) {
         if (s > 0) return g;
         const ix = g.index ? g.index.array : null;
         if (ix) for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]];
+        else
+          for (const k in g.attributes) {
+            // no index: each triangle's first two points change places
+            const { array: v, itemSize: n } = g.attributes[k];
+            for (let t = 0; t < v.length; t += n * 3) for (let i = t; i < t + n; i++) [v[i], v[i + n]] = [v[i + n], v[i]];
+          }
         return g;
       },
       top = wallH + h + 0.02;
