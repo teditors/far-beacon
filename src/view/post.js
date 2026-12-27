@@ -6,7 +6,7 @@
    - a vignette: the corners darkened a little, to hold the eye in the middle.
    Three small extra passes a frame.
    The look's own grade (above, `grade`) is in the last pass. */
-import { Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { NOW } from './mood.js';
 
 const postOn = () => !!Q.post;
@@ -57,7 +57,7 @@ const FU = Object.assign(
   {
     src: { value: null },
     glow: { value: null },
-    strength: { value: 0.5 },
+    strength: { value: 0.8 },
   },
   G,
 );
@@ -141,7 +141,6 @@ function draw(renderer, scene, camera) {
   const t = targets(renderer),
     to = t.main;
   grade(NOW.look);
-  FU.strength.value = lookOn('glow') ? 0.8 : 0;
   renderer.setRenderTarget(to);
   renderer.render(scene, camera);
   const info = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };

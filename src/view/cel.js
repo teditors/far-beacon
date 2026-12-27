@@ -14,7 +14,7 @@
 
    celMat(options, features) makes a material; features: { edge: metres, surf, leaf, rim, up, actor }. patch(mat, key, fn)
    adds to its shader (sway, joints...), as often as wanted: never set onBeforeCompile by hand. */
-import { Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 
 const fogBandsOn = () => !!Q.fogBands;
 
@@ -24,7 +24,6 @@ const CEL = ON && {
   // where the half and the full light begin (the cosine to the sun), how strong the half is, how wide an edge at least
   celE: { value: new THREE.Vector4(0.02, 0.4, 0.62, 0.006) },
   celInk: { value: new THREE.Color(0x2a2a3a) }, // what the lines lean toward
-  celLine: { value: 1 }, // inner lines: 0 off, 1 on
   celSunW: { value: new THREE.Vector3(0, 1, 0) }, // toward the sun, in the world
   celPool: { value: null }, // the lamps of the place you are in, seen from above (pools.js)
   celPoolBox: { value: new THREE.Vector4(0, 0, 1, 0) }, // its corner, 1 / its size, and how strong (0: none)
@@ -43,7 +42,7 @@ if (ON) setBands(3, 0.2);
 const SC = ON ? THREE.ShaderChunk : { shadowmap_pars_fragment: '' };
 const PARS = `
 #ifdef TOON
-uniform vec4 celE; uniform vec3 celInk; uniform float celLine; uniform float celFlat;
+uniform vec4 celE; uniform vec3 celInk; uniform float celFlat;
 uniform sampler2D celPool; uniform vec4 celPoolBox;
 // 0 below e, 1 above it, an edge one pixel wide
 float cut(float e, float v) { float w = fwidth(v) * 0.7 + celE.w; return smoothstep(e - w, e + w, v); }
@@ -261,7 +260,7 @@ SC.fog_fragment = `
   vec3 fw = max( fwidth( vEdge.xyz ), vec3( 1e-5 ) );
   vec3 w = min( fw * 1.05, vec3( CEL_EDGE ) ); // a pixel or so, never wider than this many metres
   vec3 a = clamp( ( w - vEdge.xyz ) / fw + 0.5, 0.0, 1.0 ) * clamp( w / fw, 0.0, 1.0 );
-  float ln = max( a.x, max( a.y, a.z ) ) * celLine;
+  float ln = max( a.x, max( a.y, a.z ) );
   gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( gl_FragColor.rgb * 0.45, celInk * 0.8, 0.22 ), ln * 0.85 );
 }
 #endif
@@ -316,10 +315,9 @@ function celMat(o, f) {
   m.extensions = { derivatives: true };
   return patch(m, 'cel', shared);
 }
-// Each frame: the look's ink, the sun, and whether the lines are wanted (a switch in Settings).
+// Each frame: the look's ink and the sun.
 function setCel(ink, sunDir) {
   if (ink) CEL.celInk.value.setRGB(ink[0], ink[1], ink[2]);
   if (sunDir) CEL.celSunW.value.copy(sunDir).normalize();
-  CEL.celLine.value = lookOn('lines') && !Q.lite ? 1 : 0;
 }
 export { CEL, celMat, patch, setBands, setCel, fogBandsOn };

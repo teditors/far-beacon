@@ -110,7 +110,5 @@ All four have the look: steps of light, drawn surfaces and the same models.
 | Medium | Low, and contours on buildings, furniture, ruins and landmarks, more far hills |
 | High | Medium, a finer picture (2.5 pixels per point), more land, whole trees further off, deeper grass, stones and leaves underfoot, contours on near trees |
 
-The **lines** and the **glow** can be switched off in Settings.
-
 Prefer what costs little per pixel: colour, fog and steps are free; a full-screen pass is one texture read per pixel
 per tap. Measure with `python3 tools/bench.py fallback low medium high rooms`.

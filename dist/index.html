@@ -822,7 +822,7 @@
       if (!window.THREE)
         document.getElementById('log').innerHTML =
           '<li class="bad new">The 3D library did not load. Check your connection and reload the page.</li>';
-      var GAME_VERSION = 'v0.20';
+      var GAME_VERSION = 'v0.21';
       var INTRO_EXTRA = 'Your goal is on the top panel. Stores are in Pack; controls and past messages are in Menu.';
     </script>
     <script>
@@ -18189,10 +18189,7 @@
     Object.assign(Q, QUALITY[name]);
     saveSettings();
   }
-  var LOOK_SWITCHES = [
-    ["lines", "Lines: contours and inner lines"],
-    ["glow", "Glow round bright things"]
-  ];
+  var LOOK_SWITCHES = [];
   var lookOn = (id) => !SET.off[id];
   var LOOK_CHANGED = [];
   var lookChanged = (id) => LOOK_CHANGED.forEach((fn) => fn(id));
@@ -19134,8 +19131,6 @@
     celE: { value: new THREE.Vector4(0.02, 0.4, 0.62, 6e-3) },
     celInk: { value: new THREE.Color(2763322) },
     // what the lines lean toward
-    celLine: { value: 1 },
-    // inner lines: 0 off, 1 on
     celSunW: { value: new THREE.Vector3(0, 1, 0) },
     // toward the sun, in the world
     celPool: { value: null },
@@ -19155,7 +19150,7 @@
   var SC = ON ? THREE.ShaderChunk : { shadowmap_pars_fragment: "" };
   var PARS = `
 #ifdef TOON
-uniform vec4 celE; uniform vec3 celInk; uniform float celLine; uniform float celFlat;
+uniform vec4 celE; uniform vec3 celInk; uniform float celFlat;
 uniform sampler2D celPool; uniform vec4 celPoolBox;
 // 0 below e, 1 above it, an edge one pixel wide
 float cut(float e, float v) { float w = fwidth(v) * 0.7 + celE.w; return smoothstep(e - w, e + w, v); }
@@ -19367,7 +19362,7 @@ ${wasEnd}
   vec3 fw = max( fwidth( vEdge.xyz ), vec3( 1e-5 ) );
   vec3 w = min( fw * 1.05, vec3( CEL_EDGE ) ); // a pixel or so, never wider than this many metres
   vec3 a = clamp( ( w - vEdge.xyz ) / fw + 0.5, 0.0, 1.0 ) * clamp( w / fw, 0.0, 1.0 );
-  float ln = max( a.x, max( a.y, a.z ) ) * celLine;
+  float ln = max( a.x, max( a.y, a.z ) );
   gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( gl_FragColor.rgb * 0.45, celInk * 0.8, 0.22 ), ln * 0.85 );
 }
 #endif
@@ -19416,7 +19411,6 @@ gl_FragColor.a = celShine; // what gives light of its own; the glow (post.js) is
   function setCel(ink, sunDir2) {
     if (ink) CEL.celInk.value.setRGB(ink[0], ink[1], ink[2]);
     if (sunDir2) CEL.celSunW.value.copy(sunDir2).normalize();
-    CEL.celLine.value = lookOn("lines") && !Q.lite ? 1 : 0;
   }
 
   // src/view/grounds.js
@@ -20129,7 +20123,7 @@ transformed.z += sin(windTime * 0.9 + wph * 1.7) * wk * 0.6;`
   }
 
   // src/view/outline.js
-  var outlineOn = (n) => lookOn("lines") && (Q.outline || 0) >= n;
+  var outlineOn = (n) => (Q.outline || 0) >= n;
   var U3 = {
     olW: { value: 1 },
     // width, in pixels
@@ -39746,7 +39740,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
     {
       src: { value: null },
       glow: { value: null },
-      strength: { value: 0.5 }
+      strength: { value: 0.8 }
     },
     G3
   );
@@ -39820,7 +39814,6 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
     }
     const t2 = targets(renderer2), to = t2.main;
     grade(NOW.look);
-    FU.strength.value = lookOn("glow") ? 0.8 : 0;
     renderer2.setRenderTarget(to);
     renderer2.render(scene2, camera2);
     const info = { calls: renderer2.info.render.calls, triangles: renderer2.info.render.triangles };

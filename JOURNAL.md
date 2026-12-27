@@ -1,5 +1,8 @@
 # Commission 10
 
+**On merging (v0.21):** Andrew merged all of it. The two switches of the look (the lines and the glow, in Settings) went,
+with every check of them; whoever had one off has it on again.
+
 The brief (COMMISSION.md): a big graphical overhaul to a cel-shaded look that is still detailed, realistic and easily
 recognized, on every level of graphics. When those conflict: recognizable, then cel shaded, then realistic, then
 detailed. Only the look changes: the rules, the worlds and the saves are as they were. Families, newest first below.
@@ -55,12 +58,6 @@ rock, blue-shaded snow and drawn water; people and beasts, who were pegs and peb
 - Merfolk's halls cost the most of any level (+37% on Medium); mines and warrens are dark.
 - Ferns are crude close to; springs far off are flat blue discs; one side of some roofs has no snow.
 - It has only been seen in a software renderer. The colours and the speed want a look on a real phone.
-
-**For CHANGELOG.md, on merging:**
-
-| Version | What it added |
-| --- | --- |
-| v0.21 | Commission 10: a new cel-shaded look on every quality level. Light in clear steps with crisp shadows and thin tinted lines; people with trades you can tell by what they carry; beasts with real builds; rooms with windows, hearthlight and 110 things modelled anew; dungeons, sunken halls and sky cities each with their own walls and light; ruins that show who built them; landmarks you know from the next hill; land in beds of rock, drawn water, ice and storms; farmed fields, and bridges you walk over. The rules, worlds and saves are unchanged. See `JOURNAL.md` |
 
 ## C10.10 The squint test: nothing burns out in the sun
 

@@ -118,10 +118,7 @@ function setQuality(name) {
 /* Switches for pieces of the look being tried out: a piece registers [id, label] here and asks lookOn(id), and Settings
    lists it. They are settings of this device, not of the run. When a piece is merged for good its switch goes, so
    there are none on the main game. */
-const LOOK_SWITCHES = [
-  ['lines', 'Lines: contours and inner lines'],
-  ['glow', 'Glow round bright things'],
-];
+const LOOK_SWITCHES = [];
 const lookOn = (id) => !SET.off[id];
 // functions (id) told when a look switch is changed, for pieces that keep running state (the sound)
 const LOOK_CHANGED = [];

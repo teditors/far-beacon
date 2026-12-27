@@ -9,9 +9,9 @@
    (kit.js). Inner lines, at the corners of parts, are drawn by the model's own material (cel.js).
    Q.outline says what gets one: 1 people and creatures, 2 also buildings and places, 3 also near trees. */
 import { idsOf } from './weld.js';
-import { Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 
-const outlineOn = (n) => lookOn('lines') && (Q.outline || 0) >= n;
+const outlineOn = (n) => (Q.outline || 0) >= n;
 
 // shared by every outline, set each frame from the look (setOutline)
 const U = {
