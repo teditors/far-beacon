@@ -27,6 +27,8 @@ import { animateActors, forgetActors, shiftActors } from './actors.js';
 import { updateSound } from './sound.js';
 import { catFrame } from './catpov.js';
 import { updateFx } from './fx.js';
+import { flickerPools } from './pools.js';
+import { updateLevels } from './levels.js';
 import { setWaterSky } from './water.js';
 import { warmSurfaces } from './paint.js';
 import { draw as drawFrame } from './post.js';
@@ -112,6 +114,15 @@ function placePlayer() {
   shown.land = landKey();
 }
 // What has to be built to show where the player is: a level of the locked place, or a region (with its town).
+let FAR = 0;
+// how far the camera sees (FAR: as far as ever)
+function seeTo(d) {
+  if (!FAR) FAR = camera.far;
+  d = d || FAR;
+  if (Math.abs(camera.far - d) < 0.5) return;
+  camera.far = d;
+  camera.updateProjectionMatrix();
+}
 const landKey = () => (R.isLevel(V.S) ? V.S.area : R.outdoorRec(V.S).id);
 function enter(state) {
   V.S = state;
@@ -341,26 +352,32 @@ function frame() {
   if (R.isDark(V.S) || look) {
     // underground: no sky, and you see only as far as your light reaches (a level with a glow of its own is lit by it)
     const lit = R.stat(V.S, 'nightSight', 0) > 0,
-      bg = look && look.bg !== undefined ? look.bg : 0x050608,
+      bg = look && look.bg !== undefined ? look.bg : lit ? 0x0b0c16 : 0x050608,
       glowing = look && !look.dark;
     scene.background.setHex(bg);
     scene.fog.color.setHex(bg);
     shown.far = lerp(shown.far, glowing ? look.far || 34 : lit ? 26 : 6, 0.1);
     scene.fog.far = shown.far;
     scene.fog.near = 1;
-    lightIndoors(glowing && look.glow ? look.glow : 0xdfe7ee, glowing ? 0.2 + 0.5 * (look.light || 0.45) : 0.07);
+    const under = !glowing ? (lit ? 'dark' : 'black') : !look.void ? 'glow' : look.bg < 0x303030 ? 'moon' : 'sky';
+    lightIndoors(under, look && look.glow ? look.glow : 0xdfe7ee, 0.24 + 0.55 * ((look && look.light) || 0.45));
     setCel(INK_BELOW, sun.position);
+    sun.castShadow = !!Q.shadows && !!(look && look.void); // under a roof no sun throws shadows: a fifth of the frame saved
     aimSun();
     setBands(3, 0.2);
     setOutline(null, window.innerHeight);
     setNight((nightNow = 1));
-    lamp.intensity = lit || glowing ? 1.1 : 0.25;
+    lamp.intensity = { dark: 0.8, black: 0.3, glow: 0.34 }[under] || 0; // by day up there the lantern is not seen
     lamp.distance = lit || glowing ? 26 : 6;
     lamp.position.set(P.x, P.y + 0.8, P.z);
+    // past the last of the light there is nothing to see, so nothing there is drawn
+    seeTo(look && look.void ? FAR : shown.far + 2);
     hideSky();
     return finishFrame();
   }
   lamp.distance = 45;
+  sun.castShadow = !!Q.shadows;
+  seeTo(FAR);
   const storm = V.S.weather.storm;
   WIND.time.value = still ? 0 : performance.now() / 1000;
   WIND.strength.value = lerp(WIND.strength.value, storm ? 2.6 : 1, 0.02);
@@ -419,6 +436,7 @@ function finishFrame() {
   guard('the cat', () => catFrame(frameDt, still)); // C9: whiskers, paw prints (catpov.js)
   guard('sound', () => updateSound(frameDt));
   updateFx(frameDt, nightNow, still);
+  if (!still) flickerPools(performance.now() / 1000), updateLevels(performance.now() / 1000);
   // over water you stand in it, and on deep water (a boat, swimming) you are at its surface
   const wat = V.base && V.base.waterAt && V.terrain === V.base ? V.base.waterAt(P.x, P.z) - 0.5 : -Infinity;
   const target =

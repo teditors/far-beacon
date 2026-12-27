@@ -5,14 +5,42 @@ recognized, on every level of graphics. When those conflict: recognizable, then 
 detailed. Only the look changes: the rules, the worlds and the saves are as they were. Families, newest first below.
 
 **Speed so far**, against v0.20 on the same machine (a slow software renderer; frame times change by a tenth from run to
-run). Land is the mean of three worlds; the rooms are an elder's hall and a house.
+run). Land is the mean of three worlds; the rooms are an elder's hall and a house; levels are the mean of eight kinds.
 
-| Level | Land | Hall | House | Allowed |
-| --- | --- | --- | --- | --- |
-| Fallback | +10% | +2% | +16% | about the same |
-| Low | +6% | +6% | +1% | +10% |
-| Medium | +14% | -2% | +10% | +25% |
-| High | +2% | -14% | -26% | +50% |
+| Level | Land | Hall | House | Levels | Allowed |
+| --- | --- | --- | --- | --- | --- |
+| Fallback | +10% | +2% | +16% | -13% | about the same |
+| Low | +6% | +6% | +1% | +4% | +10% |
+| Medium | +14% | -2% | +10% | +14% | +25% |
+| High | +2% | -14% | -26% | +33% | +50% |
+
+## C10.3 Levels: dungeons, drowned places and places in the sky
+
+**What it is.** Every level says what kind of place it is before you read its name. A mine has timbers, ore carts and
+veins; a crypt niches, tombs and candles; a cistern arches over dark water; fungus caves giant toadstools that light them; a
+hold banners, carpets and a floor medallion; a warren roots and nests. Under the sea: shafts of light, weed that sways,
+coral, a wreck's ribs, merfolk's halls roofed with shells. In the sky: an edge with a balustrade, battlements or a grassy
+lip, broken rock hanging below it, and a sea of heaped clouds a long way down; the raft has rope rails and water all round.
+The castle, barrow and temple of the quest have their own walls and floors.
+
+**Light.** Lamps throw pools of light in the same clear steps as the sun does (`pools.js`: one small picture of a level's
+lamps seen from above, read by everything that is drawn). They flicker, on Medium and High. Deep places stay dark between
+their lamps, and what you carry still matters.
+
+**In play.** Nothing moved: walls, doors, stairs and what can be taken are where they were. The dressing is only a picture:
+most of it stands against walls or in corners, but a few things (a crypt's tombs, a fallen column, a moon's boulders, a
+wreck's mast) stand on open floor, and the traveller walks through them.
+
+**Where.** `levels.js` (which level is dressed with what), `levelparts.js` (the panels and the parts), `pools.js`.
+
+**Choices.** Nothing past the edge of what your light shows is drawn, which pays for the rest. Fallback has the panels, the
+lamps and the floor, but few of the small things. The stairs up are wood where a place is built of wood.
+
+**Speed.** Under a roof the sun no longer throws shadows, which nobody could see and which cost a fifth of the frame. A
+level's furniture is cut into blocks, so what is behind you is not drawn. The mean hides one weak spot: open places in the
+sky (the city, the isle) cost about a quarter to a third more than before on Low, 60% on Medium and up to twice on High,
+since they had almost nothing in them. The first time you enter a level it takes about a quarter of a second to build on
+this slow machine (it was a fiftieth); after that it is kept.
 
 ## C10.2 Rooms, furniture and small things
 

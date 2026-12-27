@@ -253,7 +253,9 @@ merged. What a level of quality draws is decided by `Q` alone.
 | `kit.js` | the modelling kit: a model is parts (box, cone, ball...) with colours and places, merged into one geometry (one draw call; instanced, a whole forest is one); parts can hang from joints; `swaying` bends tops in the wind |
 | `plants.js` | a shape for each woodland, near and far versions, sorted by distance from the player as they walk (`updateLOD`) |
 | `buildings.js` | towns and hamlets from their climate, trade and custom (data: `content/townlooks.js`); windows and lamps glow at night (`setNight`) |
-| `levels.js` | the walls and floors of levels, by the `kit` their look names in content |
+| `levels.js` | levels: walls, floors, edges, sky and clouds below, and what each kind of place is dressed with (`DRESS`) |
+| `levelparts.js` | what levels are dressed with: wall panels, arches, pillars, stairs, lamps, tombs, carts, weed, coral |
+| `pools.js` | the pools of light lamps throw: one small picture of a level from above, which `cel.js` reads |
 | `ruins.js` | ruins from the lost people's five traits, laid course by course and aged |
 | `landmarks.js` | the beacon, shrine, caves, the locked place, wells, doors |
 | `actors.js` | makes people and creatures move, their joints worked in the vertex shader; they walk from where they were drawn (never jump), wander, rise in, fall when killed; `shiftActors` when the frame moves |

@@ -26,6 +26,8 @@ const CEL = ON && {
   celInk: { value: new THREE.Color(0x2a2a3a) }, // what the lines lean toward
   celLine: { value: 1 }, // inner lines: 0 off, 1 on
   celSunW: { value: new THREE.Vector3(0, 1, 0) }, // toward the sun, in the world
+  celPool: { value: null }, // the lamps of the place you are in, seen from above (pools.js)
+  celPoolBox: { value: new THREE.Vector4(0, 0, 1, 0) }, // its corner, 1 / its size, and how strong (0: none)
   celFlat: { value: 0 }, // 1: indoors, where the sun does not come
 };
 /* The look says how many bands there are (3 at home, 2 in other worlds) and how soft (0 to 1). */
@@ -42,9 +44,12 @@ const SC = ON ? THREE.ShaderChunk : { shadowmap_pars_fragment: '' };
 const PARS = `
 #ifdef TOON
 uniform vec4 celE; uniform vec3 celInk; uniform float celLine; uniform float celFlat;
+uniform sampler2D celPool; uniform vec4 celPoolBox;
 // 0 below e, 1 above it, an edge one pixel wide
 float cut(float e, float v) { float w = fwidth(v) * 0.7 + celE.w; return smoothstep(e - w, e + w, v); }
 float cutS(float e, float v) { float w = fwidth(v) * 0.7 + 0.0005; return smoothstep(e - w, e + w, v); }
+// several at once, which costs no more than one
+vec3 cuts(vec3 e, float v) { float w = fwidth(v) * 0.7 + celE.w; return smoothstep(e - w, e + w, vec3(v)); }
 #endif
 `;
 // varyings of the inner lines and the gloss
@@ -91,9 +96,10 @@ SC.color_fragment += `
     diffuseColor.rgb *= ( 0.78 + 0.44 * tx.r ) * ( 0.45 + 0.55 * smoothstep( 0.4, 0.6, tx.g ) ); // (tones and joints)
 #elif defined( CEL_SURF ) && defined( USE_MAP )
     diffuseColor.rgb *= 0.78 + 0.44 * tx.r;
-    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.13 + 0.025, cutS( 0.5, tx.a ) );
-    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.74, 0.74, 0.8 ), cutS( 0.5, tx.b ) );
-    diffuseColor.rgb = mix( diffuseColor.rgb, mix( diffuseColor.rgb * 0.42, celInk, 0.12 ), 1.0 - cutS( 0.5, tx.g ) );
+    vec3 sw = fwidth( tx.abg ) * 0.7 + 0.0005, se = smoothstep( 0.5 - sw, 0.5 + sw, tx.abg );
+    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.13 + 0.025, se.x );
+    diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.74, 0.74, 0.8 ), se.y );
+    diffuseColor.rgb = mix( mix( diffuseColor.rgb * 0.42, celInk, 0.12 ), diffuseColor.rgb, se.z );
 #endif
 `;
 SC.normal_fragment_begin += `
@@ -159,7 +165,13 @@ SC.lights_fragment_begin = `
       light += pointLights[ 0 ].color * ( 0.5 * step( 0.15, pl ) + 0.5 * step( 0.5, pl ) );
     }
   #endif
-  reflectedLight.directDiffuse = min( material.diffuseColor * light, vec3( 1.0 ) );
+  if ( celPoolBox.w > 0.0 ) {
+    vec4 pt = texture2D( celPool, ( ( cameraPosition - vViewPosition * mat3( viewMatrix ) ).xz - celPoolBox.xy ) * celPoolBox.z );
+    light += pt.rgb * ( celPoolBox.w * ( 0.45 * step( 0.16, pt.a ) + 0.5 * step( 0.5, pt.a ) ) );
+  }
+  vec3 c = material.diffuseColor * light;
+  float m = max( c.r, max( c.g, c.b ) );
+  reflectedLight.directDiffuse = m > 0.8 ? c * ( ( 0.8 + ( m - 0.8 ) * 0.3 ) / m ) : c;
 }
 #else
 {
@@ -185,7 +197,8 @@ SC.lights_fragment_begin = `
       float su = max( 0.05, dot( hemisphereLights[ 0 ].direction, directionalLights[ 0 ].direction ) );
       th.y = su * 0.9 - 0.02; th.x = su * 0.5;
     #endif
-    float lit = mix( celE.z * cut( th.x, nl ), 1.0, cut( th.y, nl ) ) * shade;
+    vec3 lb = cuts( vec3( th, 0.0 ), nl );
+    float lit = mix( celE.z * lb.x, 1.0, lb.y ) * shade;
     light += directionalLights[ 0 ].color * lit;
     #ifdef CEL_RIM
       float rm = 1.0 - dot( normal, V3 );
@@ -202,10 +215,24 @@ SC.lights_fragment_begin = `
     vec3 lv = pointLights[ 0 ].position + vViewPosition;
     float ld = length( lv ), lc = max( 0.01, pointLights[ 0 ].distance ), lf = clamp( 1.0 - ld / lc, 0.0, 1.0 );
     float pl = lf * ( 0.62 + 0.38 * dot( normal, lv / max( ld, 0.01 ) ) ) + celBump * 0.12;
-    float steps = 0.3 * cut( 0.1, pl ) + 0.3 * cut( 0.32, pl ) + 0.4 * cut( 0.56, pl );
+    float steps = dot( vec3( 0.3, 0.3, 0.4 ), cuts( vec3( 0.1, 0.32, 0.56 ), pl ) );
     light += pointLights[ 0 ].color * steps;
     }
   #endif
+  // the lamps of the place: pools of light in steps, a little stronger on what faces them
+  if ( celPoolBox.w > 0.0 ) {
+    vec2 pu = ( ( cameraPosition - vViewPosition * mat3( viewMatrix ) ).xz - celPoolBox.xy ) * celPoolBox.z;
+    vec4 pt = texture2D( celPool, pu );
+    if ( pt.a > 0.02 ) {
+      vec3 wn = normal * mat3( viewMatrix );
+      float pl = pt.a * ( 0.86 + 0.14 * wn.y ) + celBump * 0.1;
+      if ( abs( wn.y ) < 0.9 ) {
+        vec2 gr = vec2( texture2D( celPool, pu + vec2( 0.006, 0.0 ) ).a, texture2D( celPool, pu + vec2( 0.0, 0.006 ) ).a ) - pt.a;
+        pl += 0.16 * pt.a * dot( wn.xz, gr / max( length( gr ), 0.01 ) );
+      }
+      light += pt.rgb * ( celPoolBox.w * dot( vec3( 0.34, 0.3, 0.36 ), cuts( vec3( 0.13, 0.36, 0.62 ), pl ) ) );
+    }
+  }
   // nothing burns out: past full light, colour is eased rather than cut off
   vec3 c = material.diffuseColor * light;
   float m = max( c.r, max( c.g, c.b ) );

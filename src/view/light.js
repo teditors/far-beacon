@@ -70,9 +70,15 @@ function lightRoom(day) {
    glow: its colour; k: how strong. */
 const GLOW = new THREE.Color(),
   WARM = new THREE.Color(0x4a3a30);
-function lightIndoors(glow, k) {
-  GLOW.setHex(glow);
-  setLight(GLOW, k * 1.5, GLOW, k, WARM);
+const STONE = { key: new THREE.Color(0xc8c4d8), shade: new THREE.Color(0x7f86b4), low: new THREE.Color(0x4a4058) },
+  STARK = { sun: new THREE.Color(0xfffcf4), shade: new THREE.Color(0x6a74b8), low: new THREE.Color(0x3a3a5a) };
+// where: 'sky' (full day), 'moon' (a hard sun in a black sky), 'dark' (a dungeon), 'black' (one with no light), 'glow'
+function lightIndoors(where, glow, k) {
   sun.position.set(120, 260, 90);
+  if (where === 'sky') setLight(PLAIN.sun, 1.3, PLAIN.shade, 0.76, PLAIN.bounce), sun.position.set(-135, 186, 105);
+  else if (where === 'moon') setLight(STARK.sun, 1.12, STARK.shade, 0.42, STARK.low), sun.position.set(-190, 120, 140);
+  else if (where === 'dark') setLight(STONE.key, 0.46, STONE.shade, 0.3, STONE.low);
+  else if (where === 'black') setLight(STONE.key, 0.12, STONE.shade, 0.08, STONE.low);
+  else GLOW.setHex(glow), setLight(GLOW, k * 1.5, GLOW, k, WARM);
 }
 export { lightOutdoors, lightRoom, lightIndoors };

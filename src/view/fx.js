@@ -154,7 +154,11 @@ void main() {
   vec3 o = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   vec2 to = normalize(cameraPosition.xz - o.xz + 1e-4);
   vD = distance(cameraPosition.xz, o.xz);
+#ifdef SMOKE
   float wide = size.x * 7.0; // room for the smoke to swell and lean
+#else
+  float wide = size.x * 4.6;
+#endif
   vec3 p = o + vec3(to.y, 0.0, -to.x) * position.x * wide + vec3(0.0, position.y * size.y, 0.0);
   vP = vec2(position.x * wide, position.y * size.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
@@ -189,7 +193,7 @@ void main() {
 }`,
       }),
     );
-  m.frustumCulled = false; // its sheet is turned and widened by the shader
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, h / 2, 0), Math.hypot(h / 2, w * 3.5)); // (the shader turns and widens its sheet)
   m.renderOrder = 3;
   m.userData.pillar = true;
   return m;

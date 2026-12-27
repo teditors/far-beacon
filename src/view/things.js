@@ -129,6 +129,7 @@ function stuff(f, key, extra) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float windTime;').replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
+if (uv.x > ${SKIN.plain + 300}.0 && uv.x < ${SKIN.fire - 400}.0) { float up = min(1.0, max(0.0, position.y) * 0.35); transformed.x += sin(windTime * 0.9 + position.y * 0.9 + position.z * 0.5) * 0.3 * up; transformed.z += cos(windTime * 0.7 + position.y * 0.7 + position.x * 0.5) * 0.18 * up; } // weed, in the slow water
 if (uv.x > ${SKIN.fire - 400}.0) transformed.x += sin(windTime * 9.0 + position.y * 23.0 + position.x * 3.0) * 0.007;`,
     );
     sh.fragmentShader = sh.fragmentShader
@@ -234,15 +235,26 @@ function thingsGroup(S, id, ts, pos, frame, list) {
     }
     g = new THREE.Group();
     g.userData.things = id;
-    if (big.length) {
-      const m = new THREE.Mesh(merge(big), bigMat());
+    // a large place's things are cut into blocks, so that what is behind you is not drawn
+    const cut = big.length + small.length > 60 ? ts * 9 : 0,
+      split = (list) => {
+        if (!cut) return [list];
+        const by = new Map();
+        for (const e of list) {
+          const k = Math.floor(e.x / cut) + ',' + Math.floor(e.z / cut);
+          (by.get(k) || by.set(k, []).get(k)).push(e);
+        }
+        return [...by.values()];
+      };
+    for (const list of big.length ? split(big) : []) {
+      const m = new THREE.Mesh(merge(list), bigMat());
       g.add(m);
       addOutline(m, 2, 30);
     }
-    if (small.length) g.add(new THREE.Mesh(merge(small), smallMat()));
+    for (const list of small.length ? split(small) : []) g.add(new THREE.Mesh(merge(list), smallMat()));
     g.traverse((o) => {
       if (o.geometry) o.geometry.dispose = () => {};
-      o.frustumCulled = false;
+      o.frustumCulled = !!cut;
     });
     BUILT.set(key, g);
     // forget the oldest when there are many (they are rebuilt quickly if wanted again)
@@ -256,4 +268,8 @@ function thingsGroup(S, id, ts, pos, frame, list) {
   if (g.parent) g.parent.remove(g);
   return g;
 }
-export { thingsGroup, MODELS as THING_MODELS };
+const stuffMat = bigMat;
+// a model by itself, ready for stuffMat
+const asThing = (g) =>
+  g.userData.thing || (g.userData.thing = Object.assign(merge([{ g, x: 0, y: 0, z: 0, ry: 0 }]), { dispose() {} }));
+export { asThing, merge, stuffMat, thingsGroup, MODELS as THING_MODELS };

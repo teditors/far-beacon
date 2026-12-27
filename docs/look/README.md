@@ -34,6 +34,8 @@ makes a contact sheet of a set.
 | `street`, `person-near`, `creature`, `wild-day` | a town street, a townsperson, a creature, open land with a tree and the sky |
 | `town-night` | the same town at night |
 | `house-home`, `house-inn` | a kitchen by day, with windows and a fire; an inn's hall at night |
+| `level-hold`, `level-mine`, `level-crypt`, `level-fungus` | dungeons: a hold, a mine, a crypt and a fungus cave |
+| `level-merhall`, `level-city`, `level-raft` | merfolk's halls under the sea, a city in the sky, a raft town |
 
 **Commission 8** (`before/` is v0.18 on High; `after/` is commission 8 on High; same places and framing):
 

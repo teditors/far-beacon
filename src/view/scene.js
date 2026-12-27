@@ -10,7 +10,8 @@ import { signOf, climateOf } from './buildings.js';
 import { roadsGroup, roadsOn } from './roads.js';
 import { fieldsGroup } from './fields.js';
 import { hamletGroup, townGroupG } from './buildings.js';
-import { levelFloor, levelKit, levelMat, levelWalls } from './levels.js';
+import { facing, levelGroup, levelPart, usePools } from './levels.js';
+import { dk } from './furniture.js';
 import { ruinGroup } from './ruins.js';
 import * as FX from './fx.js';
 import { landmark } from './landmarks.js';
@@ -25,7 +26,7 @@ import { edged, kit, kitMat, linesOn } from './kit.js';
 import { celMat } from './cel.js';
 import { smoothNormals } from './outline.js';
 import { makeLOD, treeMat, treeModel, updateLOD } from './plants.js';
-import { thingsGroup } from './things.js';
+import { asThing, stuffMat, thingsGroup } from './things.js';
 import { TH, feline } from './themeflag.js';
 import { catBed, cardboard } from './catworld.js';
 import { FURS, curledCat } from './catkit.js';
@@ -539,24 +540,8 @@ function interiorGroup(map, rec, ts, id) {
       return q.value;
     });
   }
-  const look = R.levelLook(V.S) || { stone: 0x6a6660, floor: 0x3e3a35 },
-    LK = levelKit(look), // walls and floors with shape and surface (levels.js)
-    tiles = []; // the walls that can be seen
-  group.add(look.void ? skyGround(map, ts, at, look, LK) : levelFloor(LK, size, look.floor));
-  for (let y = 0; y < R.H; y++)
-    for (let x = 0; x < R.W; x++) {
-      if (!isWall(x, y)) continue;
-      let seen = false;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!isWall(x + dx, y + dy)) seen = true;
-      if (seen) tiles.push([at(x), at(y)]);
-    }
-  group.add(levelWalls(LK, ts, 5, look.stone, tiles));
-  if (look.ceiling !== false) {
-    const ceiling = levelFloor(LK, size, look.roof || 0x2a2622, true);
-    ceiling.position.y = 5;
-    group.add(ceiling);
-  }
-  return group;
+  const look = R.levelLook(V.S) || { stone: 0x6a6660, floor: 0x3e3a35 };
+  return cachedModel(['level', V.S.seed, rec.id].join(':'), () => levelGroup(V.S, rec, map, look, ts));
 }
 const townKey = (id) => 'town' + V.S.seed + ':' + (id || 'town') + ':' + (V.S.realm || '');
 function* townG(map, id, ts) {
@@ -578,44 +563,6 @@ function hearthSmoke(group, map, ts, at) {
     );
     group.add(sm);
   }
-}
-// A place in the sky: a slab of ground under every tile you can stand on, and rock hanging below it, with the open air
-// all round (VOID tiles are not drawn at all).
-function skyGround(map, ts, at, look, LK) {
-  const g = new THREE.Group(),
-    T = map.terrain,
-    tiles = [];
-  for (let i = 0; i < T.length; i++) if (T[i] !== R.VOID) tiles.push(i);
-  const slab = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(ts, 1.2, ts),
-      levelMat({ color: look.floor, map: surface(LK.floor) }),
-      Math.max(1, tiles.length),
-    ),
-    under = new THREE.InstancedMesh(
-      new THREE.ConeGeometry(ts * 0.75, ts * 3, 5).rotateX(Math.PI),
-      std(look.stone),
-      Math.max(1, tiles.length),
-    ),
-    m = new THREE.Matrix4();
-  tiles.forEach((i, n) => {
-    const x = at(i % R.W),
-      z = at(Math.floor(i / R.W));
-    m.makeTranslation(x, -0.6, z);
-    slab.setMatrixAt(n, m);
-    m.makeTranslation(x, -1.2 - ts * 1.5 - ((i * 7) % 5), z);
-    under.setMatrixAt(n, m);
-  });
-  slab.count = under.count = tiles.length;
-  slab.frustumCulled = under.frustumCulled = false;
-  g.add(slab, under);
-  if (look.water) {
-    // a town that floats: the sea all round, a little below the decks
-    const sea = seaSheet(R.W * ts * 6, 0x2f6f9a);
-    sea.position.y = -0.9;
-    under.visible = false;
-    g.add(sea);
-  }
-  return g;
 }
 // Things inside that can change: people, stairs, traps, and anything lying on the floor.
 function person(color, hat, seed, outfit, what) {
@@ -643,19 +590,33 @@ function tentModel(col, s) {
   return g;
 }
 const FOLK = [0x6a6a5a, 0x7a5a3a, 0x4a5a7a, 0x8a6a4a, 0x5a6a4a, 0x8a4a3a, 0x6a5a7a, 0xa08a60];
-function interiorSite(st, ts, inTown, k) {
-  const g = new THREE.Group();
-  if (st.kind === 'elder') g.add(person(0x8a2c2c, 0x5a1c1c, k, 'robe', 'elder'));
-  else if (st.kind === 'inn') g.add(person(0x7a5a2e, 0, k, 'apron', 'inn'), box(1.6, 0.9, 0.8, std(0x5a3d22), 1.2, 0.45, 0));
-  else if (st.kind === 'shop')
-    g.add(
-      person(0x2f5f8f, 0, k, 'coat', 'shop'),
-      box(1.8, 0.9, 0.9, std(0x6b4a2a), 0, 0.45, -1.1),
-      box(0.4, 0.4, 0.4, std(0xc9a227), -0.4, 1.1, -1.1),
+// one of the made parts of levelparts.js, standing by itself
+function part(name, more) {
+  const g = new THREE.Group(),
+    look = R.levelLook(V.S),
+    m = levelPart(
+      name,
+      0,
+      Object.assign({ ts: 4, h: 5, c: look ? dk(look.stone, 1.4) : 0xa49c8c, wood: !!look && look.kit === 'planks' }, more),
     );
+  if (m.prop) {
+    const q = new THREE.Mesh(asThing(m.prop), stuffMat());
+    q.castShadow = q.receiveShadow = true;
+    g.add(q);
+    addOutline(q, 2, 60);
+  }
+  return g;
+}
+function interiorSite(st, ts, inTown, k) {
+  const g = new THREE.Group(),
+    look = R.levelLook(V.S),
+    roofed = !!look && look.ceiling !== false;
+  if (st.kind === 'elder') g.add(person(0x8a2c2c, 0x5a1c1c, k, 'robe', 'elder'));
+  else if (st.kind === 'inn') g.add(person(0x7a5a2e, 0, k, 'apron', 'inn'), part('barrels').translateX(1.4));
+  else if (st.kind === 'shop') g.add(person(0x2f5f8f, 0, k, 'coat', 'shop'), part('crates').translateZ(-1.1));
   else if (st.kind === 'well') g.add(BUILD.well());
   else if (st.kind === 'folk') g.add(person(FOLK[hashStr(st.name || '') % FOLK.length], 0, hashStr(st.name || '')));
-  else if (st.kind === 'grave') g.add(box(0.5, 1, 0.2, std(0x8a8a86), 0, 0.5, 0), box(1.2, 0.15, 2, std(0x5a5650), 0, 0.08, 0.9));
+  else if (st.kind === 'grave') g.add(part('grave'));
   else if (R.C.townLife && R.byId(R.C.townLife.services, st.kind)) {
     // a person at the door of their trade, and the sign of it
     const sv = R.byId(R.C.townLife.services, st.kind);
@@ -667,80 +628,30 @@ function interiorSite(st, ts, inTown, k) {
       m.rotation.y = 0.4;
       g.add(m, box(0.14, 3.3, 0.14, std(0x5a4030), 1.5, 1.65, -1.05));
     }
-  } else if ((st.kind === 'exit' || st.kind === 'gate') && inTown)
-    g.add(
-      box(0.6, 5, 0.6, std(0x6b6358), -ts / 2, 2.5, 0),
-      box(0.6, 5, 0.6, std(0x6b6358), ts / 2, 2.5, 0),
-      box(ts + 0.6, 0.6, 0.6, std(0x6b6358), 0, 5, 0),
-    );
+  } else if ((st.kind === 'exit' || st.kind === 'gate') && inTown) g.add(part('gate', { ts }));
   else if (st.kind === 'exit' || st.kind === 'stairsUp') {
-    for (let i = 0; i < 4; i++)
-      g.add(box(ts * 0.8, 0.3 + i * 0.4, 0.6, std(0x77716a), 0, (0.3 + i * 0.4) / 2, -ts / 2 + 0.3 + i * 0.6));
-    const shaft = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.5, 0.9, 5, 10, 1, true),
-      new THREE.MeshBasicMaterial({
-        color: st.kind === 'exit' ? 0xfff1c0 : 0xe0a84a,
-        transparent: true,
-        opacity: 0.1,
-        depthWrite: false,
-      }),
-    );
-    shaft.material.side = THREE.DoubleSide;
-    shaft.position.set(0, 2.5, -ts * 0.35);
-    g.add(shaft);
+    g.add(part('up', { roofed }));
+    const beam = pillar('beam', roofed ? 6 : 14, 1.7, st.kind === 'exit' ? 0xfff1c0 : 0xe0a84a, 0.35);
+    beam.position.set(0, 0, -1.2);
+    g.add(beam);
   } else if (st.kind === 'stairsDown') {
-    g.add(
-      new THREE.Mesh(
-        new THREE.PlaneGeometry(ts * 0.8, ts * 0.8).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0x050505 }),
-      ),
-    );
-    g.children[0].position.y = 0.02;
-    for (let i = 0; i < 3; i++) g.add(box(ts * 0.7, 0.12, 0.5, std(0x5a554e), 0, 0.04 - i * 0.01, -ts * 0.3 + i * 0.6));
-    const marker = new THREE.Mesh(new THREE.TorusGeometry(ts * 0.42, 0.06, 6, 24).rotateX(Math.PI / 2), glow(0xe0a84a, 0.5));
-    marker.position.y = 0.05;
-    g.add(marker);
-  } else if (st.kind === 'trap' && (st.sprung || st.seen))
-    g.add(box(ts * 0.6, 0.06, ts * 0.6, std(st.sprung ? 0x2a2522 : 0x9a2a22), 0, 0.03, 0));
-  else if (st.kind === 'landing' || st.kind === 'skyway') {
-    // a post with a pennant where you came in; a stair is a ring of gold, as below
-    if (st.kind === 'landing')
-      g.add(box(0.15, 3, 0.15, std(0x5a4632), 0, 1.5, 0), box(1, 0.6, 0.05, glow(0xe0a84a, 0.9), 0.55, 2.7, 0));
-    const marker = new THREE.Mesh(new THREE.TorusGeometry(ts * 0.42, 0.06, 6, 24).rotateX(Math.PI / 2), glow(0xe0a84a, 0.6));
-    marker.position.y = 0.05;
-    g.add(marker);
+    // (the well itself is part of the level's floor)
+  } else if (st.kind === 'trap' && (st.sprung || st.seen)) g.add(part('trap', { sprung: !!st.sprung, dye: st.sprung ? 1 : 0 }));
+  else if (st.kind === 'landing') g.add(part('landing'));
+  else if (st.kind === 'skyway') {
+    g.add(part('skyway'), pillar('beam', 30, 2.0, 0xffe6a0, 0.4));
   } else if (st.kind === 'trader') g.add(person(0x3a6a9a, 0xd8dde4, k, null, 'trader'));
   // a plot's places, when a plot puts them down below, up above or under the water
-  else if (st.kind === 'throne')
-    g.add(
-      box(1.6, 0.6, 1.4, std(0x5a1c1c), 0, 0.3, 0),
-      box(1.6, 2.6, 0.3, std(0x5a1c1c), 0, 1.3, -0.6),
-      box(2.2, 0.15, 2, std(0x8a7a50), 0, 0.05, 0),
-    );
-  else if (st.kind === 'stone') g.add(box(0.9, 3.4, 0.7, std(0x111111), 0, 1.7, 0));
-  else if (st.kind === 'herbs')
-    for (let i = 0; i < 6; i++) {
-      const c = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.6, 5), std(0x6fae4f));
-      c.position.set(Math.cos(i) * 0.7, 0.3, Math.sin(i * 1.3) * 0.7);
-      g.add(c);
-    }
-  else if (st.kind === 'den')
-    for (let i = 0; i < 5; i++) g.add(box(0.7, 0.12, 0.12, std(0xe8e0d0), Math.cos(i * 2) * 0.6, 0.06, Math.sin(i * 2) * 0.6));
-  else if (st.kind === 'camp' || st.kind === 'lost') {
-    g.add(tentModel(st.kind === 'camp' ? 0x9a7448 : 0x8a9a6a, 0.8));
-  } else if (st.kind === 'cellar') {
-    g.add(box(ts * 0.8, 0.04, ts * 0.8, new THREE.MeshBasicMaterial({ color: 0x050505 }), 0, 0.02, 0));
-    const marker = new THREE.Mesh(new THREE.TorusGeometry(ts * 0.42, 0.06, 6, 24).rotateX(Math.PI / 2), glow(0xe0a84a, 0.5));
-    marker.position.y = 0.05;
-    g.add(marker);
-  } else if (st.kind === 'ruin')
-    g.add(box(1.4, 2.2, 1.4, std(0xa49f92), 0, 1.1, 0), box(2.6, 0.5, 0.6, std(0xa49f92), 0.6, 0.25, 1));
+  else if (st.kind === 'throne') g.add(part('throne'));
+  else if (st.kind === 'stone') g.add(part('monolith'));
+  else if (st.kind === 'herbs') g.add(part('herbs'));
+  else if (st.kind === 'den') g.add(part('nest'), part('bones').translateX(1.2));
+  else if (st.kind === 'camp' || st.kind === 'lost') g.add(tentModel(st.kind === 'camp' ? 0x9a7448 : 0x8a9a6a, 0.8));
+  else if (st.kind === 'cellar') g.add(part('hatch'));
+  else if (st.kind === 'ruin') g.add(part('ruinbit'));
   else if (st.kind === 'spring' || st.kind === 'pool') {
-    const w = new THREE.Mesh(
-      new THREE.CircleGeometry(ts * 0.4, 12).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x3f8fc0 }),
-    );
-    w.position.y = 0.05;
+    const w = water(ts * 0.36, st.known && st.foul);
+    w.position.y = 0.08;
     g.add(w);
   }
   return g;
@@ -783,7 +694,8 @@ function buildStaticInner() {
     setGeometry('vault');
     FR.x = FR.y = FR.z = 0;
     V.base = V.terrain = FLAT;
-    staticGroup.add(facet(interiorGroup(V.S, R.areaRec(V.S), G.ts)));
+    staticGroup.add(interiorGroup(V.S, R.areaRec(V.S), G.ts));
+    usePools(V.S, R.areaRec(V.S));
     return;
   }
   const g = buildLand(V.S, true);
@@ -1458,6 +1370,8 @@ function drawArea(id, kind, nb, L) {
       g.position.set(x, y, z);
       if (st.kind === 'elder' || st.kind === 'inn' || st.kind === 'shop') g.rotation.y = Math.atan2(P.x - x, P.z - z);
       else if (st.kind === 'folk') g.rotation.y = (+k * 2.4) % 6.28;
+      else if (kind !== 'town' && ['exit', 'stairsUp', 'throne', 'stone', 'grave'].includes(st.kind))
+        g.rotation.y = facing(map, +k);
       dynGroup.add(g);
       let who = null; // the person's figure, within the group of their place
       g.traverse((o) => (who = who || (o.userData.actor ? o : null)));
