@@ -147,14 +147,17 @@ function water(r, foul) {
   const geo = new THREE.CircleGeometry(r, 28, 0, Math.PI * 2).rotateX(-Math.PI / 2),
     n = geo.attributes.position.count,
     wa = new Float32Array(n * 3),
+    shore = new Float32Array(n),
     col = new Float32Array(n * 3),
     c = new THREE.Color(foul ? 0x5f5a2a : 0x3a86b8);
   for (let i = 0; i < n; i++) {
     const d = Math.hypot(geo.attributes.position.getX(i), geo.attributes.position.getZ(i)) / r;
     wa.set([d > 0.99 ? 0.5 : 1, foul ? 0.6 : 0.3, 0], i * 3);
+    shore[i] = (1 - d) * r;
     col.set([c.r, c.g, c.b], i * 3);
   }
   geo.setAttribute('wa', new THREE.BufferAttribute(wa, 3));
+  geo.setAttribute('shore', new THREE.BufferAttribute(shore, 1));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   // its bank: a ring of damp earth and stones of every size set round it, a few standing in the water
   const g = new THREE.Group(),
@@ -222,7 +225,7 @@ function blob(r) {
   return m;
 }
 /* A tall pillar seen from far off, drawn on one upright sheet that always faces the traveller:
-   - smoke: heaped puffs rising, bending with the wind, thinning to nothing: a town's hearth or a camp, found from far
+   - smoke: one plume edged in climbing billows, bending with the wind, torn to wisps: a town's hearth or a camp, found from far
      away and gone near to (there the chimneys' own smoke tells enough);
    - beam: the beacon's light, a bright core in two softer sheaths, with slow glints climbing it.
    h high, w wide at its foot (metres), of colour c. */
@@ -259,23 +262,18 @@ void main() {
 }`,
         fragmentShader: `uniform vec3 col; uniform vec2 size; uniform float T; uniform float NIGHT; uniform float op; varying vec2 vP; varying float vD;
 float cut(float e, float v) { float w = fwidth(v) * 0.8 + 1e-4; return smoothstep(e - w, e + w, v); }
-float h1(float n) { return fract(sin(n * 91.7) * 4375.5); }
 void main() {
   float f = vP.y / size.y;
 #ifdef SMOKE
-  // puffs one above another, each drawn as a ball: a lit top, a shaded foot
-  float step_ = size.x * 1.15, y = vP.y - T * 1.6, a = 0.0, lit = 0.0;
-  for (int i = 2; i >= -2; i--) { // from the top down, each lying before the one above
-    float n = floor(y / step_) + float(i), cy = (n + 0.5) * step_ + T * 1.6, k = cy / size.y;
-    float r = size.x * (0.66 + 1.3 * k + 0.35 * h1(n)), cx = size.x * (3.0 * k * k + 0.5 * k * sin(n * 1.7) + (h1(n + 3.0) - 0.5) * 0.5);
-    vec2 d = vec2(vP.x - cx, vP.y - cy) / r;
-    float q = 1.0 - length(d);
-    if (q > 0.0) { a = max(a, q); lit = d.y + d.x * 0.35 + 0.25; }
-    else if (q > -0.02) a = max(a, q);
-  }
-  float al = cut(0.02, a) * (1.0 - smoothstep(0.35, 0.95, f)) * smoothstep(0.0, 0.03, f) * smoothstep(90.0, 170.0, vD) * 0.8;
+  // one plume, its two edges heaped in billows that climb it, leaning with the wind, torn to wisps toward the top
+  float y = vP.y - T * 2.0, fr = 0.62 / size.x;
+  float cx = size.x * (3.2 * f * f + 1.1 * f * sin(y * 0.05) + 0.25 * sin(y * 0.021));
+  float side = vP.x > cx ? 1.0 : 0.0, bil = sqrt(abs(sin(y * fr + side * 1.4 + 0.5 * sin(y * fr * 0.37))));
+  float r = size.x * (0.4 + 1.7 * f) * (0.7 + 0.45 * bil), x = (vP.x - cx) / r;
+  float torn = sin(y * 0.17 + x * 1.3) * sin(y * 0.071 - x * 2.1 + 2.0) + 1.5 - 2.3 * f;
+  float al = (1.0 - cut(1.0, abs(x))) * cut(0.0, torn) * smoothstep(0.0, 0.03, f) * (1.0 - smoothstep(0.55, 0.95, f)) * smoothstep(90.0, 170.0, vD) * 0.85;
   if (al < 0.01) discard;
-  gl_FragColor = vec4(col * mix(0.8, 1.0, cut(0.0, lit)) * mix(1.0, 0.45, NIGHT), al * op);
+  gl_FragColor = vec4(col * mix(0.8, 1.0, cut(-0.12, x + 0.45 * sin(y * fr * 2.0 + x * 1.6))) * mix(1.0, 0.45, NIGHT), al * op);
 #else
   float x = abs(vP.x) / (size.x * (1.0 + 0.6 * f)), up = 1.0 - smoothstep(0.25, 1.0, f);
   float b = 0.24 * (1.0 - cut(1.35, x)) + 0.3 * (1.0 - cut(0.72, x)) + 0.4 * (1.0 - cut(0.3, x));

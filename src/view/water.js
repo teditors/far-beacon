@@ -2,12 +2,14 @@
    simulated (commission 10). The surface is a mesh over the same grid as the ground, only where there is water, and its
    shader draws on it, in clean shapes:
    - the depths in three steps with wandering edges: clear and pale at the banks, deep and dark in the middle;
-   - waves: light and dark flecks, cut from the crossing of a few slow waves, drifting;
+   - waves: a net of light strokes, thick and thin and broken, that drifts and stretches; darker troughs between;
    - the sky, mirrored at a low angle, in two steps broken up by the waves; and the sun's road, in bright shapes;
-   - foam: a line along the bank and a second one washing in;
+   - foam: a line that follows the bank exactly (each point knows how far it is from the shore), and a second, broken
+     one washing in;
    - swell: deep water rises and falls in long slow waves;
-   - ice: a frozen river is still, pale plates and white cracks.
-   Fallback leaves out the flecks, the foam and the sun. */
+   - ice: clear blue plates with white cracks between them, and snow blown over them in drifts.
+   What is too fine to draw at a distance is left out there, so nothing glitters. Fallback has the depths, the sky and the
+   foam. */
 import { Q } from './quality.js';
 import { WIND } from './kit.js';
 import { celMat, patch } from './cel.js';
@@ -29,63 +31,88 @@ function waterMat(far) {
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute vec3 wa;\nvarying vec3 vWa;\nvarying vec2 vWp;\nuniform float wTime;',
+        '#include <common>\nattribute vec3 wa;\nattribute float shore;\nvarying vec3 vWa;\nvarying float vSh;\nvarying vec2 vWp;\nuniform float wTime;',
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
 vWa = wa;
+vSh = shore;
 vWp = position.xz;
 ${far ? '' : 'transformed.y += (sin(position.x * 0.045 + wTime * 0.7) + sin(position.z * 0.06 - wTime * 0.55)) * 0.22 * wa.y * (1.0 - wa.z);'}`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 vWa;\nvarying vec2 vWp;\nuniform float wTime;\nuniform vec3 wSky;',
+        '#include <common>\nvarying vec3 vWa;\nvarying float vSh;\nvarying vec2 vWp;\nuniform float wTime;\nuniform vec3 wSky;',
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-float ice = vWa.z, calm = 1.0 - ice, tm = wTime;
+float ice = smoothstep(0.02, 0.3, vWa.z), calm = 1.0 - ice, tm = wTime;
 vec2 p = vWp;
 // slow, crossing waves: a height whose crests are cut out as shapes
 vec2 q = p + vec2(sin(p.y * 0.31 + tm * 0.35), cos(p.x * 0.27 - tm * 0.3)) * 1.1;
 float h1 = sin(q.x * 0.85 + tm * 0.7 + 1.3 * sin(q.y * 0.55)) * sin(q.y * 1.15 - tm * 0.55 + 1.1 * sin(q.x * 0.42));
 float h2 = sin(q.x * 2.1 - tm * 0.9 + sin(q.y * 1.7)) * sin(q.y * 2.9 + tm * 0.8 + sin(q.x * 1.3));
 float hh = h1 * 0.65 + h2 * 0.35;
+float fine = (1.0 - smoothstep(0.1, 0.45, fwidth(hh))) * calm; // less of them where they would be finer than a pixel
+hh *= fine;
 // the depths, in steps with wandering edges
 float dp = vWa.y + (hh * 0.05 + 0.02 * sin(p.x * 0.13 + p.y * 0.17)) * calm;
-float d1 = cutS(0.22, dp), d2 = cutS(0.62, dp);
-diffuseColor.rgb *= mix(1.16, mix(1.0, 0.82, d2), d1) * mix(vec3(1.0), vec3(0.92, 1.06, 1.04), (1.0 - d1) * calm);
-diffuseColor.a = mix(mix(0.62, mix(0.82, 0.94, d2), d1), 1.0, ice);
+float d1 = cutS(0.22, dp) * cutS(1.5, vSh + hh * 0.5 + 0.4 * sin(p.x * 0.4 + p.y * 0.33)), d2 = cutS(0.62, dp);
+diffuseColor.rgb *= mix(1.2, mix(1.0, 0.82, d2), d1) * mix(vec3(1.0), vec3(0.92, 1.06, 1.04), (1.0 - d1) * calm);
+diffuseColor.a = mix(mix(0.58, mix(0.84, 0.95, d2), d1), 1.0, ice);
 // how squarely one looks down into it, and so how much it mirrors the sky, in two steps broken up by the waves
 float look = abs(dot(normalize(vViewPosition), normalize(vNormal)));
-float mir = 0.55 * cutS(0.0, 0.42 + hh * 0.16 * calm - look) + 0.3 * cutS(0.0, 0.17 + hh * 0.07 * calm - look);
+float mir = 0.45 * cutS(0.0, 0.36 + hh * 0.16 * fine - look) + 0.25 * cutS(0.0, 0.13 + hh * 0.07 * fine - look);
 mir *= 1.0 - ice * 0.75;
+// (snow blown over the ice, thickest by the bank)
+float drift = sin(p.x * 0.11 + 1.4 * sin(p.y * 0.13)) * sin(p.y * 0.17 + 1.2 * sin(p.x * 0.09)) + 0.18 * sin(p.x * 0.6 + p.y * 0.35) + 0.9 * (1.0 - smoothstep(0.0, 3.0, vSh));
 ${
   rich
-    ? `// light and dark flecks on the waves
-float near = 1.0 - smoothstep(30.0, 90.0, vViewPosition.z);
-diffuseColor.rgb *= 1.0 - 0.13 * cutS(0.3, -hh) * calm;
-float crest = cutS(0.47, hh) * calm * (0.35 + 0.65 * near);
-diffuseColor.rgb = mix(diffuseColor.rgb, wSky, crest * 0.42);
-// the shore: a line of foam at the edge, and a second, broken one washing in
-float sh0 = vWa.x + hh * 0.05 * calm;
-float foam = (1.0 - cutS(0.2, sh0)) * calm;
-float wash = 0.34 + 0.12 * sin(tm * 0.8 + p.x * 0.2 + p.y * 0.16);
-foam = max(foam, cutS(0.0, 0.028 - abs(sh0 - wash) + 0.02 * h2) * calm * 0.75);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.84, 0.86), foam);
-diffuseColor.a = max(diffuseColor.a, foam);
-mir *= 1.0 - foam;
-// ice: pale plates, a few white cracks
+    ? `// the troughs, a shade darker, and a net of light strokes along the crests, thick and thin and broken
+diffuseColor.rgb *= 1.0 - 0.1 * cutS(0.26, -h1 * fine);
+float n1 = sin(q.x * 0.95 + tm * 0.35 + 1.7 * sin(q.y * 0.62 + tm * 0.21)), n2 = sin(q.y * 1.3 - tm * 0.3 + 1.6 * sin(q.x * 0.55 - tm * 0.17));
+float net = min(abs(n1), abs(n2)), nw = max(0.0, 0.05 + 0.13 * h2 + 0.03 * h1) * fine;
+float crest = (1.0 - cutS(nw, net)) * step(0.012, nw);
+diffuseColor.rgb = mix(diffuseColor.rgb, mix(wSky, diffuseColor.rgb * 1.5, 0.35), crest * 0.5);
+// ice: plates of clear blue, white cracks between them, scratches, and snow blown over in drifts
 if (ice > 0.02) {
-  float cr = abs(sin(p.x * 0.31 + 1.7 * sin(p.y * 0.23)) * sin(p.y * 0.29 + 1.3 * sin(p.x * 0.19)));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.95, 1.0) * 0.72, ice * 0.6);
-  diffuseColor.rgb *= 1.0 + 0.2 * ice * (1.0 - cutS(0.02, cr));
-  diffuseColor.rgb *= 1.0 - 0.1 * ice * cutS(0.5, cr);
+  vec2 c = p * 0.17 + 0.35 * vec2(sin(p.y * 0.21), sin(p.x * 0.19)), ci = floor(c), cf = c - ci;
+  float e1 = 9.0, e2 = 9.0, id = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 o = vec2(float(i), float(j)), k = ci + o;
+    vec2 r = o + 0.15 + 0.7 * fract(sin(vec2(dot(k, vec2(127.1, 311.7)), dot(k, vec2(269.5, 183.3)))) * 43758.5453) - cf;
+    float d = dot(r, r);
+    if (d < e1) { e2 = e1; e1 = d; id = fract(sin(dot(k, vec2(12.9, 78.2))) * 4375.5); } else e2 = min(e2, d);
+  }
+  float gap = sqrt(e2) - sqrt(e1);
+  vec3 iced = mix(vec3(0.42, 0.62, 0.78), vec3(0.6, 0.78, 0.9), 0.35 * id + 0.65 * (1.0 - d2));
+  float scr = sin(dot(p, vec2(0.6, 1.9)) + 2.0 * id) * sin(p.x * 0.33 + id * 9.0);
+  iced = mix(iced, vec3(0.72, 0.87, 0.96), 0.7 * cutS(0.93, scr));
+  iced = mix(iced, iced * 0.8, 1.0 - cutS(0.11, gap));
+  iced = mix(iced, vec3(0.9, 0.96, 1.0), 1.0 - cutS(0.045, gap));
+  iced = mix(iced, vec3(0.6, 0.7, 0.84), cutS(0.24, drift));
+  iced = mix(iced, vec3(0.76, 0.82, 0.9), cutS(0.3, drift));
+  diffuseColor.rgb = mix(diffuseColor.rgb, iced, ice);
+  mir *= 1.0 - ice * cutS(0.24, drift);
 }`
+    : `// ice, plainer: clear blue and drifts of snow
+diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.42, 0.6, 0.76), vec3(0.62, 0.68, 0.77), cutS(0.24, drift)), ice);`
+}
+// the shore: a line of foam along the bank, and a second, broken one washing in
+float sh0 = vSh + 0.16 * sin(p.x * 1.3 + p.y * 0.9 + tm * 0.5) + hh * 0.2;
+float foam = (1.0 - cutS(0.36, sh0)) * calm;
+${
+  rich
+    ? `float wash = 1.35 + 0.45 * sin(tm * 0.7 + p.x * 0.2 + p.y * 0.16);
+foam = max(foam, cutS(0.0, 0.1 - abs(sh0 - wash) + 0.16 * h2) * fine * 0.8);`
     : ''
 }
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.94), foam);
+diffuseColor.a = max(diffuseColor.a, foam * 0.95);
+mir *= 1.0 - foam;
 diffuseColor.a *= cutS(0.09, vWa.x);`,
       )
       .replace(
@@ -101,7 +128,7 @@ ${
   vec3 up = normalize(vNormal);
   vec3 n2 = normalize(up + (viewMatrix * vec4(cos(q.x * 0.85 + tm * 0.7), 0.0, cos(q.y * 1.15 - tm * 0.55), 0.0)).xyz * 0.09 + (viewMatrix * vec4(h2, 0.0, h1, 0.0)).xyz * 0.07);
   float sp = dot(n2, normalize(directionalLights[0].direction + normalize(vViewPosition)));
-  float gl = cutS(0.9965, sp) * calm;
+  float gl = cutS(0.9965, sp) * calm * smoothstep(0.15, 0.7, fine);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, min(vec3(1.0), directionalLights[0].color * 1.5 + 0.25), gl * 0.9);
   gl_FragColor.a = max(gl_FragColor.a, gl * step(0.09, vWa.x));
 }
@@ -182,6 +209,7 @@ function* waterMesh(T, g, sink, hollow, keep, colourAt) {
     m = new Float32Array(N1 * N1),
     pos = [],
     wa = [],
+    shore = [],
     col = [],
     tri = [],
     c = new THREE.Color(),
@@ -200,9 +228,13 @@ function* waterMesh(T, g, sink, hollow, keep, colourAt) {
     idx[k] = pos.length / 3;
     pos.push(x, W.level(x, z) - sink, z);
     wa.push(Math.min(1, m[k] * 1.6), deep, ice);
+    // how far from the shore, in metres (less than nothing on land), from the depth over the bed and how steep that is
+    const H = (i, j) => g.h[Math.max(0, Math.min(n, j)) * N1 + Math.max(0, Math.min(n, i))],
+      steep = Math.hypot(H(ix + 1, iz) - H(ix - 1, iz), H(ix, iz + 1) - H(ix, iz - 1)) / (2 * g.cell);
+    shore.push(Math.max(-6, Math.min(6, (W.level(x, z) - g.h[k]) / Math.max(0.12, steep))));
     colourAt(x, z, c);
     if (ice > 0) c.lerp(new THREE.Color(0xc8dae6), ice);
-    else c.multiplyScalar(1 - 0.45 * deep);
+    else c.multiplyScalar(1 - 0.3 * deep);
     col.push(c.r, c.g, c.b);
     return idx[k];
   };
@@ -225,6 +257,7 @@ function* waterMesh(T, g, sink, hollow, keep, colourAt) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('wa', new THREE.Float32BufferAttribute(wa, 3));
+  geo.setAttribute('shore', new THREE.Float32BufferAttribute(shore, 1));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const nrm = new Float32Array(pos.length);
   for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
@@ -249,6 +282,7 @@ function seaSheet(size, color) {
     col.set([c.r, c.g, c.b], i * 3);
   }
   geo.setAttribute('wa', new THREE.BufferAttribute(wa, 3));
+  geo.setAttribute('shore', new THREE.BufferAttribute(new Float32Array(n).fill(6), 1));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return new THREE.Mesh(geo, waterMat());
 }

@@ -18,7 +18,7 @@ import {
 import { closeModal, lock, openCreate, render, showEnd } from './ui.js';
 import { Q, SET } from './quality.js';
 import { perfBuild, perfFrame, perfSave, perfWork } from './perf.js';
-import { hideSky, kindOf, updateSky } from './sky.js';
+import { hideSky, kindOf, skyBand, updateSky } from './sky.js';
 import { guard } from './oops.js';
 import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
 import { WIND } from './kit.js';
@@ -425,8 +425,8 @@ function frame() {
       lamp.position.set(P.x, P.y + 0.9, P.z);
     }
   }
-  setWaterSky(scene.fog.color);
   updateSky(skyC, sunDir, day, storm ? R.stormOfNow(V.S) : null, frameDt);
+  setWaterSky(mixC.copy(scene.fog.color).lerp(skyBand(), 0.6)); // the sky a little above the horizon
   finishFrame();
 }
 function finishFrame() {

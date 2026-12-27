@@ -14,6 +14,30 @@ run). Land is the mean of three worlds; the rooms are an elder's hall and a hous
 | Medium | +14% | -2% | +10% | +14% | +25% |
 | High | +2% | -14% | -26% | +33% | +50% |
 
+## C10.7 Water, weather and smoke
+
+**What it is.** Water is drawn: a drifting net of light strokes, thick and thin and broken, over three depths, with the sky
+mirrored further out and a line of foam that follows the bank exactly (each point of the surface knows how far it is from the
+shore) and a second, broken one washing in. Frozen water is plates of clear blue with white cracks between them, and snow
+blown over it in drifts.
+
+**Storms look like what they are.** Rain falls in slanting streaks and splashes where it lands; snow is round flakes that
+rock as they fall; hail is ice; dust goes by in long wisps; ash tumbles with sparks among it; stars fall with tails. They
+come in gusts. The clouds gather, broad, low and dark, before and during a storm. By night the lantern lights the
+nearest drops. In Super Feline Mode it rains hairballs and hails kibble. Fallback has a little of each too (it had none).
+
+**Smoke.** A town's smoke is one plume edged in billows, torn to wisps toward the top, where it was a string of beads;
+the chimneys' puffs each turn their own way.
+
+**Also.** Fallback's snow is white, not minty, and its ice has its drifts.
+
+**Where.** `water.js`, `weather.js` (new, taken out of `sky.js` and moved wholly to the graphics card), `sky.js`, `fx.js`
+(smoke), `buildings.js` (chimneys). Commit: "Water, ice and storms drawn as shapes".
+
+**Speed.** On Medium the open land stands at +7% against v0.20 with it (it was +6%).
+
+**Pictures.** `docs/look/`: `sea`, `ice`, `rain`, `blizzard`.
+
 ## C10.6 The land
 
 **What it is.** The land has shapes in it now, not only patterns on it. Steep ground is rock lying in beds, each its own

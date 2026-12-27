@@ -49,7 +49,7 @@ const QUALITY = {
     rocksF: 0,
     sky: true, // in a plainer shader (sky.js)
     grain: false,
-    weather: 0,
+    weather: 160,
     grass: 0, // metres round the player where grass grows (C5.18), and the most tufts
     grassMax: 0,
     texPx: 64, // painted textures' size (C5.17)

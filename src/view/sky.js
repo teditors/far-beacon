@@ -3,18 +3,16 @@
    from numbers the frame already has; Fallback has the sky alone, in a plainer shader. */
 import { feline } from './themeflag.js';
 import { sunWhiskers } from './catworld.js';
-import { P, R, V, mulberry } from './ctx.js';
+import { R, V, mulberry } from './ctx.js';
 import { Q } from './quality.js';
 import { camera, scene } from './scene.js';
 import { NOW } from './mood.js';
 import { hideSkyline, updateSkyline } from './skyline.js';
+import { hideFall, updateFall } from './weather.js';
 
 const SKY_R = 1800;
 let dome = null,
-  whisk = null,
-  fall = null,
-  fallKind = '',
-  fallN = 0;
+  whisk = null;
 /* The dome: one shader draws the whole sky in clean steps, a few bands from the horizon (exactly the fog's colour, so the
    land fades into it) up to the zenith, wider and warmer round the sun; the sun as a disc in two rings of light; the
    moon with its seas, in its own soft ring; and stars at night. */
@@ -184,34 +182,6 @@ function kindOf(name) {
   if (/fog/.test(n)) return '';
   return 'rain';
 }
-const FALL = {
-  rain: { color: 0x9fb4c8, size: 0.12, speed: 26, drift: 1, n: 1 },
-  hail: { color: 0xe8eef2, size: 0.2, speed: 18, drift: 1, n: 0.6 },
-  snow: { color: 0xffffff, size: 0.22, speed: 2.2, drift: 1.6, n: 1 },
-  dust: { color: 0xc9a77a, size: 0.18, speed: 0.6, drift: 9, n: 1 },
-  ash: { color: 0x4a4744, size: 0.2, speed: 1.5, drift: 2, n: 0.8 },
-  stars: { color: 0xffe9a8, size: 0.6, speed: 40, drift: 4, n: 0.05 },
-};
-const BOX = 40;
-function makeFall(kind) {
-  const f = FALL[kind],
-    n = Math.max(1, Math.round(Q.weather * f.n)),
-    pos = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    pos[i * 3] = (Math.random() - 0.5) * BOX * 2;
-    pos[i * 3 + 1] = Math.random() * BOX;
-    pos[i * 3 + 2] = (Math.random() - 0.5) * BOX * 2;
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const m = new THREE.Points(
-    g,
-    new THREE.PointsMaterial({ color: f.color, size: f.size, transparent: true, opacity: 0.85, depthWrite: false }),
-  );
-  m.frustumCulled = false;
-  fallN = n;
-  return m;
-}
 /* Clouds: heaps of round billows, each drawn once as a picture of its own form (which way each point of it faces, and
    how far it is from the edge), so the shader can light it from where the sun really stands, in clean steps: a lit
    side, a body, a shaded underside. They stand in a ring high round the traveller and drift with the wind, in the air's
@@ -323,6 +293,7 @@ void main() {
     m.userData.d = 950 + far * 650;
     m.userData.h = 190 + ((i * 29) % 6) * 62 - far * 40;
     m.scale.set(i % 2 ? w : -w, w * (0.72 + ((i * 13) % 4) * 0.1), 1);
+    m.userData.size = m.scale.clone();
     m.renderOrder = -8 - far * 0.5;
     m.frustumCulled = true;
     g.add(m);
@@ -330,6 +301,7 @@ void main() {
   scene.add(g);
   return g;
 }
+let gather = 0; // 0 fair, 1 a storm
 const cTint = new THREE.Color(),
   cAir = new THREE.Color(),
   fwd = new THREE.Vector3();
@@ -338,11 +310,14 @@ function updateClouds(on, skyColor, sunPos, day, storm, dt) {
   if (!clouds) return;
   clouds.visible = on;
   if (!on) return;
+  // they gather for a storm: broad, low and dark
+  gather += ((storm ? 1 : 0) - gather) * Math.min(1, dt * 0.7);
   const t = performance.now() / 1000;
   if (NOW.look) {
     const c = NOW.look.c;
     cTint.copy(c.cloud).lerp(c.sun, 0.25 * day);
-    CU.lit.value.copy(cTint).multiplyScalar(storm ? 0.95 : 1);
+    if (gather > 0) cTint.lerp(c.shade, 0.45 * gather); // storm clouds are dark
+    CU.lit.value.copy(cTint);
     CU.mid.value.copy(cTint).lerp(c.shade, 0.32).lerp(c.horizon, 0.15);
     CU.low.value.copy(cTint).lerp(c.shade, 0.72).lerp(c.horizon, 0.12);
   } else {
@@ -370,10 +345,11 @@ function updateClouds(on, skyColor, sunPos, day, storm, dt) {
     const a = m.userData.a + t * 0.004; // drifting round, slowly
     m.position.set(
       camera.position.x + Math.cos(a) * m.userData.d,
-      camera.position.y + m.userData.h,
+      camera.position.y + m.userData.h * (1 - 0.25 * gather),
       camera.position.z + Math.sin(a) * m.userData.d,
     );
     m.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));
+    m.scale.copy(m.userData.size).multiplyScalar(1 + 1.1 * gather);
   }
 }
 // Called every frame outdoors: sky colour, how far round the sun is (0 dawn to 1 dusk, day 0..1), and the storm.
@@ -406,43 +382,20 @@ function updateSky(skyColor, sunPos, day, storm, dt) {
     }
   }
   updateClouds(on && !Q.lite, skyColor, sunPos, day, storm, dt);
-  // what falls in the storm
-  const kind = Q.weather > 0 && storm && !R.indoors(V.S) ? kindOf(storm.name) : '';
-  if (kind !== fallKind || (fall && fallN !== Math.max(1, Math.round(Q.weather * (FALL[kind] || { n: 1 }).n)))) {
-    if (fall) {
-      scene.remove(fall);
-      fall.geometry.dispose();
-      fall.material.dispose();
-      fall = null;
-    }
-    fallKind = kind;
-    if (kind) scene.add((fall = makeFall(kind)));
-  }
-  if (fall) {
-    const f = FALL[kind],
-      a = fall.geometry.attributes.position,
-      p = a.array,
-      wind = Math.sin(performance.now() / 3000) * f.drift;
-    for (let i = 0; i < p.length; i += 3) {
-      p[i + 1] -= f.speed * dt;
-      p[i] += wind * dt;
-      p[i + 2] += f.drift * 0.3 * dt;
-      if (p[i + 1] < 0) p[i + 1] += BOX;
-      if (p[i] > BOX) p[i] -= 2 * BOX;
-      if (p[i] < -BOX) p[i] += 2 * BOX;
-      if (p[i + 2] > BOX) p[i + 2] -= 2 * BOX;
-    }
-    a.needsUpdate = true;
-    fall.position.set(P.x, P.y - BOX * 0.4, P.z);
-  }
+  // what falls in the storm (weather.js)
+  air
+    .setRGB(1, 1, 1)
+    .lerp(skyColor, 0.4)
+    .multiplyScalar(0.3 + 0.7 * day);
+  updateFall(storm && !R.indoors(V.S) ? kindOf(storm.name) : '', air, dt);
 }
+const air = new THREE.Color();
 function hideSky() {
   hideSkyline();
   if (dome) dome.visible = whisk.visible = false;
   if (clouds) clouds.visible = false;
-  if (fall) fall.visible = false;
+  hideFall();
 }
-function showFall() {
-  if (fall) fall.visible = true;
-}
-export { updateSky, hideSky, showFall, kindOf };
+// the colour of the sky between the horizon and the zenith now
+const skyBand = () => DU.cM.value;
+export { updateSky, hideSky, kindOf, skyBand };

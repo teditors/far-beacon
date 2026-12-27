@@ -17,6 +17,7 @@
      crisp, irregular edge, with a thin darker line along it.
 
    Cost: three texture reads a pixel (five on High, one on Fallback). */
+import { lerp } from './ctx.js';
 import { Q } from './quality.js';
 import { CEL, celMat, patch } from './cel.js';
 import { REACH, UNITS as U, board, heights, noiseField, dataTexture, stones, toByte } from './paint.js';
@@ -243,7 +244,8 @@ function plainTint(c, k) {
   }
   const lum = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11,
     f = lum > 0.5 ? (0.5 + (lum - 0.5) * 0.4) / lum : 1;
-  for (let e = 0; e < 3; e++) c[e] *= f;
+  // (snow is white, and a little blue, whatever the land's own colour)
+  for (let e = 0; e < 3; e++) c[e] = lerp(c[e] * f, [0.64, 0.7, 0.8][e], 0.8 * Math.min(1, k[3]));
   return c;
 }
 let PLAIN = null;

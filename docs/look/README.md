@@ -39,6 +39,7 @@ makes a contact sheet of a set.
 | `ruin` | a ruin as you walk up to it |
 | `castle`, `door`, `camp` | landmarks: the locked place as a castle, a door to another world, a raiders' camp at dusk |
 | `dunes`, `snow`, `meadow` | the land: a mesa's beds of rock, a cold land with a spire, a moor with ferns, logs and toadstools |
+| `sea`, `ice`, `rain`, `blizzard` | water: a bay and a frozen lake; storms |
 
 **Commission 8** (`before/` is v0.18 on High; `after/` is commission 8 on High; same places and framing):
 

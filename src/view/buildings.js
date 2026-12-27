@@ -139,7 +139,7 @@ function setNight(night) {
    nothing. */
 let PUFF = null;
 function smokeOf(at, color) {
-  const n = 7,
+  const n = 9,
     pos = new Float32Array((at.length / 3) * n * 3),
     seed = new Float32Array((at.length / 3) * n);
   for (let c = 0, q = 0; c < at.length; c += 3)
@@ -156,7 +156,7 @@ function smokeOf(at, color) {
     c.width = c.height = 64;
     const x = c.getContext('2d');
     for (const [col, dy, k] of [
-      ['rgb(178,180,190)', 2, 1],
+      ['rgb(206,208,216)', 2, 1],
       ['rgb(255,255,255)', -3, 0.86],
     ]) {
       x.fillStyle = col;
@@ -185,7 +185,10 @@ function smokeOf(at, color) {
   patch(m, 'smoke', (sh) => {
     sh.uniforms.sTime = WIND.time;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float seed;\nuniform float sTime;\nvarying float vFade;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute float seed;\nuniform float sTime;\nvarying float vFade;\nvarying float vTurn;',
+      )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -193,11 +196,17 @@ float ph = fract(sTime * 0.08 + seed);
 transformed.y += ph * 13.0;
 transformed.x += ph * ph * 6.0 + sin(sTime * 0.7 + seed * 9.0) * 0.6;
 transformed.z += ph * ph * 2.0;
-vFade = sin(ph * 3.14159);`,
+vFade = min(1.0, sin(ph * 3.14159) * 1.4);
+vTurn = 1.1 * sin(seed * 41.0) + ph * 0.8;`,
       )
-      .replace('gl_PointSize = size;', 'gl_PointSize = size * (0.5 + ph * 2.0);');
+      .replace('gl_PointSize = size;', 'gl_PointSize = size * (0.4 + ph * 1.7 + 0.35 * fract(seed * 7.3));');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vFade;')
+      .replace('#include <common>', '#include <common>\nvarying float vFade;\nvarying float vTurn;')
+      .replace(
+        '#include <map_particle_fragment>',
+        `vec2 pc = gl_PointCoord - 0.5; // each puff turned its own way, so that no two in a row are alike
+diffuseColor *= texture2D(map, vec2(pc.x * cos(vTurn) - pc.y * sin(vTurn), -pc.x * sin(vTurn) - pc.y * cos(vTurn)) + 0.5);`,
+      )
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vFade;');
   });
   const p = new THREE.Points(g, m);
