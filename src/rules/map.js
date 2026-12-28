@@ -29,7 +29,7 @@ const groundHere = (s) => terrainInfo(s, s.terrain[here(s)]);
 // (a town's old standing folk are not there when its people are at home: residents.js)
 const siteHere = (s) => {
   const st = s.sites[here(s)] || null;
-  return st && st.kind === 'folk' && !(s.off && s.off.residents) ? null : st;
+  return st && st.kind === 'folk' ? null : st;
 };
 const isShelter = (site) =>
   !!site &&

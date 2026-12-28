@@ -257,7 +257,6 @@ function tentModel(col, s) {
   }
   return g;
 }
-const FOLK = [0x6a6a5a, 0x7a5a3a, 0x4a5a7a, 0x8a6a4a, 0x5a6a4a, 0x8a4a3a, 0x6a5a7a, 0xa08a60];
 // one of the made parts of levelparts.js, standing by itself
 function part(name, more) {
   const g = new THREE.Group(),
@@ -282,29 +281,19 @@ function postSign(g, id) {
   m.rotation.y = 0.4;
   g.add(m, box(0.14, 3.3, 0.14, std(0x5a4030), 1.5, 1.65, -1.05));
 }
-function interiorSite(st, ts, inTown, k, lived) {
+function interiorSite(st, ts, inTown, k) {
   const g = new THREE.Group(),
     look = R.levelLook(V.S),
     roofed = !!look && look.ceiling !== false;
-  if (lived && (KEEPERS.includes(st.kind) || R.byId(R.C.townLife.services, st.kind))) {
+  // (the keepers themselves are inside, or drawn where their day has them: residents.js)
+  if (KEEPERS.includes(st.kind) || R.byId(R.C.townLife.services, st.kind)) {
     if (st.kind === 'inn') g.add(part('barrels').translateX(1.4));
     if (st.kind === 'shop') g.add(part('crates').translateZ(-1.1));
+    // no house of their own to hang it on: the sign stands on a post
     if (!R.interiorsOn(V.S, V.townId) && R.byId(R.C.townLife.services, st.kind)) postSign(g, st.kind);
-  } else if (st.kind === 'elder') g.add(person(0x8a2c2c, 0x5a1c1c, k, 'robe', 'elder'));
-  else if (st.kind === 'inn') g.add(person(0x7a5a2e, 0, k, 'apron', 'inn'), part('barrels').translateX(1.4));
-  else if (st.kind === 'shop') g.add(person(0x2f5f8f, 0, k, 'coat', 'shop'), part('crates').translateZ(-1.1));
-  else if (st.kind === 'well') g.add(BUILD.well());
-  else if (st.kind === 'folk') g.add(person(FOLK[hashStr(st.name || '') % FOLK.length], 0, hashStr(st.name || '')));
+  } else if (st.kind === 'well') g.add(BUILD.well());
   else if (st.kind === 'grave') g.add(part('grave'));
-  else if (R.C.townLife && R.byId(R.C.townLife.services, st.kind)) {
-    // a person at the door of their trade, and the sign of it
-    const sv = R.byId(R.C.townLife.services, st.kind);
-    g.add(person(sv.color, sv.hat, k, null, sv.id));
-    if (!(R.interiorsOn && R.interiorsOn(V.S, V.townId))) {
-      // no house of their own to hang it on: the sign stands on a post beside them
-      postSign(g, sv.id);
-    }
-  } else if ((st.kind === 'exit' || st.kind === 'gate') && inTown) g.add(part('gate', { ts }));
+  else if ((st.kind === 'exit' || st.kind === 'gate') && inTown) g.add(part('gate', { ts }));
   else if (st.kind === 'exit' || st.kind === 'stairsUp') {
     g.add(part('up', { roofed }));
     const beam = pillar('beam', roofed ? 6 : 14, 1.7, st.kind === 'exit' ? 0xfff1c0 : 0xe0a84a, 0.35);
@@ -1003,10 +992,6 @@ function treesNear(force) {
   if (staticGroup.userData.grass) staticGroup.userData.grass.update(x, z, force);
   if (staticGroup.userData.scatter) staticGroup.userData.scatter.update(x, z, force);
 }
-// each townsperson's own id: the rules keep the same object for them as they move about (two may share a name)
-const FOLK_IDS = new WeakMap();
-let folkN = 0;
-const folkId = (st) => FOLK_IDS.get(st) || (FOLK_IDS.set(st, ++folkN + ':' + st.name), FOLK_IDS.get(st));
 const HP = new Map(); // creatures' health when last drawn, to see a hit land
 const hashStr = (s) => {
   let h = 7;
@@ -1157,40 +1142,20 @@ function drawArea(id, kind, nb, L) {
   if (indoor)
     for (const k in map.sites) {
       const st = map.sites[k],
-        [x, y, z] = at(+k),
-        lived = kind === 'town' && R.residentsOn(V.S);
-      if (lived && st.kind === 'folk') continue; // the people of the town are drawn where their day has them
-      const g = interiorSite(st, ts, kind === 'town', +k, lived);
+        [x, y, z] = at(+k);
+      if (st.kind === 'folk') continue; // the people of the town are drawn where their day has them
+      const g = interiorSite(st, ts, kind === 'town', +k);
       g.position.set(x, y, z);
       if (st.kind === 'elder' || st.kind === 'inn' || st.kind === 'shop') g.rotation.y = Math.atan2(P.x - x, P.z - z);
-      else if (st.kind === 'folk') g.rotation.y = (+k * 2.4) % 6.28;
       else if (kind !== 'town' && ['exit', 'stairsUp', 'throne', 'stone', 'grave'].includes(st.kind))
         g.rotation.y = facing(map, +k);
       dynGroup.add(g);
       let who = null; // the person's figure, within the group of their place
       g.traverse((o) => (who = who || (o.userData.actor ? o : null)));
-      if (who)
-        track(
-          g,
-          who,
-          st.kind === 'folk'
-            ? // a townsperson is known by name, wherever the rules have them stand: they walk there
-              { key: 'folk:' + id + ':' + folkId(st), speed: 1.4, roam: ts * 0.3, rise: false }
-            : { key: 'site:' + id + ':' + k },
-        );
-      // Super Feline Mode (C9.5): most townsfolk have a cat, which walks the streets near them
-      if (who && st.kind === 'folk' && feline() && hashStr(st.name || '') % 3 !== 0) {
-        const h = hashStr(st.name || ''),
-          cg = new THREE.Group();
-        cg.add(creatureActor('housecat', 0xffffff, FURS[h % FURS.length]));
-        cg.position.set(x + 1.2, y, z + 0.6);
-        cg.rotation.y = (h % 628) / 100;
-        dynGroup.add(cg);
-        track(cg, cg.children[0], { key: 'cat:' + id + ':' + folkId(st), speed: 2.2, roam: ts * 0.45, rise: false });
-      }
+      if (who) track(g, who, { key: 'site:' + id + ':' + k });
     }
   // the people of the town, in its streets and in its rooms (C11)
-  if ((kind === 'town' || kind === 'house') && R.residentsOn(V.S)) {
+  if (kind === 'town' || kind === 'house') {
     let cap = 6;
     if (kind === 'town') {
       cap = 3;

@@ -135,7 +135,7 @@ import './relics.js';
 import './lairs.js';
 import './farfinds.js';
 import { serviceInfo, useService } from './townlife.js';
-import { amends, answerCaught, crimeOn, eyesOn, eyesWord } from './crime.js';
+import { amends, answerCaught, eyesOn, eyesWord } from './crime.js';
 import {
   clockHour,
   doorNow,
@@ -149,7 +149,6 @@ import {
   peopleNear,
   peopleOf,
   personById,
-  residentsOn,
   sayingsOf,
   spotsOf,
   talkInfo,
@@ -212,7 +211,6 @@ import {
   readLine,
   readMarks,
   sceneText,
-  scriptOn,
   signChar,
   signOfChar,
   signShape,
@@ -223,7 +221,7 @@ import {
 } from './script.js'; // commission 11: after everything that puts places on the land
 import { beastsOf, guardOf, isOpen as sealOpen, scare, sealHere, takeShaft, trySeal, weakOf } from './carvings.js';
 import { rumour } from './townlife.js';
-import { allTies, bare as stoneBare, copyStone, songOf, tiesIn, tiesOn } from './ties.js';
+import { allTies, bare as stoneBare, copyStone, songOf, tiesIn } from './ties.js';
 import { setTheme, themeById, themeOf, themeRolled, themed } from './theme.js'; // commission 9: words only
 
 const api = {
@@ -234,7 +232,6 @@ const api = {
   copyStone,
   songOf,
   tiesIn,
-  tiesOn,
   beastsOf,
   guardOf,
   sealOpen,
@@ -260,7 +257,6 @@ const api = {
   readLine,
   readMarks,
   sceneText,
-  scriptOn,
   signChar,
   signOfChar,
   signShape,
@@ -356,7 +352,6 @@ const api = {
   serviceInfo,
   amends,
   answerCaught,
-  crimeOn,
   eyesOn,
   eyesWord,
   clockHour,
@@ -371,7 +366,6 @@ const api = {
   peopleNear,
   peopleOf,
   personById,
-  residentsOn,
   sayingsOf,
   spotsOf,
   talkInfo,

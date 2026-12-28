@@ -1,5 +1,5 @@
 /* Where the script and the townspeople meet (commission 11): what people say of the old writing is true, every tie can be
-   followed to its end by somebody playing, and with the switch off nothing is there. Usage: node tests/ties.test.js [worlds] */
+   followed to its end by somebody playing. Usage: node tests/ties.test.js [worlds] */
 const { Rules: R } = require('./lib');
 const C = R.C,
   N = +process.argv[2] || 60;
@@ -15,8 +15,8 @@ const kinds = {};
 const said = new Set();
 
 // a world with a traveller who cannot be hurt, standing in a town
-function play(seed, off) {
-  const s = R.newGame(seed, off);
+function play(seed) {
+  const s = R.newGame(seed);
   R.setCharacter(s, Object.assign(R.makeChar(Math.random, s), { cls: 'fighter' }));
   s.godMode = true;
   return s;
@@ -227,7 +227,7 @@ for (let i = 0; i < N; i++) {
     }
   }
 }
-// the other towns, and the switch
+// the other towns
 {
   let towns = 0,
     some = 0;
@@ -245,13 +245,6 @@ for (let i = 0; i < N; i++) {
     for (const x of R.worldNotes(s)) ok(!/[{}]|undefined/.test(x.text), 'a note has a gap in it: ' + x.text);
   }
   ok(some > towns * 0.2 && some < towns * 0.9, 'some towns have a tie, not all (' + some + ' of ' + towns + ')');
-  const o = play(4000, { ties: true });
-  toTown(o, 'town');
-  ok(!R.tiesIn(o, 'town').length && !R.marksIn(o, 'town').length, 'switched off, there is nothing');
-  const a = R.newGame(4000, { ties: true }),
-    b = R.newGame(4000);
-  for (const x of [a, b]) delete x.off, delete x.script;
-  ok(R.serialize(a) === R.serialize(b), 'the world is the same with it on or off');
   // what is said has no gaps in it
   for (const seed of [4000, 4017, 4034, 4051, 4068, 4085]) {
     const s = play(seed);

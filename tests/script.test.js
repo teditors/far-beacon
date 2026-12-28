@@ -434,12 +434,6 @@ for (let i = 0; i < N; i++) {
     }
     ok(seen, 'some towns keep the old lore');
   }
-  // off: nothing is there, and nothing breaks
-  const o = R.newGame(11, { script: true });
-  ok(!R.marksIn(o, 'overworld').length && !R.scriptOn(o), 'switched off, nothing is written');
-  const on = R.newGame(11);
-  for (const x of [o, on]) delete x.off, delete x.script;
-  ok(R.serialize(o) === R.serialize(on), 'the land is the same with it on or off');
 }
 const f1 = (v) => (v / N).toFixed(1);
 console.log(

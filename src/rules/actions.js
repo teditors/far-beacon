@@ -1,5 +1,5 @@
 /* Everything the player can do outside a fight. */
-import { AXES, civOf, learn, trait } from './civ.js';
+import { civOf, learn, trait } from './civ.js';
 import { enemyTurn, stepCreatures } from './combat.js';
 import { C, H, TERR, W, WALL, biomeOf, byId, clamp, clock, emit, godOf, idx, say, srand, stormOf } from './core.js';
 import { autoEquip } from './equipment.js';
@@ -496,9 +496,7 @@ function search(s) {
     st.searched = true;
     s.known.civ = true;
     learn(s, 'habit');
-    const left = AXES.filter((a) => !s.civKnown[a]);
-    // with the script (C11) the rest is read on their walls, not told
-    if (left.length && s.off.script) learn(s, left[Math.floor(srand(s) * left.length)]);
+    // (the rest is read on their walls: script.js)
     let burned = 0;
     for (let i = 0; i < sr.items; i++) {
       if (srand(s) >= sr.itemChance) continue;

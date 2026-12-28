@@ -1,5 +1,5 @@
 /* Where the two meet (commission 11): what the people of the towns have to do with the lost people's writing. Content:
-   content/ties.js. Switch: `ties` (needs `script` and `residents`).
+   content/ties.js.
 
    A tie is made from what is there: who lives in a town (residents.js) and what is really cut in the country round it
    (script.js, carvings.js), on a stream of its own. The story's town has two and some others one, so each world has its
@@ -14,27 +14,15 @@
 import { C, FLOOR, W, H, WALL, idx, say, srand, stream } from './core.js';
 import { allTowns, areaRec, curTown, mapOf, townArea } from './areas.js';
 import { buildingsOf, houseLayout, interiorsOn } from './houses.js';
-import { ACTIONS, NOTES, RUMOURS, SWITCHES } from './hooks.js';
+import { ACTIONS, NOTES, RUMOURS } from './hooks.js';
 import { genItem, itemName } from './items.js';
 import { gainXp } from './progress.js';
 import { mark } from './quest.js';
 import { stat, waterCap } from './stats.js';
 import { advance } from './systems.js';
-import { crimeOn, eyesOn } from './crime.js';
+import { eyesOn } from './crime.js';
+import { TALK_MORE, bumpName, clockHour, feel, hashOf, levelOf, peopleIn, peopleOf, personById } from './residents.js';
 import {
-  TALK_MORE,
-  bumpName,
-  clockHour,
-  feel,
-  hashOf,
-  levelOf,
-  peopleIn,
-  peopleOf,
-  personById,
-  residentsOn,
-} from './residents.js';
-import {
-  KEEPERS,
   MARKERS,
   MORE_LINES,
   canRead,
@@ -44,7 +32,6 @@ import {
   markHere,
   marksIn,
   peek,
-  scriptOn,
   showPlace,
   tellSigns,
   tellWay,
@@ -55,8 +42,6 @@ import {
 import { isOpen } from './carvings.js';
 
 const X = () => C.ties;
-SWITCHES.push(['ties', 'What the townspeople have to do with the old writing']);
-const tiesOn = (s) => scriptOn(s) && residentsOn(s) && !(s.off && s.off.ties);
 const keyOf = (t) => (t && t.id) || 'town';
 const flags = (s, t) => (s.ties && s.ties[t.id]) || {};
 const flag = (s, t, f) => {
@@ -69,7 +54,7 @@ const at = (k) => ({ x: k % W, y: Math.floor(k / W) });
 const MADE = new Map();
 // The ties of a town, or none if it has not been built yet.
 function tiesIn(s, town) {
-  if (!tiesOn(s) || !s.areas[town]) return [];
+  if (!s.areas[town]) return [];
   const t = allTowns(s).find((q) => keyOf(q) === town),
     map = t && mapOf(s, town);
   if (!t || !map || !map.terrain || !interiorsOn(s, town)) return [];
@@ -204,7 +189,6 @@ MARKERS.town = (s, rec, m, out) => {
     out.list.push({ id: rec.id + ':' + t.k, area: rec.id, k: t.k, kind: 'lintel', side: t.side, lines: [line] });
   }
 };
-KEEPERS.town = (s, rec) => (tiesOn(s) ? '1' : '');
 // The back room: a tile of floor in the room farthest from the door, before a stretch of bare outer wall: { k, wall }.
 function stoneSpot(L) {
   const last = L.rooms.length - 1,
@@ -240,7 +224,6 @@ MARKERS.house = (s, rec, m, out) => {
       tie: t.id,
     });
 };
-KEEPERS.house = KEEPERS.town;
 /* The grave: one more line on a stone that already stands in the country, there for whoever looks at it once the family's
    town is known (the town is made from the land, so its ties cannot be part of making the land's marks). */
 const graveLine = (s, t) => {
@@ -298,7 +281,7 @@ const theirs = (s) => s.player.items.find((i) => i.mark && !i.eq && !i.thing) ||
 const paidFor = (s) => s.player.coin >= X().stone.price;
 TALK_MORE.push({
   options(s, p, lv) {
-    if (!tiesOn(s) || p.age === 'child' || lv < 2) return [];
+    if (p.age === 'child' || lv < 2) return [];
     const out = [],
       put = (t, arg, label, go, note) => out.push({ id: 'tie', arg: t.kind + '.' + arg, label, go, note });
     for (const t of tiesIn(s, p.town)) {
@@ -463,8 +446,8 @@ function shutter(s, t) {
   if (flags(s, t).leave) return { open: true, word: 'with leave' };
   const p = personById(s, t.town, t.who[0]),
     here = peopleIn(s, s.area),
-    up = here.find((e) => e.w.awake && (e.p.home === t.home || !crimeOn(s))),
-    seen = up || (crimeOn(s) && eyesOn(s).see[0]);
+    up = here.find((e) => e.w.awake && e.p.home === t.home),
+    seen = up || eyesOn(s).see[0];
   if (seen) return { open: false, who: seen.p, word: seen.p.name + ' is up' };
   const q = here.find((e) => t.who.includes(e.p.id) && !e.w.awake);
   if (!q) return { open: false, word: 'shuttered: ' + p.name + ' has the key' };
@@ -508,7 +491,6 @@ function copyStone(s) {
 
 /* ---------- what is said of it, and what is remembered ---------- */
 RUMOURS.push((s, out) => {
-  if (!tiesOn(s)) return;
   const here = keyOf(curTown(s));
   for (const t of allTies(s)) {
     if (flags(s, t).done || (t.kind === 'rhyme' && (flags(s, t).heard || isOpen(s, t.door)))) continue;
@@ -525,7 +507,7 @@ RUMOURS.push((s, out) => {
   }
 });
 NOTES.push((s) => {
-  if (!tiesOn(s) || !s.ties) return [];
+  if (!s.ties) return [];
   const out = [];
   for (const t of allTies(s)) {
     const f = flags(s, t),
@@ -565,8 +547,8 @@ NOTES.push((s) => {
 });
 // The song that goes with a door, if it has been heard (for the window of the door itself).
 const songOf = (s, door) => {
-  const t = tiesOn(s) && s.ties && allTies(s).find((q) => q.kind === 'rhyme' && q.door === door && flags(s, q).heard);
+  const t = s.ties && allTies(s).find((q) => q.kind === 'rhyme' && q.door === door && flags(s, q).heard);
   return t ? { who: nm(s, t, 0), text: verse(s, t) } : null;
 };
 
-export { tiesOn, tiesIn, allTies, copyStone, songOf, bare };
+export { tiesIn, allTies, copyStone, songOf, bare };

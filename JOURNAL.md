@@ -1,12 +1,15 @@
 # Commission 11
 
+**On merging (v0.22):** Andrew merged all of it. The four switches of the run (`script`, `residents`, `crime`, `ties`) went,
+with every check of them and the code that only ran with one off: the old townsfolk who stood in the streets, keepers drawn
+at their doors, and the rule that you are always seen in a house (it still holds on clouds, rafts and in merfolk halls). The
+bot's 150 games are the same, move for move. An old save with one switched off has it on again. The bot's numbers below with
+a switch off can be had from the branch `commission/11` or the commit `10b586c`.
+
 The brief (COMMISSION.md): depth, not breadth. A script of the lost people that the player learns to read by evidence,
 people at home in the towns with days of their own, and the two meeting. Pieces, newest first.
 
 ## The whole of it
-
-The brief is done, on `commission/11`, with every check passing. Not merged: that is Andrew's to say. When it is, the four
-switches go (CLAUDE.md, "How features are built").
 
 | | Piece | Switch | Commit |
 | --- | --- | --- | --- |
@@ -60,10 +63,6 @@ switches go (CLAUDE.md, "How features are built").
 - Let a family's story go on: visit the ruin with them, or have somebody move house because of what you read.
 - A second hand of the script, older or in another world, that shares half its signs.
 - Play five worlds by hand and set the prices and rewards from that.
-
-**Row for `CHANGELOG.md` when this is merged**
-
-> | v0.22 | Commission 11: something to read, and somebody to tell. The lost people left a script of 36 signs, different in every world, cut on springs, ruins and stones; you work it out from where the signs stand, in a Notebook, and what you read is true: hidden water and shelter, sealed doors, what a guardian fears, the way below. Everybody in a town has a name, a home, a trade and a day: they sleep, work, eat together and remember you, and some can teach you a sign. Taking things from a house is theft only if somebody could see, and a town remembers it. And the two meet: an old song that opens a door, a family that does not know whose grave has their mark, a stone in two tongues behind a shutter. Pictures in `docs/look/c11/`. See `JOURNAL.md` |
 
 ## One world's script, from beginning to end
 

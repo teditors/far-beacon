@@ -199,8 +199,8 @@ for (let i = 0; i < N; i++) {
 }
 /* ---------- theft (rules/crime.js) ---------- */
 {
-  const fresh = (seed, off) => {
-      const s = R.newGame(seed, off);
+  const fresh = (seed) => {
+      const s = R.newGame(seed);
       R.setCharacter(s, Object.assign(R.makeChar(Math.random, s), { cls: 'fighter' }));
       s.weather = { storm: false, changeAt: 1e9 };
       s.player.stamina = 100;
@@ -318,30 +318,7 @@ for (let i = 0; i < N; i++) {
     R.emit(f, 'did', { id: 'rest' });
     ok(!name(f), 'a bad name never fades');
   }
-  // switched off, or with nobody at home: seen always, put back always
-  for (const off of [{ crime: true }, { residents: true }]) {
-    const s = fresh(11, off);
-    s.time = 1440 + 21 * 60;
-    enter(
-      s,
-      R.buildingsOf(s, 'town').find((b) => b.kind === 'inn'),
-    );
-    const t = R.thingsIn(s, s.area).find((x) => x.own && !R.thingKind(x.k).fixed);
-    s.player.x = t.x;
-    s.player.y = t.y;
-    const n = s.player.items.length;
-    R.takeThing(s, t.id);
-    ok(s.player.items.length === n && s.stats.caught === 1, 'the old rule does not hold when switched off');
-  }
   console.log('theft: ' + JSON.stringify(seenBy) + ', caught ' + caught);
-}
-/* off: the old townsfolk stand in the streets, and the streets are the same */
-{
-  const a = R.newGame(23),
-    b = R.newGame(23, { residents: true });
-  ok(!R.peopleOf(b, 'town').length, 'switched off, nobody has a day');
-  for (const x of [a, b]) delete x.off, delete x.script;
-  ok(R.serialize(a) === R.serialize(b), 'the world is the same with them or without');
 }
 console.log(
   `${N} worlds, ${count.towns} towns of ${count.sizes.size} sizes in ${count.climates.size} lands, ${count.people} people followed for a day (${count.looks} looks); ` +

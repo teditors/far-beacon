@@ -16,17 +16,15 @@
 import { C, FLOOR, H, W, WALL, byId, emit, idx, on, say, srand, stream } from './core.js';
 import { allTowns, areaRec, curTown, inTown, mapOf, townById } from './areas.js';
 import { buildingsOf, houseLayout, interiorsOn } from './houses.js';
-import { ACTIONS, LAST_ACTIONS, NOTES, SWITCHES } from './hooks.js';
+import { ACTIONS, LAST_ACTIONS, NOTES } from './hooks.js';
 import { itemName } from './items.js';
 import { gainXp } from './progress.js';
 import { advance } from './systems.js';
 import { rumour } from './townlife.js';
 import { thingKind } from './things.js';
-import { isKnown, met, scriptOn, signChar, tellSigns, wordOf } from './script.js';
+import { isKnown, met, signChar, tellSigns, wordOf } from './script.js';
 
 const X = () => C.residents;
-SWITCHES.push(['residents', 'People at home, with days of their own']);
-const residentsOn = (s) => !(s.off && s.off.residents);
 const HM = 60;
 const hourOf = (time) => ((((time + 6 * HM) % 1440) + 1440) % 1440) / HM; // the clock starts at six in the morning
 const dayOf = (time) => Math.floor((time + 6 * HM) / 1440);
@@ -159,7 +157,7 @@ function townFolk(s, townId) {
   return F;
 }
 const peopleOf = (s, townId) => {
-  const F = residentsOn(s) && townFolk(s, townId);
+  const F = townFolk(s, townId);
   return F ? F.people : [];
 };
 const personById = (s, townId, id) => {
@@ -657,7 +655,6 @@ function atHome(s, p, what) {
 /* Everybody in an area now: [{ p, w }]. The view asks each time it draws, so the last answer is kept. */
 let LAST = null;
 function peopleIn(s, area) {
-  if (!residentsOn(s)) return [];
   const rec = s.areas[area],
     townId = rec
       ? rec.kind === 'town'
@@ -678,13 +675,13 @@ function peopleIn(s, area) {
 // Does anybody live or work in this house?
 const livedIn = (s, id) => {
   const rec = s.areas[id],
-    F = rec && rec.kind === 'house' && residentsOn(s) && townFolk(s, rec.town);
+    F = rec && rec.kind === 'house' && townFolk(s, rec.town);
   return !!F && F.people.some((p) => p.home === id || p.work === id);
 };
 
 /* ---------- doors that are shut ---------- */
 const keeperOf = (s, townId, kind) => {
-  const F = residentsOn(s) && townFolk(s, townId);
+  const F = townFolk(s, townId);
   return (F && F.keeper[kind]) || null;
 };
 // Is the door of a kind open now: 'open', 'shut' (nobody at work: they may be woken), or null if nobody keeps it.
@@ -845,9 +842,9 @@ function lines(s, p, w) {
   else if (s.year === 'drought') put(Y.dry, 1.2);
   else if (['hardwinter', 'longnight', 'longdark'].includes(s.year)) put(Y.frost, 2);
   if (s.quest && s.quest.told) put(Y[s.mended ? 'mended' : 'trouble'], s.mended ? 5 : 1.5);
-  if (!(s.off && s.off.crime) && ((s.taken && s.taken[p.home]) || []).length) put(Y.robbed, 3);
+  if (((s.taken && s.taken[p.home]) || []).length) put(Y.robbed, 3);
   if (lv >= 3) put(p.kin.length > 1 ? Y.family : Y.alone, 3), put(Y.gossip, 2);
-  if (scriptOn(s) && !p.signs.length && lv >= 2) put(Y.knower, 1.5);
+  if (!p.signs.length && lv >= 2) put(Y.knower, 1.5);
   let q = hash(p.seed, d, m[2], 'b') * pool.reduce((a, e) => a + e[1], 0);
   for (const [list, n] of pool)
     if ((q -= n) < 0) {
@@ -865,7 +862,7 @@ const TALK_MORE = [];
 // The person the window is open on: not part of the world, forgotten as soon as you move.
 let WITH = null;
 const withWhom = (s) => {
-  if (!WITH || !residentsOn(s) || WITH.time !== s.time || WITH.area !== s.area) return null;
+  if (!WITH || WITH.time !== s.time || WITH.area !== s.area) return null;
   return personById(s, WITH.town, WITH.id);
 };
 const same = (s) => WITH && ((WITH.time = s.time), (WITH.area = s.area));
@@ -898,7 +895,7 @@ function talkInfo(s) {
   if (lv > 1) {
     if (grown && m[6] !== d)
       opt.push({ id: 'news', label: 'Ask for news', go: 'Ask', note: lv > 2 ? null : 'they may not say much to a stranger' });
-    if (scriptOn(s) && grown && Object.keys(met(s)).length && !(m[4] && !newSigns(s, p).length))
+    if (grown && Object.keys(met(s)).length && !(m[4] && !newSigns(s, p).length))
       opt.push({
         id: 'signs',
         label: 'Show them your notebook',
@@ -1010,7 +1007,7 @@ function sleepAt(s, p) {
 // Who is near enough to speak to: across a room, or an arm or two away in the street.
 function near(s) {
   const rec = areaRec(s);
-  if (!residentsOn(s) || (rec.kind !== 'town' && rec.kind !== 'house')) return [];
+  if (rec.kind !== 'town' && rec.kind !== 'house') return [];
   const far = rec.kind === 'house' ? 2.3 : 1.5,
     p = s.player,
     out = [];
@@ -1021,7 +1018,7 @@ function near(s) {
   return out.sort((a, b) => a.d - b.d);
 }
 ACTIONS.push((s, st, a) => {
-  if (s.combat || !residentsOn(s)) return;
+  if (s.combat) return;
   const rec = areaRec(s);
   if (rec.kind !== 'town' && rec.kind !== 'house') return;
   const seen = near(s);
@@ -1055,15 +1052,14 @@ const BUSINESS = {
   mapmaker: 'Look at the maps',
   stable: 'Ask about a mule',
 };
-// The buttons at a door: as they were while it is open; a knock when it is not. Townsfolk of the old kind are not there.
+// The buttons at a door: as they were while it is open; a knock when it is not.
 LAST_ACTIONS.push((s, a) => {
   // nobody lies down in somebody else's front room (a friend finds you a bed: talkUse; the inn sells one)
-  if (residentsOn(s) && areaRec(s).kind === 'house' && livedIn(s, s.area)) return a.filter((x) => x.id !== 'sleep');
-  if (!residentsOn(s) || !inTown(s)) return a;
+  if (areaRec(s).kind === 'house' && livedIn(s, s.area)) return a.filter((x) => x.id !== 'sleep');
+  if (!inTown(s)) return a;
   const id = s.area,
     out = [];
   for (const x of a) {
-    if (x.id === 'townAsk' && x.section === 'folk') continue;
     if (x.id !== 'townAsk' || !X().hours[x.section]) out.push(x);
     else if (doorNow(s, id, x.section) !== 'shut') {
       const k = keeperOf(s, id, x.section);
@@ -1097,7 +1093,7 @@ on('plotDone', (s, d) => {
   for (const id of (p && p.friends) || []) bumpName(s, id, 3);
 });
 NOTES.push((s) => {
-  if (!residentsOn(s) || !s.folk) return [];
+  if (!s.folk) return [];
   const out = [];
   for (const t of allTowns(s)) {
     const id = townIdOf(t),
@@ -1123,7 +1119,6 @@ export {
   lines as sayingsOf,
   livedIn,
   townFolk,
-  residentsOn,
   peopleOf,
   personById,
   peopleIn,

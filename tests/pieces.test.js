@@ -16,12 +16,12 @@ const findSeed = (fn, from = 1) => {
 // are the ones listed.
 {
   need(
-    R.SWITCHES.map(([id]) => id).join() === 'script,residents,crime,ties,felineroll',
+    R.SWITCHES.map(([id]) => id).join() === 'felineroll',
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
-  const all = { year: true, plots: true, weather: true, thirst: true, interiors: true, felineroll: true },
+  const all = { year: true, plots: true, thirst: true, script: true, residents: true, crime: true, ties: true, felineroll: true },
     s = R.newGame(5, all);
-  need(Object.keys(s.off).join() === 'felineroll' && s.year && s.plots, 'a retired switch still switches something off');
+  need(Object.keys(s.off).join() === 'felineroll' && s.year && s.plots && R.peopleOf(s, 'town').length, 'a retired switch still switches something off');
   s.off = Object.assign({}, all);
   const back = R.deserialize(R.serialize(s)).state;
   need(Object.keys(back.off).join() === 'felineroll', 'a retired switch came back with an old save');
@@ -452,25 +452,6 @@ const findSeed = (fn, from = 1) => {
     }
   }
   need(Object.keys(sizes).length === 4, 'not every town size turned up: ' + Object.keys(sizes));
-  {
-    // townsfolk wander while you walk
-    // (with the people of C11 switched off)
-    const s = R.newGame(2, { residents: true }),
-      d = R.townDoor(s);
-    goPlace(s, { area: R.townArea(s), x: d.x, y: d.y });
-    s.creatures = [];
-    R.move(s, 0, -1);
-    const where = () =>
-        Object.keys(s.sites)
-          .filter((k) => s.sites[k].kind === 'folk')
-          .join(','),
-      before = where();
-    for (let i = 0; i < 12; i++) {
-      s.player.stamina = 100;
-      R.move(s, 0, i % 2 ? 1 : -1);
-    }
-    need(where() !== before, 'the townsfolk never moved');
-  }
   for (const k of ['heal', 'bless', 'learn', 'mapHome', 'mule']) need(used[k], 'no service ' + k + ' was ever used');
 }
 // The roster: many races and classes per world, moves that work, gains on a kill.
@@ -998,28 +979,29 @@ const findSeed = (fn, from = 1) => {
   need(!rich || richRooms / rich > 0.8, 'rooms: ' + richRooms + ' of ' + rich + ' rich houses have a dining room or a study');
   need(empties >= 3 && ruined === empties, 'rooms: ' + ruined + ' of ' + empties + ' abandoned houses look abandoned');
 }
-// Theft, the old rule (what C11's crime does instead is in residents.test.js): in a house where people live, taking a
-// thing is seen and undone; in an empty one it is not.
+// Theft where people live but in no house of their own (houses: residents.test.js): in a cloud city, a merfolk hall or a
+// floating town, taking a thing is seen and undone.
 {
-  const s = R.newGame(11, { crime: true });
-  R.setGodMode(s, true);
-  R.jumpTo(s, R.places(s).filter((p) => p.group === 'Houses')[2].id);
+  let s = null;
+  for (let seed = 1; seed <= 20 && !s; seed++) {
+    const w = R.newGame(seed);
+    R.setGodMode(w, true);
+    for (const p of R.places(w).filter((p) => p.group === 'Above' || p.group === 'Water')) {
+      R.jumpTo(w, p.id);
+      if (R.thingsIn(w, w.area).some((x) => x.own && !R.thingKind(x.k).fixed)) {
+        s = w;
+        break;
+      }
+    }
+  }
+  need(s, 'nobody lives in the sky or on the water');
   s.godMode = false;
   const seen = [];
   R.on('caught', (st, d) => st === s && seen.push(d));
-  const reach = (t) => {
-    for (let j = -1; j <= 1; j++)
-      for (let i = -1; i <= 1; i++)
-        if (R.passable(s, t.x + i, t.y + j)) {
-          s.player.x = t.x + i;
-          s.player.y = t.y + j;
-          return true;
-        }
-    return false;
-  };
-  const t = R.thingsLeft(s, s.area).find((x) => !R.thingKind(x.k).fixed && reach(x)),
+  const t = R.thingsLeft(s, s.area).find((x) => x.own && !R.thingKind(x.k).fixed),
     n = s.player.items.length;
-  need(t && t.own, 'a thing in a lived-in house is not owned');
+  s.player.x = t.x;
+  s.player.y = t.y;
   need(R.takeThing(s, t.id) && s.player.items.length === n && seen.length === 1 && seen[0].text, 'theft was not seen');
   need(
     R.thingsLeft(s, s.area).some((x) => x.id === t.id),

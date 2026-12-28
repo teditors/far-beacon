@@ -1,6 +1,6 @@
 /* Theft, for real (commission 11): in a house where people live (residents.js), taking a thing is theft, and you are
-   caught only if somebody could see you. Switch: `crime` (off, or with nobody at home, the old rule of theft.js: always
-   seen, always put back). Lines: content/residents.js, `crime`.
+   caught only if somebody could see you. (Where people live in no house, on a cloud or a raft, theft.js
+   has a simpler rule.) Lines: content/residents.js, `crime`.
 
    Who sees (eyesOn): somebody awake with a clear line to you, facing your way or close enough to touch, with light to see
    by; or somebody in the street right outside, by day. The button to take a thing says how it stands ("Lark is looking",
@@ -14,7 +14,7 @@
 import { C, W, WALL, clock, emit, on, say, srand } from './core.js';
 import { allTowns, areaRec, curTown } from './areas.js';
 import { houseOf, HOUSE_SCALE } from './houses.js';
-import { ACTIONS, LAST_ACTIONS, NOTES, SELL_CHECKS, SWITCHES } from './hooks.js';
+import { ACTIONS, LAST_ACTIONS, NOTES, SELL_CHECKS } from './hooks.js';
 import { itemName } from './items.js';
 import { siteHere } from './map.js';
 import { SOURCES, stat } from './stats.js';
@@ -33,13 +33,10 @@ import {
   peopleIn,
   peopleOf,
   personById,
-  residentsOn,
 } from './residents.js';
 
 const X = () => C.residents.crime;
-SWITCHES.push(['crime', 'Theft that can go unseen, and a name to lose']);
-const crimeOn = (s) => residentsOn(s) && !(s.off && s.off.crime);
-const inHome = (s) => crimeOn(s) && areaRec(s).kind === 'house' && livedIn(s, s.area);
+const inHome = (s) => areaRec(s).kind === 'house' && livedIn(s, s.area);
 const townKey = (t) => (t && t.id) || 'town';
 
 /* ---------- who sees ---------- */
@@ -193,7 +190,7 @@ function answerCaught(s, id) {
 }
 // A thing taken unseen remembers where it is from, and a house that keeps losing things begins to wonder.
 on('took', (s, { t, item, rec }) => {
-  if (!t.own || !crimeOn(s) || rec.kind !== 'house') return;
+  if (!t.own || rec.kind !== 'house') return;
   item.thing.from = s.area;
   if (LETTING) return;
   const gone = ((s.taken && s.taken[s.area]) || []).length;
@@ -229,7 +226,7 @@ SOURCES.push({
   id: 'crime',
   label: 'your name in town',
   fn: (s, out) => {
-    if (!s.name || !crimeOn(s)) return;
+    if (!s.name) return;
     const k = areaRec(s).kind;
     if (k !== 'town' && k !== 'house') return;
     const n = nameIn(s, townKey(curTown(s)));
@@ -250,7 +247,7 @@ const atElder = (s) => {
     st = siteHere(s);
   return (rec.kind === 'house' && rec.b.kind === 'elder') || (rec.kind === 'town' && st && st.kind === 'elder');
 };
-const owed = (s) => (crimeOn(s) && s.name && Math.min(0, s.name[townKey(curTown(s))] || 0)) || 0;
+const owed = (s) => (s.name && Math.min(0, s.name[townKey(curTown(s))] || 0)) || 0;
 const price = (n) => -n * 4;
 function amends(s, how) {
   const n = owed(s),
@@ -303,17 +300,15 @@ LAST_ACTIONS.push((s, a) => {
 // giving a stolen thing back, to anybody of its house
 TALK_MORE.push({
   options: (s, p) =>
-    crimeOn(s)
-      ? s.player.items
-          .filter((i) => i.thing && i.thing.from && (i.thing.from === p.home || i.thing.from === p.work))
-          .slice(0, 2)
-          .map((i) => ({
-            id: 'giveback',
-            arg: i.id,
-            label: 'Give back the ' + itemName(i),
-            go: 'Give',
-          }))
-      : [],
+    s.player.items
+      .filter((i) => i.thing && i.thing.from && (i.thing.from === p.home || i.thing.from === p.work))
+      .slice(0, 2)
+      .map((i) => ({
+        id: 'giveback',
+        arg: i.id,
+        label: 'Give back the ' + itemName(i),
+        go: 'Give',
+      })),
   use: (s, p, id, arg) => {
     if (id !== 'giveback') return null;
     s.player.items = s.player.items.filter((i) => i.id !== arg);
@@ -324,7 +319,7 @@ TALK_MORE.push({
 });
 // the merchant knows whose it is
 SELL_CHECKS.push((s, it) => {
-  const from = crimeOn(s) && it.thing && it.thing.from,
+  const from = it.thing && it.thing.from,
     t = curTown(s);
   if (!from || from.slice(2, from.lastIndexOf(':')) !== townKey(t)) return false;
   const p = peopleOf(s, townKey(t)).find((q) => q.home === from || q.work === from);
@@ -346,7 +341,6 @@ const NAMEWORDS = [
   [99, 'as good as one of their own'],
 ];
 NOTES.push((s) => {
-  if (!crimeOn(s)) return [];
   return allTowns(s)
     .map((t) => [t, nameIn(s, townKey(t))])
     .map(([t, n]) => [t, n, (NAMEWORDS.find(([at]) => n <= at) || [])[1]])
@@ -357,4 +351,4 @@ NOTES.push((s) => {
       text: 'It is ' + w + '.' + (n < 0 ? ' It will fade; or pay what you owe, or work it off, at the elder’s.' : ''),
     }));
 });
-export { answerCaught, amends, crimeOn, eyesOn, eyesWord, inHome };
+export { answerCaught, amends, eyesOn, eyesWord, inHome };

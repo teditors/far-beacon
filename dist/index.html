@@ -1035,7 +1035,7 @@
       if (!window.THREE)
         document.getElementById('log').innerHTML =
           '<li class="bad new">The 3D library did not load. Check your connection and reload the page.</li>';
-      var GAME_VERSION = 'v0.21';
+      var GAME_VERSION = 'v0.22';
       var INTRO_EXTRA = 'Your goal is on the top panel. Stores are in Pack; controls and past messages are in Menu.';
     </script>
     <script>
@@ -10268,7 +10268,7 @@
   var groundHere = (s) => terrainInfo(s, s.terrain[here(s)]);
   var siteHere = (s) => {
     const st = s.sites[here(s)] || null;
-    return st && st.kind === "folk" && !(s.off && s.off.residents) ? null : st;
+    return st && st.kind === "folk" ? null : st;
   };
   var isShelter = (site) => !!site && (site.kind === "cave" || site.kind === "ruin" || site.kind === "well" || site.kind === "town" || site.kind === "vault" || site.kind === "hamlet" || site.kind === "shelter");
   var inShelter = (s) => indoors(s) || isShelter(siteHere(s));
@@ -11959,8 +11959,6 @@
       st.searched = true;
       s.known.civ = true;
       learn(s, "habit");
-      const left = AXES.filter((a) => !s.civKnown[a]);
-      if (left.length && s.off.script) learn(s, left[Math.floor(srand(s) * left.length)]);
       let burned = 0;
       for (let i = 0; i < sr.items; i++) {
         if (srand(s) >= sr.itemChance) continue;
@@ -13933,10 +13931,6 @@
     const st = doorHere(s);
     if (!st) return null;
     const p = s.player, opt = [], text = [];
-    if (st.kind === "folk") {
-      if (!st.said) st.said = rumour(s);
-      return { title: st.name + ", " + st.role, text: [st.said], options: [] };
-    }
     if (st.kind === "grave") return { title: "A grave", text: ["Here lies " + st.name + ". " + st.text], options: [] };
     const sv = svc(st.kind);
     if (!sv) return null;
@@ -14049,23 +14043,6 @@
     return true;
   }
   on("did", (s, d) => {
-    if (d.id !== "move" || !inTown(s) || !(s.off && s.off.residents)) return;
-    for (const k of Object.keys(s.sites)) {
-      const st = s.sites[k];
-      if (st.kind !== "folk" || srand(s) > 0.3) continue;
-      const x = k % W, y = Math.floor(k / W), [dx, dy] = [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1]
-      ][Math.floor(srand(s) * 4)], nk = idx(x + dx, y + dy);
-      if (x + dx < 1 || y + dy < 1 || x + dx > W - 2 || y + dy > H - 2) continue;
-      if (s.terrain[nk] !== FLOOR || s.sites[nk] || x + dx === s.player.x && y + dy === s.player.y) continue;
-      s.sites[nk] = st;
-      delete s.sites[k];
-    }
-  });
-  on("did", (s, d) => {
     if (d.id !== "move") return;
     const st = siteHere(s);
     if (st && st.kind === "temple" && !s.known.god) {
@@ -14081,7 +14058,6 @@
   ACTIONS.push((s, st, a) => {
     if (!st || s.combat || !inTown(s)) return;
     if (svc(st.kind)) a.push({ id: "townAsk", section: st.kind, label: "Talk to " + st.name, hint: svc(st.kind).role });
-    if (st.kind === "folk") a.push({ id: "townAsk", section: "folk", label: "Talk to " + st.name, hint: st.role });
   });
   SOURCES.push({
     id: "townlife",
@@ -15656,9 +15632,7 @@
 
   // src/rules/script.js
   var X5 = () => C.script;
-  SWITCHES.push(["script", "The script of the lost people"]);
   SITE_NAME.slab = "marked stone";
-  var scriptOn = (s) => !(s.off && s.off.script);
   var homeSeed = (s) => s.realm && s.realms && s.realms.home ? s.realms.home.seed : s.seed;
   var SET = 3;
   var DIRS2 = { east: [1, 0], west: [-1, 0], south: [0, 1], north: [0, -1] };
@@ -15706,7 +15680,7 @@
   var KEEPERS = {};
   var theMarks = (s, area) => {
     const rec = s.areas[area], land3 = rec && rec.kind === "region";
-    if (!scriptOn(s) || !rec || !land3 && !MARKERS[rec.kind] || area !== s.area && !rec.map) return { list: [], hidden: [] };
+    if (!rec || !land3 && !MARKERS[rec.kind] || area !== s.area && !rec.map) return { list: [], hidden: [] };
     const [base, others] = land3 ? asFound(s, area) : [[], []], kept4 = KEEPERS[rec.kind] ? KEEPERS[rec.kind](s, rec, mapOf(s, area)) : "", key3 = [homeSeed(s), s.seed, area, base.join(";"), others.join()].concat(kept4, Object.values(s.civ).join()).join("|");
     if (MARKS2.has(key3)) return MARKS2.get(key3);
     const out = land3 ? makeMarks(s, rec, mapOf(s, area), base, others) : { list: [], hidden: [] };
@@ -15972,7 +15946,7 @@
     for (const id in b.n) b.n[id].l.forEach((l, i) => b.r[id + "#" + i] && showLine(s, b.n[id], l));
   }
   var hiddenHere = (s) => {
-    if (!inOverworld(s) || !scriptOn(s)) return null;
+    if (!inOverworld(s)) return null;
     const k = idx(s.player.x, s.player.y);
     return hiddenIn(s, s.area).find((h) => h.k === k && !peek(s).f[h.id]) || null;
   };
@@ -16013,7 +15987,7 @@
     }
   }
   on("did", (s, d) => {
-    if (!scriptOn(s) || s.over) return;
+    if (s.over) return;
     if (["move", "setCharacter", "nextTraveller", "enterDeep", "enterVault", "goDown"].includes(d.id)) {
       if (d.id === "nextTraveller") remap(s);
       if (d.id === "setCharacter" || d.id === "nextTraveller") scholar(s);
@@ -16070,7 +16044,7 @@
     return true;
   }
   ACTIONS.push((s, st, a) => {
-    if (s.combat || !scriptOn(s) || s.player.aloft) return;
+    if (s.combat || s.player.aloft) return;
     const mk = markHere(s);
     if (hiddenHere(s)) a.push({ id: "liftSlab", label: "Lift the flat stone", hint: "15 min" });
     if (mk && mk.kind !== "two" && (MANY[mk.kind] !== void 0 || mk.kind === "picture" || mk.kind === "stone"))
@@ -16087,7 +16061,6 @@
       });
   });
   NOTES.push((s) => {
-    if (!scriptOn(s)) return [];
     const b = peek(s), n = Object.keys(b.k).length, seen4 = Object.keys(met(s)).length;
     return seen4 ? [
       {
@@ -16134,8 +16107,6 @@
 
   // src/rules/residents.js
   var X6 = () => C.residents;
-  SWITCHES.push(["residents", "People at home, with days of their own"]);
-  var residentsOn = (s) => !(s.off && s.off.residents);
   var HM = 60;
   var hourOf = (time) => ((time + 6 * HM) % 1440 + 1440) % 1440 / HM;
   var dayOf = (time) => Math.floor((time + 6 * HM) / 1440);
@@ -16243,7 +16214,7 @@
     return F2;
   }
   var peopleOf = (s, townId2) => {
-    const F2 = residentsOn(s) && townFolk(s, townId2);
+    const F2 = townFolk(s, townId2);
     return F2 ? F2.people : [];
   };
   var personById = (s, townId2, id) => {
@@ -16624,7 +16595,6 @@
   }
   var LAST = null;
   function peopleIn(s, area) {
-    if (!residentsOn(s)) return [];
     const rec = s.areas[area], townId2 = rec ? rec.kind === "town" ? area : rec.kind === "house" ? rec.town : null : area.startsWith("h:") ? area.slice(2, area.lastIndexOf(":")) : null;
     if (!townId2) return [];
     const key3 = [s.seed, s.realm || "", townId2, s.time, s.weather && s.weather.storm, s.woken ? s.woken.until : ""].join("|");
@@ -16633,11 +16603,11 @@
     return LAST.all.filter((e) => e.w.area === area);
   }
   var livedIn = (s, id) => {
-    const rec = s.areas[id], F2 = rec && rec.kind === "house" && residentsOn(s) && townFolk(s, rec.town);
+    const rec = s.areas[id], F2 = rec && rec.kind === "house" && townFolk(s, rec.town);
     return !!F2 && F2.people.some((p) => p.home === id || p.work === id);
   };
   var keeperOf = (s, townId2, kind2) => {
-    const F2 = residentsOn(s) && townFolk(s, townId2);
+    const F2 = townFolk(s, townId2);
     return F2 && F2.keeper[kind2] || null;
   };
   function doorNow(s, townId2, kind2) {
@@ -16741,9 +16711,9 @@
     else if (s.year === "drought") put3(Y2.dry, 1.2);
     else if (["hardwinter", "longnight", "longdark"].includes(s.year)) put3(Y2.frost, 2);
     if (s.quest && s.quest.told) put3(Y2[s.mended ? "mended" : "trouble"], s.mended ? 5 : 1.5);
-    if (!(s.off && s.off.crime) && (s.taken && s.taken[p.home] || []).length) put3(Y2.robbed, 3);
+    if ((s.taken && s.taken[p.home] || []).length) put3(Y2.robbed, 3);
     if (lv >= 3) put3(p.kin.length > 1 ? Y2.family : Y2.alone, 3), put3(Y2.gossip, 2);
-    if (scriptOn(s) && !p.signs.length && lv >= 2) put3(Y2.knower, 1.5);
+    if (!p.signs.length && lv >= 2) put3(Y2.knower, 1.5);
     let q = hash(p.seed, d, m[2], "b") * pool.reduce((a, e) => a + e[1], 0);
     for (const [list2, n] of pool)
       if ((q -= n) < 0) {
@@ -16759,7 +16729,7 @@
   var TALK_MORE = [];
   var WITH = null;
   var withWhom = (s) => {
-    if (!WITH || !residentsOn(s) || WITH.time !== s.time || WITH.area !== s.area) return null;
+    if (!WITH || WITH.time !== s.time || WITH.area !== s.area) return null;
     return personById(s, WITH.town, WITH.id);
   };
   var same = (s) => WITH && (WITH.time = s.time, WITH.area = s.area);
@@ -16784,7 +16754,7 @@
     if (lv > 1) {
       if (grown && m[6] !== d)
         opt.push({ id: "news", label: "Ask for news", go: "Ask", note: lv > 2 ? null : "they may not say much to a stranger" });
-      if (scriptOn(s) && grown && Object.keys(met(s)).length && !(m[4] && !newSigns(s, p).length))
+      if (grown && Object.keys(met(s)).length && !(m[4] && !newSigns(s, p).length))
         opt.push({
           id: "signs",
           label: "Show them your notebook",
@@ -16881,7 +16851,7 @@
   }
   function near(s) {
     const rec = areaRec(s);
-    if (!residentsOn(s) || rec.kind !== "town" && rec.kind !== "house") return [];
+    if (rec.kind !== "town" && rec.kind !== "house") return [];
     const far = rec.kind === "house" ? 2.3 : 1.5, p = s.player, out = [];
     for (const e of peopleIn(s, s.area)) {
       const d = Math.hypot(e.w.x + e.w.px - p.x, e.w.y + e.w.pz - p.y);
@@ -16890,7 +16860,7 @@
     return out.sort((a, b) => a.d - b.d);
   }
   ACTIONS.push((s, st, a) => {
-    if (s.combat || !residentsOn(s)) return;
+    if (s.combat) return;
     const rec = areaRec(s);
     if (rec.kind !== "town" && rec.kind !== "house") return;
     const seen4 = near(s);
@@ -16924,11 +16894,10 @@
     stable: "Ask about a mule"
   };
   LAST_ACTIONS.push((s, a) => {
-    if (residentsOn(s) && areaRec(s).kind === "house" && livedIn(s, s.area)) return a.filter((x) => x.id !== "sleep");
-    if (!residentsOn(s) || !inTown(s)) return a;
+    if (areaRec(s).kind === "house" && livedIn(s, s.area)) return a.filter((x) => x.id !== "sleep");
+    if (!inTown(s)) return a;
     const id = s.area, out = [];
     for (const x of a) {
-      if (x.id === "townAsk" && x.section === "folk") continue;
       if (x.id !== "townAsk" || !X6().hours[x.section]) out.push(x);
       else if (doorNow(s, id, x.section) !== "shut") {
         const k = keeperOf(s, id, x.section);
@@ -16958,7 +16927,7 @@
     for (const id of p && p.friends || []) bumpName(s, id, 3);
   });
   NOTES.push((s) => {
-    if (!residentsOn(s) || !s.folk) return [];
+    if (!s.folk) return [];
     const out = [];
     for (const t2 of allTowns(s)) {
       const id = townIdOf(t2), ks = Object.keys(s.folk[id] || {}).filter((k) => s.folk[id][k][2] > 0);
@@ -16974,9 +16943,7 @@
 
   // src/rules/crime.js
   var X7 = () => C.residents.crime;
-  SWITCHES.push(["crime", "Theft that can go unseen, and a name to lose"]);
-  var crimeOn = (s) => residentsOn(s) && !(s.off && s.off.crime);
-  var inHome = (s) => crimeOn(s) && areaRec(s).kind === "house" && livedIn(s, s.area);
+  var inHome = (s) => areaRec(s).kind === "house" && livedIn(s, s.area);
   var townKey = (t2) => t2 && t2.id || "town";
   function clear(L4, ax, ay, bx, by) {
     const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 2;
@@ -17101,7 +17068,7 @@
     return true;
   }
   on("took", (s, { t: t2, item, rec }) => {
-    if (!t2.own || !crimeOn(s) || rec.kind !== "house") return;
+    if (!t2.own || rec.kind !== "house") return;
     item.thing.from = s.area;
     if (LETTING) return;
     const gone = (s.taken && s.taken[s.area] || []).length;
@@ -17133,7 +17100,7 @@
     id: "crime",
     label: "your name in town",
     fn: (s, out) => {
-      if (!s.name || !crimeOn(s)) return;
+      if (!s.name) return;
       const k = areaRec(s).kind;
       if (k !== "town" && k !== "house") return;
       const n = nameIn(s, townKey(curTown(s)));
@@ -17152,7 +17119,7 @@
     const rec = areaRec(s), st = siteHere(s);
     return rec.kind === "house" && rec.b.kind === "elder" || rec.kind === "town" && st && st.kind === "elder";
   };
-  var owed = (s) => crimeOn(s) && s.name && Math.min(0, s.name[townKey(curTown(s))] || 0) || 0;
+  var owed = (s) => s.name && Math.min(0, s.name[townKey(curTown(s))] || 0) || 0;
   var price2 = (n) => -n * 4;
   function amends(s, how) {
     const n = owed(s), k = townKey(curTown(s)), pl = s.player;
@@ -17199,12 +17166,12 @@
     );
   });
   TALK_MORE.push({
-    options: (s, p) => crimeOn(s) ? s.player.items.filter((i) => i.thing && i.thing.from && (i.thing.from === p.home || i.thing.from === p.work)).slice(0, 2).map((i) => ({
+    options: (s, p) => s.player.items.filter((i) => i.thing && i.thing.from && (i.thing.from === p.home || i.thing.from === p.work)).slice(0, 2).map((i) => ({
       id: "giveback",
       arg: i.id,
       label: "Give back the " + itemName(i),
       go: "Give"
-    })) : [],
+    })),
     use: (s, p, id, arg) => {
       if (id !== "giveback") return null;
       s.player.items = s.player.items.filter((i) => i.id !== arg);
@@ -17214,7 +17181,7 @@
     }
   });
   SELL_CHECKS.push((s, it) => {
-    const from = crimeOn(s) && it.thing && it.thing.from, t2 = curTown(s);
+    const from = it.thing && it.thing.from, t2 = curTown(s);
     if (!from || from.slice(2, from.lastIndexOf(":")) !== townKey(t2)) return false;
     const p = peopleOf(s, townKey(t2)).find((q) => q.home === from || q.work === from);
     s.player.items = s.player.items.filter((i) => i !== it);
@@ -17235,7 +17202,6 @@
     [99, "as good as one of their own"]
   ];
   NOTES.push((s) => {
-    if (!crimeOn(s)) return [];
     return allTowns(s).map((t2) => [t2, nameIn(s, townKey(t2))]).map(([t2, n]) => [t2, n, (NAMEWORDS.find(([at2]) => n <= at2) || [])[1]]).filter((e) => e[2]).slice(0, 4).map(([t2, n, w]) => ({
       label: "Your name in " + t2.name,
       text: "It is " + w + "." + (n < 0 ? " It will fade; or pay what you owe, or work it off, at the elder\u2019s." : "")
@@ -20902,32 +20868,15 @@
   });
 
   // src/rules/theft.js
-  var HOUSEHOLD = [
-    "the woman of the house",
-    "the man of the house",
-    "a girl of the house",
-    "an old man by the hearth",
-    "a boy of the house"
-  ];
   var PLACE_PEOPLE = { city: "a cloud-dweller", merhall: "one of the merfolk", raft: "a raftsman" };
-  function ownerOf(s, rec) {
-    if (rec.kind !== "house") return PLACE_PEOPLE[rec.place] || "someone";
-    const t2 = curTown(s), b = rec.b || {};
-    if (b.kind === "elder") return t2.elder + ", the elder,";
-    if (b.kind === "shop") return t2.merchant + ", whose shop it is,";
-    if (b.kind === "house") return HOUSEHOLD[Math.floor(srand(s) * HOUSEHOLD.length)];
-    const m = mapOf(s, rec.town), st = m && b.door ? m.sites[b.door.oy * W + b.door.ox] : null;
-    if (st && st.name) return st.name + ", " + (st.role || "whose house it is") + ",";
-    return b.kind === "inn" ? "the innkeeper" : "someone";
-  }
   TAKE_CHECKS.push((s, t2, rec, name) => {
     if (!t2.own || inHome(s)) return false;
-    const who = ownerOf(s, rec);
+    const who = PLACE_PEOPLE[rec.place] || "someone";
     s.stats.caught = (s.stats.caught || 0) + 1;
     say(s, "You lift the " + name + ", and " + who + " sees you. You put it back.", "bad");
     emit(s, "caught", {
       title: "Seen",
-      text: who.charAt(0).toUpperCase() + who.slice(1).replace(/,$/, "") + " sees you lift the " + name + '. "That is not yours." You put it back where it was. In ' + (rec.kind === "house" ? "a house where people live" : "a place where people live") + ", what lies about belongs to someone; in ruins and empty places it is anyone\u2019s."
+      text: who.charAt(0).toUpperCase() + who.slice(1) + " sees you lift the " + name + '. "That is not yours." You put it back where it was. In a place where people live, what lies about belongs to someone; in ruins and empty places it is anyone\u2019s.'
     });
     return true;
   });
@@ -21099,7 +21048,7 @@
   }
   function known(s) {
     const c = foe(s), b = peek(s), out = /* @__PURE__ */ new Map();
-    if (!c || !scriptOn(s)) return [];
+    if (!c) return [];
     for (const id in b.n)
       for (const l of b.n[id].l) {
         if (l.weak !== c.sp) continue;
@@ -21267,7 +21216,7 @@
     return true;
   }
   ACTIONS.push((s, st, a) => {
-    if (s.combat || !scriptOn(s)) return;
+    if (s.combat) return;
     const d = sealHere(s);
     if (d && d.kind === "shaft" && isOpen(s, d.id))
       a.push({
@@ -21363,7 +21312,6 @@
     return [wall, to === null ? wall : to, wall === to ? "-" : way, seal, rec.level === 1 ? guardOf(s, rec) ?? "" : ""].join(".");
   }
   LORE.push((s, sp) => {
-    if (!scriptOn(s)) return false;
     const L4 = X14().lore, n = s.town.lost ? L4.lost : L4.town, r = stream(s.seed, "lore:" + s.town.name), name = (t2) => t2.replace(/\{name\}/g, s.civ.name), axes = ["affinity", "style", "age", "doom"].filter((a) => !s.civKnown[a]), signs = L4.order.filter((id) => !isKnown(s, id)).slice(0, n.signs);
     s.known.civ = true;
     sp.push(name(s.town.lost ? L4.lostSays : L4.says));
@@ -21375,8 +21323,6 @@
 
   // src/rules/ties.js
   var X15 = () => C.ties;
-  SWITCHES.push(["ties", "What the townspeople have to do with the old writing"]);
-  var tiesOn = (s) => scriptOn(s) && residentsOn(s) && !(s.off && s.off.ties);
   var keyOf = (t2) => t2 && t2.id || "town";
   var flags = (s, t2) => s.ties && s.ties[t2.id] || {};
   var flag = (s, t2, f2) => {
@@ -21386,7 +21332,7 @@
   var at = (k) => ({ x: k % W, y: Math.floor(k / W) });
   var MADE = /* @__PURE__ */ new Map();
   function tiesIn(s, town) {
-    if (!tiesOn(s) || !s.areas[town]) return [];
+    if (!s.areas[town]) return [];
     const t2 = allTowns(s).find((q) => keyOf(q) === town), map = t2 && mapOf(s, town);
     if (!t2 || !map || !map.terrain || !interiorsOn(s, town)) return [];
     const key3 = [s.seed, s.realm || "", town, Object.values(s.civ).join()].join("|"), have = MADE.get(key3);
@@ -21486,7 +21432,6 @@
       out.list.push({ id: rec.id + ":" + t2.k, area: rec.id, k: t2.k, kind: "lintel", side: t2.side, lines: [line] });
     }
   };
-  KEEPERS.town = (s, rec) => tiesOn(s) ? "1" : "";
   function stoneSpot(L4) {
     const last2 = L4.rooms.length - 1, busy = new Set(L4.things.map((t2) => idx(t2.x, t2.y))), ways = new Set(L4.open.map((o) => o[0]));
     let best = null, most = 0;
@@ -21516,7 +21461,6 @@
         tie: t2.id
       });
   };
-  KEEPERS.house = KEEPERS.town;
   var graveLine = (s, t2) => {
     const dx = at(t2.ruin).x - at(t2.stone).x, dy = at(t2.ruin).y - at(t2.stone).y;
     return {
@@ -21556,7 +21500,7 @@
   var paidFor = (s) => s.player.coin >= X15().stone.price;
   TALK_MORE.push({
     options(s, p, lv) {
-      if (!tiesOn(s) || p.age === "child" || lv < 2) return [];
+      if (p.age === "child" || lv < 2) return [];
       const out = [], put3 = (t2, arg, label, go, note) => out.push({ id: "tie", arg: t2.kind + "." + arg, label, go, note });
       for (const t2 of tiesIn(s, p.town)) {
         const f2 = flags(s, t2), mine = t2.who.includes(p.id);
@@ -21696,7 +21640,7 @@
   };
   function shutter(s, t2) {
     if (flags(s, t2).leave) return { open: true, word: "with leave" };
-    const p = personById(s, t2.town, t2.who[0]), here2 = peopleIn(s, s.area), up = here2.find((e) => e.w.awake && (e.p.home === t2.home || !crimeOn(s))), seen4 = up || crimeOn(s) && eyesOn(s).see[0];
+    const p = personById(s, t2.town, t2.who[0]), here2 = peopleIn(s, s.area), up = here2.find((e) => e.w.awake && e.p.home === t2.home), seen4 = up || eyesOn(s).see[0];
     if (seen4) return { open: false, who: seen4.p, word: seen4.p.name + " is up" };
     const q = here2.find((e) => t2.who.includes(e.p.id) && !e.w.awake);
     if (!q) return { open: false, word: "shuttered: " + p.name + " has the key" };
@@ -21736,7 +21680,6 @@
     return true;
   }
   RUMOURS.push((s, out) => {
-    if (!tiesOn(s)) return;
     const here2 = keyOf(curTown(s));
     for (const t2 of allTies(s)) {
       if (flags(s, t2).done || t2.kind === "rhyme" && (flags(s, t2).heard || isOpen(s, t2.door))) continue;
@@ -21753,7 +21696,7 @@
     }
   });
   NOTES.push((s) => {
-    if (!tiesOn(s) || !s.ties) return [];
+    if (!s.ties) return [];
     const out = [];
     for (const t2 of allTies(s)) {
       const f2 = flags(s, t2), where = " (" + townOf2(s, t2).name + ")";
@@ -21776,7 +21719,7 @@
     return out;
   });
   var songOf = (s, door) => {
-    const t2 = tiesOn(s) && s.ties && allTies(s).find((q) => q.kind === "rhyme" && q.door === door && flags(s, q).heard);
+    const t2 = s.ties && allTies(s).find((q) => q.kind === "rhyme" && q.door === door && flags(s, q).heard);
     return t2 ? { who: nm(s, t2, 0), text: verse(s, t2) } : null;
   };
 
@@ -21976,7 +21919,6 @@
     copyStone,
     songOf,
     tiesIn,
-    tiesOn,
     beastsOf,
     guardOf,
     sealOpen: isOpen,
@@ -22002,7 +21944,6 @@
     readLine,
     readMarks,
     sceneText,
-    scriptOn,
     signChar,
     signOfChar,
     signShape,
@@ -22098,7 +22039,6 @@
     serviceInfo,
     amends,
     answerCaught,
-    crimeOn,
     eyesOn,
     eyesWord,
     clockHour: hourOf,
@@ -22113,7 +22053,6 @@
     peopleNear: near,
     peopleOf,
     personById,
-    residentsOn,
     sayingsOf: lines,
     spotsOf,
     talkInfo,
@@ -37334,8 +37273,7 @@ void main(){
         btn("Copied", () => openNotebook("copied"), "small" + (tab === "copied" ? " sel" : ""))
       ])
     ];
-    if (!R.scriptOn(S5)) body.push(el("p", { text: "The script is switched off in the Tinker panel." }));
-    else if (!ids.length && !sure.length)
+    if (!ids.length && !sure.length)
       body.push(
         el("p", {
           text: "Empty so far. The lost people cut signs in stone: over springs, on ruins, on stones that stand by themselves. Whatever you find is copied here."
@@ -37651,7 +37589,6 @@ void main(){
   }
   var KEPT4 = {};
   function stonesGroup(S5, area, at2, frame2, ts) {
-    if (!R.scriptOn(S5)) return null;
     const marks = R.marksIn(S5, area), found = Object.keys(R.notebook(S5).f).filter((h) => h.startsWith(area + ":")), key3 = [
       S5.seed,
       area,
@@ -44039,7 +43976,6 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
     }
     return g;
   }
-  var FOLK = [6974042, 8018490, 4872826, 9071178, 5925450, 9062970, 6969978, 10521184];
   function part(name, more) {
     const g = new THREE.Group(), look2 = R.levelLook(V.S), m = made(
       name,
@@ -44061,25 +43997,15 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
     m.rotation.y = 0.4;
     g.add(m, box2(0.14, 3.3, 0.14, std(5914672), 1.5, 1.65, -1.05));
   }
-  function interiorSite(st, ts, inTown2, k, lived) {
+  function interiorSite(st, ts, inTown2, k) {
     const g = new THREE.Group(), look2 = R.levelLook(V.S), roofed = !!look2 && look2.ceiling !== false;
-    if (lived && (KEEPERS2.includes(st.kind) || R.byId(R.C.townLife.services, st.kind))) {
+    if (KEEPERS2.includes(st.kind) || R.byId(R.C.townLife.services, st.kind)) {
       if (st.kind === "inn") g.add(part("barrels").translateX(1.4));
       if (st.kind === "shop") g.add(part("crates").translateZ(-1.1));
       if (!R.interiorsOn(V.S, V.townId) && R.byId(R.C.townLife.services, st.kind)) postSign(g, st.kind);
-    } else if (st.kind === "elder") g.add(person(9055276, 5905436, k, "robe", "elder"));
-    else if (st.kind === "inn") g.add(person(8018478, 0, k, "apron", "inn"), part("barrels").translateX(1.4));
-    else if (st.kind === "shop") g.add(person(3104655, 0, k, "coat", "shop"), part("crates").translateZ(-1.1));
-    else if (st.kind === "well") g.add(BUILD.well());
-    else if (st.kind === "folk") g.add(person(FOLK[hashStr(st.name || "") % FOLK.length], 0, hashStr(st.name || "")));
+    } else if (st.kind === "well") g.add(BUILD.well());
     else if (st.kind === "grave") g.add(part("grave"));
-    else if (R.C.townLife && R.byId(R.C.townLife.services, st.kind)) {
-      const sv = R.byId(R.C.townLife.services, st.kind);
-      g.add(person(sv.color, sv.hat, k, null, sv.id));
-      if (!(R.interiorsOn && R.interiorsOn(V.S, V.townId))) {
-        postSign(g, sv.id);
-      }
-    } else if ((st.kind === "exit" || st.kind === "gate") && inTown2) g.add(part("gate", { ts }));
+    else if ((st.kind === "exit" || st.kind === "gate") && inTown2) g.add(part("gate", { ts }));
     else if (st.kind === "exit" || st.kind === "stairsUp") {
       g.add(part("up", { roofed }));
       const beam = pillar("beam", roofed ? 6 : 14, 1.7, st.kind === "exit" ? 16773568 : 14723146, 0.35);
@@ -44619,9 +44545,6 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
     if (staticGroup.userData.grass) staticGroup.userData.grass.update(x, z, force);
     if (staticGroup.userData.scatter) staticGroup.userData.scatter.update(x, z, force);
   }
-  var FOLK_IDS = /* @__PURE__ */ new WeakMap();
-  var folkN = 0;
-  var folkId = (st) => FOLK_IDS.get(st) || (FOLK_IDS.set(st, ++folkN + ":" + st.name), FOLK_IDS.get(st));
   var HP = /* @__PURE__ */ new Map();
   var hashStr = (s) => {
     let h = 7;
@@ -44740,36 +44663,19 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
       }
     if (indoor)
       for (const k in map.sites) {
-        const st = map.sites[k], [x, y, z] = at2(+k), lived = kind2 === "town" && R.residentsOn(V.S);
-        if (lived && st.kind === "folk") continue;
-        const g = interiorSite(st, ts, kind2 === "town", +k, lived);
+        const st = map.sites[k], [x, y, z] = at2(+k);
+        if (st.kind === "folk") continue;
+        const g = interiorSite(st, ts, kind2 === "town", +k);
         g.position.set(x, y, z);
         if (st.kind === "elder" || st.kind === "inn" || st.kind === "shop") g.rotation.y = Math.atan2(P3.x - x, P3.z - z);
-        else if (st.kind === "folk") g.rotation.y = +k * 2.4 % 6.28;
         else if (kind2 !== "town" && ["exit", "stairsUp", "throne", "stone", "grave"].includes(st.kind))
           g.rotation.y = facing2(map, +k);
         dynGroup.add(g);
         let who = null;
         g.traverse((o) => who = who || (o.userData.actor ? o : null));
-        if (who)
-          track(
-            g,
-            who,
-            st.kind === "folk" ? (
-              // a townsperson is known by name, wherever the rules have them stand: they walk there
-              { key: "folk:" + id + ":" + folkId(st), speed: 1.4, roam: ts * 0.3, rise: false }
-            ) : { key: "site:" + id + ":" + k }
-          );
-        if (who && st.kind === "folk" && feline() && hashStr(st.name || "") % 3 !== 0) {
-          const h = hashStr(st.name || ""), cg = new THREE.Group();
-          cg.add(creatureActor("housecat", 16777215, FURS[h % FURS.length]));
-          cg.position.set(x + 1.2, y, z + 0.6);
-          cg.rotation.y = h % 628 / 100;
-          dynGroup.add(cg);
-          track(cg, cg.children[0], { key: "cat:" + id + ":" + folkId(st), speed: 2.2, roam: ts * 0.45, rise: false });
-        }
+        if (who) track(g, who, { key: "site:" + id + ":" + k });
       }
-    if ((kind2 === "town" || kind2 === "house") && R.residentsOn(V.S)) {
+    if (kind2 === "town" || kind2 === "house") {
       let cap = 6;
       if (kind2 === "town") {
         cap = 3;
@@ -45087,7 +44993,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
     shop: [3104655, 0, "coat"],
     trader: [3828378, 14212580]
   };
-  var FOLK2 = [8014394, 4153215, 6258511, 9071162, 6965866, 10115642, 4876906, 9058874];
+  var FOLK = [8014394, 4153215, 6258511, 9071162, 6965866, 10115642, 4876906, 9058874];
   var FORMS = {
     hound: [9071178, 5921378, 12099712, 3816002],
     brute: [8022618, 5925450, 9062970, 6978186],
@@ -45142,7 +45048,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
       if (PEOPLE[what]) return personActor(PEOPLE[what][0], PEOPLE[what][1], what.length * 7 + 3, PEOPLE[what][2], what, "mild");
       const sv = R.byId(R.C.townLife.services, what);
       if (sv) return personActor(sv.color, sv.hat, what.length * 11 + 2, null, what, "mild");
-      return personActor(FOLK2[n % 8], 0, 101 + n * 37, null, null, ["mild", "cold", "hot"][n % 3]);
+      return personActor(FOLK[n % 8], 0, 101 + n * 37, null, null, ["mild", "cold", "hot"][n % 3]);
     }
     if (fam === "creature") {
       const form = what.replace(/\d+$/, "");
@@ -47102,7 +47008,6 @@ void main() {
         )
       )
     );
-    $("btn-notes").hidden = !R.scriptOn(V.S);
     $("btn-pack").classList.toggle("has", !!R.depotHere(V.S));
     $("btn-pack").textContent = R.depotHere(V.S) ? "Pack +" : "Pack";
     const lg = $("log"), newest = V.S.log[V.S.log.length - 1], stamp = newest ? V.S.seed + ":" + newest.t + ":" + newest.msg : "";
@@ -47589,7 +47494,7 @@ void main() {
           el("span", { cls: "note", text: "Eight hours. Restores everything." })
         ]),
         // after hours the inn sells wood off its own pile, so nobody goes cold for a shut shop (C11)
-        R.residentsOn(V.S) && R.doorNow(V.S, t2.id || "town", "shop") === "shut" ? el("div", { cls: "row" }, [
+        R.doorNow(V.S, t2.id || "town", "shop") === "shut" ? el("div", { cls: "row" }, [
           btn2(
             "Fuel, " + R.priceOf(V.S, "fuelPrice") + " coin each (" + t2.fuel + " left)",
             re(() => R.buyFuel(V.S))
@@ -48100,15 +48005,15 @@ void main() {
       el("p", {
         text: "There is more than the land. Stairs in caves, ruins and town cellars go down into dungeons, harder and richer the deeper you go; they are dark, so bring a light. Something may float in the sky over a shadow with no cloud to cast it: you need a way to fly, and flying is quick but tiring, cold and grounded by storms. Deep water needs a boat or a way to breathe it. And rarely a door of old stone leads to another world. The goal line always points the next step of the way: a stair, a shadow, a door."
       }),
-      R.scriptOn(V.S) ? el("p", {
+      el("p", {
         text: "The lost people cut signs over springs and doors, on ruins and on standing stones, and each sign is a word. Nobody will translate them all for you. Look at the carvings, open the Notebook, and guess from where a sign stands and what is drawn beside it. Read a line and you may find water, shelter or something left for you. A shut door of stone opens to whoever presses the pictures its line names, and a guardian has something it fears: if you have copied down what, you can try it in the fight."
-      }) : null,
-      R.residentsOn(V.S) ? el("p", {
+      }),
+      el("p", {
         text: "Townspeople keep hours. Shops shut in the evening; the inn never does, and you can knock for the elder or the healer. Walk up to anyone awake to talk. Come back, or bring something they like, and they will know you: some can tell you a sign or two, and a friend will find you a bed. What stands in their houses is theirs: the button says who is looking."
-      }) : null,
-      R.tiesOn(V.S) ? el("p", {
+      }),
+      el("p", {
         text: "Some townspeople live with the old writing and cannot read it: over a door, on a stone in a back room, in a song, on a family\u2019s own things. Listen to what the town says of them. What they know can help you read, and what you have read can matter a great deal to them."
-      }) : null,
+      }),
       el("h3", { text: "Goal" }),
       el("p", {
         text: ((o) => o.text + (o.dir && o.dir !== "here" ? ", to the " + o.dir : "") + ".")(R.objective(V.S)) + (V.S.quest.told ? " " + V.S.town.elder + " of " + V.S.town.name + " told you: the " + V.S.quest.relic + " lies in the " + V.S.quest.vault.name + " and belongs at the " + V.S.quest.dest + "." : " The town will know what this land needs.")

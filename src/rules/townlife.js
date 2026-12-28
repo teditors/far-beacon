@@ -335,10 +335,6 @@ function serviceInfo(s) {
   const p = s.player,
     opt = [],
     text = [];
-  if (st.kind === 'folk') {
-    if (!st.said) st.said = rumour(s);
-    return { title: st.name + ', ' + st.role, text: [st.said], options: [] };
-  }
   if (st.kind === 'grave') return { title: 'A grave', text: ['Here lies ' + st.name + '. ' + st.text], options: [] };
   const sv = svc(st.kind);
   if (!sv) return null;
@@ -452,27 +448,6 @@ function useService(s, optId, arg) {
   }
   return true;
 }
-// Townsfolk wander the streets while you walk in town (never onto a door, a grave, the well or you).
-on('did', (s, d) => {
-  if (d.id !== 'move' || !inTown(s) || !(s.off && s.off.residents)) return;
-  for (const k of Object.keys(s.sites)) {
-    const st = s.sites[k];
-    if (st.kind !== 'folk' || srand(s) > 0.3) continue;
-    const x = k % W,
-      y = Math.floor(k / W),
-      [dx, dy] = [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ][Math.floor(srand(s) * 4)],
-      nk = idx(x + dx, y + dy);
-    if (x + dx < 1 || y + dy < 1 || x + dx > W - 2 || y + dy > H - 2) continue;
-    if (s.terrain[nk] !== FLOOR || s.sites[nk] || (x + dx === s.player.x && y + dy === s.player.y)) continue;
-    s.sites[nk] = st;
-    delete s.sites[k];
-  }
-});
 // Standing on the temple's door also teaches you the god and marks its shrine.
 on('did', (s, d) => {
   if (d.id !== 'move') return;
@@ -491,7 +466,6 @@ on('did', (s, d) => {
 ACTIONS.push((s, st, a) => {
   if (!st || s.combat || !inTown(s)) return;
   if (svc(st.kind)) a.push({ id: 'townAsk', section: st.kind, label: 'Talk to ' + st.name, hint: svc(st.kind).role });
-  if (st.kind === 'folk') a.push({ id: 'townAsk', section: 'folk', label: 'Talk to ' + st.name, hint: st.role });
 });
 SOURCES.push({
   id: 'townlife',

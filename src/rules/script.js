@@ -1,5 +1,5 @@
 /* The script of the lost people (commission 11): signs that stand for words, cut in stone all over the land, which the
-   traveller works out from where they stand. Content: content/script.js; the shapes: glyphs.js. Switch: `script`.
+   traveller works out from where they stand. Content: content/script.js; the shapes: glyphs.js.
 
    Nothing written is stored. Each region's marks (marksIn) are made from the seed and from the places the region already
    has, on a stream of their own, so no land moves and an old save's country has always been written on. A mark is
@@ -24,13 +24,11 @@ import { genItem } from './items.js';
 import { SITE_NAME } from './map.js';
 import { mark } from './quest.js';
 import { gainXp, roll } from './progress.js';
-import { ACTIONS, NOTES, SWITCHES } from './hooks.js';
+import { ACTIONS, NOTES } from './hooks.js';
 import { advance } from './systems.js';
 
 const X = () => C.script;
-SWITCHES.push(['script', 'The script of the lost people']);
 SITE_NAME.slab = 'marked stone';
-const scriptOn = (s) => !(s.off && s.off.script);
 const homeSeed = (s) => (s.realm && s.realms && s.realms.home ? s.realms.home.seed : s.seed);
 const SET = 3; // how many right guesses, held together, are certain
 const DIRS = { east: [1, 0], west: [-1, 0], south: [0, 1], north: [0, -1] };
@@ -96,7 +94,7 @@ const MARKERS = {},
 const theMarks = (s, area) => {
   const rec = s.areas[area],
     land = rec && rec.kind === 'region';
-  if (!scriptOn(s) || !rec || (!land && !MARKERS[rec.kind]) || (area !== s.area && !rec.map)) return { list: [], hidden: [] };
+  if (!rec || (!land && !MARKERS[rec.kind]) || (area !== s.area && !rec.map)) return { list: [], hidden: [] };
   const [base, others] = land ? asFound(s, area) : [[], []],
     kept = KEEPERS[rec.kind] ? KEEPERS[rec.kind](s, rec, mapOf(s, area)) : '',
     // (and who its people were, in case two worlds share a seed)
@@ -458,7 +456,7 @@ function remap(s) {
 
 /* ---------- on the land ---------- */
 const hiddenHere = (s) => {
-  if (!inOverworld(s) || !scriptOn(s)) return null;
+  if (!inOverworld(s)) return null;
   const k = idx(s.player.x, s.player.y);
   return hiddenIn(s, s.area).find((h) => h.k === k && !peek(s).f[h.id]) || null;
 };
@@ -503,7 +501,7 @@ function noticed(s) {
   }
 }
 on('did', (s, d) => {
-  if (!scriptOn(s) || s.over) return;
+  if (s.over) return;
   if (['move', 'setCharacter', 'nextTraveller', 'enterDeep', 'enterVault', 'goDown'].includes(d.id)) {
     if (d.id === 'nextTraveller') remap(s);
     if (d.id === 'setCharacter' || d.id === 'nextTraveller') scholar(s);
@@ -565,7 +563,7 @@ function liftSlab(s) {
   return true;
 }
 ACTIONS.push((s, st, a) => {
-  if (s.combat || !scriptOn(s) || s.player.aloft) return;
+  if (s.combat || s.player.aloft) return;
   const mk = markHere(s);
   if (hiddenHere(s)) a.push({ id: 'liftSlab', label: 'Lift the flat stone', hint: '15 min' });
   if (mk && mk.kind !== 'two' && (MANY[mk.kind] !== undefined || mk.kind === 'picture' || mk.kind === 'stone'))
@@ -583,7 +581,6 @@ ACTIONS.push((s, st, a) => {
     });
 });
 NOTES.push((s) => {
-  if (!scriptOn(s)) return [];
   const b = peek(s),
     n = Object.keys(b.k).length,
     seen = Object.keys(met(s)).length;
@@ -650,7 +647,6 @@ export {
   MARKERS,
   agree,
   readNew,
-  scriptOn,
   isKnown,
   lexicon,
   wordOf,

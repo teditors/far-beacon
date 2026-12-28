@@ -38,7 +38,6 @@ import {
   marksIn,
   peek,
   readNew,
-  scriptOn,
   tellSigns,
   tellWay,
   tokens,
@@ -99,7 +98,7 @@ function known(s) {
   const c = foe(s),
     b = peek(s),
     out = new Map();
-  if (!c || !scriptOn(s)) return [];
+  if (!c) return [];
   for (const id in b.n)
     for (const l of b.n[id].l) {
       if (l.weak !== c.sp) continue;
@@ -314,7 +313,7 @@ function takeShaft(s) {
   return true;
 }
 ACTIONS.push((s, st, a) => {
-  if (s.combat || !scriptOn(s)) return;
+  if (s.combat) return;
   const d = sealHere(s);
   if (d && d.kind === 'shaft' && isOpen(s, d.id))
     a.push({
@@ -448,7 +447,6 @@ function sited(s, rec, m) {
 
 /* ---------- a town that keeps the old lore ---------- */
 LORE.push((s, sp) => {
-  if (!scriptOn(s)) return false;
   const L = X().lore,
     n = s.town.lost ? L.lost : L.town,
     r = stream(s.seed, 'lore:' + s.town.name),

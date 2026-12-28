@@ -381,8 +381,7 @@ function openNotebook(which) {
       btn('Copied', () => openNotebook('copied'), 'small' + (tab === 'copied' ? ' sel' : '')),
     ]),
   ];
-  if (!R.scriptOn(S)) body.push(el('p', { text: 'The script is switched off in the Tinker panel.' }));
-  else if (!ids.length && !sure.length)
+  if (!ids.length && !sure.length)
     body.push(
       el('p', {
         text: 'Empty so far. The lost people cut signs in stone: over springs, on ruins, on stones that stand by themselves. Whatever you find is copied here.',
@@ -791,7 +790,6 @@ const KEPT = {}; // by the kind of place: a town, its country and a house of it 
 // The stones of the region the traveller is in, as one group of two meshes, kept until something about them changes.
 // at(k, dx, dz): a tile and an offset in metres to [x, y, z]; frame: where the view's origin is, in words.
 function stonesGroup(S, area, at, frame, ts) {
-  if (!R.scriptOn(S)) return null;
   const marks = R.marksIn(S, area),
     found = Object.keys(R.notebook(S).f).filter((h) => h.startsWith(area + ':')),
     key = [

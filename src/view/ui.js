@@ -92,7 +92,6 @@ function render() {
       ),
     ),
   );
-  $('btn-notes').hidden = !R.scriptOn(V.S);
   $('btn-pack').classList.toggle('has', !!R.depotHere(V.S));
   $('btn-pack').textContent = R.depotHere(V.S) ? 'Pack +' : 'Pack';
   const lg = $('log'),
@@ -663,7 +662,7 @@ function openTown(section) {
         el('span', { cls: 'note', text: 'Eight hours. Restores everything.' }),
       ]),
       // after hours the inn sells wood off its own pile, so nobody goes cold for a shut shop (C11)
-      R.residentsOn(V.S) && R.doorNow(V.S, t.id || 'town', 'shop') === 'shut'
+      R.doorNow(V.S, t.id || 'town', 'shop') === 'shut'
         ? el('div', { cls: 'row' }, [
             btn(
               'Fuel, ' + R.priceOf(V.S, 'fuelPrice') + ' coin each (' + t.fuel + ' left)',
@@ -1257,21 +1256,15 @@ function openMenu() {
     el('p', {
       text: 'There is more than the land. Stairs in caves, ruins and town cellars go down into dungeons, harder and richer the deeper you go; they are dark, so bring a light. Something may float in the sky over a shadow with no cloud to cast it: you need a way to fly, and flying is quick but tiring, cold and grounded by storms. Deep water needs a boat or a way to breathe it. And rarely a door of old stone leads to another world. The goal line always points the next step of the way: a stair, a shadow, a door.',
     }),
-    R.scriptOn(V.S)
-      ? el('p', {
-          text: 'The lost people cut signs over springs and doors, on ruins and on standing stones, and each sign is a word. Nobody will translate them all for you. Look at the carvings, open the Notebook, and guess from where a sign stands and what is drawn beside it. Read a line and you may find water, shelter or something left for you. A shut door of stone opens to whoever presses the pictures its line names, and a guardian has something it fears: if you have copied down what, you can try it in the fight.',
-        })
-      : null,
-    R.residentsOn(V.S)
-      ? el('p', {
-          text: 'Townspeople keep hours. Shops shut in the evening; the inn never does, and you can knock for the elder or the healer. Walk up to anyone awake to talk. Come back, or bring something they like, and they will know you: some can tell you a sign or two, and a friend will find you a bed. What stands in their houses is theirs: the button says who is looking.',
-        })
-      : null,
-    R.tiesOn(V.S)
-      ? el('p', {
-          text: 'Some townspeople live with the old writing and cannot read it: over a door, on a stone in a back room, in a song, on a family’s own things. Listen to what the town says of them. What they know can help you read, and what you have read can matter a great deal to them.',
-        })
-      : null,
+    el('p', {
+      text: 'The lost people cut signs over springs and doors, on ruins and on standing stones, and each sign is a word. Nobody will translate them all for you. Look at the carvings, open the Notebook, and guess from where a sign stands and what is drawn beside it. Read a line and you may find water, shelter or something left for you. A shut door of stone opens to whoever presses the pictures its line names, and a guardian has something it fears: if you have copied down what, you can try it in the fight.',
+    }),
+    el('p', {
+      text: 'Townspeople keep hours. Shops shut in the evening; the inn never does, and you can knock for the elder or the healer. Walk up to anyone awake to talk. Come back, or bring something they like, and they will know you: some can tell you a sign or two, and a friend will find you a bed. What stands in their houses is theirs: the button says who is looking.',
+    }),
+    el('p', {
+      text: 'Some townspeople live with the old writing and cannot read it: over a door, on a stone in a back room, in a song, on a family’s own things. Listen to what the town says of them. What they know can help you read, and what you have read can matter a great deal to them.',
+    }),
     el('h3', { text: 'Goal' }),
     el('p', {
       text:
