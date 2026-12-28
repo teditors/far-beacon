@@ -41,7 +41,7 @@ failure that was a real old bug: about one traveller in 300, a small and weak on
 - People at a home stand or work in one pose. Neighbours have a craft and a name but no conversation of their own.
 - The page is 46 KB under the 2.8 MB that was asked for. The next commission must take something out, or let the build shrink the code.
 - The best homes are still by water. A home on a bare hill has its view and little else.
-- The browser test, which walks a new random world each time, failed once in five runs at a wayfarer whose button was not there. That step is older than this piece, and I could not make it
+- The browser test, which walks a new random world each time, failed once in four runs at a wayfarer whose button was not there. That step is older than this piece, and I could not make it
   happen again in 79 worlds. The test now says which world it was, if it comes back.
 
 **Next**: play it. Then a boat you can live near and a wreck to live in, since `C.home` can take a new kind of ground without new rules. Then let neighbours talk like townspeople.
