@@ -5,7 +5,7 @@ import { C, byId, stream } from './core.js';
 
 const cache = {};
 function specialOf(s, sp) {
-  if (!sp || sp.named) return NONE;
+  if (!sp || sp.named || sp.cut !== undefined) return NONE; // (the game of the land has no specials)
   const key = s.seed + ':' + sp.name;
   if (!(key in cache)) {
     const r = stream(s.seed, 'special:' + sp.name),

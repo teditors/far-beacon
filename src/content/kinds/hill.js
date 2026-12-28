@@ -1,0 +1,40 @@
+/* An impossible beast: the walking hill. A tortoise the size of a house, with grass on its back, a tree, and a pool where the
+   rain has collected. It goes a mile a day and has never been in a hurry. You may climb up. */
+export default {
+  body: {
+    name: 'Walking Hill',
+    hp: [80, 0],
+    ac: 18,
+    hit: 0,
+    dice: [1, 1],
+    xp: 40,
+    text: 'It has not noticed that you are here.',
+  },
+  names: ['Walking Hill', 'Walking Hill', 'Walking Hill', 'Walking Hill'],
+  sole: 1,
+  game: 1,
+  reach: -1,
+  deaf: 1, // it notices nobody
+  habits: ['slow'],
+  pack: [1, 1],
+  pace: 1,
+  range: 5,
+  drinksWithin: 12,
+  sight: 0,
+  hear: 0,
+  scent: 0,
+  one: 'hill',
+  many: 'hills',
+  call: 'a groan like a great door',
+  smell: 'a smell of wet moss, moving',
+  den: 'A hollow the shape of a hill. The hill is somewhere else.',
+  track: 'Four round ponds, a long step apart',
+  print: 'round',
+  out: 'getting up',
+  whys: { skittish: { fed: 1 } },
+  moods: {
+    asleep: 'It has drawn in its feet. You would take it for a hill, and people have.',
+    unaware: 'It lifts one foot, thinks about it, and puts it down a yard further on.',
+  },
+  reasons: { fed: 'There is a tree on its back, and a bird’s nest in the tree.' },
+};

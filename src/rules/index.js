@@ -222,9 +222,12 @@ import {
 import { beastsOf, guardOf, isOpen as sealOpen, scare, sealHere, takeShaft, trySeal, weakOf } from './carvings.js';
 import { rumour } from './townlife.js';
 import {
+  kindFor,
   canSee,
   moodOf,
   peekWild,
+  living,
+  livingIn,
   readPrints,
   signsAt,
   signText,
@@ -234,15 +237,27 @@ import {
   whereBeast,
   livesWild,
   windWord,
+  whyOf,
 } from './beasts.js'; // commission 12
-import { answer, meetView, woundWords } from './encounters.js';
+import { gameMet, approach, climbHill, friendOf, lieWithHerd, takeLeavings } from './wildlife.js';
+import { actOf, answer, answersTo, meetView, woundWords } from './encounters.js';
 import { allTies, bare as stoneBare, copyStone, songOf, tiesIn } from './ties.js';
 import { setTheme, themeById, themeOf, themeRolled, themed } from './theme.js'; // commission 9: words only
 
 const api = {
+  kindFor,
   canSee,
   moodOf,
   peekWild,
+  living,
+  livingIn,
+  gameMet,
+  whyOf,
+  approach,
+  climbHill,
+  friendOf,
+  lieWithHerd,
+  takeLeavings,
   readPrints,
   signsAt,
   signText,
@@ -252,7 +267,9 @@ const api = {
   whereBeast,
   livesWild,
   windWord,
+  actOf,
   answer,
+  answersTo,
   meetView,
   startMeeting: startCombat, // for tests and tinkering
   woundWords,
@@ -607,6 +624,10 @@ const ACTIONS = [
   'talkUse',
   'watchBeast',
   'readPrints',
+  'approach',
+  'lieWithHerd',
+  'climbHill',
+  'takeLeavings',
 ];
 for (const k of ACTIONS) {
   const fn = api[k];

@@ -273,7 +273,8 @@ function placeKey() {
   const S = V.S;
   if (!S) return 'land';
   if (S.combat) {
-    const foe = S.creatures.find((c) => c.id === S.combat.cid);
+    const foe = R.foe(S);
+    if (S.combat.calm) return 'land'; // nobody is fighting
     return foe && (foe.lair || foe.boss || foe.named) ? 'fight:boss' : 'fight';
   }
   const rec = R.areaRec(S);
@@ -476,12 +477,12 @@ function world(now, dt) {
   // creatures call now and then when near
   if (now > nextCall) {
     nextCall = now + 6 + Math.random() * 10;
-    const c = S.creatures.find((c) => Math.abs(c.x - S.player.x) + Math.abs(c.y - S.player.y) <= 4 && !c.bound);
+    const c = R.living(S).find((c) => Math.abs(c.x - S.player.x) + Math.abs(c.y - S.player.y) <= 4 && !c.bound);
     if (c) call(now, R.spOf(S, c).form, 0.08);
   }
   // a fight: the blows, the hurts, the creature's cry when it begins
   const cbt = S.combat,
-    foe = cbt && S.creatures.find((c) => c.id === cbt.cid);
+    foe = cbt && R.foe(S);
   if (cbt && !seen.combat && foe) {
     call(now, R.spOf(S, foe).form, 0.18);
     const b = bank();
@@ -517,16 +518,32 @@ function step(t, S, look) {
   else if (ground === 'wood') drum(t, v * 0.8, sfxBus, 180 + Math.random() * 30);
   else noiseHit(t, v * 1.1, 3000 + Math.random() * 1500, 0.04, sfxBus, 'bandpass', 4);
 }
+// from what pitch, to what pitch, how long, and of what sort
+const VOICES = {
+  hound: [440, 700, 1.4, 'sawtooth'],
+  brute: [90, 60, 0.7, 'sawtooth'],
+  wight: [220, 180, 2.2, 'sine'],
+  grazer: [165, 130, 0.9, 'sawtooth'],
+  fox: [900, 620, 0.22, 'sawtooth'],
+  boar: [75, 110, 0.3, 'square'],
+  lantern: [262, 330, 3, 'sine'],
+  hill: [48, 38, 3.2, 'sawtooth'],
+};
 // a creature's voice, by form: a hound's howl, a brute's grunt, a wight's moan, a serpent's hiss
 function call(t, form, vel) {
   const bk = bank();
   if (bk && bk.calls[form] && catSound(bk.calls[form], t, vel, sfxBus)) return;
   if (form === 'serpent') return noiseHit(t, vel * 0.8, 5000, 0.9, sfxBus, 'highpass');
+  if (form === 'bird') {
+    // three or four caws, not together
+    for (let i = 0; i < 4; i++)
+      noiseHit(t + i * 0.27 + Math.random() * 0.1, vel * 0.7, 1300 + Math.random() * 500, 0.16, sfxBus, 'bandpass', 6);
+    return;
+  }
   const o = A.createOscillator(),
     f = A.createBiquadFilter(),
     g = A.createGain(),
-    [a, b, dur, type] =
-      form === 'hound' ? [440, 700, 1.4, 'sawtooth'] : form === 'brute' ? [90, 60, 0.7, 'sawtooth'] : [220, 180, 2.2, 'sine'];
+    [a, b, dur, type] = VOICES[form] || VOICES.wight;
   o.type = type;
   o.frequency.setValueAtTime(a, t);
   o.frequency.linearRampToValueAtTime(b, t + dur * 0.4);

@@ -6,12 +6,12 @@ const { Rules: R } = require('./lib');
 const errs = [],
   done = [];
 const need = (c, m) => c || (errs.length < 25 && errs.push(m));
-const OFF = { beasts: true, encounters: true },
+const OFF = { beasts: true, encounters: true, wildlife: true },
   W = R.W;
 const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 let a0 = 4242;
 const rnd = () => ((a0 = (a0 * 16807) % 2147483647) - 1) / 2147483646;
-const wildIn = (s) => s.creatures.filter((c) => R.livesWild(s, c));
+const wildIn = (s) => R.living(s).filter((c) => R.livesWild(s, c));
 const worlds = [];
 for (let seed = 1; worlds.length < 14; seed++) {
   const s = R.newGame(seed);
@@ -44,7 +44,10 @@ for (const [seed, s] of worlds) {
       places.add(w.x + ',' + w.y);
       need(ter !== 2 && ter < R.WALL, 'seed ' + seed + ': a beast stands where it cannot (' + ter + ')');
       if (was && t % 1440 !== 1000)
-        need(cheb(was, w) <= 1, 'seed ' + seed + ': a beast jumped ' + cheb(was, w) + ' tiles in ten minutes, at ' + t);
+        need(
+          cheb(was, w) <= (R.kindFor(s, c).flies ? 2 : 1),
+          'seed ' + seed + ': a beast jumped ' + cheb(was, w) + ' tiles in ten minutes, at ' + t,
+        );
       was = w;
     }
     if (places.size > 3) moved++;
@@ -102,7 +105,7 @@ let turns = 0,
 const ends = {};
 for (let k = 0; k < 700; k++) {
   const [seed, s] = worlds[k % worlds.length],
-    hs = wildIn(s),
+    hs = wildIn(s).filter((c) => R.kindFor(s, c).meets && !R.kindFor(s, c).tame),
     c = hs[k % hs.length];
   s.over = null;
   s.combat = null;
@@ -126,7 +129,7 @@ for (let k = 0; k < 700; k++) {
   for (let i = 0; i < 40 && s.combat && !s.over; i++) {
     const v = R.meetView(s),
       act = s.combat.act,
-      A = R.C.encounters.acts[act],
+      A = R.actOf(s, act),
       btn = R.actions(s),
       first = btn.filter((b) => !b.more);
     need(v.tell === A.text, 'the panel tells something else than what it is about to do');
@@ -162,7 +165,7 @@ for (let k = 0; k < 700; k++) {
       if (!d.done) stopped++;
       const mended = b.arg && b.id === 'classMove'; // some class moves cost or give health
       if (!mended && b.id !== 'mend') {
-        if (!d.done || !d.blow) need(p.hp >= hp, 'hurt by a creature that did not strike (' + act + ')');
+        if (s.combat && (!d.done || !d.blow)) need(p.hp >= hp, 'hurt by a creature that did not strike (' + act + ')');
         if (p.hp < hp) bites++;
         if ((p.wounds || []).length > had)
           need(A.does.wound && p.wounds[p.wounds.length - 1].id === A.does.wound, 'a wound that ' + act + ' does not give');

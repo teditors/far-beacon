@@ -28,11 +28,14 @@ uniform float aSwing;
 uniform float aHead;
 uniform float aArm;
 uniform float aTail;
+uniform float aNod;  // the head and neck bent down, to graze (C12)
+uniform vec2 aWing; // how far open wings are, and their beat (C12)
 uniform vec4 aPose; // sitting, the left arm and the right raised, both bent (C11: people at home)
 varying float vGlow;
 ${face ? 'varying vec3 vFace;' : ''}
 vec3 rotX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
 vec3 rotY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
+vec3 rotZ(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); }
 // how far the limb of joint b is swung, and how far its lower half is bent on top of that
 vec2 swingOf(float b) {
   float s = sin(aPhase), c = cos(aPhase);
@@ -63,6 +66,13 @@ vec3 joint(vec3 p) {
   p -= pivot;
   if (bone > 6.5 && bone < 7.5) p.x += sin(aPhase * 0.8 + pivot.z * 1.3) * (0.1 + aSwing * 0.4) * pivot.y;
   if (a.x != 0.0) p = rotX(p, a.x);
+  if (aNod != 0.0 && ((bone > 4.5 && bone < 5.5) || (bone > 7.5 && bone < 8.5))) p = rotX(p, aNod);
+  if (bone > 8.5 && bone < 10.5) {
+    float side = bone < 9.5 ? -1.0 : 1.0;
+    p.x *= 0.42 + 0.58 * aWing.x; // folded along the back, or spread and beating
+    p = rotY(p, side * (1.0 - aWing.x) * 1.45);
+    p = rotZ(p, side * (aWing.y * aWing.x - (1.0 - aWing.x) * 0.12));
+  }
   float y = yawOf(bone);
   if (y != 0.0) p = rotY(p, y);
   return p + pivot;
@@ -75,6 +85,7 @@ vec3 jointN(vec3 n) {
   vec2 a = swingOf(bone);
   float x = a.x${bend ? ' + a.y * knee.w' : ''};
   if (x != 0.0) n = rotX(n, x);
+  if (aNod != 0.0 && bone > 4.5 && bone < 5.5) n = rotX(n, aNod);
   float y = yawOf(bone);
   if (y != 0.0) n = rotY(n, y);
   return n;
@@ -128,6 +139,8 @@ function actorMat(opts, how, more) {
       aHead: { value: 0 },
       aArm: { value: 0 },
       aTail: { value: 0 },
+      aNod: { value: 0 },
+      aWing: { value: new THREE.Vector2() },
       aPose: { value: new THREE.Vector4() },
     };
   Object.assign(u, more || {});
@@ -169,9 +182,9 @@ function personActor(cloth, hat, seed, outfit, what, climate) {
   return mesh;
 }
 // A creature of a form, in its land's colour, with its temper's eyes; seed (its species' name) gives its own cut.
-function creatureActor(form, color, eye, rare, seed) {
+function creatureActor(form, color, eye, rare, seed, cut) {
   const cat = feline(),
-    n = Math.abs(seed | 0);
+    n = cut !== undefined ? cut : Math.abs(seed | 0);
   if (cat) {
     if (rare === 'docile') form = 'dustbunny'; // C9: the docile ones are dust bunnies
   } else if (rare !== 'gilded') {
@@ -183,7 +196,7 @@ function creatureActor(form, color, eye, rare, seed) {
   }
   const mesh = new THREE.Mesh(
     creatureModel(form, color, eye, n % 4, cat),
-    actorMat(null, { bend: !cat && form !== 'wight' && form !== 'serpent' }),
+    actorMat(null, { bend: !cat && !['wight', 'serpent', 'bird', 'hill'].includes(form) }),
   );
   mesh.userData.actor = { kind: form };
   outlineActor(mesh);
@@ -265,6 +278,7 @@ function track(g, mesh, o) {
       pose: POSES[o.pose] || null,
       high: o.high || 0,
       hurt: o.hurt ? 1 : 0,
+      was: from ? from.air : undefined,
       phase: (from && from.phase) || Math.random() * 6,
       swing: 0,
       yaw: from ? from.yaw : g.rotation.y,
@@ -326,6 +340,8 @@ function shiftActors(dx, dz, dy) {
     a.g.position.z += dz;
   }
 }
+// how high it was when it was last drawn, or how high it flies if it is new here
+const from0 = (a, st) => (a.was === undefined ? st.fly || 0 : a.was);
 const angDiff = (a, b) => {
   let d = (b - a) % (Math.PI * 2);
   if (d > Math.PI) d -= Math.PI * 2;
@@ -406,7 +422,7 @@ function animateActors(dt, px, pz, still) {
     // settled into its pose once it is there; upright on the way (C11)
     const po = a.pose && (!moving || a.pose.walk) ? a.pose : NOPOSE,
       pv = u.aPose.value;
-    if (a.pose || pv.x + pv.y + pv.z + pv.w > 0.001) {
+    if (!st && (a.pose || pv.x + pv.y + pv.z + pv.w > 0.001)) {
       const q = Math.min(1, dt * 5);
       if (!a.posed) pv.set(po.v[0], po.v[1], po.v[2], po.v[3]);
       a.posed = 1;
@@ -439,7 +455,22 @@ function animateActors(dt, px, pz, still) {
       fwd = l * 1.2;
       lean += l * 0.25;
       u.aArm.value = 0.6 + l * 1.2;
-    } else u.aArm.value += (0 - u.aArm.value) * Math.min(1, dt * 4);
+    } else if (!st || moving) u.aArm.value += (0 - u.aArm.value) * Math.min(1, dt * 4);
+    // a head down in the grass; wings, and how high they carry it (C12)
+    if (st) {
+      const q = Math.min(1, dt * 2.5),
+        nod =
+          !moving && st.nod && !still
+            ? st.nod * (st.peck ? 0.55 + 0.45 * Math.sin(t * st.peck) : 1 + 0.06 * Math.sin(t * 2.3))
+            : 0,
+        w = u.aWing.value;
+      if (a.air === undefined) (a.air = from0(a, st)), (u.aNod.value = nod), (w.x = st.fly ? 1 : 0);
+      u.aNod.value += (nod - u.aNod.value) * q;
+      a.air += ((st.fly || 0) - a.air) * Math.min(1, dt * 0.9);
+      w.x += ((a.air > 0.3 || st.fly ? 1 : 0) - w.x) * q;
+      w.y = Math.sin(t * (a.air < (st.fly || 0) - 1 ? 15 : 8)) * (Math.sin(t * 0.8) > 0.25 && a.air > 6 ? 0.12 : 0.75); // it beats, and glides
+      bob += a.air;
+    }
     let sway = 0,
       tilt = 0;
     if (st && !moving) {
@@ -447,6 +478,8 @@ function animateActors(dt, px, pz, still) {
       a.settled = Math.min(1, (a.settled || 0) + dt * 3);
       const k = a.settled;
       bob -= (st.low || 0) * k;
+      u.aArm.value += ((st.arms || 0) - u.aArm.value) * Math.min(1, dt * 5);
+      if (st.one || u.aPose.value.z) u.aPose.value.z += ((st.one || 0) - u.aPose.value.z) * Math.min(1, dt * 5);
       lean += (st.lean || 0) * k;
       if (!still) {
         if (st.shake) bob += Math.sin(t * 38) * 0.008 * st.shake;
@@ -479,6 +512,13 @@ function animateActors(dt, px, pz, still) {
       continue;
     }
     if (a.high && !moving) bob += (a.high - 0.82 * a.mesh.scale.y) * u.aPose.value.x; // down onto the seat
+    // lying low, a long body keeps only part of its height
+    if (st || a.flat) {
+      a.flat =
+        (a.flat === undefined ? 1 : a.flat) +
+        (((st && !moving && st.flat) || 1) - (a.flat === undefined ? 1 : a.flat)) * Math.min(1, dt * 4);
+      a.mesh.scale.y = a.flat;
+    }
     a.mesh.position.set(sway, bob, fwd);
     a.mesh.rotation.z = tilt;
     if (a.lies && !a.fight) {
@@ -496,7 +536,7 @@ function animateActors(dt, px, pz, still) {
       a.mesh.rotation.z = l.r + tilt;
     }
     a.mesh.rotation.x = lean;
-    if (a.key) keep.set(a.key, { pos: g.position.clone(), yaw: a.yaw, phase: a.phase });
+    if (a.key) keep.set(a.key, { pos: g.position.clone(), yaw: a.yaw, phase: a.phase, air: a.air });
   }
   for (const [k, v] of keep) LAST.set(k, v);
   if (LAST.size > 300) for (const k of [...LAST.keys()].slice(0, LAST.size - 300)) LAST.delete(k);

@@ -31,6 +31,7 @@ src/
     combat.js     creatures and turn-based fights
     beasts.js     creatures with days of their own, and the signs they leave
     encounters.js meetings: what a creature is about to do, and your answers
+    wildlife.js   the game of the land: herds, birds, scroungers, boars, and the impossible ones
     quest.js      the rolled quest, the town, the locked place
     character.js  rolling characters, setting out, the next traveller
     civ.js        the lost people's traits
@@ -243,8 +244,10 @@ chance. The rules only say which theme a world wears and turn text into it; the 
 
 ## Living creatures, and meetings with them (commission 12)
 
-Two pieces, each on trial with its switch. So far both cover the hound; a form without an entry in the content below waits
-where it was put and is fought in the old way, and so do the great beasts, guardians and a trouble's foes (`kindOf`).
+Three pieces, each on trial with its switch. **A kind is one file in `content/kinds/`** (its fields are listed in `index.js` there):
+its days and senses, its moods and reasons in its own words, what it does in a meeting, how the common answers fare against
+it, its own answers, and how it ends. Great beasts, guardians and a trouble's foes still wait where they were put and are
+fought in the old way (`kindOf`).
 
 **Creatures** (`content/beasts.js`, `rules/beasts.js`, switch `beasts`)
 - *Nothing runs while you are away.* `whereBeast(s, area, c, t)` works out where a creature is at any time from the seed, the
@@ -263,8 +266,23 @@ where it was put and is fought in the old way, and so do the great beasts, guard
   lands or not, and it does it all the same.
 - `chanceOf` gives one chance, used both for the words on the button and for the throw. `meetActions` sorts the answers by
   chance and worth: the first four are shown, the rest have `more`.
-- To add an answer, an act, a mood or a wound: an entry in the content. To bring in another form: an entry in `kinds` of
-  both files.
+- To add an answer, an act, a mood or a wound: an entry in the content. `answersTo(form)` is the common list with a kind's
+  changes and its own answers put in.
+- *Going up to one that means no harm* is a meeting too, with `calm` set: another list of answers, and what must not happen
+  is that it runs.
+
+**The game of the land** (`content/wildlife.js`, `rules/wildlife.js`, switch `wildlife`)
+- Herds, birds, scroungers, boars and the impossible beasts are kept in their region's record, `s.areas[id].game`, made by
+  `TAMELY.populate` the first time you are near (so old saves get them). They are **not** in `s.creatures`, and their species
+  is spelled out in `c.sp` and not in `s.species`, so nothing that picks a creature for a task or a story picks a deer.
+  Whatever wants everything alive asks `living(s)` or `livingIn(s, id)`; `spOf`, `formOf` and `foe` know both sorts.
+- A hunter's hunting may be a herd's grazing, and the birds' feeding a hunter's hunting (`stopOfAnother`). A creature that
+  is killed is kept a few days in the record's `past`, so that no other's prints change with it.
+- `TAMELY` (beasts.js) is the list of what beasts.js asks of wildlife.js: who lives here, what the harmless do about you.
+- **To add a kind:** its file in `content/kinds/` with `game: 1`, `body` and `names`; how many in `content/wildlife.js`; a
+  model in `view/wildmodels.js` and, for Super Feline Mode, `view/catwild.js` with its words in `content/felinegame.js`.
+- **For companions and carts later:** an animal that goes with you is `c.friend` on its record, moved by `TAMELY.friend`. It
+  stays in its own land; one that crosses borders, carries or fights starts there.
 
 The view asks `meetView(s)` for the panel, and `view/beasts.js` turns mood and act into a stance (how low, which way it
 leans, whether it shakes), the colour of the eyes, and the prints on the ground (one instanced mesh, none on Fallback).
@@ -456,6 +474,7 @@ node tools/check.js          everything, including a 40-world playtest and the b
 | explore.js | random play in every kind of place (reached by god mode) in worlds made to have everything, pressing every button and opening every dialog, saving and loading: catches anything the screen could trip over |
 | c4.test.js | commission 4: god mode, world settings, dungeons, packed maps, the sky, the sea, other worlds, and each trouble that goes below, above, under or beyond followed by its route to the end |
 | beasts.test.js | commission 12: every print is where a creature really was, none jumps, what one shows is what it does, no meeting kills from full health at a blow or leaves no way out, saves keep a meeting |
+| wildlife.test.js | commission 12: herds, birds and the rest are kept apart from the old creatures, old saves find them, hunters follow herds and birds hunters, a death changes nobody's past, a friend keeps by you |
 | meets.js | thousands of meetings: a bot that always strikes against one that reads the creature. `--check` fails if thinking does not pay, if one answer is best for everything, or if the odds in words are not the odds |
 | playtest.js | a bot plays honestly and reports win rate and causes of death; a balance thermometer, not a pass or fail |
 | smoke.py | the built page in a real browser: create, walk, panels, town, a fight, reload, with no page errors |

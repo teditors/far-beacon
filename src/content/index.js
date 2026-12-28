@@ -49,6 +49,8 @@ import script from './script.js';
 import residents from './residents.js';
 import beasts from './beasts.js';
 import encounters from './encounters.js';
+import kinds from './kinds/index.js';
+import wildlife from './wildlife.js';
 import feline from './feline.js';
 
 export const CONTENT = Object.assign(
@@ -102,6 +104,8 @@ export const CONTENT = Object.assign(
   residents,
   beasts,
   encounters,
+  kinds,
+  wildlife,
   feline,
 );
 // Rooms by use (C8.5) adds its furniture, small things and rooms to the things' own lists, so every piece sees them.

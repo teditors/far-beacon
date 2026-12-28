@@ -101,7 +101,7 @@ async def main():
                       return { build: Math.round(build), calls, tris, own, ownTris: Math.round(ownTris), things, frame: +(dts.reduce((a, b) => a + b, 0) / dts.length).toFixed(1) };
                     }""", [q, n])
                     print('%-8s %-6s frame: calls %4d  triangles %7d  %6.1f ms | the room: %3d things, %2d draw calls, %6d triangles' % (q, label, r['calls'], r['tris'], r['frame'], r['things'], r['own'], r['ownTris']))
-        # `herd` (commission 12): three worlds with a pack a tile away in broad day, looked at, turning a little
+        # `herd` (commission 12): three worlds with a herd of six (or a pack) a tile away in broad day, looked at, turning a little
         if 'herd' in sys.argv:
             for q in QUALS:
                 rows = []
@@ -111,10 +111,11 @@ async def main():
                       if (q !== 'default') g.setQuality(q); g.newWorld(seed);
                       document.querySelectorAll('#modal-close').forEach((b) => b.click());
                       const S = g.S; S.time = 6 * 60; S.weather.storm = false; S.weather.changeAt = 1e9;
-                      const c = S.creatures.find((c) => S.species[c.sp].form === 'hound' && !c.key);
+                      const herd = ((S.areas.overworld || {}).game || []).find((c) => c.sp.includes('|grazer|')); // six grazers, if the land has them
+                      const c = herd || S.creatures.find((c) => S.species[c.sp].form === 'hound' && !c.key);
                       for (let d = 0; d < 36; d++) { const x = S.player.x + (d % 6) - 3, y = S.player.y + Math.floor(d / 6) - 3;
                         if ((x !== S.player.x || y !== S.player.y) && Rules.passable(S, x, y)) { c.x = x; c.y = y; if (Math.abs(x - S.player.x) <= 1 && Math.abs(y - S.player.y) <= 1) break; } }
-                      c.n = 3; c.on = { m: 'wary', t: S.time }; c.den = [c.x, c.y]; c.ep = [{ tr: [[S.time, c.x, c.y]] }]; // ignored before v0.23
+                      c.n = herd ? 6 : 3; c.on = { m: 'wary', t: S.time }; c.den = [c.x, c.y]; c.ep = [{ tr: [[S.time, c.x, c.y]] }]; // ignored before v0.23
                       const t0 = performance.now(); g.refresh(); const build = performance.now() - t0;
                       const yaw = Math.atan2(-(c.x - S.player.x), -(c.y - S.player.y)); g.P.yaw = yaw; g.P.pitch = -0.08; await wait(400);
                       const info = g.renderer.info.render, calls = info.calls, tris = info.triangles;
@@ -124,7 +125,7 @@ async def main():
                       return { build, calls, tris, frame: dts[dts.length >> 1] };
                     }""", [q, seed]))
                 avg = lambda k: sum(r[k] for r in rows) / len(rows)
-                print('%-8s a pack: refresh %5.1f ms  calls %4.0f  triangles %7.0f  frame %6.1f ms (the middle one)' % (q, avg('build'), avg('calls'), avg('tris'), avg('frame')))
+                print('%-8s a herd: refresh %5.1f ms  calls %4.0f  triangles %7.0f  frame %6.1f ms (the middle one)' % (q, avg('build'), avg('calls'), avg('tris'), avg('frame')))
         # `streets` (commission 11): the middle of three towns with their people about, in the morning, turning slowly
         if 'streets' in sys.argv:
             for q in QUALS:

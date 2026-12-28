@@ -23,7 +23,7 @@ import { blob, fire, pillar, water } from './fx.js';
 import { tent } from './props.js';
 import { addOutline } from './outline.js';
 import { drawPeople } from './residents.js';
-import { looksOf, meetingPlace, printsMesh } from './beasts.js';
+import { LONG, SHADE, SIZE, HIGH, looksOf, meetingPlace, printsMesh } from './beasts.js';
 import { clearActors, creatureActor, markKilled, personActor, settleActors, shiftActors, track } from './actors.js';
 R.on('killed', (s, d) => d && d.c && markKilled(d.c.id));
 import { edged, kit, kitMat, linesOn } from './kit.js';
@@ -1205,7 +1205,7 @@ function drawArea(id, kind, nb, L) {
     const pm = printsMesh(V.S, at, ground); // where the beasts have gone (C12)
     if (pm) dynGroup.add(pm);
   }
-  for (const c of map.creatures) {
+  for (const c of kind === 'region' ? R.livingIn(V.S, id) : map.creatures) {
     const fighting = current && V.S.combat && V.S.combat.cid === c.id;
     if (c.bound && !fighting) continue;
     if (nb) {
@@ -1232,9 +1232,9 @@ function drawArea(id, kind, nb, L) {
                 : 0xff9a2a,
         fog: false,
       });
-    g.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form)));
-    g.add(blob({ hound: 0.9, brute: 1.4, wight: 0.7, serpent: 1.1 }[sp.form] || 1));
-    g.scale.setScalar(k * (sp.form === 'wight' ? 0.85 : 1.1));
+    g.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form), sp.cut));
+    g.add(blob(SHADE[sp.form] || 1));
+    g.scale.setScalar(k * (SIZE[sp.form] || 1.1));
     let x, y, z;
     if (fighting) {
       const far = place ? place.d : indoor ? 3 : 7.5,
@@ -1257,10 +1257,10 @@ function drawArea(id, kind, nb, L) {
         [0, -1.2],
       ])
         y = Math.min(y, footing(x + ox, z + oz));
-    const long = sp.form === 'serpent' || sp.form === 'hound'; // a long body lies along the slope instead (actors.js)
+    const long = LONG.includes(sp.form); // a long body lies along the slope instead (actors.js)
     if (long && !indoor) y = footing(x, z);
     g.position.set(x, y, z);
-    if (place) V.meetY = y; // for the eye (ui.js aimAt)
+    if (place) (V.meetY = y), (V.meetD = place.d), (V.meetH = HIGH[sp.form] || 1.4); // for the eye (ui.js aimAt)
     dynGroup.add(g);
     // walks from where it was drawn; in a fight it lunges, and flinches when hurt
     const hurt = HP.has(c.id) && c.hp < HP.get(c.id);
@@ -1292,19 +1292,20 @@ function drawArea(id, kind, nb, L) {
         r = place ? place.d + 3.5 : 0,
         mx = place ? P.x - Math.sin(P.yaw + side * 0.3) * r : x + Math.cos(a) * 4.5,
         mz = place ? P.z - Math.cos(P.yaw + side * 0.3) * r : z + Math.sin(a) * 4.5;
-      m.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form)));
-      m.add(blob(0.9));
-      m.scale.setScalar(g.scale.x * (0.94 - k * 0.05));
+      const mate = wild.mate(k);
+      m.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form), sp.cut));
+      m.add(blob((SHADE[sp.form] || 1) * 0.95));
+      m.scale.setScalar(g.scale.x * mate.size);
       m.position.set(mx, footing(mx, mz), mz);
       m.rotation.y = g.rotation.y;
       dynGroup.add(m);
       track(m, m.children[0], {
         key: 'c:' + c.id + ':' + k,
         speed: 4.5,
-        stance: wild.stance,
+        stance: mate.stance,
         watch: !!place,
         within: place ? 9 : 0,
-        roam: wild.roam,
+        roam: mate.roam,
         ground: footing,
         lies: true,
       });

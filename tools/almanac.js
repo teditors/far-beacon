@@ -240,7 +240,7 @@ section('Creatures', ['creature'], () => {
   );
 });
 
-section('How creatures live', ['beasts'], () => {
+section('How creatures live', ['beasts', 'kinds'], () => {
   const B = C.beasts,
     clockAt = (h) => String(Math.floor(h)).padStart(2, '0') + ':' + (h % 1 ? '30' : '00');
   line(
@@ -250,8 +250,8 @@ section('How creatures live', ['beasts'], () => {
   line();
   table(
     ['Form', 'Days it may keep', 'Together', 'Tiles an hour', 'From its den', 'Sees, hears, smells (tiles)'],
-    Object.keys(B.kinds).map((k) => {
-      const q = B.kinds[k];
+    Object.keys(C.kinds).map((k) => {
+      const q = C.kinds[k];
       return [k, q.habits.join(', '), q.pack.join(' to '), q.pace, q.range, [q.sight, q.hear, q.scent].join(', ')];
     }),
   );
@@ -284,12 +284,69 @@ section('How creatures live', ['beasts'], () => {
   );
 });
 
+section('The game of the land', ['wildlife'], () => {
+  const L = C.wildlife,
+    of = (q) => (q.n ? q.n.join(' to ') : 'one, in ' + Math.round(q.chance * 100) + '% of lands');
+  line(
+    'Commission 12. What lives beside the creatures every land has always had, most of it harmless. Hunters go where the herds graze, and the birds go where a hunter has been.',
+  );
+  line();
+  table(
+    ['Kind', 'It may look like', 'In a land', 'Its band', 'What it leaves', 'In Super Feline Mode'],
+    Object.keys(C.kinds)
+      .filter((k) => C.kinds[k].game)
+      .map((k) => {
+        const q = C.kinds[k],
+          names = [...new Set(q.names)];
+        return [
+          k,
+          names.join(', '),
+          L.herds[k] ? of(L.herds[k]) : 'impossible: one of these in ' + Math.round(L.odd.chance * 100) + '% of lands',
+          q.pack.join(' to '),
+          q.track,
+          names.map((n) => R.themed(n, 'feline')).join(', '),
+        ];
+      }),
+  );
+  line(
+    '- A herd that knows you: lie down among it for ' +
+      L.herd.mins / 60 +
+      ' hours (+' +
+      L.herd.warmth +
+      ' warmth, +' +
+      L.herd.stamina +
+      ' stamina, and no weather reaches you).',
+  );
+  line(
+    '- A scrounger won over ' +
+      L.friends.after +
+      ' times goes with you in its own land, and hears a hunter ' +
+      L.friends.hears +
+      ' tiles off.',
+  );
+  line('- On the walking hill: an hour gives ' + L.hill.water + ' water once a day, warmth, and it may have moved.');
+  line(
+    '- Under the birds: ' +
+      L.carcass.mats
+        .map((m) =>
+          Object.keys(m)
+            .map((k) => m[k] + ' ' + k)
+            .join(' and '),
+        )
+        .join(', or ') +
+      '.',
+  );
+  line();
+});
+
 section('Meetings with creatures', ['encounters'], () => {
   const E = C.encounters,
     plain = (t) =>
       t
         .replace(/\{(\w+)\}/g, 'your $1')
         .replace('your food', 'food')
+        .replace('the your', 'your')
+        .replace('your your', 'your')
         .replace('your door', 'a door or cave')
         .replace('your metal', 'metal'),
     pct = (v) => Math.round(v * 100) + '%';
@@ -310,17 +367,52 @@ section('Meetings with creatures', ['encounters'], () => {
       plain(a.yes.text),
     ]),
   );
+  line('**Going up to one that means no harm**');
+  line();
   table(
-    ['It is about to', 'How it shows', 'If you do not stop it'],
-    Object.keys(E.acts).map((k) => [k, E.acts[k].text, E.acts[k].said]),
+    ['What you do', 'Base chance', 'Distances', 'If it works', 'If not'],
+    E.calm.map((a) => [
+      plain(a.label).replace('your treat', 'something it likes'),
+      pct(a.base),
+      (a.gaps || [1, 2, 3, 4]).join(', '),
+      plain(a.yes.text).replace('your treat', 'it'),
+      a.no ? plain(a.no.text).replace('your treat', 'it') : '',
+    ]),
   );
+  for (const f in C.kinds) {
+    const K = C.kinds[f];
+    if (!K.meets) continue;
+    line('**The ' + f + '**');
+    line();
+    table(
+      ['It is about to', 'How it shows', 'If you do not stop it'],
+      Object.keys(K.acts).map((k) => [k, K.acts[k].text, K.acts[k].said]),
+    );
+    const own = (K.own || []).map((a) => [plain(a.label), pct(a.base), plain(a.yes.text)]),
+      not = Object.keys(K.answers || {}).filter((k) => K.answers[k] === false),
+      base = (k) => plain(E.answers.find((a) => a.id === k).label),
+      more = Object.keys(K.answers || {}).filter((k) => K.answers[k] && Math.abs(K.answers[k].add || 0) >= 0.2);
+    if (own.length) table(['Works on a ' + f + ' only', 'Base chance', 'If it works'], own);
+    if (more.length)
+      line(
+        'Better or worse than usual: ' +
+          more
+            .map((k) => base(k) + ' (' + (K.answers[k].add > 0 ? '+' : '−') + pct(Math.abs(K.answers[k].add)) + ')')
+            .join(', ') +
+          '.',
+      );
+    if (not.length) line('No use at all: ' + not.map(base).join(', ') + '.');
+    line();
+  }
   table(
     ['Words for the odds', 'At least'],
     E.odds.map(([at, w]) => [w, pct(at)]),
   );
   table(
     ['Wound', 'What it does'],
-    ['leg', 'arm'].map((k) => [E.wounds[k].name, E.wounds[k].text]),
+    Object.keys(E.wounds)
+      .filter((k) => E.wounds[k].mods)
+      .map((k) => [E.wounds[k].name, E.wounds[k].text]),
   );
 });
 

@@ -1,5 +1,6 @@
 /* Living creatures (commission 12): where they are at any hour, what they notice, how they feel about it, and the signs
-   they leave. Content: content/beasts.js. Switch: `beasts` (off, creatures wait where they were put, as before).
+   they leave. Content: content/beasts.js, and
+   content/kinds/ for each kind of its own. Switch: `beasts` (off, creatures wait where they were put, as before).
 
    Nothing runs while you are away. A beast is an ordinary creature of a region (s.creatures); where it is at any time is
    worked out from the seed, the clock and what you have done to it (whereBeast), so its prints are simply the places it
@@ -11,7 +12,7 @@
    and in s.wild (it belongs to the world, so the next traveller has it):
      know  by species name: { seen, water, den, day, fear, n }     marks  prints you have read, for the map
      told  what was last said about whom, and when                 rain   when a storm last washed the ground clean */
-import { C, H, W, WALL, biomeOf, clock, emit, idx, on, say, srand, stream } from './core.js';
+import { C, H, W, WALL, biomeOf, clock, idx, on, say, srand, stream } from './core.js';
 import { aOrAn } from './core.js';
 import { areaRec, inOverworld, mapOf, nearIds, townInRegion, TOWN_R } from './areas.js';
 import { formOf, spOf, startCombat } from './combat.js';
@@ -33,11 +34,22 @@ const peekWild = (s) => s.wild || { know: {}, marks: [], told: {} };
 /* ---------- who lives this way ---------- */
 // The great beasts, guardians and a trouble's foes keep to their posts (they get their own piece).
 function kindOf(s, c) {
+  if (c.game) return s.off.wildlife ? null : C.kinds[c.sp.split('|')[1]] || null;
   const sp = s.species[c.sp];
   if (!sp || sp.named || sp.unique || sp.rare === 'docile' || c.key || c.lair || c.plot || c.warden || c.bound) return null;
-  return X().kinds[sp.form] || null;
+  return C.kinds[sp.form] || null;
 }
+const kindFor = (s, c) => C.kinds[spOf(s, c).form]; // of one that is known to live this way
 const livesWild = (s, c) => !s.off.beasts && !!kindOf(s, c);
+// Everything that lives in a region: the creatures it has always had, and its game (wildlife.js).
+const livingIn = (s, id) => {
+  const m = id === s.area ? s : s.areas[id].map,
+    g = !s.off.wildlife && s.areas[id].game;
+  return g ? m.creatures.concat(g) : m.creatures;
+};
+const living = (s) => livingIn(s, s.area);
+// Filled in by wildlife.js: populate(s, area, m), and what the harmless ones do about you.
+const TAMELY = {};
 const pickBy = (o, u) => {
   const keys = Object.keys(o);
   let t = u * keys.reduce((a, k) => a + o[k], 0);
@@ -46,7 +58,7 @@ const pickBy = (o, u) => {
 };
 const habitOf = (s, sp) => {
   if (specialOf(s, sp).nightOnly) return 'night';
-  const h = X().kinds[sp.form].habits;
+  const h = C.kinds[sp.form].habits;
   return h[Math.floor(stream(s.seed, 'habit:' + sp.name)() * h.length)];
 };
 const packOf = (s, area, c) => {
@@ -56,7 +68,8 @@ const packOf = (s, area, c) => {
 // Why it does what it does today: from its temper, the day and the seed.
 function whyOf(s, c, area) {
   if (c.fed > 1) return 'play'; // it has eaten from your hand, and thinks well of you
-  const w = X().whys[spOf(s, c).temper] || X().whys.skittish;
+  const t = spOf(s, c).temper,
+    w = (kindFor(s, c).whys || {})[t] || X().whys[t] || X().whys.skittish;
   return pickBy(w, stream(s.seed, 'why:' + (area || s.area) + ':' + c.id + ':' + dayOf(s.time))());
 }
 
@@ -82,15 +95,31 @@ function denOf(s, area, c) {
   const m = mapOf(s, area),
     have = DENS.get(c);
   if (have && have.T === m.terrain) return have;
-  const d = { T: m.terrain, m, town: townInRegion(s, area), paths: new Map(), days: new Map(), water: null, near: [] },
-    k = X().kinds[spOf(s, c).form],
+  const d = {
+      T: m.terrain,
+      m,
+      town: townInRegion(s, area),
+      paths: new Map(),
+      days: new Map(),
+      water: null,
+      near: [],
+      sun: [],
+      haunt: [],
+      reach: null,
+    },
+    k = kindFor(s, c),
     from = flood(d, idx(c.den[0], c.den[1]));
+  d.reach = from;
   let best = 1e9;
   for (let i = 0; i < W * H; i++) {
     const n = from[i];
     if (n < 0) continue;
     const st = m.sites[i];
-    if (n >= 2 && n <= k.range && !st) d.near.push(i);
+    if (n >= 2 && n <= k.range && !st) {
+      d.near.push(i);
+      if (m.terrain[i] === 1 || m.road[i]) d.sun.push(i); // bare and warm
+    }
+    if (n >= 1 && n <= k.range + 3 && st && k.haunts && k.haunts.includes(st.kind)) d.haunt.push(i);
     const wet = (st && st.kind === 'spring') || (!st && m.terrain[i] === 4 && drinks(s, area));
     if (wet && n <= k.drinksWithin && n < best) (best = n), (d.water = i);
   }
@@ -151,28 +180,63 @@ function plansFor(s, area, c, d, day) {
     if (place === 'den') out.push([t, den, doing]);
     else if (place === 'water') {
       if (d.water !== null) out.push([t, d.water, doing]);
-    } else for (let k = 0; k < 3 && d.near.length; k++) out.push([t + k * 80, d.near[Math.floor(r() * d.near.length)], doing]);
+    } else {
+      const list = d[place] && d[place].length ? d[place] : d.near,
+        n = place === 'sun' ? 1 : 3,
+        seek = place === 'after' ? huntOf(s, area, d, day, r) : place === 'hunt' && !c.game ? herdOf(s, area, d, day, r) : null;
+      if (place === 'after' && seek) {
+        out.push([Math.max(t, seek[0] + 150), seek[1], doing]);
+        continue;
+      }
+      for (let k = 0; k < n && list.length; k++)
+        out.push([t + k * 80, k && seek ? seek[1] : list[Math.floor(r() * list.length)], doing]);
+    }
   }
   return out.sort((a, b) => a[0] - b[0]);
 }
+// Hunters go where the herds are, and the birds go where the hunters have been: a stop of another's day, [time, tile], if
+// it can be walked to from here and is not too far.
+function stopOfAnother(s, area, d, day, r, who, doing, far) {
+  // (one that has been killed is still counted for the days it lived, so that nobody else's past changes with it)
+  const past = (s.areas[area].past || []).filter((o) => o.gone >= day),
+    lot = (o) => stream(s.seed, 'whose:' + area + ':' + day + ':' + o.id)(),
+    o = livingIn(s, area)
+      .concat(past)
+      .filter(who)
+      .sort((a, b) => lot(a) - lot(b))[0];
+  if (!o) return null;
+  const q = plansFor(s, area, o, denOf(s, area, o), day).filter(
+    (e) => e[2] === doing && d.reach[e[1]] >= 0 && d.reach[e[1]] <= far,
+  );
+  return q.length ? q[Math.floor(r() * q.length)] : null;
+}
+const herdOf = (s, area, d, day, r) =>
+  stopOfAnother(s, area, d, day, r, (o) => o.game && !!kindOf(s, o) && spOf(s, o).form === 'grazer', 'graze', 18);
+const huntOf = (s, area, d, day, r) => stopOfAnother(s, area, d, day, r, (o) => !o.game && !!kindOf(s, o), 'hunt', 99);
 // The same as it turns out: it sets off for the next stop when the hour comes, but not before it has reached the last.
 // Each: [time it sets off, tile, doing, the tile it sets off from].
+// It may still be on its way from the day before; two days back is far enough to look (nobody is late for longer).
 function stopsOf(s, area, c, d, day) {
   const have = d.days.get(day);
   if (have) return have;
-  const pace = X().kinds[spOf(s, c).form].pace,
-    eve = plansFor(s, area, c, d, day - 1).pop();
-  let from = eve ? eve[1] : idx(c.den[0], c.den[1]),
-    free = -1e9;
-  const out = plansFor(s, area, c, d, day).map(([t, i, doing]) => {
+  let from = null,
+    free = -1e9,
+    out = null;
+  for (let q = day - 2; q <= day; q++) [out, from, free] = chain(s, area, c, d, plansFor(s, area, c, d, q), from, free);
+  if (d.days.size > 40) d.days.clear();
+  d.days.set(day, out);
+  return out;
+}
+function chain(s, area, c, d, plans, from, free) {
+  const pace = kindFor(s, c).pace;
+  if (from === null) from = idx(c.den[0], c.den[1]);
+  const out = plans.map(([t, i, doing]) => {
     const q = [Math.max(t, free), i, doing, from];
     free = q[0] + Math.ceil(((pathBetween(d, from, i).length - 1) / pace) * HM) + 10;
     from = i;
     return q;
   });
-  if (d.days.size > 40) d.days.clear();
-  d.days.set(day, out);
-  return out;
+  return [out, from, free];
 }
 /* Where a beast is at time t: { x, y, doing, dx, dy }. doing: sleep, drink, hunt, or walk with the way it is going. */
 function whereBeast(s, area, c, t) {
@@ -184,7 +248,7 @@ function whereBeast(s, area, c, t) {
     dy: j === undefined ? 0 : Math.floor(j / W) - Math.floor(i / W),
   });
   const d = denOf(s, area, c),
-    pace = X().kinds[spOf(s, c).form].pace,
+    pace = kindFor(s, c).pace,
     den = idx(c.den[0], c.den[1]),
     ep = (c.ep || []).filter((e) => e.tr[0][0] <= t).pop();
   if (!ep) return onDay(s, area, c, d, t, pace, at, -1e9, den);
@@ -234,7 +298,8 @@ function placeBeasts(s, ids) {
       m = here ? s : s.areas[id].map;
     if (!m || !m.creatures || (!here && !Array.isArray(m.terrain))) continue;
     if ((s.areas[id].realm || null) !== (s.realm || null)) continue;
-    for (const c of m.creatures) {
+    if (TAMELY.populate && !s.off.wildlife && !s.areas[id].game) TAMELY.populate(s, id, m);
+    for (const c of livingIn(s, id)) {
       if (!kindOf(s, c)) continue;
       if (!c.den) settle(s, id, c);
       if (s.combat && s.combat.cid === c.id && here) continue;
@@ -269,7 +334,7 @@ function carries(s, a, b) {
 }
 /* How far off a beast would notice you, by each sense, in tiles. */
 function senses(s, c, w) {
-  const k = X().kinds[spOf(s, c).form],
+  const k = kindFor(s, c),
     p = s.player,
     g = groundHere(s),
     asleep = w.doing === 'sleep',
@@ -279,9 +344,12 @@ function senses(s, c, w) {
     c0 = carries(s, p, c);
   let sight = k.sight * (clock(s).isDay || lit ? 1 : 0.6) - (g.blind ? 1.5 : 0),
     hear = k.hear + loud - (quiet ? 1.5 : 0),
-    scent = k.scent * (c0 > 0.5 ? 1.25 : c0 < -0.5 ? 0.15 : 0.55) + (p.hp < p.hpMax / 2 ? 1 : 0);
+    scent = !k.scent ? 0 : k.scent * (c0 > 0.5 ? 1.25 : c0 < -0.5 ? 0.15 : 0.55) + (p.hp < p.hpMax / 2 ? 1 : 0);
+  if (lit && k.light && !clock(s).isDay) sight += k.light; // it comes to a light
   if (g.wet) scent -= 1.5;
   if (s.weather.storm) (sight *= 0.3), (hear *= 0.4), (scent *= 0.4);
+  if (peekWild(s).alarm > s.time - 20 && !c.game) hear += 1.5; // the birds have told everybody
+  if (k.deaf) return { sight: -9, hear: -9, scent: -9 };
   if (asleep) (sight = 0), (hear *= 0.5), (scent *= 0.4);
   return { sight, hear, scent };
 }
@@ -296,10 +364,13 @@ function canSee(s, c) {
 }
 const moodOf = (s, c) => (c.on ? c.on.m : whereBeast(s, s.area, c, s.time).doing === 'sleep' ? 'asleep' : 'unaware');
 const howMany = (s, c) => {
-  const k = X().kinds[spOf(s, c).form],
+  const k = kindFor(s, c),
     n = c.n || 1;
-  return n === 1 ? 'one ' + k.one : ['', 'one', 'two', 'three', 'four', 'five'][n] + ' ' + k.many;
+  return n === 1 ? 'one ' + k.one : ['', 'one', 'two', 'three', 'four', 'five', 'six'][n] + ' ' + k.many;
 };
+// How it looks in a mood, and what its reason today looks like, in the words for its kind.
+const moodText = (s, c, m) => (kindFor(s, c).moods || {})[m] || X().moods[m].text;
+const reasonText = (s, c) => (kindFor(s, c).reasons || {})[whyOf(s, c)] || X().reasons[whyOf(s, c)].text;
 const theBeast = (s, c) => 'the ' + spOf(s, c).name;
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -310,7 +381,11 @@ function engage(s, c, m) {
   c.ep = (c.ep || []).filter((e) => e.tr[e.tr.length - 1][0] > s.time - 48 * HM); // older prints are gone anyway
   c.ep.push({ tr: [[s.time, c.x, c.y]] });
 }
-const mark = (s, c) => c.ep[c.ep.length - 1].tr.push([s.time, c.x, c.y]);
+const mark = (s, c) => {
+  const e = c.ep[c.ep.length - 1];
+  e.tr.push([s.time, c.x, c.y]);
+  if (e.tr.length > 80) e.cut = e.tr.splice(0, 20) && e.tr[0][0]; // what came before is forgotten, and leaves no print
+};
 // It loses interest, or has been seen off: home, and there for `mins`.
 function letGo(s, c, mins) {
   if (!c.on) engage(s, c, 'wary');
@@ -321,7 +396,8 @@ function letGo(s, c, mins) {
 const lying = (s, c) => !!c.ep && !!c.ep.length && !c.on && c.ep[c.ep.length - 1].low > s.time;
 // The mood it takes when it notices you.
 function moodFor(s, c) {
-  const m = X().reasons[whyOf(s, c)].mood;
+  const y = whyOf(s, c),
+    m = (kindFor(s, c).feels || {})[y] || X().reasons[y].mood;
   return m === 'hunting' && stat(s, 'quiet', 0) > 0 ? 'wary' : m; // those the wild does not hunt
 }
 const told = (s, key, mins) => {
@@ -342,10 +418,14 @@ function noticeAll(s) {
   const p = s.player,
     st = siteHere(s),
     safe = inShelter(s) || (st && st.kind === 'hamlet');
-  for (const c of s.creatures) {
+  for (const c of living(s)) {
     if (!livesWild(s, c) || lying(s, c)) continue;
     const w = whereBeast(s, s.area, c, s.time);
     let d = cheb(c, p);
+    if (c.friend) {
+      TAMELY.friend(s, c, d);
+      continue;
+    }
     if (c.on) {
       follow(s, c, d, safe);
       if (s.combat || s.over) return;
@@ -365,13 +445,26 @@ function noticeAll(s) {
             (d ? ' to the ' + dirTo(s, c.x, c.y) : ', a stone’s throw off') +
             ': ' +
             (w.doing === 'sleep' ? 'asleep. ' : 'not aware of you. ') +
-            (carries(s, p, c) > 0.5 ? 'The wind is behind you.' : 'You could go round.'),
+            (kindFor(s, c).deaf || kindFor(s, c).flies
+              ? c.n > 1
+                ? 'They mean you no harm.'
+                : 'It means you no harm.'
+              : carries(s, p, c) > 0.5
+                ? 'The wind is behind you.'
+                : kindFor(s, c).tame
+                  ? 'It would run from you, unless you went quietly.'
+                  : 'You could go round.'),
         );
       }
       continue;
     }
     const m = moodFor(s, c),
       by = q.scent >= q.sight && q.scent >= q.hear ? 'scent' : q.hear > q.sight ? 'hear' : 'sight';
+    if (kindFor(s, c).tame || kindFor(s, c).flies) {
+      TAMELY.notices(s, c, d, m);
+      if (s.combat || s.over) return;
+      continue;
+    }
     engage(s, c, m);
     if (m === 'hunting') {
       if (d > 1)
@@ -381,7 +474,9 @@ function noticeAll(s) {
             cap(howMany(s, c)) +
             ' to the ' +
             dirTo(s, c.x, c.y) +
-            ', coming on without a sound.',
+            ', ' +
+            (kindFor(s, c).coming || 'coming on without a sound') +
+            '.',
           'bad',
         );
       c.seen = true;
@@ -406,12 +501,14 @@ function noticeAll(s) {
         m === 'warning' ? 'bad' : '',
       );
     }
-    if (cheb(c, p) <= 1 && !safe) {
+    if (cheb(c, p) <= reachOf(s, c) && !safe) {
       meet(s, c);
       return;
     }
   }
 }
+// How near it lets you come before it is a meeting.
+const reachOf = (s, c) => (kindFor(s, c).reach === undefined ? 1 : kindFor(s, c).reach);
 function stepTo(s, c, tx, ty, sign) {
   const town = townInRegion(s, s.area),
     d0 = Math.abs(c.x - tx) + Math.abs(c.y - ty);
@@ -436,8 +533,8 @@ function follow(s, c, d, safe) {
   const p = s.player,
     m = c.on.m,
     g = groundHere(s);
-  if (safe || d > 6 || s.time - c.on.t > X().chase) {
-    if (m === 'hunting' && d <= 6)
+  if (safe || d > (kindFor(s, c).follows || 6) || s.time - c.on.t > X().chase) {
+    if (m === 'hunting' && d <= 6 && (safe || !kindFor(s, c).follows))
       say(s, cap(theBeast(s, c)) + (safe ? ' will not come in after you.' : ' has given you up.'), 'good');
     return letGo(s, c, safe ? 120 : 30);
   }
@@ -446,7 +543,7 @@ function follow(s, c, d, safe) {
     return letGo(s, c, 120);
   }
   if ((m === 'hunting' || m === 'curious') && d > 1) {
-    stepTo(s, c, p.x, p.y, 1);
+    if (d > reachOf(s, c)) stepTo(s, c, p.x, p.y, 1);
     if (d > 3) stepTo(s, c, p.x, p.y, 1);
     mark(s, c);
     const n = cheb(c, p);
@@ -454,12 +551,17 @@ function follow(s, c, d, safe) {
       if (m === 'hunting')
         say(
           s,
-          cap(theBeast(s, c)) + ' is still coming, from the ' + dirTo(s, c.x, c.y) + '. Trees, water or a door would stop it.',
+          cap(theBeast(s, c)) +
+            ' is still coming, from the ' +
+            dirTo(s, c.x, c.y) +
+            '. ' +
+            (kindFor(s, c).stop || 'Trees, water or a door would stop it.'),
           'bad',
         );
       return;
     }
   }
+  if (kindFor(s, c).tame) return TAMELY.sits(s, c);
   if (cheb(c, p) <= 1) meet(s, c);
   else if (m === 'warning') {
     // outside its ground again
@@ -499,7 +601,8 @@ function tracksOf(s, c) {
   const map = new Map();
   let after = null;
   // it crosses a tile in ten minutes at its fastest, so none is missed
-  for (let t = s.time; t > s.time - 36 * HM && t > rain; t -= 10) {
+  const cut = Math.max(rain, ...(c.ep || []).map((e) => e.cut || -1e9));
+  for (let t = s.time; t > s.time - 36 * HM && t > cut; t -= 10) {
     const w = whereBeast(s, s.area, c, t),
       i = idx(w.x, w.y);
     if (!after || after.i !== i) {
@@ -519,49 +622,49 @@ function signsAt(s, x, y) {
     keep = holdsPrint(s, i),
     out = [];
   if (!keep) return out;
-  for (const c of s.creatures) {
+  for (const c of living(s)) {
     if (!livesWild(s, c) || !c.den) continue;
     const g = tracksOf(s, c).get(i),
       age = g ? (s.time - g.t) / HM : 1e9;
+    if (g && g.doing === 'walk' && kindFor(s, c).flies) continue; // it went by air
     if (age <= keep && (c.x !== x || c.y !== y)) out.push({ c, t: g.t, age, dir: g.dir, doing: g.doing });
   }
   return out.sort((a, b) => a.age - b.age);
 }
 const ageWord = (h) => X().ages.find((a) => h <= a[0])[1];
 const signText = (s, g) =>
-  'Prints: ' +
+  kindFor(s, g.c).track +
+  ': ' +
   howMany(s, g.c) +
   ', ' +
   ageWord(g.age) +
   (g.dir >= 0 ? ', going ' + DIRS[g.dir] : '') +
-  (g.doing === 'drink' ? '. They came to drink' : '') +
+  (g.doing === 'drink' ? ((g.c.n || 1) > 1 ? '. They' : '. It') + ' came to drink' : '') +
   '.';
 // What the land tells you as you come to a tile: at most one thing, the one that matters most.
 function tellSigns(s) {
   if (s.off.beasts || s.over || s.combat || !inOverworld(s) || s.player.aloft) return;
   const p = s.player;
-  for (const c of s.creatures)
+  for (const c of living(s))
     if (livesWild(s, c) && c.den && c.den[0] === p.x && c.den[1] === p.y && !told(s, 'den:' + s.area + c.id, 1e6)) {
       seenKind(s, c).den = [s.area, p.x, p.y];
-      return say(s, X().kinds[spOf(s, c).form].den, 'bad');
+      return say(s, kindFor(s, c).den, 'bad');
     }
   // on the wind: something near, upwind, that you cannot see
-  for (const c of s.creatures)
+  if (TAMELY.birds && TAMELY.birds(s)) return;
+  for (const c of living(s))
     if (livesWild(s, c) && !c.on && cheb(c, p) <= 3 && cheb(c, p) > 0 && !canSee(s, c) && carries(s, c, p) > 0.5) {
       if (told(s, 'smell:' + c.id, 240)) continue;
-      return say(
-        s,
-        'On the wind, from the ' + dirTo(s, c.x, c.y) + ', ' + X().kinds[spOf(s, c).form].smell + '. It is close.',
-        'bad',
-      );
+      return say(s, 'On the wind, from the ' + dirTo(s, c.x, c.y) + ', ' + kindFor(s, c).smell + '. It is close.', 'bad');
     }
   const g = signsAt(s, p.x, p.y)[0];
-  if (g && !told(s, 'sign:' + g.c.id, 100)) return say(s, signText(s, g) + (g.age < 3 ? ' Look out.' : ''));
+  if (g && !told(s, 'sign:' + g.c.id, 100))
+    return say(s, signText(s, g) + (g.age < 3 && !kindFor(s, g.c).tame && !kindFor(s, g.c).flies ? ' Look out.' : ''));
 }
 // Calls: a pack going out to hunt is heard a long way off, and it is where the sound comes from.
 function calls(s, from) {
-  for (const c of s.creatures) {
-    if (!livesWild(s, c) || !c.den || c.on || cheb(c, s.player) > 14 || cheb(c, s.player) < 2) continue;
+  for (const c of living(s)) {
+    if (!livesWild(s, c) || c.game || !c.den || c.on || cheb(c, s.player) > 14 || cheb(c, s.player) < 2) continue;
     const d = denOf(s, s.area, c);
     if (lying(s, c)) continue;
     for (const day of [dayOf(s.time) - 1, dayOf(s.time)]) {
@@ -570,12 +673,26 @@ function calls(s, from) {
         const w = whereBeast(s, s.area, c, q[0]);
         return say(
           s,
-          cap(X().kinds[spOf(s, c).form].call) + ' to the ' + dirTo(s, w.x, w.y) + ': ' + howMany(s, c) + ', going out to hunt.',
+          cap(kindFor(s, c).call) +
+            ' to the ' +
+            dirTo(s, w.x, w.y) +
+            ': ' +
+            howMany(s, c) +
+            ', ' +
+            (kindFor(s, c).out || 'going out to hunt') +
+            '.',
           'bad',
         );
       }
     }
   }
+}
+// You have left this land: whatever was after you there, or with you, goes back to its own day.
+function leaveBehind(s, id) {
+  const m = s.areas[id].map;
+  if (s.areas[id].kind !== 'region' || !inOverworld(s)) return; // only gone indoors
+  for (const c of ((m && m.creatures) || []).concat(s.areas[id].game || []))
+    if (c.on) (c.on = null), (c.ep[c.ep.length - 1].low = s.time);
 }
 let began = null; // the clock when the action now being taken began (only while it runs)
 SYSTEMS.push({
@@ -594,6 +711,7 @@ on('did', (s, d) => {
     // where you were before this step, for going back from a meeting
     const w = wild(s),
       p = s.player;
+    if (w.at && w.at[0] !== s.area && s.areas[w.at[0]]) leaveBehind(s, w.at[0]);
     if (!w.at || w.at[0] !== s.area || w.at[1] !== p.x || w.at[2] !== p.y) (w.from = w.at), (w.at = [s.area, p.x, p.y]);
   }
   if (s.off.beasts || s.over || s.combat || (from === null && d.id !== 'move')) return;
@@ -607,8 +725,8 @@ on('did', (s, d) => {
 on('worldBorn', (s) => {
   placeBeasts(s, [s.area]);
   if (s.off.beasts) return;
-  for (const c of s.creatures)
-    if (livesWild(s, c) && cheb(c, s.player) < 8) {
+  for (const c of living(s))
+    if (livesWild(s, c) && !kindFor(s, c).tame && !kindFor(s, c).flies && cheb(c, s.player) < 8) {
       c.ep = [{ tr: [[s.time, c.den[0], c.den[1]]], low: s.time + 180 }];
       [c.x, c.y] = c.den;
     }
@@ -617,8 +735,8 @@ on('worldBorn', (s) => {
 /* ---------- watching, and reading what they leave ---------- */
 // The nearest one you can see that is not on to you.
 const inView = (s) =>
-  s.creatures
-    .filter((c) => livesWild(s, c) && cheb(c, s.player) <= 5 && canSee(s, c))
+  living(s)
+    .filter((c) => livesWild(s, c) && !c.friend && cheb(c, s.player) <= 5 && canSee(s, c))
     .sort((a, b) => cheb(a, s.player) - cheb(b, s.player))[0] || null;
 function watchBeast(s) {
   const c = inView(s);
@@ -637,13 +755,26 @@ function watchBeast(s) {
       ', ' +
       dirTo(s, w.x, w.y) +
       '. ' +
-      X().moods[m].text +
-      (m === 'asleep' ? '' : ' ' + X().reasons[whyOf(s, c)].text) +
+      moodText(s, c, m) +
+      (m === 'asleep' ? '' : ' ' + reasonText(s, c)) +
       ' Its kind ' +
       X().habits[k.day].text +
       '.',
   );
   return true;
+}
+// Grazers go to water every day: from their prints you can tell where it is.
+function waterWord(s, c, k) {
+  if (spOf(s, c).form !== 'grazer') return '';
+  for (const [i, q] of tracksOf(s, c))
+    if (q.doing === 'drink') {
+      const x = i % W,
+        y = Math.floor(i / W);
+      k.water = [s.area, x, y];
+      if (x === s.player.x && y === s.player.y) return '';
+      return 'There is mud between the toes: they have been to water, ' + dirTo(s, x, y) + ' of here. ';
+    }
+  return '';
 }
 function readPrints(s) {
   const p = s.player,
@@ -668,7 +799,9 @@ function readPrints(s) {
       (g.dir >= 0 ? ', gone ' + DIRS[g.dir] : '') +
       '. Its kind ' +
       X().habits[k.day].text +
-      '. You mark it on your map.',
+      '. ' +
+      waterWord(s, g.c, k) +
+      'You mark it on your map.',
   );
   return true;
 }
@@ -700,8 +833,17 @@ NOTES.push((s) => {
 SWITCHES.push(['beasts', 'Creatures with days of their own, that leave prints and notice you']);
 
 export {
+  TAMELY,
   canSee,
   carries,
+  away,
+  living,
+  livingIn,
+  open,
+  packOf,
+  reasonText,
+  told,
+  lying,
   cheb,
   howMany,
   kindOf,
@@ -709,6 +851,8 @@ export {
   livesWild,
   moodFor,
   moodOf,
+  moodText,
+  kindFor,
   peekWild,
   placeBeasts,
   readPrints,

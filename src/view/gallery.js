@@ -34,6 +34,12 @@ const PEOPLE = {
     brute: [0x7a6a5a, 0x5a6a4a, 0x8a4a3a, 0x6a7a8a],
     wight: [0x9ab0c0, 0x8a7ab0, 0xb0c0a0, 0xc0a0a0],
     serpent: [0x6a8a3a, 0x9a6a3a, 0x4a6a8a, 0x8a3a4a],
+    grazer: [0xb09060, 0x8a8a80, 0x9a6a40, 0x6a5040],
+    bird: [0x5a5a62, 0x7a6a5a, 0x9a9aa0, 0x5a5a62],
+    fox: [0xb06a3a, 0xa08a60, 0x6a5040, 0xd0b080],
+    boar: [0x6a5040, 0x7a6a5a, 0xa08070, 0x4a4240],
+    lantern: [0x8aa0b0],
+    hill: [0x7a7a5a],
   };
 let stage = null,
   floor = null;
@@ -95,6 +101,7 @@ function make(name) {
       form === 'housecat' ? [0xe08a3a, 0x8f8f98, 0x26252a, 0xf2efe8][n] : [0xffb030, 0x60d0ff, 0xff4030, 0xa0ff60][n],
       null,
       n + 16,
+      R.C.kinds[form] && R.C.kinds[form].game ? n : undefined,
     );
   }
   if (fam === 'tree') {

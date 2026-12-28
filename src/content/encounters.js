@@ -7,15 +7,21 @@
 
    odds      words for how likely an answer is to work, from the most likely down: [at least, word]
    gaps      words for the distance
-   kinds     by form: which moods lead to which acts at which distance (near: 1, close: 2, far: 3 and 4)
-   acts      what it is about to do. text: how it shows; does: what then happens (in, out: the distance changes; blow, with
-             extra damage; wound: what a blow may leave); said: the words for it
+   kinds     what each kind of creature does (its moods, its distances) and what differs for it is in content/kinds/
+   acts      what it is about to do (these are common to all). text: how it shows; said: the words for it; does: what then
+             happens (in, out, to: the distance changes; blow, with extra damage, far: thrown, charge: it comes at you with
+             all its weight; wound: what a blow may leave; chill: warmth lost; daze: you do worse next time; held: it has
+             hold of you; flank: it is behind you; bluff; will)
    answers   label, hint (what it costs), base chance, and what changes it: gap (by distance), mood, why (its reason today),
              flags (where you stand and what you carry), act (what it is about to do), stat (an ability score, for each
              point of its modifier). gaps: the distances it can be tried at. needs: a condition of the rules.
              yes, no: { gap, will, mood, end } what comes of it. fear: works on those that fear this (carvings.js).
              least: its chance is never less (there is always
              something to try). worth: how much it gets you, to put the best first. wears: how much less likely each time it is used again
+             onAct: only when it is about to do something of that sort (charge, bite, far, daze, chill, to)
+             hold: it does nothing for so many turns. spoke: you have talked to it. douse: your light goes out
+   calm      answers for going up to a creature that means no harm (kinds with `tame`): there it is you who come nearer, and
+             what must not happen is that it runs. Fields as in answers.
    ends      how a meeting may end: the words, the share of the experience a kill is worth, and how long it keeps away
    wounds    what a bite may leave: words, modifiers, hours it lasts untreated */
 export default {
@@ -31,53 +37,9 @@ export default {
     untried: 'untried',
     gaps: ['', 'at arm’s length', 'a few steps off', 'a stone’s throw off', 'well off'],
     wills: ['', 'It has almost had enough.', 'It is of two minds.', 'It means it.', 'It is set on this.'],
-    kinds: {
-      hound: {
-        hunting: { far: ['stalk', 'stalk', 'circle'], close: ['spring'], near: ['throat', 'snap', 'grab'] },
-        warning: { far: ['growl'], close: ['bluff'], near: ['snap'] },
-        angry: { far: ['stalk'], close: ['spring'], near: ['snap', 'grab'] },
-        wary: { far: ['watch'], close: ['watch'], near: ['snap'] },
-        curious: { far: ['sniff'], close: ['sniff'], near: ['nose'] },
-        afraid: { far: ['shrink'], close: ['shrink'], near: ['snap'] },
-      },
-    },
     acts: {
-      stalk: { text: 'Belly low, ears flat, it is coming nearer without a sound.', does: { in: 1 }, said: 'It is nearer now.' },
-      circle: { text: 'It is swinging wide, to come at you from behind.', does: { flank: 1 }, said: 'It has got behind you.' },
-      spring: {
-        text: 'Its ears are flat and its legs gather under it: it is about to spring.',
-        does: { in: 9, blow: 0, charge: 1 },
-        said: 'It springs.',
-      },
-      growl: { text: 'It stands over its ground and growls, every hair up.', does: {}, said: 'It stays where it is.' },
-      bluff: {
-        text: 'Stiff legs, ears up, a great deal of noise: it means to rush you and stop short.',
-        does: { bluff: 1 },
-        said: 'It rushes at you, and stops short with its teeth bare.',
-      },
       watch: { text: 'It stands and watches what you will do.', does: { will: -0.5 }, said: 'It has not moved.' },
-      sniff: {
-        text: 'It stretches its neck, and means to come and smell you.',
-        does: { in: 1 },
-        said: 'It comes a little closer.',
-      },
-      nose: { text: 'It is nosing at your boots.', does: { will: -2 }, said: 'It has smelled all it wanted to.' },
       shrink: { text: 'It is looking past you for a way out.', does: { out: 1, will: -1 }, said: 'It backs off.' },
-      throat: {
-        text: 'It rears back on its haunches: it will go for your throat.',
-        does: { blow: 2, charge: 1 },
-        said: 'It goes for your throat.',
-      },
-      snap: {
-        text: 'Its lip is up and its eyes are on your legs: it will snap at them.',
-        does: { blow: 0, wound: 'leg' },
-        said: 'It snaps at your legs.',
-      },
-      grab: {
-        text: 'It is watching your hands: it will go for your arm and hang on.',
-        does: { blow: 0, wound: 'arm' },
-        said: 'It goes for your arm.',
-      },
     },
     answers: [
       {
@@ -87,7 +49,7 @@ export default {
         base: 0.6,
         gap: { 1: -0.25, 4: 0.1 },
         mood: { hunting: -0.35, warning: 0.3, wary: 0.2, curious: -0.05, afraid: 0.35 },
-        flags: { slow: -0.12, flank: -0.15 },
+        flags: { slow: -0.12, flank: -0.15, held: -0.25 },
         act: { spring: -0.18 },
         yes: { gap: 1, will: -1, text: 'You go back a step at a time, and it lets you.' },
         no: { text: 'You go back a step, and it comes with you.' },
@@ -238,7 +200,7 @@ export default {
         needs: 'door',
         base: 0.95,
         gap: { 1: -0.6, 2: -0.3 },
-        flags: { swift: -0.1, slow: -0.1 },
+        flags: { swift: -0.1, slow: -0.1, held: -0.25 },
         stat: { dex: 0.03 },
         yes: { end: 'door', text: 'You get to {door} with something to spare.' },
         no: { gap: -1, text: 'It is faster than you, and cuts you off.' },
@@ -254,7 +216,7 @@ export default {
         stat: { dex: 0.05 },
         gap: { 1: -0.1, 3: 0.12, 4: 0.3 },
         mood: { afraid: 0.4, curious: 0.05, hunting: -0.05 },
-        flags: { boots: 0.08, slow: -0.12, swift: -0.15, woods: 0.1, many: -0.05 },
+        flags: { boots: 0.08, slow: -0.12, swift: -0.15, woods: 0.1, many: -0.05, held: -0.25 },
         yes: { end: 'away', text: 'You run until you cannot hear it any more.' },
         no: {
           mood: { warning: 'hunting', curious: 'hunting', wary: 'hunting' },
@@ -276,6 +238,20 @@ export default {
         no: { text: 'You throw down {spare}. It does not even look.' },
         worth: 0.7,
         wears: 0.15,
+      },
+      {
+        id: 'herd',
+        label: 'Put the herd between you',
+        needs: 'herd',
+        gaps: [2, 3, 4],
+        base: 0.74,
+        why: { hungry: 0.12, young: -0.4, ground: -0.4 },
+        mood: { warning: -0.3 },
+        act: { spring: -0.2, charge: -0.3 },
+        yes: { end: 'herd', scatter: 1, text: 'You go in among the grazers. They see what is behind you.' },
+        no: { text: 'The herd breaks before you get to it.' },
+        worth: 0.95,
+        wears: 0.2,
       },
       {
         id: 'still',
@@ -358,6 +334,88 @@ export default {
         wears: 0.25,
       },
     ],
+    calm: [
+      {
+        id: 'closer',
+        label: 'Go nearer, slowly',
+        gaps: [2, 3, 4],
+        base: 0.5,
+        stat: { dex: 0.03, wis: 0.03 },
+        mood: { curious: 0.15 },
+        act: { graze: 0.35, shine: 0.3, circlesit: 0.25, trot: 0.2, sniffing: 0.25, beckon: 0.3, listen: -0.3, bolt: -0.42 },
+        flags: { downwind: 0.08, upwind: -0.12, mail: -0.1, dark: 0.05 },
+        yes: { gap: -1, text: 'One step, and another. It lets you.' },
+        no: { mood: { wary: 'afraid', curious: 'wary' }, text: 'A stone turns under your foot.' },
+        worth: 0.9,
+        wears: 0,
+      },
+      {
+        id: 'hold',
+        label: 'Stand quite still',
+        base: 0.82,
+        act: { bolt: -0.27, graze: 0, listen: 0.05 },
+        flags: { upwind: -0.1 },
+        yes: { mood: { afraid: 'wary' }, text: 'You do not move. After a while you are a tree.' },
+        no: { text: 'You do not move. It does not believe you.' },
+        worth: 0.7,
+        wears: 0.05,
+      },
+      {
+        id: 'hum',
+        label: 'Hum to it',
+        base: 0.45,
+        stat: { cha: 0.06 },
+        flags: { sings: 0.3 },
+        act: { bolt: -0.15 },
+        yes: {
+          mood: { afraid: 'curious', wary: 'curious' },
+          text: 'You hum something with no words. Its ears turn round to it.',
+        },
+        no: { mood: { curious: 'wary' }, text: 'You hum. It is not a tune it cares for.' },
+        worth: 0.78,
+        wears: 0.15,
+      },
+      {
+        id: 'offer',
+        label: 'Hold out {treat}',
+        needs: 'treat',
+        hint: 'costs {treat}',
+        base: 0.75,
+        act: { bolt: -0.35, listen: -0.05 },
+        flags: { upwind: -0.05 },
+        yes: {
+          gap: -2,
+          fed: 1,
+          mood: { afraid: 'curious', wary: 'curious' },
+          text: 'You hold out {treat}. It comes, and takes it, and stays.',
+        },
+        no: { text: 'You hold out {treat}. It looks at the hand, not at what is in it.' },
+        worth: 0.95,
+        wears: 0.1,
+      },
+      {
+        id: 'touch',
+        label: 'Lay a hand on it',
+        gaps: [1],
+        base: 0.62,
+        stat: { wis: 0.04, cha: 0.02 },
+        mood: { curious: 0.15 },
+        act: { stand: 0.15, sit: 0.15, bow: 0.2, listen: -0.35, bolt: -0.45, pilfer: -0.2 },
+        yes: { end: 'tamed', text: 'You lay your hand on it. It shivers once, and is quiet.' },
+        no: { mood: { curious: 'wary', wary: 'afraid' }, text: 'You put out your hand, and it is a hand’s breadth further off.' },
+        worth: 1,
+        wears: 0,
+      },
+      {
+        id: 'leave',
+        label: 'Leave it be',
+        base: 1,
+        least: 1,
+        yes: { end: 'letbe', text: 'You go round it, and leave it to its day.' },
+        worth: 0.3,
+        wears: 0,
+      },
+    ],
     // the blow, and a throw or a shot at a distance: their chance is the chance to hit
     strike: { label: 'Strike at it', worth: 0.55 },
     shoot: { label: 'Loose a shot', worth: 0.6 },
@@ -366,11 +424,18 @@ export default {
       fed: { text: 'The {it} carries it off. It will know you again.', xp: 1, low: 720, tone: 'good' },
       away: { text: 'You have put the {it} behind you. Keep moving.', xp: 0.7, low: 240, tone: 'good' },
       back: { text: 'You leave the {it} its ground, and are back where you came from.', xp: 0.5, low: 90, tone: 'good' },
+      fooled: { text: 'The {it} goes off after it. It will look for a good while.', xp: 1, low: 240, tone: 'good' },
+      tamed: { text: 'The {it} will know you again.', xp: 1.5, low: 60, tone: 'good' },
+      letbe: { text: 'The {it} watches you go.', xp: 0.25, low: 0, tone: '' },
+      bolted: { text: 'The {it} is gone before you have seen it move.', xp: 0.1, low: 90, tone: '' },
+      herd: { text: 'The {it} has forgotten you. The herd runs, and it runs with them.', xp: 0.7, low: 300, tone: 'good' },
+      paid: { text: 'The {it} is content with that, and lets you by.', xp: 1, low: 600, tone: 'good' },
       treed: { text: 'The {it} waits below for {time}, and goes.', xp: 0.7, low: 300, tone: 'good' },
       ford: { text: 'The {it} runs up and down the bank, and gives you up.', xp: 0.7, low: 300, tone: 'good' },
       door: { text: 'The {it} stops where the smell of people begins.', xp: 0.7, low: 300, tone: 'good' },
     },
     keen: 0.08, // how much less likely everything is to work on one that means to have you
+    dazed: 0.15, // how much less likely everything is while it holds your eyes
     caught: 4, // how much surer its blow is when your answer to it did not work
     opening: 0.25, // how much likelier the next blow is after it has gone past you
     wounds: {
@@ -388,6 +453,27 @@ export default {
         well: 'Your arm has knitted.',
         hours: 36,
         mods: [{ stat: 'hit', op: 'add', value: -2 }],
+      },
+      ribs: {
+        name: 'cracked ribs',
+        text: 'Your ribs are cracked: every step costs more. Bind them, or give them a day and a half.',
+        well: 'You can breathe to the bottom again.',
+        hours: 36,
+        mods: [{ stat: 'staminaCost', op: 'mul', value: 1.35 }],
+      },
+      venom: {
+        name: 'venom in the blood',
+        text: 'There is venom in you: rest does you little good. Dress the bite, or sweat it out in a day.',
+        well: 'The venom is out of your blood.',
+        hours: 24,
+        mods: [{ stat: 'restGain', op: 'mul', value: 0.5 }],
+      },
+      cold: {
+        name: 'grave-cold',
+        text: 'The cold of its hand is still in you: you chill faster. A salve helps, or a day.',
+        well: 'You are warm all the way through again.',
+        hours: 24,
+        mods: [{ stat: 'cold', op: 'mul', value: 1.4 }],
       },
       cures: ['bandage', 'salve'],
     },

@@ -8,6 +8,7 @@
 import { kit } from './kit.js';
 import { hull, loft, sculpt, sstep, tube } from './shape.js';
 import { Q } from './quality.js';
+import { WILD } from './wildmodels.js';
 
 const dk = (hex, k) => new THREE.Color(hex).multiplyScalar(k).getHex();
 const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
@@ -1337,7 +1338,7 @@ function serpent(k, c, eye, v) {
   }
 }
 
-const MAKE = { hound, brute, wight, serpent };
+const MAKE = Object.assign({ hound, brute, wight, serpent }, WILD); // (WILD: wildmodels.js)
 // The model of a creature of this form, colour, eyes and cut into kit k.
 function creatureInto(k, form, c, eye, v) {
   (MAKE[form] || serpent)(k, c, eye, v || 0);

@@ -13,13 +13,15 @@
 
    Another theme is another entry in `themes` with the same fields. */
 import voice from './felinevoice.js';
+import beasts from './felinebeasts.js';
+import game from './felinegame.js';
 
 export default {
   themes: [
     {
       id: 'feline',
       name: 'Super Feline Mode',
-      lines: voice.lines, // whole lines in a cat's own words (felinevoice.js)
+      lines: beasts.lines.concat(game.lines, voice.lines), // whole lines in a cat's own words (felinevoice.js)
       quips: voice.quips, // the cat's inner monologue, shown by the view
       rare: 1 / 50,
       rolledNote: 'This world simply is feline. It happens, about one world in fifty. Nobody asked the cats.',
@@ -32,7 +34,18 @@ export default {
       // the sound bank: which voice each instrument of the score becomes, the foes' calls, and sounds for events
       sounds: {
         voices: { harpsichord: 'meow', lute: 'meow', pipe: 'meow', bass: 'mrrow', organ: 'trill', pad: 'purr', drone: 'purr' },
-        calls: { hound: 'woof', brute: 'vacuum', wight: 'spray', serpent: 'hiss' },
+        calls: {
+          hound: 'woof',
+          brute: 'vacuum',
+          wight: 'spray',
+          serpent: 'hiss',
+          grazer: 'squeak',
+          bird: 'chirp',
+          fox: 'meow',
+          boar: 'vacuum',
+          lantern: 'trill',
+          hill: 'purr',
+        },
         events: {
           rest: 'purr',
           sleep: 'purr',
@@ -51,6 +64,8 @@ export default {
       // words that change only with a capital: the nouns of generated country names, which are verbs elsewhere
       cased: { Breaks: 'Sofa Cracks', Keep: 'Cushion Keep' },
       exact: {
+        ...beasts.exact,
+        ...game.exact,
         'Far Beacon': 'Far Red Dot',
         // meetings with creatures (C12): the buttons, what the foe shows, its moods, and what it leaves
         'Back away slowly': 'Leave backwards, as if it was your idea',
@@ -207,6 +222,7 @@ export default {
       },
 
       phrases: {
+        ...game.phrases,
         'far beacon': 'Far Red Dot',
         'the well': 'the food bowl',
         'a well': 'a food bowl',
@@ -342,6 +358,7 @@ export default {
       },
 
       words: {
+        ...game.words,
         // the people of the towns, by trade (C11)
         mason: 'scratching-post builder',
         masons: 'scratching-post builders',

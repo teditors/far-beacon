@@ -1,0 +1,62 @@
+/* The hound: hunts in twos and threes by its nose. Quick, and easily made to think again: food, fire, noise, a tree. */
+export default {
+  habits: ['night', 'dusk', 'day'],
+  pack: [1, 3],
+  pace: 6,
+  range: 7,
+  drinksWithin: 14,
+  sight: 3,
+  hear: 2,
+  scent: 4,
+  one: 'hound',
+  many: 'hounds',
+  call: 'howling',
+  smell: 'a rank smell of wet fur',
+  den: 'Gnawed bones, flattened grass and a rank smell: hounds sleep here.',
+  track: 'Prints',
+  print: 'paw',
+  meets: {
+    hunting: { far: ['stalk', 'stalk', 'circle'], close: ['spring'], near: ['throat', 'snap', 'grab'] },
+    warning: { far: ['growl'], close: ['bluff'], near: ['snap'] },
+    angry: { far: ['stalk'], close: ['spring'], near: ['snap', 'grab'] },
+    wary: { far: ['watch'], close: ['watch'], near: ['snap'] },
+    curious: { far: ['sniff'], close: ['sniff'], near: ['nose'] },
+    afraid: { far: ['shrink'], close: ['shrink'], near: ['snap'] },
+  },
+  acts: {
+    stalk: { text: 'Belly low, ears flat, it is coming nearer without a sound.', does: { in: 1 }, said: 'It is nearer now.' },
+    circle: { text: 'It is swinging wide, to come at you from behind.', does: { flank: 1 }, said: 'It has got behind you.' },
+    spring: {
+      text: 'Its ears are flat and its legs gather under it: it is about to spring.',
+      does: { in: 9, blow: 0, charge: 1 },
+      said: 'It springs.',
+    },
+    growl: { text: 'It stands over its ground and growls, every hair up.', does: {}, said: 'It stays where it is.' },
+    bluff: {
+      text: 'Stiff legs, ears up, a great deal of noise: it means to rush you and stop short.',
+      does: { bluff: 1 },
+      said: 'It rushes at you, and stops short with its teeth bare.',
+    },
+    sniff: {
+      text: 'It stretches its neck, and means to come and smell you.',
+      does: { in: 1 },
+      said: 'It comes a little closer.',
+    },
+    nose: { text: 'It is nosing at your boots.', does: { will: -2 }, said: 'It has smelled all it wanted to.' },
+    throat: {
+      text: 'It rears back on its haunches: it will go for your throat.',
+      does: { blow: 2, charge: 1 },
+      said: 'It goes for your throat.',
+    },
+    snap: {
+      text: 'Its lip is up and its eyes are on your legs: it will snap at them.',
+      does: { blow: 0, wound: 'leg' },
+      said: 'It snaps at your legs.',
+    },
+    grab: {
+      text: 'It is watching your hands: it will go for your arm and hang on.',
+      does: { blow: 0, wound: 'arm' },
+      said: 'It goes for your arm.',
+    },
+  },
+};

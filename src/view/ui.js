@@ -27,7 +27,10 @@ function aimAt(gap, panel) {
     top = document.querySelector('.tools').getBoundingClientRect().bottom,
     room = (top + panel.getBoundingClientRect().top) / 2,
     focal = h / 2 / Math.tan((35 * Math.PI) / 180);
-  return -Math.atan(clamp((P.y - (V.meetY || 0) - 0.7) / GAPS[gap], -1, 1)) - Math.atan((h / 2 - room) / focal);
+  return (
+    -Math.atan(clamp((P.y - (V.meetY || 0) - (V.meetH || 1.4) / 2) / (V.meetD || GAPS[gap]), -1, 1)) -
+    Math.atan((h / 2 - room) / focal)
+  );
 }
 function render() {
   if (!V.S) return;
@@ -908,9 +911,9 @@ function openMap() {
         g.fill();
       }
     }
-  for (const c of V.S.creatures)
+  for (const c of R.living(V.S))
     if (c.seen && Math.max(Math.abs(c.x - V.S.player.x), Math.abs(c.y - V.S.player.y)) <= 4) {
-      g.fillStyle = '#e0302a';
+      g.fillStyle = dotOf(c);
       g.beginPath();
       g.arc((c.x + 0.5) * ts, (c.y + 0.5) * ts, 4, 0, 7);
       g.fill();
@@ -919,6 +922,8 @@ function openMap() {
   if (gm) goalAt(g, (gm.x + 0.5) * ts, (gm.y + 0.5) * ts);
   youAt(g, ((P.x + G.half) / G.ts) * ts, ((P.z + G.half) / G.ts) * ts);
 }
+// A creature on the map: red, or the colour of dry grass if it means no harm (C12).
+const dotOf = (c) => (c.game && !R.kindFor(V.S, c).whys.territorial ? '#e8d8a0' : '#e0302a');
 // The next place the goal line points to: a gold ring.
 function goalAt(g, px, py) {
   g.beginPath();
@@ -1086,9 +1091,9 @@ function drawWorldMap(cv) {
     }
   // creatures you can see, near you
   if (R.inOverworld(S))
-    for (const c of S.creatures)
+    for (const c of R.living(S))
       if (c.seen && Math.max(Math.abs(c.x - S.player.x), Math.abs(c.y - S.player.y)) <= 4) {
-        g.fillStyle = '#e0302a';
+        g.fillStyle = dotOf(c);
         g.beginPath();
         g.arc((wp.x + c.x - S.player.x + 0.5 - x0) * ts, (wp.y + c.y - S.player.y + 0.5 - y0) * ts, 4, 0, 7);
         g.fill();
@@ -1320,7 +1325,10 @@ function openMenu() {
       text: "Time only passes when you walk or act, so stop whenever you want to think. Creatures are rare and usually visible before they reach you; a fight is turn by turn, and fleeing is often the right call. A creature's eyes tell its temper: red hunts you, orange guards its ground, yellow keeps to itself. Water drains as you travel. Cold drains warmth at night and in storms. Stamina keeps you alive when either runs out.",
     }),
     el('p', {
-      text: 'Hounds have days of their own: some sleep till dusk, some hunt at first light, and all of them go to water. Their prints on the ground show where they went and how long ago, and the wind in the top panel carries your smell away from you or to them. When you meet one, the large words say what it is about to do. Pick an answer: if it works, that does not happen. Backing away, food, fire, noise, a tree or a stream can end a meeting as well as a blow can, and teach you as much.',
+      text: 'Creatures have days of their own: they sleep, graze or hunt, and go to water. Their prints on the ground show where they went and how long ago, and the wind in the top panel carries your smell away from you or to them. When you meet one, the large words say what it is about to do. Pick an answer: if it works, that does not happen. Backing away, food, fire, noise, a tree or a stream can end a meeting as well as a blow can, and teach you as much. No two kinds mind the same things.',
+    }),
+    el('p', {
+      text: 'Most of what lives here means you no harm. The prints of a herd lead to water, and hunters follow herds. Birds wheel where something was killed, and shout when anything moves, you as well. Go up to a grazing creature with the wind in your face, slowly, and stop when its head comes up; it may come to know you.',
     }),
     el('p', {
       text: 'You cannot carry enough water to cross in one go. Look for green ground and blue pools, search ruins and caves, leave water and fuel as depots from the Pack screen, and move your camp forward to a cave or ruin.',
@@ -1442,6 +1450,7 @@ function openMenu() {
               R.byId(R.C.creature.tempers, x.temper).text +
               (R.specialOf(V.S, x).text ? ' ' + R.specialOf(V.S, x).text : ''),
           )
+          .concat(R.gameMet(V.S))
           .join(' ') || 'None yet. They are few, and you will usually see one before it reaches you.',
     }),
     el('h3', { text: 'This world' }),

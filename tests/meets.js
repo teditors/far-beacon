@@ -3,6 +3,7 @@
 // which answers are used and how they turn out, by the creature's mood and by the ground, and whether the odds told in
 // words are the odds. Usage: node tests/meets.js [meetings]. `--check` fails if what must hold does not.
 const { Rules: R } = require('./lib');
+let CALM = false;
 const N = +process.argv.find((a) => /^\d+$/.test(a)) || 2400,
   CHECK = process.argv.includes('--check');
 let a0 = 777;
@@ -28,9 +29,16 @@ const WORLDS = new Map(),
     (k) => !['terrain', 'elev', 'sites', 'road', 'seen', 'areas', 'world', 'towns', 'town', 'tun'].includes(k),
   ),
   keep = (s) =>
-    JSON.stringify(Object.fromEntries(CHANGES.concat('wild', 'lightUntil').map((k) => [k, s[k] === undefined ? null : s[k]]))),
+    JSON.stringify(
+      Object.assign(
+        { game: s.areas.overworld.game || [] },
+        Object.fromEntries(CHANGES.concat('wild', 'lightUntil').map((k) => [k, s[k] === undefined ? null : s[k]])),
+      ),
+    ),
   putBack = (s, text) => {
     const o = JSON.parse(text);
+    s.areas.overworld.game = o.game;
+    delete o.game;
     for (const k in o)
       if (o[k] === null && ['wild', 'lightUntil', 'combat'].includes(k)) delete s[k];
       else s[k] = o[k];
@@ -44,7 +52,9 @@ function setUp(k) {
   const s = WORLDS.get(w).s;
   putBack(s, WORLDS.get(w).text);
   if (k % 3) R.setCharacter(s, R.makeChar(rnd, s));
-  const hounds = s.creatures.filter((c) => R.livesWild(s, c));
+  const tame = (c) => R.kindFor(s, c).tame,
+    all = R.living(s).filter((c) => R.livesWild(s, c)),
+    hounds = all.filter((c) => (CALM ? tame(c) : R.kindFor(s, c).meets && !tame(c)));
   if (!hounds.length) return null;
   const c = hounds[k % hounds.length],
     p = s.player;
@@ -79,6 +89,7 @@ R.on('answered', (s, d) => {
   tally.exact[0] += d.chance;
   tally.exact[1] += d.ok ? 1 : 0;
   bump('mood ' + d.m, d.id, d.ok);
+  bump('kind ' + R.spOf(s, d.c).form, d.id, d.ok);
   bump('why ' + d.why, d.id, d.ok);
   bump(
     'ground ' + ['plain', 'hill', 'mountain', 'forest', 'river', 'special'][s.terrain[s.player.y * R.W + s.player.x]],
@@ -108,6 +119,7 @@ const res = {
   brawl: { n: 0, dead: 0, turns: 0, hurt: 0, wounds: 0 },
   think: { n: 0, dead: 0, turns: 0, hurt: 0, wounds: 0 },
 };
+const kinds = {}; // by kind of creature: meetings, dead when always striking, dead when thinking, health lost thinking
 const by = {}; // the thoughtful one, by the mood it met
 const whole = {
   old: [0, 0],
@@ -123,20 +135,27 @@ for (let k = 0; k < N; k++) {
   for (const bot of ['old', 'brawl', 'think']) {
     putBack(s, text);
     s.off.encounters = bot === 'old';
-    const c = s.creatures.find((q) => q.id === cid);
+    const c = R.living(s).find((q) => q.id === cid);
     c.x = s.player.x;
     c.y = s.player.y;
     const hp = s.player.hp,
       well = hp >= s.player.hpMax * 0.9;
     R.startMeeting(s, c);
-    if (!s.combat || !s.combat.enc !== (bot === 'old')) throw new Error('no meeting began');
+    // (in the old fight a ranger's first shot may be the end of it)
+    if (bot === 'old' ? s.combat && s.combat.enc : !s.combat || !s.combat.enc) throw new Error('no meeting began');
     current = bot === 'think' ? 1 : null;
-    const m0 = s.combat.m;
+    const m0 = s.combat && s.combat.m;
     const g = play(s, bot),
       r = res[bot];
     r.n++;
     r.turns += g.turns;
     r.dead += s.over ? 1 : 0;
+    if (bot !== 'old') {
+      const q = (kinds[R.spOf(s, c).form] = kinds[R.spOf(s, c).form] || [0, 0, 0, 0, 0]);
+      if (bot === 'think')
+        q[0]++, (q[2] += s.over ? 1 : 0), (q[3] += Math.max(0, hp - s.player.hp) / s.player.hpMax), (q[4] += g.turns);
+      else q[1] += s.over ? 1 : 0;
+    }
     r.hurt += Math.max(0, hp - s.player.hp) / s.player.hpMax;
     r.wounds += (s.player.wounds || []).length;
     if (bot === 'think') {
@@ -148,6 +167,47 @@ for (let k = 0; k < N; k++) {
     if (well) whole[bot][0]++, (whole[bot][1] += s.over ? 1 : 0);
     if (g.turns >= 60) throw new Error('a meeting that never ends');
   }
+}
+// Going up to the harmless ones: how it ends for somebody who presses the best button.
+CALM = true;
+const calm = {};
+for (let k = 0; k < N / 4; k++) {
+  const m = setUp(k);
+  if (!m) continue;
+  const s = m.s,
+    c = m.c,
+    f = R.spOf(s, c).form;
+  c.x = s.player.x;
+  c.y = s.player.y;
+  const mats = rnd() < 0.5 ? { herbs: 1, bone: 1 } : {};
+  s.player.mats = mats;
+  const treat = !!mats.bone;
+  R.startMeeting(s, c, 'calm');
+  let turns = 0,
+    how = '';
+  const got = (_, d) => (how = d.how);
+  R.on('metEnd', got);
+  while (s.combat && !how && !s.over && turns++ < 60) {
+    // (when it is over something else may come, which is another meeting)
+    const a = R.actions(s)[0];
+    if (!R[a.id](s, a.arg)) throw new Error('a button that does nothing: ' + a.label);
+  }
+  if (turns >= 60) throw new Error('a quiet meeting that never ends');
+  if (s.over && how !== 'bolted')
+    throw new Error(
+      'killed by a harmless ' +
+        f +
+        ': ' +
+        s.log
+          .slice(-6)
+          .map((l) => l.msg)
+          .join(' / '),
+    );
+  const q = (calm[f + (treat ? ', with something in the hand' : '')] =
+    calm[f + (treat ? ', with something in the hand' : '')] || {});
+  q.n = (q.n || 0) + 1;
+  q.turns = (q.turns || 0) + turns;
+  q[how] = (q[how] || 0) + 1;
 }
 const pc = (a, b) => ((100 * a) / Math.max(1, b)).toFixed(1) + '%';
 for (const b in res) {
@@ -173,6 +233,37 @@ console.log(
       .map((k) => k + ' ' + by[k][0] + ', dead ' + pc(by[k][1], by[k][0]) + ', health lost ' + pc(by[k][2], by[k][0]))
       .join('; '),
 );
+for (const k in kinds) {
+  const q = kinds[k];
+  console.log(
+    'kind ' +
+      k +
+      ': ' +
+      q[0] +
+      ' meetings, dead striking ' +
+      pc(q[1], q[0]) +
+      ', thinking ' +
+      pc(q[2], q[0]) +
+      ', health lost ' +
+      pc(q[3], q[0]) +
+      ', turns ' +
+      (q[4] / q[0]).toFixed(1),
+  );
+}
+for (const k of Object.keys(calm).sort())
+  console.log(
+    'going up to a ' +
+      k +
+      ': ' +
+      calm[k].n +
+      ' times, ' +
+      (calm[k].turns / calm[k].n).toFixed(1) +
+      ' turns: ' +
+      Object.keys(calm[k])
+        .filter((h) => h !== 'n' && h !== 'turns')
+        .map((h) => h + ' ' + pc(calm[k][h], calm[k].n))
+        .join(', '),
+  );
 const show = (t, min) => {
   const o = tally[t] || {},
     sum = Object.values(o).reduce((a, q) => a + q[0], 0);
@@ -203,6 +294,15 @@ if (CHECK) {
   const o = tally.answer,
     sum = Object.values(o).reduce((a, q) => a + q[0], 0);
   for (const k in o) if (o[k][0] > sum * 0.4) errs.push('one answer for everything: ' + k + ', ' + pc(o[k][0], sum));
+  for (const f in kinds) {
+    const [n, hit, thought] = kinds[f];
+    if (n > 150 && hit > n * 0.1 && thought * 2 > hit)
+      errs.push('thinking does not beat hitting a ' + f + ': ' + thought + ' dead against ' + hit);
+    const a = tally['kind ' + f] || {},
+      all = Object.values(a).reduce((x, q) => x + q[0], 0);
+    for (const k in a)
+      if (all > 300 && a[k][0] > all * 0.45) errs.push('one answer for every ' + f + ': ' + k + ', ' + pc(a[k][0], all));
+  }
   if (errs.length) {
     console.log('meetings problems:\n  ' + errs.join('\n  '));
     process.exit(1);
