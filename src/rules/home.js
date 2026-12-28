@@ -5,7 +5,11 @@
    makes the next day out easier, and its window shows in the dark when you come back.
    Nothing here runs while you are away: what has gone on is worked out when you come in at the door.
 
-   Kept in s.homes (it belongs to the world, so the next traveller finds it as it was left), the first being home:
+   Here: where it may stand, the first three steps, the shelf, the light, going out and coming in. What is added after that,
+   moving to another place, and graves are in homeparts.js, which hangs itself on the lists below (PAGES, MORE, USES, BUILT, COMING).
+
+   Kept in s.homes (it belongs to the world, so the next traveller finds it as it was left), the first being home. The others
+   are places you have lived in: they keep all that is in them, and shelter you, but no lamp burns there.
      id, area, i       where it stands                name    what it is called            by, since  who made it, and when
      parts             the steps done, by id: { t, mat } when, and what was brought (by need) that the look goes by
      laid              what has been brought toward the next step, by step and need
@@ -14,11 +18,12 @@
      lit               the trip on which the window was last seen from afar      last    what you found when you came in
      site              the kind of place it stands by (a cave, a spring), or ''
      high              1 on a hill: its light shows further
-     told              away lines that are said once                              owner   which traveller lives there
+     told              away lines that are said once                              owner, who   which traveller lives there, by number and name
+     store, ripe, looked, mended, graves, went, fell   (homeparts.js)
    And s.fresh = { until, bed }: a night at home behind you.   s.stopped = 'area:tile': where you last stopped to look about.
    Things you find carry where they came from: item.got = [region, day]. */
 import { C, H, TERR, W, biomeOf, byId, clock, on, say, stream } from './core.js';
-import { homePos, inOverworld, outdoorRec, townInRegion, inTownBlock, worldPos } from './areas.js';
+import { homePos, inOverworld, localPos, outdoorRec, townInRegion, inTownBlock, worldPos } from './areas.js';
 import { itemName } from './items.js';
 import { ACTIONS, GUIDES, HEARTHS, LAST_ACTIONS, NOTES, SHELTERS, SWITCHES } from './hooks.js';
 import { dirFrom, here, terrainInfo } from './map.js';
@@ -34,10 +39,15 @@ SWITCHES.push(['home', 'A home']);
 const X = () => C.home;
 const off = (s) => !!(s.off && s.off.home);
 const homeOf = (s) => (!off(s) && s.homes && s.homes[0]) || null;
-const homeHere = (s) => {
-  const h = homeOf(s);
-  return h && h.area === s.area && h.i === here(s) ? h : null;
-};
+const placesOf = (s) => (off(s) ? [] : s.homes || []);
+// The place of yours you stand in, whether you live there now or not.
+const homeHere = (s) => placesOf(s).find((h) => h.area === s.area && h.i === here(s)) || null;
+const livesIn = (s, h) => !!h && h === homeOf(s);
+const PAGES = {}, // (s, h) => a window of its own, by its page's name
+  MORE = [], // (s, h, options, text): more on the first page
+  USES = {}, // (s, arg, h) => true if something was done, by the option's id
+  BUILT = [], // (s, h, step): something has just been built
+  COMING = []; // (s, h, days, lines): you have come in after so many days
 const has = (h, id) => !!(h && h.parts[id]);
 const walled = (s, i) => {
   const st = s.sites[i];
@@ -47,11 +57,18 @@ const walled = (s, i) => {
 /* ---------- where ---------- */
 // May a home stand here? Never on a road, in a town's block, in the water, or on a place the story needs.
 function canSettle(s) {
-  if (off(s) || homeOf(s) || !inOverworld(s) || s.realm || s.player.aloft || s.combat || s.moment) return false;
+  if (off(s) || placesOf(s).length >= X().move.most || !inOverworld(s) || s.realm || s.player.aloft || s.combat || s.moment)
+    return false;
   const p = s.player,
     i = here(s),
     st = s.sites[i];
   if (p.x < 1 || p.y < 1 || p.x > W - 2 || p.y > H - 2 || inTownBlock(s, p.x, p.y)) return false;
+  // not on the doorstep of another of yours
+  for (const h of placesOf(s)) {
+    if (!s.areas[h.area]) continue;
+    const q = localPos(s, h.area, h.i % W, Math.floor(h.i / W));
+    if (Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) < X().move.apart) return false;
+  }
   if (s.quest && s.quest.keyArea === s.area && s.quest.keyTile === i && !st) return false;
   if (st) return X().where.sites.includes(st.kind) && !st.plot;
   return !s.road[i] && X().where.grounds.includes(TERR[s.terrain[i]]) && !terrainInfo(s, s.terrain[i]).deep;
@@ -75,6 +92,7 @@ function senses(s) {
     town = townInRegion(s, s.area),
     high = t === 'hill' || t === 'mountain';
   return {
+    old: !(homeHere(s) || {}).found && !!underAt(s, s.area, here(s)),
     water: wet,
     wood,
     walls: walled(s, here(s)),
@@ -88,6 +106,20 @@ function senses(s) {
     far: !town || Math.hypot(town.x - p.x, town.y - p.y) > 14,
     wind: high && !walled(s, here(s)),
   };
+}
+// What the old people left in the ground of a tile, if anything (content: under). Asked for, never stored.
+function underAt(s, area, i) {
+  const U = X().under,
+    r = stream(s.seed, 'under:' + area + ':' + i),
+    roll = r(),
+    pick = r();
+  let near = false;
+  if (roll >= U.near) return null;
+  if (roll >= U.chance)
+    for (const k in s.sites)
+      if (s.sites[k].kind === 'ruin')
+        near = near || Math.hypot((k % W) - (i % W), Math.floor(k / W) - Math.floor(i / W)) <= U.tiles;
+  return roll < U.chance || near ? U.finds[Math.floor(pick * U.finds.length)] : null;
 }
 function senseLines(s) {
   const f = senses(s),
@@ -110,29 +142,60 @@ function nameFor(s) {
 /* ---------- the steps ---------- */
 const steps = () => X().steps;
 const nextStep = (h) => steps().find((q) => !has(h, q.id)) || null;
+// What could be added now: the next step, or after the last of them whatever this place has room for and wants.
+const fits = (s, h, q) =>
+  !has(h, q.id) && !(q.not || []).some((k) => k === h.site || k === TERR[s.terrain[h.i]]) && livesIn(s, h);
+const openTo = (s, h) => {
+  const q = nextStep(h);
+  return q ? (livesIn(s, h) ? [q] : []) : X().more.filter((k) => fits(s, h, k));
+};
 const needsOf = (s, q, i) => q.needs.filter((n) => !(n.open && walled(s, i)));
-const got = (s, a) => (a.fuel ? s.player.fuel : ((a.mat ? s.player.mats : s.player.goods) || {})[a.mat || a.goods] || 0);
+// What you have of something: with you, and in the store if you stand in a place that has one.
+const kindOf = (a) => (a.mat ? 'mats' : 'goods');
+const oldThing = (s) => s.player.items.find((it) => it.thing && it.thing.old && !it.eq && !it.plot && !it.role) || null;
+const stored = (s, a) => (((homeHere(s) || {}).store || {})[kindOf(a)] || {})[a.mat || a.goods] || 0;
+const got = (s, a) =>
+  a.old ? (oldThing(s) ? 1 : 0) : a.fuel ? s.player.fuel : ((s.player[kindOf(a)] || {})[a.mat || a.goods] || 0) + stored(s, a);
 // The first of the ways to meet a need that you have with you.
-const wayOf = (s, n) => n.any.find((a) => got(s, a) >= (a.fuel || a.n)) || null;
+const keyOf = (a) => a.mat || a.goods || (a.old ? 'old' : 'fuel');
+const wayOf = (s, n, used) => n.any.find((a) => got(s, a) - ((used && used[keyOf(a)]) || 0) >= (a.fuel || a.n || 1)) || null;
 const listed = (l, or) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + or + l[l.length - 1]);
 const asked = (n) => n.what + ' (' + listed(n.any.map((a) => a.say), ' or ') + ')'; // prettier-ignore
 const laidFor = (h, q) => (h && h.laid && h.laid[q.id]) || {};
 function pay(s, a) {
   const p = s.player;
-  if (a.fuel) return (p.fuel -= a.fuel);
-  const of = a.mat ? p.mats : p.goods;
-  of[a.mat || a.goods] -= a.n;
+  if (a.fuel) return void (p.fuel -= a.fuel);
+  if (a.old) {
+    const it = oldThing(s);
+    p.items.splice(p.items.indexOf(it), 1);
+    return it;
+  }
+  const k = a.mat || a.goods,
+    of = p[kindOf(a)] || {},
+    hand = Math.min(of[k] || 0, a.n);
+  if (hand) of[k] -= hand;
+  if (a.n > hand) homeHere(s).store[kindOf(a)][k] -= a.n - hand; // the rest from the store
 }
 // What a step still wants, and whether you have any or all of it with you.
 function wants(s, h, q) {
   const left = needsOf(s, q, h ? h.i : here(s)).filter((n) => !laidFor(h, q)[n.id]),
-    have = left.filter((n) => wayOf(s, n));
-  return { left, have, all: have.length === left.length };
+    used = {}, // the same wood is not counted twice
+    ways = [],
+    have = left.filter((n) => {
+      const a = wayOf(s, n, used);
+      if (a) used[keyOf(a)] = (used[keyOf(a)] || 0) + (a.fuel || a.n || 1);
+      if (a) ways.push(a);
+      return a;
+    });
+  return { left, have, ways, all: have.length === left.length };
 }
 function build(s, id) {
   let h = homeHere(s);
-  const q = steps().find((k) => k.id === id);
-  if (!q || (h ? nextStep(h) !== q : q !== steps()[0] || !canSettle(s))) return false;
+  const q = steps()
+      .concat(X().more)
+      .find((k) => k.id === id),
+    was = homeOf(s);
+  if (!q || (h ? !openTo(s, h).includes(q) : q !== steps()[0] || !canSettle(s))) return false;
   const w = wants(s, h, q);
   if (!w.have.length && w.left.length) return false;
   if (!h) {
@@ -147,6 +210,7 @@ function build(s, id) {
       site: (s.sites[here(s)] || { kind: '' }).kind,
       since: clock(s).day,
       by: s.char.name,
+      who: s.char.name,
       owner: s.travellers || 1,
     };
     Object.assign(h, { parts: {}, shelf: [], been: {}, trips: 0 });
@@ -157,8 +221,9 @@ function build(s, id) {
   for (const n of w.have) {
     const a = wayOf(s, n);
     if (!a) continue; // the same thing was wanted twice, and there was only enough for one
-    pay(s, a);
-    laid[n.id] = a.goods || a.mat || 'wood';
+    const it = pay(s, a);
+    laid[n.id] = a.goods || a.mat || (a.old ? 'old' : 'wood');
+    if (it) (h.kept = h.kept || {})[q.id] = it; // a thing that is seen in the house from now on
     brought.push(a.say);
   }
   const left = wants(s, h, q).left;
@@ -174,7 +239,10 @@ function build(s, id) {
   advance(s, q.mins, 'rest');
   h.parts[q.id] = { t: s.time, mat: h.laid[q.id] };
   delete h.laid[q.id];
-  if (!s.over) say(s, q.done, 'good');
+  if (s.over) return true;
+  say(s, q.done, 'good');
+  if (was && was !== h && q === steps()[0]) say(s, X().move.moved.replace('{name}', was.name));
+  for (const f of BUILT) f(s, h, q);
   return true;
 }
 
@@ -197,7 +265,7 @@ function shelve(s, id) {
   const a = s.areas[area],
     b = s.areas[h.area];
   let new1 = 0;
-  if (a && a.kind === 'region' && a.id !== h.area && !area.includes(':') && !h.been[area]) {
+  if (a && a.kind === 'region' && a.id !== h.area && !area.includes(':') && !placesOf(s).some((k) => k.been[area])) {
     // the first thing from a country teaches something, more the further off it is; a thing from the doorstep, nothing
     const round = (d, n) => Math.min(Math.abs(d), n - Math.abs(d)),
       far = Math.max(round(a.cx - b.cx, s.world.cols), round(a.cy - b.cy, s.world.rows));
@@ -262,31 +330,19 @@ function homeInfo(s) {
       options: opt,
     };
   }
+  if (h && PAGES[PAGE]) {
+    const w = PAGES[PAGE](s, h);
+    if (w) return w;
+  }
   const f = senseLines(s);
   if (!h) text.push('Good: ' + f.good.join(' '), 'Bad: ' + (f.bad.join(' ') || 'nothing that you can see.'));
   else {
-    if (h.last && h.last.length) text.push(h.last.join(' '));
+    if (h.last && h.last.length) text.push(...h.last);
     else text.push(f.good[0] || '');
     if (h.shelf.length) text.push('On the shelf: ' + listed(h.shelf.map((e) => 'the ' + itemName(e.item)), ' and ') + '.'); // prettier-ignore
   }
   const q = h ? nextStep(h) : steps()[0];
-  if (q) {
-    const w = wants(s, h, q),
-      laid = Object.values(laidFor(h, q));
-    opt.push({
-      id: 'build',
-      arg: q.id,
-      label: q.name,
-      go: w.all ? q.go : 'Bring',
-      off: (!w.have.length && w.left.length) || (!h && !w.all) ? 1 : undefined, // (nothing to press yet)
-      note:
-        q.gives +
-        ' ' +
-        (w.all
-          ? 'You have what it wants: ' + listed(w.have.map((n) => wayOf(s, n).say), ' and ') + ', and ' + q.mins / 60 + ' h.' // prettier-ignore
-          : 'It wants ' + listed(w.left.map(asked), ' and ') + (laid.length ? '; the rest is laid by.' : '.')),
-    });
-  }
+  if (q && (!h || livesIn(s, h))) opt.push(stepOption(s, h, q));
   if (has(h, 'roof')) {
     const n = s.player.items.filter((it) => mayShelve(s, it)).length;
     opt.push({
@@ -297,11 +353,31 @@ function homeInfo(s) {
       note: n ? 'You have something that might stand on it.' : null,
     });
   }
+  if (h) for (const f of MORE) f(s, h, opt, text);
   return {
     title: h ? cap(h.name) : 'A home here?',
     note: h ? 'made on day ' + h.since + (h.by !== s.char.name ? ' by ' + h.by : '') : 'You would call it ' + nameFor(s) + '.',
     text: text.filter(Boolean),
     options: opt,
+  };
+}
+// One thing that could be built, as an option of the window.
+function stepOption(s, h, q) {
+  const w = wants(s, h, q),
+    laid = Object.values(laidFor(h, q)),
+    hrs = q.mins / 60 + ' h.';
+  return {
+    id: 'build',
+    arg: q.id,
+    label: q.name,
+    go: w.all ? q.go : 'Bring',
+    off: (!w.have.length && w.left.length) || (!h && !w.all) ? 1 : undefined, // (nothing to press yet)
+    note:
+      q.gives +
+      ' ' +
+      (w.all
+        ? 'You have what it wants: ' + listed(w.ways.map((a) => a.say), ' and ') + ', and ' + hrs // prettier-ignore
+        : 'It wants ' + listed(w.left.map(asked), ' and ') + (laid.length ? '; the rest is laid by.' : '.')),
   };
 }
 const cap = (t) => t.replace(/^./, (c) => c.toUpperCase());
@@ -311,29 +387,33 @@ function homeUse(s, id, arg) {
   if (id === 'build') return build(s, arg);
   if (id === 'shelve') return shelve(s, arg);
   if (id === 'unshelve') return unshelve(s, arg);
-  return false;
+  const h = homeHere(s);
+  return h && USES[id] ? USES[id](s, arg, h) : false;
 }
 ACTIONS.push((s, st, a) => {
   if (s.combat || s.moment || off(s) || !s.char) return;
   const h = homeHere(s);
   if (h) {
-    const q = nextStep(h);
+    const l = openTo(s, h),
+      can = l.find((k) => wants(s, h, k).have.length && (k === nextStep(h) || wants(s, h, k).all)),
+      q = can || nextStep(h);
     a.push({
       id: 'townAsk',
       section: 'home',
-      label: X().button.label,
-      hint: q ? q.name.toLowerCase() + (wants(s, h, q).have.length ? ': you can' : ' next') : X().button.done,
+      label: livesIn(s, h) ? X().button.label : cap(h.name),
+      hint:
+        q && livesIn(s, h) ? q.name.toLowerCase() + (can ? ': you can' : ' next') : l.length ? X().button.more : X().button.done,
     });
   } else if (s.stopped === s.area + ':' + here(s) && canSettle(s))
-    a.push({ id: 'townAsk', section: 'home', label: X().offer.label, hint: X().offer.hint });
+    a.push(Object.assign({ id: 'townAsk', section: 'home' }, homeOf(s) ? X().move.offer : X().offer));
 });
 LAST_ACTIONS.push((s, a) => {
-  if (homeHere(s)) for (const x of a) if (x.id === 'sleep') x.label = 'Sleep at home';
+  if (livesIn(s, homeHere(s))) for (const x of a) if (x.id === 'sleep') x.label = 'Sleep at home';
   return a;
 });
 
 /* ---------- what it does ---------- */
-HEARTHS.push((s) => has(homeHere(s), 'hearth'));
+HEARTHS.push((s) => livesIn(s, homeHere(s)) && has(homeHere(s), 'hearth'));
 SHELTERS.push((s) => has(homeHere(s), 'roof'));
 SOURCES.push({
   id: 'homefresh',
@@ -348,8 +428,8 @@ SOURCES.push({
   },
 });
 // Where it is in the world, in tiles from the home region's corner (as worldPos).
-const homeSpot = (s) => {
-  const h = homeOf(s);
+const homeSpot = (s, of) => {
+  const h = of || homeOf(s);
   return homePos(s, h.area, h.i % W, Math.floor(h.i / W));
 };
 // How far off your light is, if it shows from here: { d (tiles), dir, h } or null.
@@ -362,7 +442,11 @@ function lightSeen(s) {
     at = homeSpot(s),
     d = Math.hypot(at.x - w.x, at.y - w.y),
     t = TERR[s.terrain[here(s)]];
-  return d > 0 && d <= X().light.tiles + (h.high || t === 'hill' || t === 'mountain' ? X().light.high : 0)
+  return d > 0 &&
+    d <=
+      X().light.tiles +
+        (h.high || t === 'hill' || t === 'mountain' ? X().light.high : 0) +
+        (has(h, 'tower') ? X().light.tower : 0)
     ? { d, dir: dirFrom(w, at.x, at.y), h }
     : null;
 }
@@ -377,14 +461,20 @@ function comeIn(s, h) {
   delete h.left;
   if (days >= 0.2) h.trips++; // (a turn round the house is not a journey)
   delete h.last;
+  const lives = livesIn(s, h);
   if (h.owner !== (s.travellers || 1)) {
+    if (lives) out.push(X().heir[has(h, 'bed') ? 'first' : 'bare'].replace('{name}', h.who || h.by));
+    for (const f of COMING) f(s, h, days, out);
     h.owner = s.travellers || 1;
-    h.last = [X().heir.first.replace('{name}', h.by)];
-    return say(s, h.last[0], 'good');
+    h.who = s.char.name;
+    h.last = out.length ? out : [X().move.shut];
+    for (const l of h.last) say(s, l, 'good');
+    return;
   }
   if (days < 0.4) return;
   const fit = X().away.filter(
     (q) =>
+      !q.old === lives &&
       days >= q.min &&
       !(q.max < days) &&
       (!q.need || (q.need === 'shelf' ? h.shelf.length : has(h, q.need))) &&
@@ -402,9 +492,12 @@ function comeIn(s, h) {
     if (q.once) told.push(q.id);
     out.push(q.text.replace('{thing}', e ? itemName(e.item) : ''));
   }
-  if (days >= X().note.min && r() < X().note.chance) out.push(X().note.text + ' ' + rumour(s));
+  for (const f of COMING) f(s, h, days, out);
+  if (lives && days >= X().note.min && r() < X().note.chance) out.push(X().note.text + ' ' + rumour(s));
   h.last = out;
-  say(s, [X().home, ...out].join(' '), 'good');
+  // (each thing on a line of its own, the first with the greeting)
+  say(s, [lives ? X().home : X().move.shut, ...out.slice(0, 1)].join(' '), 'good');
+  for (const l of out.slice(1)) say(s, l, 'good');
 }
 const STOPS = ['rest', 'sleep', 'survey', 'makeCamp'];
 on('did', (s, d) => {
@@ -415,23 +508,33 @@ on('did', (s, d) => {
     for (const it of s.player.items) it.got = null;
     const h = homeOf(s);
     if (!h) return;
-    if (h.left === undefined) h.left = s.time;
-    delete h.lit;
+    for (const q of placesOf(s)) {
+      if (q.left === undefined) q.left = s.time;
+      delete q.lit;
+    }
     const w = worldPos(s),
       at = homeSpot(s),
       dir = dirFrom(w, at.x, at.y);
-    if (dir !== 'here') say(s, X().heir.told.replace('{name}', h.by).replace('{dir}', dir));
+    if (dir !== 'here')
+      say(
+        s,
+        X()
+          .heir.told.replace('{name}', h.who || h.by)
+          .replace('{dir}', dir),
+      );
     return;
   }
   if (s.over) return;
   // where a thing was found, for the day it stands on a shelf
   for (const it of s.player.items) if (it.got === undefined) it.got = [outdoorRec(s).id, clock(s).day];
   if (STOPS.includes(d.id)) s.stopped = s.area + ':' + here(s);
-  const h = homeOf(s);
+  const h = homeOf(s),
+    at = homeHere(s);
   if (!h) return;
-  if (homeHere(s)) {
-    if (h.left !== undefined) comeIn(s, h);
-    if (d.id === 'sleep' && has(h, 'hearth')) {
+  for (const q of placesOf(s)) if (q !== at && q.left === undefined) q.left = s.time;
+  if (at) {
+    if (at.left !== undefined) comeIn(s, at);
+    if (d.id === 'sleep' && at === h && has(h, 'hearth')) {
       const bed = has(h, 'bed');
       s.fresh = { until: s.time + X().fresh.hours * 60 };
       if (bed) {
@@ -442,7 +545,6 @@ on('did', (s, d) => {
     }
     return;
   }
-  if (h.left === undefined) h.left = s.time;
   const L = h.lit !== h.trips && s.time - h.left > 5 * 60 ? lightSeen(s) : null;
   if (L) {
     h.lit = h.trips;
@@ -468,10 +570,38 @@ NOTES.push((s) => {
         (n ? ' Things have come to it from ' + n + (n === 1 ? ' other country.' : ' other countries.') : '') +
         (s.fresh && s.fresh.until > s.time ? ' ' + X().fresh.note : ''),
     },
+    ...placesOf(s)
+      .slice(1)
+      .map((q) => {
+        const w = homeSpot(s, q),
+          to = s.realm ? null : dirFrom(worldPos(s), w.x, w.y);
+        return {
+          label: 'A place you lived in',
+          text:
+            cap(q.name) +
+            (to === 'here' ? ', where you are.' : to ? ', to the ' + to + '.' : ', in another world than this.') +
+            (q.shelf.length ? ' On its shelf: ' + q.shelf.map((e) => itemName(e.item)).join(', ') + '.' : ''),
+        };
+      }),
   ];
 });
 
 export {
+  BUILT,
+  COMING,
+  MORE,
+  PAGES,
+  USES,
+  cap,
+  has as homeHas,
+  kindOf as wayKind,
+  listed,
+  livesIn,
+  openTo,
+  placesOf,
+  stepOption,
+  underAt,
+  wants as homeWants,
   canSettle,
   homeHere,
   homeInfo,

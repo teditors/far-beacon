@@ -119,4 +119,4 @@ NOTES.push((s) => {
     ? [{ label: 'Trade goods', text: have.map((k) => g[k] + ' ' + goodOf(k).name.toLowerCase()).join(', ') + '.' }]
     : [];
 });
-export { market, buyGood, sellGood, sellMat, bestMarket, makes as townMakes, sellAt as goodSellAt };
+export { goodOf, market, buyGood, sellGood, sellMat, bestMarket, makes as townMakes, sellAt as goodSellAt };

@@ -628,6 +628,37 @@ section('A home', ['home'], () => {
       q.gives,
     ]),
   );
+  line('After the bed, in any order, as many as the place has room for:');
+  line();
+  table(
+    ['Added later', 'It wants (one of each)', 'Hours', 'What it gives', 'Not at'],
+    X.more.map((q) => [
+      q.name,
+      q.needs
+        .map((n) => n.any.map((a) => a.say).join(' or ') + (n.open ? ' (not in ' + X.walled.join(', ') + ')' : ''))
+        .join('; '),
+      q.mins / 60,
+      q.gives,
+      (q.not || []).join(', '),
+    ]),
+  );
+  line(
+    'Made only at a workbench: ' +
+      C.crafting.recipes
+        .filter((r) => r.bench)
+        .map((r) => r.name)
+        .join(', ') +
+      '.',
+  );
+  line();
+  table(
+    ['In the ground, found when the roof goes up', 'What is said'],
+    X.under.finds.map((f) => [f.part ? 'a ' + f.part + ', for nothing' : f.id, f.text]),
+  );
+  line('There is something in ' + X.under.chance * 100 + '% of the ground, ' + X.under.near * 100 + '% near a ruin, and the land says so beforehand.'); // prettier-ignore
+  line();
+  line('Up to ' + X.move.most + ' places may be kept in a world. One is home: the lamp burns there. The others keep all that is in them.'); // prettier-ignore
+  line();
   table(['A good place', 'What the land says'], Object.entries(X.sense.good));
   table(['A bad place', 'What the land says'], Object.entries(X.sense.bad));
   table(
@@ -635,7 +666,7 @@ section('A home', ['home'], () => {
     X.away.map((q) => [
       q.text,
       q.min + (q.max ? ' to ' + q.max : ' or more'),
-      q.need || q.after || '',
+      q.old ? 'a place you have left' : q.need || q.after || '',
       (q.climate || ['anywhere']).join(', '),
     ]),
   );

@@ -253,12 +253,44 @@ C12_SHOTS = [
       S.player.x = c.x; S.player.y = c.y; S.player.fuel = 5; g.refresh(); g.buildStatic(); g.refresh(); await wait(600); Rules.startMeeting(S, c, true); const e = S.combat; e.m = 'hunting'; e.gap = 2; g.refresh(); await wait(1600); """),
 ]
 if SET == 'c12': SHOTS = C12_SHOTS
+# commission 13 (python3 tools/look.py c13 medium): a home at three ages, its light, the way it is left and inherited.
+# HOME %% (region, parts, more javascript): makes one on open level ground; stand(x, z, tx, tz): a place to look from, as from the house
+HOME = """const want = %r; if (want) { const p = Rules.places(S).find((p) => p.group === 'Regions' && p.label.includes(want)); if (!p) return false; Rules.jumpTo(S, p.id); }
+  else Rules.travelTo(S, 'overworld', 18, 18);
+  S.creatures.length = 0; let at = null;
+  for (let q = 0; q < 1296 && !at; q++) { const x = (q * 7) %% 36, y = Math.floor(((q * 7) %% 1296) / 36); if (x < 6 || y < 6 || x > 29 || y > 29) continue; let ok = S.terrain[y * 36 + x] === 0; S.player.x = x; S.player.y = y;
+    for (let i = -2; i < 3 && ok; i++) for (let j = -2; j < 3; j++) { const k = (y + j) * 36 + x + i; if (S.sites[k] || S.road[k] || S.terrain[k] === 4 || S.terrain[k] === 2) ok = false; } if (ok && Rules.canSettle(S)) at = [x, y]; }
+  if (!at) return false; S.player.x = at[0]; S.player.y = at[1];
+  const rich = () => { const p = S.player; p.fuel = 30; p.mats = { hide: 9, salvage: 9, herbs: 9, bone: 9 }; p.goods = { timber: 9, cloth: 1, tools: 9, salt: 9 }; p.water = 5; p.warmth = 90; p.stamina = 90; S.combat = S.moment = null; S.weather.storm = false; S.weather.changeAt = 1e9; };
+  for (const id of %r) { rich(); S.player.items.push({ id: 9e5, base: 'th_statuette', known: true, thing: { k: 'statuette', old: 1, g: 2 }, got: [S.area, 1] }); Rules.homeUse(S, 'build', id); S.player.items = S.player.items.filter((i) => i.id !== 9e5); }
+  const h = S.homes[0], cx = (at[0] + 0.5) * 28 - 504, cz = (at[1] + 0.5) * 28 - 504, hx = cx - 4, hz = cz - 5, ry = Math.atan2(10, 12);
+  const spot = (x, z) => [hx + x * Math.cos(ry) + z * Math.sin(ry), hz - x * Math.sin(ry) + z * Math.cos(ry)];
+  const stand = (x, z, tx, tz, pitch) => { const a = spot(x, z), b = spot(tx, tz); S.player.x = Math.floor((a[0] + 504) / 28); S.player.y = Math.floor((a[1] + 504) / 28); g.refresh(); g.P.x = a[0]; g.P.z = a[1]; g.P.y = g.V.terrain.height(a[0], a[1]) + 1.75; g.P.yaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])); g.P.pitch = pitch || 0; };
+  const shelf = (l) => l.forEach((k, i) => h.shelf.push({ item: { id: 8e5 + i, base: 'th_' + k, known: true, thing: { k, g: 2 } }, day: 2 + i, from: S.area }));
+  %s"""
+SMALL, GROWN = ['hearth', 'roof', 'bed'], ['hearth', 'roof', 'bed', 'store', 'well', 'garden', 'bench', 'tower', 'shrine']
+DRAWN = "g.buildStatic(); g.refresh(); "
+C13_SHOTS = [
+    ('age-1-first-fire', 11, {}, HOME % ('', ['hearth'], "S.time = 1440 + 19 * 60 - 360; " + DRAWN + "stand(4, 11, 0, 0, -0.08);")),
+    ('age-2-a-house', 11, {}, HOME % ('', SMALL, "S.time = 1440 + 15 * 60 - 360; h.parts.roof = { t: 0, mat: { walls: 'wood', cover: 'wood' } }; " + DRAWN + "stand(4, 17, 0, 0, 0.02);")),
+    ('age-3-grown', 11, {}, HOME % ('', GROWN, "h.trips = 4; shelf(['skull', 'cup', 'shell', 'doll']); S.time = 1440 + 15 * 60 - 360; " + DRAWN + "stand(1, 19, -0.6, 0, 0.06);")),
+    ('grown-left', 11, {}, HOME % ('', GROWN, "h.trips = 4; S.time = 1440 + 11 * 60 - 360; " + DRAWN + "stand(-19, 10, -4, -2, 0.05);")),
+    ('grown-right', 11, {}, HOME % ('', GROWN, "h.trips = 4; h.graves = [{ name: 'Aelin', day: 9, how: 'thirst' }, { name: '', day: 0, how: '' }]; S.time = 1440 + 13 * 60 - 360; " + DRAWN + "stand(7.2, 13.5, 5.6, 0, -0.06);")),
+    ('shrine', 11, {}, HOME % ('', GROWN, "S.time = 1440 + 13 * 60 - 360; " + DRAWN + "stand(8.2, 8, 8.6, 0, -0.08);")),
+    ('tower-at-dusk', 11, {}, HOME % ('', GROWN, "S.time = 1440 + 21 * 60 - 360; " + DRAWN + "stand(30, 74, -2, 0, 0.04);")),
+    ('grown-cold', 11, {}, HOME % ('Taiga', GROWN, "h.trips = 4; S.time = 1440 + 13 * 60 - 360; " + DRAWN + "stand(5, 22, 0, 0, 0.05);")),
+    ('grown-hot', 11, {}, HOME % ('Salt', GROWN, "h.trips = 4; S.time = 1440 + 13 * 60 - 360; " + DRAWN + "stand(5, 22, 0, 0, 0.05);")),
+    ('left-behind', 11, {}, HOME % ('', GROWN, "S.homes.unshift({ id: 'x', area: S.area, i: 40, name: 'x', site: '', high: 0, parts: { hearth: {} }, laid: {}, shelf: [], been: {}, trips: 0, owner: 1 }); S.time = 1440 + 20.5 * 60 - 360; " + DRAWN + "stand(5, 22, 0, 0, 0.05);")),
+    ('window-add', 11, {}, HOME % ('', SMALL, "/*ui*/ S.player.mats = { salvage: 5, hide: 2 }; S.player.goods = { timber: 2 }; S.player.fuel = 3; " + DRAWN + "stand(4, 11, 0, 0, 0); g.refresh(); await wait(300); [...document.querySelectorAll('#actions button')].find((b) => /Home/.test(b.textContent)).click(); await wait(300); [...document.querySelectorAll('#modal-body li')].find((l) => /Add to it/.test(l.textContent)).querySelector('button').click(); await wait(300);")),
+    ('window-home', 11, {}, HOME % ('', GROWN, "/*ui*/ rich(); " + DRAWN + "stand(4, 11, 0, 0, 0); g.refresh(); await wait(300); [...document.querySelectorAll('#actions button')].find((b) => /Home/.test(b.textContent)).click(); await wait(300);")),
+]
+if SET == 'c13': SHOTS = C13_SHOTS
 async def main():
     os.makedirs(OUT, exist_ok=True)
     only = [a for a in sys.argv[3:]]
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], **({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-        pg = await b.new_page(viewport={'width': W, 'height': H}, device_scale_factor=2 if SET in ('c11', 'c12') else 1)
+        pg = await b.new_page(viewport={'width': W, 'height': H}, device_scale_factor=2 if SET in ('c11', 'c12', 'c13') else 1)
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.route('**/three.min.js', lambda r: r.fulfill(path=THREE))
@@ -291,7 +323,7 @@ async def main():
             await pg.screenshot(path=path, type='jpeg', quality=90)
             # small enough for the repository: 288 x 512, quality 45 (a few hundred KB for the whole set)
             im = Image.open(path); im.load()
-            if SET in ('c11', 'c12'): im.save(path, quality=60, optimize=True)  # with writing in them, so kept at full size
+            if SET in ('c11', 'c12', 'c13'): im.save(path, quality=60, optimize=True)  # with writing in them, so kept at full size
             else: im.resize((288, 512), Image.LANCZOS).save(path, quality=45, optimize=True)
             total += os.path.getsize(path)
             lk = await pg.evaluate("() => window.__g.look ? window.__g.look() : null")

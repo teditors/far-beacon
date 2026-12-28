@@ -728,9 +728,19 @@ const findSeed = (fn, from = 1) => {
   s.player.fuel = 20;
   for (const r of R.C.crafting.recipes) {
     if (r.makes === 'shelter') continue;
+    if (r.bench) {
+      // (some things want a workbench, which is part of a home)
+      delete s.homes;
+      s.player.mats = { hide: 9, bone: 9, salvage: 9, herbs: 9 };
+      need(!R.craft(s, r.id), r.id + ' was made with no bench');
+      s.homes = [{ id: 'h', area: s.area, i: s.player.y * R.W + s.player.x, name: 'x', since: 0, owner: 1, parts: {}, laid: {}, shelf: [], been: {} }]; // prettier-ignore
+      for (const k of ['hearth', 'roof', 'bed', 'bench']) s.homes[0].parts[k] = { t: 0, mat: {} };
+    }
     const n = s.player.items.length;
     need(R.craft(s, r.id) && s.player.items.length === n + 1 && s.player.items[n].base === r.makes, 'could not make ' + r.id);
   }
+  delete s.homes;
+  s.player.mats = { hide: 9, bone: 9, salvage: 9, herbs: 9 };
   const torch = s.player.items.find((i) => i.base === 'torch');
   s.player.items.forEach((i) => {
     if (i.base === 'lantern') delete i.eq;

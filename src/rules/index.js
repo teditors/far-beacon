@@ -254,7 +254,25 @@ import { alight, fireNow, floodOf, hazardAt, hazardsNear, scorched, watchFire } 
 import { planMark, planNote, planOf, shakeOff, tiePack, waitFor } from './plans.js';
 import { allTies, bare as stoneBare, copyStone, songOf, tiesIn } from './ties.js';
 import { setTheme, themeById, themeOf, themeRolled, themed } from './theme.js'; // commission 9: words only
-import { canSettle, homeHere, homeInfo, homeOf, homePage, homeSenses, homeSpot, homeSteps, homeUse, lightSeen } from './home.js'; // commission 13
+import {
+  canSettle,
+  homeHas,
+  homeHere,
+  homeInfo,
+  homeOf,
+  homePage,
+  homeSenses,
+  homeWants,
+  homeSpot,
+  homeSteps,
+  homeUse,
+  lightSeen,
+  livesIn,
+  openTo,
+  placesOf,
+  underAt,
+} from './home.js'; // commission 13
+import { homeFill, homePacked, homeUnseen } from './homeparts.js'; // what is added to it, moving, and graves
 import { companyInfo, companyUse, mateHere, mateOf } from './company.js';
 
 const api = {
@@ -642,10 +660,19 @@ const api = {
   mateOf,
   canSettle,
   homeHere,
+  homeHas,
+  homeFill,
+  homePacked,
+  homeUnseen,
+  livesIn,
+  placesOf,
+  homeOpen: openTo,
+  homeUnder: underAt,
   homeInfo,
   homeOf,
   homePage,
   homeSenses,
+  homeWants,
   homeSpot,
   homeSteps,
   homeUse,
@@ -730,6 +757,7 @@ const ACTIONS = [
   'tiePack',
   'waitFor',
   'homeUse',
+  'homeFill',
   'companyUse',
 ];
 for (const k of ACTIONS) {

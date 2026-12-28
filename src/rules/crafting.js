@@ -10,7 +10,7 @@ import { siteHere } from './map.js';
 import { advance } from './systems.js';
 import { gainXp } from './progress.js';
 import { SOURCES } from './stats.js';
-import { NOTES, WEIGHTS } from './hooks.js';
+import { BENCHES, NOTES, WEIGHTS } from './hooks.js';
 
 const X = () => C.crafting;
 for (const b of X().bases)
@@ -32,12 +32,15 @@ function addMats(s, got, why) {
 const has = (s, needs) => Object.keys(needs).every((k) => (k === 'fuel' ? s.player.fuel : mats(s)[k] || 0) >= needs[k]);
 // What you could make here: [{ recipe, ok }].
 function recipes(s) {
-  return X().recipes.map((r) => ({ r, ok: has(s, r.needs) && (r.makes !== 'shelter' || canShelter(s)) }));
+  return X()
+    .recipes.filter((r) => atHand(s, r))
+    .map((r) => ({ r, ok: has(s, r.needs) && (r.makes !== 'shelter' || canShelter(s)) }));
 }
+const atHand = (s, r) => !r.bench || BENCHES.some((f) => f(s));
 const canShelter = (s) => inOverworld(s) && !siteHere(s);
 function craft(s, id) {
   const r = byId(X().recipes, id);
-  if (s.over || s.combat || !r || !has(s, r.needs)) return false;
+  if (s.over || s.combat || !r || !atHand(s, r) || !has(s, r.needs)) return false;
   if (r.makes === 'shelter' && !canShelter(s)) {
     say(s, 'There is no room for a shelter here.');
     return false;
@@ -57,7 +60,8 @@ function craft(s, id) {
     autoEquip(s, it);
     say(s, 'You make ' + (r.name.endsWith('s') ? '' : 'a ') + r.name.toLowerCase() + '.', 'good');
   }
-  if (!(s.crafted = s.crafted || {})[id]) {
+  if (!r.bench && !(s.crafted = s.crafted || {})[id]) {
+    // (nothing is learned by staying at home)
     s.crafted[id] = 1;
     gainXp(s, 10);
   }

@@ -961,8 +961,8 @@ function openMap() {
 }
 // A creature on the map: red, or the colour of dry grass if it means no harm (C12).
 const dotOf = (c) => (c.game && !R.kindFor(V.S, c).whys.territorial ? '#e8d8a0' : '#e0302a');
-// Your home on the map: a lit house.
-function houseAt(g, x, y) {
+// Your home on the map: a lit house. A place you have moved out of: a dark one.
+function houseAt(g, x, y, dark) {
   g.beginPath();
   g.moveTo(x - 9, y - 1);
   g.lineTo(x, y - 10);
@@ -974,10 +974,10 @@ function houseAt(g, x, y) {
   g.closePath();
   g.lineWidth = 2;
   g.strokeStyle = '#141a22';
-  g.fillStyle = '#c8683a';
+  g.fillStyle = dark ? '#6a6460' : '#c8683a';
   g.stroke();
   g.fill();
-  g.fillStyle = '#ffd880';
+  g.fillStyle = dark ? '#2a2e38' : '#ffd880';
   g.fillRect(x - 2.5, y + 0.5, 5, 5);
 }
 // The next place the goal line points to: a gold ring.
@@ -1151,11 +1151,11 @@ function drawWorldMap(cv) {
       }
     }
   // home (commission 13): a small house with a light in it, on whatever map, seen or not
-  const home = R.homeOf(S);
-  if (home && !S.realm) {
-    const at = R.homeSpot(S);
-    houseAt(g, wrapN(at.x + 0.5 - x0, WW) * ts, wrapN(at.y + 0.5 - y0, HH) * ts);
-  }
+  if (!S.realm)
+    for (const h of R.placesOf(S).slice().reverse()) {
+      const at = R.homeSpot(S, h);
+      houseAt(g, wrapN(at.x + 0.5 - x0, WW) * ts, wrapN(at.y + 0.5 - y0, HH) * ts, !R.livesIn(S, h));
+    }
   // creatures you can see, near you
   if (R.inOverworld(S))
     for (const c of R.living(S))
@@ -1440,6 +1440,12 @@ function openMenu() {
     }),
     el('p', {
       text: 'You cannot carry enough water to cross in one go. Look for green ground and blue pools, search ruins and caves, leave water and fuel as depots from the Pack screen, and move your camp forward to a cave or ruin.',
+    }),
+    el('p', {
+      text: 'You can live somewhere. Rest or look about you on any sensible ground and you can make a home there, a piece at a time, from what you bring back. The land says what a place is good and bad for. Its light shows from far off after dark, a night in it makes the next day easier, and the garden grows only while you are gone. You can move, and keep the old place. Whoever comes after you finds it all as you left it.',
+    }),
+    el('p', {
+      text: 'Some townspeople will come with you for a few days if you ask them: they know the way, or creatures, or water, or old walls. They drink half of what you do.',
     }),
     el('p', {
       text: 'The ground matters. Each land has its own woods, watercourses and odd terrain: some shelter you, some give water or fuel, some are fast and some are punishing. The line under the meters says what you are standing on.',

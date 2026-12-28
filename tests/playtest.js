@@ -10,6 +10,7 @@ const ROAD = require('./journey'); // what it does about the troubles of the jou
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 } // repeatable runs
+const HOME = require('./settler'); // a home, if it wants one (C13): SETTLE=1
 const R = Rules,
   W = 36;
 const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -284,7 +285,7 @@ function maintain(s, stats) {
     if (d.water) R.transfer(s, 'water', -9);
   }
   if (!st && R.groundHere(s).drink && p.water < R.waterCap(s) - 0.5) R.fill(s);
-  if (R.groundHere(s).gather && p.fuel < 4) R.gather(s);
+  if (R.groundHere(s).gather && p.fuel < HOME.wood(s)) R.gather(s);
   if (R.biome) 0;
   if (R.biomeOf(s).melt && p.water < 1.5 && p.fuel >= 2) R.melt(s);
   if (p.warmth < 35 && p.fuel >= 1) R.fire(s);
@@ -403,11 +404,13 @@ function maintain(s, stats) {
     while (p.fuel < 4 && p.coin >= 2 && s.town.fuel > 0) R.buyFuel(s);
     const sv = s.town.stock.find((i) => i.base === 'salve');
     if (sv && p.coin >= R.itemValue(sv) + 5) R.buy(s, sv.id);
+    HOME.shop(s);
     // trade: sell spare materials and any goods this town does not make; buy a little of what it makes cheap
     if (!NO.trade) {
       const m = p.mats || {};
-      for (const k of ['bone', 'salvage', 'herbs']) while ((m[k] || 0) > 2 && R.sellMat(s, k));
+      for (const k of ['bone', 'salvage', 'herbs']) while ((m[k] || 0) > (HOME.HOW ? HOME.KEEP.mats : 2) && R.sellMat(s, k));
       for (const g of R.market(s)) {
+        if (HOME.HOW && HOME.KEEP.goods.includes(g.id) && g.have < 3) continue;
         if (!g.made) while (g.have-- > 0) R.sellGood(s, g.id);
       }
       const mk = R.market(s)
@@ -776,6 +779,7 @@ function play(seed) {
     maintain(s, stats);
     if (s.over || s.combat || s.moment) continue;
     if (ROAD.care(s, stats)) continue;
+    if (HOME.settle(s, stats)) continue;
     if (!R.inOverworld(s)) {
       interior(s, stats);
       continue;
@@ -945,7 +949,7 @@ function play(seed) {
       if (off && bfsStep(s, off.x, off.y)) continue;
     }
     {
-      const d = stats.wg ? null : ROAD.detour(s);
+      const d = stats.wg ? null : ROAD.detour(s) || HOME.homeward(s);
       if (d) t = d;
     }
     // near the walled town a greedy walk gets caught on the wall, so there the bot plans its way round
@@ -1110,6 +1114,7 @@ console.log(
   ' slain by hounds',
   res.reduce((a, r) => a + r.deaths.filter((d) => /hound/i.test(d.how || '')).length, 0),
 );
+HOME.tell(res);
 console.log('noLight runs', res.filter((r) => r.noLight).length);
 // DEATHS=1 lists every world's deaths: where each traveller was going, and what killed them
 if (process.env.DEATHS)

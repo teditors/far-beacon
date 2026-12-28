@@ -94,17 +94,19 @@ for (let w = 0; w < N; w++) {
   if (!s.sites[i] || !['cave', 'ruin', 'shelter'].includes(s.sites[i].kind)) {
     p.mats = {};
     p.goods = {};
+    p.fuel = 8; // (enough for walls, or for a roof of boughs, and not for both)
     ok(R.homeUse(s, 'build', 'roof') && !s.homes[0].parts.roof, tag + ': half a roof is not a roof');
-    ok(p.fuel === 26, tag + ': the wood was not laid by');
+    ok(p.fuel === 4, tag + ': the wood was not laid by');
     ok(!R.homeUse(s, 'build', 'roof') || s.homes[0].parts.roof, tag + ': the same thing asked for twice');
     p.mats = { hide: 2 };
     ok(R.homeUse(s, 'build', 'roof') && s.homes[0].parts.roof, tag + ': the rest did not finish it');
-    ok(p.mats.hide === 0 && p.fuel === 26, tag + ': paid wrongly for the roof');
+    ok(p.mats.hide === 0 && p.fuel === 4, tag + ': paid wrongly for the roof');
+    rich(s);
   } else ok(R.homeUse(s, 'build', 'roof') && s.homes[0].parts.roof, tag + ': no roof');
   rich(s);
   ok(R.homeUse(s, 'build', 'bed'), tag + ': no bed');
   rich(s);
-  ok(p.xp + p.level * 1e4 === xp, tag + ': building it earned something');
+  ok(p.xp + p.level * 1e4 === xp || s.homes[0].found === 'signs', tag + ': building it earned something');
   count.homes++;
   const after = ids(s);
   for (const a of before) ok(after.includes(a) || /home|fire|melt|Beast|Prints/.test(a), tag + ': it takes away "' + a + '"');
@@ -370,6 +372,26 @@ for (const wish of ['shrine', 'den']) {
     R.rest(s);
   }
   ok(s.company[0] && s.company[0].seen && s.company[0].until === until + 1440, 'the wish to see a ' + wish + ' is not granted');
+}
+// a mason shows you a sign at a ruin you go through together
+{
+  let shown = 0;
+  for (let w = 0; w < 6; w++) {
+    const s = R.newGame(60 + w),
+      who = R.peopleOf(s, 'town').find((x) => x.age === 'grown' && !x.keeper),
+      i = Object.keys(s.sites).find((k) => s.sites[k].kind === 'ruin');
+    if (i === undefined) continue;
+    R.setGodMode(s, true);
+    s.company = [{ town: 'town', id: who.id, name: who.name, role: who.role, seed: who.seed, call: 'stone', since: s.time, until: s.time + 9000, wish: 'vault', said: {}, told: [], lands: [], last: 0 }]; // prettier-ignore
+    R.travelTo(s, s.area, i % W, Math.floor(i / W));
+    s.combat = s.moment = null;
+    s.weather.storm = false;
+    const n = Object.keys(R.notebook(s).k).length;
+    if (!R.search(s)) continue;
+    ok(Object.keys(R.notebook(s).k).length > n, 'a mason showed no sign in world ' + s.seed);
+    shown++;
+  }
+  ok(shown > 2, 'hardly a ruin gone through with a mason: ' + shown);
 }
 // nobody, however small, sets out with more than they can carry
 {

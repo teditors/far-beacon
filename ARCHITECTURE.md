@@ -42,6 +42,7 @@ src/
     plans.js      a thief who follows you, somebody who needs you now
     roadlore.js   what the road teaches about water and cold
     home.js       a place on the land made your own: where, its steps, its shelf, its light, coming back to it
+    homeparts.js  what is added to it (store, well, garden, workbench, tower, shrine), moving, and graves
     company.js    somebody from a town who comes with you for some days
     wildlife.js   the game of the land: herds, birds, scroungers, boars, and the impossible ones
     quest.js      the rolled quest, the town, the locked place
@@ -335,16 +336,25 @@ fought in the old way (`kindOf`).
 - **One plan at a time** in `s.plan`; `planMark(s)` is where it wants you.
 - `s.lore` is what has been learned, kept by the world and not the traveller, as the notebook is.
 
-**A home** (commission 13; `rules/home.js`, `content/home.js`, `view/homestead.js`)
-- `s.homes` is a list, though there is only ever one yet; ask `homeOf(s)` and `homeHere(s)`. Its record holds the area and tile, the
+**A home** (commission 13; `rules/home.js`, `rules/homeparts.js`, `content/home.js`, `view/homestead.js`, `view/homeyard.js`)
+- `s.homes` is a list: the first is where you live, the others are places you have lived in. Ask `homeOf(s)` (the first), `homeHere(s)`
+  (any of yours you stand in) and `livesIn(s, h)`. A place left keeps everything and still shelters, but has no fire, lamp or news. Its record holds the area and tile, the
   steps that are built (`parts`), what has been laid by for the next (`laid`) and the shelf, whose items are whole items. **Nothing here is
   ever taken away by the rules**: not by death, time or weather. `item.got` is [region, day], where a thing was first picked up.
 - A step is an entry in `C.home.steps`: what it wants (each need has one or more ways to meet it) and what it gives. What it *does* is
   a source, a hook or a listener in `home.js` that asks `has(h, 'bed')`.
+- After the bed come the additions, `C.home.more`, in any order, by the same machinery (`openTo` lists what a place has room for).
+  `homeparts.js` hangs itself on lists in `home.js`: `PAGES` (a window by name), `MORE` (lines and buttons on the first page), `USES` (what a
+  button does), `BUILT` and `COMING` (just built, just come in). **To add one:** an entry in `more`, what it does in `homeparts.js`, its
+  model in `homeyard.js`, its words in `content/felinehome.js`.
+- `BENCHES` (hooks.js) says whether there is a workbench here; a recipe with `bench: true` is only shown where there is.
+- What lies in the ground of a tile (`underAt`) is asked of the seed and never stored; the land hints at it before you settle.
+- **Nothing is earned by staying:** the garden counts the days you were away, the tower looks once for each time you come back, the shrine
+  mends once a journey. A test spends a week indoors and looks for a gain.
 - It is a fire and a shelter through two lists in hooks.js, `HEARTHS` and `SHELTERS`. Ask `atFire(s)` or `inShelter(s)`, not whether there is a camp.
 - `GUIDES` (hooks.js) is asked at every step before you can go astray, and puts you right if you have: a lit window, somebody who knows the way.
 - What went on while you were away is chosen in `comeIn` when you come back, from `C.home.away`; nothing is simulated.
-- The rules know only the tile. `homeAt(S)` says where on it the house stands, clear of what the place already has; `homeWall` is what
+- The rules know only the tile. `homesAt(S)` says where on it each house stands, clear of what the place already has; `inWall` is what
   one walks into. The far light is a sprite of its own, since the house itself is only drawn from the next region.
 
 **Company** (`rules/company.js`, `content/company.js`, `view/company.js`)
@@ -548,6 +558,8 @@ node tools/check.js          everything, including a 40-world playtest and the b
 | packs.test.js | commission 12: one goes behind only when it said so, a blow from behind comes only from one that is there, each of the four answers does what it says |
 | great.test.js | commission 12: a great one's nature never changes, can be watched and traced, and given what it wants it goes and its trouble moves on; the key stays behind; one can join those who follow, for a day; an old fight in a save goes on as one |
 | perils.test.js | commission 12: every stage of every moment has a way out for somebody with nothing, the odds in words are the odds, nobody whole is killed, bad ground is told of from the next tile, floods and fires come when they were said to, illness gives a sign first, a robbery can be undone |
+| home.test.js, homeparts.test.js | homes and company: made, lived in, moved, left to an heir, saved and loaded, never lost, never in the way |
+| settler.js | a bot that wants a home: `SETTLE=1 node tests/playtest.js 150` says where it settled, what it built and how it went |
 | journey.js | what the playtest's bot does about all that; `HEEDLESS=1` ignores every sign, to show what paying attention is worth |
 | greats.js | thousands of meetings with great beasts, leaders, followers and things below ground, by a bot that hits, one that thinks and one that has asked about. `--check` fails if thinking or knowing does not pay, or one answer is best |
 | wildlife.test.js | commission 12: herds, birds and the rest are kept apart from the old creatures, old saves find them, hunters follow herds and birds hunters, a death changes nobody's past, a friend keeps by you |

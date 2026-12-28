@@ -25,7 +25,7 @@ import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
 import { WIND } from './kit.js';
 import { setNight } from './buildings.js';
 import { mateFrame } from './company.js';
-import { homeAt, homeWall } from './homestead.js';
+import { homesAt, inWall } from './homestead.js';
 import { animateActors, forgetActors, shiftActors } from './actors.js';
 import { updateSound } from './sound.js';
 import { catFrame } from './catpov.js';
@@ -128,7 +128,11 @@ function seeTo(d) {
   camera.updateProjectionMatrix();
 }
 const landKey = () => (R.isLevel(V.S) ? V.S.area : R.outdoorRec(V.S).id),
-  homeKey = () => (R.homeOf(V.S) ? R.homeOf(V.S).id : '');
+  homeKey = () =>
+    R.placesOf(V.S)
+      .map((h) => h.id)
+      .sort()
+      .join();
 function enter(state) {
   V.S = state;
   forgetActors();
@@ -275,10 +279,10 @@ function tick(dt, now) {
     else return;
   }
   // your own walls (commission 13), unless you are standing in one: then any way out will do
-  const mine = !indoor && homeAt(V.S);
-  if (mine && homeWall(mine, nx, nz) && !homeWall(mine, P.x, P.z)) {
-    if (!homeWall(mine, nx, P.z)) nz = P.z;
-    else if (!homeWall(mine, P.x, nz)) nx = P.x;
+  const mine = indoor ? [] : homesAt(V.S);
+  if (mine.length && inWall(mine, nx, nz) && !inWall(mine, P.x, P.z)) {
+    if (!inWall(mine, nx, P.z)) nz = P.z;
+    else if (!inWall(mine, P.x, nz)) nx = P.x;
     else return;
   }
   enterAt = townTile(nx, nz);

@@ -6,7 +6,7 @@ import { P, R, TOWN_TS, V } from './ctx.js';
 import { SHIFTS, track } from './actors.js';
 import { blob } from './fx.js';
 import { figure } from './residents.js';
-import { homeAt, homeWall } from './homestead.js';
+import { homesAt, inWall } from './homestead.js';
 
 const ME = { a: null, trail: [], hx: 0, hz: -1, side: 1, x: 0, z: 0, still: 0, v: 0, px: 0, pz: 0 };
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -32,8 +32,7 @@ function shut(x, z) {
     ])
       if (wall(x + a, z + b)) return true;
   }
-  const own = kind === 'region' && homeAt(S);
-  if (own && homeWall(own, x, z)) return true;
+  if (kind === 'region' && inWall(homesAt(S), x, z)) return true;
   const land = V.terrain;
   return (
     kind === 'region' &&

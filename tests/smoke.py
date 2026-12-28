@@ -211,7 +211,7 @@ async def main():
         await pg.evaluate("()=>{const g=window.__g,S=g.S;Rules.travelTo(S,'overworld',18,18);g.refresh();S.combat=null;S.creatures.length=0;S.player.stamina=100;S.player.items=S.player.items.filter(i=>i.eq);S.player.water=Math.min(4,Rules.waterCap(S));document.getElementById('modal').hidden=true;}")
         crossed = False
         for y in range(4, 32, 3):
-            ok = await pg.evaluate("y=>{const g=window.__g,S=g.S;if(S.area!=='overworld')return true;if(!Rules.passable(S,35,y))return false;S.player.x=35;S.player.y=y;g.refresh();g.P.x=35.5*28-504+9;g.P.z=(y+0.5)*28-504;g.P.yaw=-Math.PI/2;return true}", y)
+            ok = await pg.evaluate("y=>{const g=window.__g,S=g.S;if(S.area!=='overworld')return true;S.moment=null;S.player.water=Math.min(4,Rules.waterCap(S));if(!Rules.passable(S,35,y))return false;S.player.x=35;S.player.y=y;g.refresh();g.P.x=35.5*28-504+9;g.P.z=(y+0.5)*28-504;g.P.yaw=-Math.PI/2;return true}", y)
             if not ok: continue
             await pg.keyboard.down('w')
             for _ in range(60):
@@ -339,7 +339,14 @@ async def main():
         for done in ['hearth', 'roof', 'bed']:
             await pg.locator('#modal-body button', has_text='Make' if done == 'bed' else 'Build').first.click(); await pg.wait_for_timeout(300)
             assert await pg.evaluate("k=>!!window.__g.S.homes[0].parts[k]", done), 'the %s was not built' % done
-        await pg.click('#modal-close'); await pg.wait_for_timeout(200)
+        # and one thing more: a well, dug from the page that offers what could be added; then it is drunk from
+        await pg.evaluate("()=>{const p=window.__g.S.player;p.mats={salvage:5,hide:2};p.goods={};p.water=1}")
+        await pg.click('#modal-close'); await pg.wait_for_timeout(200); await press('Home')
+        await pg.locator('#modal-body button', has_text='Look').last.click(); await pg.wait_for_timeout(200)
+        await pg.locator('#modal-body button', has_text='Dig').click(); await pg.wait_for_timeout(300)
+        assert await pg.evaluate("()=>!!window.__g.S.homes[0].parts.well"), 'no well was dug'
+        await pg.click('#modal-close'); await pg.wait_for_timeout(200); await press('Fill water')
+        assert await pg.evaluate("()=>window.__g.S.player.water>2"), 'the well is dry'
         # from ten metres off, walking at its back wall gets nowhere near its middle
         near = await pg.evaluate("""async()=>{const g=window.__g,S=g.S,wait=ms=>new Promise(r=>setTimeout(r,ms)),cx=(S.player.x+.5)*28-504-4,cz=(S.player.y+.5)*28-504-5;
           g.P.x=cx+8.5;g.P.z=cz-8.5;g.P.yaw=Math.atan2(8.5,-8.5);let d=99;g.input.fy=1;for(let i=0;i<12;i++){await wait(200);d=Math.min(d,Math.hypot(g.P.x-cx,g.P.z-cz))}g.input.fy=0;return d}""")
@@ -354,7 +361,7 @@ async def main():
         assert await pg.evaluate("()=>!window.__g.S.company.length"), 'company did not go home when asked'
         if await pg.evaluate("()=>!document.getElementById('modal').hidden"): await pg.click('#modal-close')
         await pg.reload(); await pg.wait_for_timeout(1200)
-        assert await pg.evaluate("()=>Object.keys(window.__g.S.homes[0].parts).length") == 3, 'the home was gone after a reload'
+        assert await pg.evaluate("()=>Object.keys(window.__g.S.homes[0].parts).length") >= 4, 'the home was gone after a reload'
         steps.append('company on the road')
         # Super Feline Mode (C9): chosen on the new world screen, a splash, cat words everywhere; off again in Settings
         await pg.click('#btn-menu'); await pg.wait_for_timeout(150)

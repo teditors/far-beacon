@@ -21,7 +21,7 @@ import { canSettle, homeHere, homeSenses } from './home.js';
 import { livesWild, living, whereBeast } from './beasts.js';
 import { climate } from './perils.js';
 import { gainXp } from './progress.js';
-import { isKnown, marksIn, tellSigns } from './script.js';
+import { newSigns, tellSigns } from './script.js';
 import { SOURCES } from './stats.js';
 import { rumour } from './townlife.js';
 import { spOf } from './combat.js';
@@ -153,7 +153,7 @@ const SKILL = {
   // signs cut on the stones of this region that you do not know yet, one for each ruin you go through together
   stone(s, c, d) {
     if (d.id !== 'search' || d.site !== 'ruin') return;
-    const left = [...new Set(marksIn(s, s.area).flatMap((m) => m.t || []))].filter((q) => !isKnown(s, q));
+    const left = newSigns(s, s.area);
     if (!left.length) return;
     say(s, fill(s, c, X().says.signs));
     tellSigns(s, [left[Math.floor(hashOf(c.seed, s.time) * left.length) % left.length]], c.name + ' shows you');

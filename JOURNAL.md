@@ -5,6 +5,7 @@ The brief (COMMISSION.md): a place to come back to. A home, company on the road,
 
 | Piece | Switch | Commit | State |
 | --- | --- | --- | --- |
+| C13.3 The home grows: six things to add, moving, what is in the ground, graves | `home` | see below | done |
 | C13.2 Company: somebody from a town for a few days | `company` | `0a18bd1` | the thin slice |
 | C13.1 A home: a hearth, a roof and a bed | `home` | `0a18bd1` | the thin slice |
 
@@ -13,18 +14,85 @@ The brief (COMMISSION.md): a place to come back to. A home, company on the road,
 | | v0.24 | now |
 | --- | --- | --- |
 | Wins of 150 worlds, three sets (a bot that has no home and asks nobody) | 72, 61, 57 | 72, 61, 57 |
-| A frame with the finished home and company in sight, against the same view without: Fallback / Low / Medium | | +0% / +2% / +0% |
-| The page | 2459 KB | 2531 KB |
+| Wins of a bot that settles and builds, the same worlds | | 65, 73, 62 |
+| A frame with a full home and company in sight, against the same view without: Low / Medium | | +0% / +0% |
+| The page | 2459 KB | 2580 KB |
 
 (Also put right on the way: two ways the browser test could fail by chance, both older than this commission. A trouble on the road that began just as
 it left the town moved its traveller, and in a hot world a long meeting let them die of
 thirst. And a third failure that was a real old bug: about one traveller in 300, a small and weak one, set out carrying more than they could and could not
 take a step. They now leave a little wood at home.)
 
-There is no settling bot yet, so what a home and company do for the odds is not measured.
+**Next**: company widened (what they fear, being hurt or lost, staying at your home, beasts and carts, with a stable), then the reasons to stay
+(living from the land, neighbours, trouble that fits a home, life after the ending, a last page). Also left for later: a house in a town, and stranger places to live. The list is in the brief.
 
-**Next**: widen the home (well or cistern, garden, workbench, tower, shrine, stable; moving it, and more than one place), then company
-(what they fear, being hurt or lost, staying at your home, beasts and carts), then the reasons to stay. The list is in the brief.
+## C13.3 The home grows (switch `home`)
+
+**What it is.** After the bed, a home can have six things more, in any order, and each wants something from further off:
+
+| Added | It wants | What it does |
+| --- | --- | --- |
+| A store | timber or wood, and salt or salvage | all you carry for building and trade goes down at once, and you build from what is in it |
+| A well | iron tools or salvage, and something for the bucket | sweet water at your own door (not at a spring, where you have it already) |
+| A garden | herbs or remedies, and a fence | herbs, and a basket for the road, by the days you were *away* |
+| A workbench | tools or salvage, and timber or wood | four things that cannot be made on the road: a frame pack, a rope, a spyglass, leather |
+| A tower | two timber, and tools or salvage | shows you one place you have never been, once each time you come back; your light is seen much further off |
+| A shrine | an old thing from a ruin or from below | mends wounds and sickness on the first night back from a journey |
+
+Also:
+- **Something may be in the ground.** The land hints at it before you settle, most often near a ruin. When the roof goes up you find it: a cellar,
+  a cistern, signs of the old people, or somebody who lived here before.
+- **You can move.** Make a home somewhere else and that one becomes home. What was good in the old one can be taken down and carried. Up to four
+  places may be kept; the others stand dark with everything still in them, and you can go back to live there.
+- **Whoever died there has a stone by the path**, with their name on it. The next traveller finds a last page: where the one before was going when the door shut.
+- **On the wall**, once you know a few of the old signs, they are chalked up.
+- A home can now be made **from the land alone**: a roof of boughs, a bed of dried herbs. It shows: a green, rougher roof.
+
+**Before and after**
+
+| | C13.2 | now |
+| --- | --- | --- |
+| Wins of 150 worlds, three sets, the ordinary bot (no home, no company) | 72, 61, 57 | 72, 61, 57 |
+| Wins of the settling bot, the same worlds | | 65, 73, 62 |
+| A frame with a home grown full and company in sight, against the same view without: Low / Medium | +2% / +0% | +0% / -5% (noise) |
+| The same on Fallback | +0% | 2 to 3 ms of 45: 11 more things to draw, no more for the grown home than for the first three steps |
+| The page | 2531 KB | 2580 KB |
+
+(The C13.1 measure on Fallback read whole screen refreshes and so said nothing; taken as an average there is a small cost, and it was there before this
+piece. The house is drawn in flat colours there now, which takes three draw calls off it.)
+
+**What the settling bot does.** `SETTLE=1 node tests/playtest.js 150` (`tests/settler.js`): it wants a place with water, walls, wood or a road by it, works on it for
+its first three days, builds from what it happens to carry and what a town sells, goes home for the night when it is near, and settles again when its road has taken
+it a long way.
+
+| How it chooses (first 75 worlds of `OFF=5`) | Wins | Where it settled first |
+| --- | --- | --- |
+| `near`: the first place that will do | 42 | always the starting well |
+| `well`: only a good place, with a roof in hand | 40 | the well 35, a spring 15, open plain 7, ruin, forest, mountain; nowhere 10 |
+| `far`: never where it began | 42 | a spring 35, hill 11, plain 9, forest 6, ruin, cave, mountain; nowhere 7 |
+
+So a home is worth about what it costs in days (a win takes a day or two longer), and no way of choosing is best. Over the three full sets it wins 200 of 450 against
+190, which is within luck. It builds a roof in one world of three, a garden in one of seven, and almost never the rest: it does not go looking for them. A tower or a
+shrine is for a person who wants one.
+
+**Found on the way.**
+- *A real mistake in C13.2:* a mason in your company never taught you any sign, because the rule read the wrong field. They do now, and a test asks.
+- The first settling bot had a fire and never a roof: only one traveller in forty has a hide, since meetings stopped ending in kills (C12), and few have three
+  salvage. A person playing would have been stopped at the same place. Hence the boughs and the herbs.
+- Wood wanted for two things was counted twice, so the window could say you had enough when you had not.
+- The browser test could let its traveller die of thirst at a border. It gives them water now.
+
+**Choices made.**
+- At most three things are offered at once, first those you have everything for. The rest are behind "Something else".
+- Nothing is earned by staying in: a test spends a week indoors and looks for any gain.
+- The garden is never spoiled and never wants watering. It stops growing at twelve days, and waits.
+- The tower looks once a journey, so it sends you out.
+- No stable: there is nothing yet to put in it. It comes with the animals.
+
+**Verdict.** The home now looks like somebody's, and each addition is a reason to go somewhere: a town for tools, a ruin for the old thing. The tower is the
+best of them, because it answers "where shall I go?" with one place and no more. The last page is the line I would keep if I could keep one. Weak: the garden is
+mostly decoration, and there is nobody at home but you. That is the next piece. Pictures in `docs/look/c13/`: the same home at three ages, grown in hot and cold country,
+the tower at dusk, a place left behind, and the window. Not yet played for an evening by a person.
 
 ## C13.2 Company on the road (switch `company`)
 

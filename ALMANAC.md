@@ -746,11 +746,36 @@ Commission 13. A place on the land made your own. Rest, sleep or survey anywhere
 | Step | It wants (any one of each) | Hours | What it gives |
 | --- | --- | --- | --- |
 | A hearth | 2 wood | 2 | A fire that stays in. You mend by it as you do at camp, and set out warm from it. |
-| A roof and walls | timber or 4 wood (not in cave, ruin, shelter); 2 hides or cloth or furs or 3 salvage | 6 | Shelter from any weather, a shelf for what you find, and a lamp in the window for you to come back to. |
-| A bed | furs or cloth or 2 hides; 2 wood or 1 salvage | 1 | You wake whole from it, and the first day out is easier on the legs. |
+| A roof and walls | timber or 4 wood (not in cave, ruin, shelter); 2 hides or cloth or furs or 3 salvage or 5 wood, for a roof of boughs | 6 | Shelter from any weather, a shelf for what you find, and a lamp in the window for you to come back to. |
+| A bed | furs or cloth or 2 hides or 3 herbs, dried; 2 wood or 1 salvage | 1 | You wake whole from it, and the first day out is easier on the legs. |
+
+After the bed, in any order, as many as the place has room for:
+
+| Added later | It wants (one of each) | Hours | What it gives | Not at |
+| --- | --- | --- | --- | --- |
+| A store | timber or 5 wood (not in cave, ruin, shelter); salt or 3 salvage | 4 | Put down all you carry for building and trade at once, set out light, and build from what is in it. |  |
+| A well | iron tools or 5 salvage; 2 hides or cloth | 8 | Sweet water at your own door, before you go and when you come back. | spring, well |
+| A garden | 3 herbs or remedies; 2 wood | 3 | It grows while you are away, and not while you look at it: herbs, and a basket for the road. | mountain, cave |
+| A workbench | iron tools or 4 salvage; timber or 4 wood | 3 | At it you can make what cannot be made on the road: a frame pack, a rope, a spyglass, leather armour. |  |
+| A tower | 2 timber; iron tools or 5 salvage | 12 | Each time you come home it shows you one place you have never been. Its light is seen from much further off. |  |
+| A shrine | an old thing, from a ruin or from below ground | 2 | The first night home from a journey mends any wound or sickness you brought back. |  |
+
+Made only at a workbench: Frame Pack, Rope, Spyglass, Leather Armor.
+
+| In the ground, found when the roof goes up | What is said |
+| --- | --- |
+| a store, for nothing | Digging for the corner posts, you hear the ground ring hollow. There is a cellar under you, dry, with nine steps down. You have a store. |
+| a well, for nothing | Under the turf is a round lid of stone, and under the lid is water. They lined it well. You have a well. |
+| signs | The stone you had chosen for the doorstep has writing on its other side. |
+| bones | Somebody lies here, with a cup between their hands. You put everything back as it was, and build a little to the left. |
+
+There is something in 16% of the ground, 60% near a ruin, and the land says so beforehand.
+
+Up to 4 places may be kept in a world. One is home: the lamp burns there. The others keep all that is in them.
 
 | A good place | What the land says |
 | --- | --- |
+| old | There are squared stones under the turf. Somebody lived here before you. |
 | water | There is water a few steps from the door. |
 | wood | Wood for the fire, as much as you care to carry. |
 | walls | The walls are here already. It would only want a roof made good. |
@@ -779,6 +804,15 @@ Commission 13. A place on the land made your own. Rest, sleep or survey anywhere
 | A bird has begun a nest under your roof. It looks at you as if you were late. | 3 or more | roof | anywhere |
 | The lamp should have burned out days ago. Somebody has filled it. | 4 or more | roof | anywhere |
 | The lamp has been filled again. There is a thumbprint in the oil. | 4 or more | roof | anywhere |
+| Something has been at the store, and thought better of the salt. | 2 or more | store | anywhere |
+| Something has eaten one row of the garden, neatly, and left the rest. | 3 or more | garden | anywhere |
+| There is one leaf in the bucket, and no tree near enough to own it. | 1 or more | well | anywhere |
+| The wind has been up the tower, and has tied a knot in the flag. | 2 or more | tower | anywhere |
+| Somebody has put a small flower in the shrine. It is not from round here. | 2 or more | shrine | anywhere |
+| The fire is out and the rooms have gone quiet. Everything is where you left it. | 1 or more | a place you have left | anywhere |
+| Somebody has slept here, and swept, and left more wood than they burned. | 5 or more | a place you have left | anywhere |
+| An owl has the rafters now. It moves over a little, for you. | 10 or more | a place you have left | anywhere |
+| Something green has come in at the window, and got as far as the table. | 10 or more | a place you have left | wet, temperate |
 | The {thing} is on its shelf, and has caught what light there is. | 0.4 or more | shelf | anywhere |
 
 | Its light | What is said |
@@ -1032,6 +1066,7 @@ An item is a base, up to one prefix and one suffix, and sometimes a lost people'
 | Torch |  | 0.5 | 0 | 3 | {"light":8} |
 | Bandages |  | 0.2 | 0 | 4 | {"hp":6} |
 | Fur Cloak | cloak | 3 | 0 | 16 | cold x0.5 |
+| Garden Basket |  | 0.5 | 0 | 3 | {"stamina":35,"warmth":5} |
 
 ### Flasks (a flask is one of these, unknown until drunk or studied)
 
@@ -1867,6 +1902,10 @@ Materials are carried in the pack and weigh something; wood is your fuel. Kills 
 | Hide Boots | 2 hide | 45 | Walking tires you less. |
 | Bone Spear | 2 bone, 1 wood | 45 | A weapon, if you have none better. |
 | Shelter | 3 wood, 1 hide | 60 | A hide-roofed lean-to where you stand: shelter from storms, and to sleep in, for as long as you need it. |
+| Frame Pack | 2 hide, 2 salvage, 1 wood | 120 | Carry 8 more. |
+| Rope | 3 salvage | 60 | Mountains in half the time. |
+| Spyglass | 4 salvage, 1 bone | 180 | See further when you survey. |
+| Leather Armor | 4 hide, 1 bone | 180 | Teeth have to try harder. |
 
 ## Trade
 
@@ -2281,7 +2320,7 @@ What they say, by what is going on:
 
 ## Themes: Super Feline Mode
 
-**Super Feline Mode** (`feline`): the same rules, every word in its own. Rolled by itself in about 1 world in 50 (switch `felineroll`). 1510 whole texts, 139 phrases and 922 words are renamed; names built from content get a name in its style ({n}paws, Mew{l}, {n}whiskers, {n}kins, Purr{l}, {n}fluff, {n}mittens, Sir {n}, {n}-Meow); a text with nothing renamed gets a flourish (Mrrp. Purr. (meow) Mew! *tail flick* Prrrt? *slow blink* Nya.).
+**Super Feline Mode** (`feline`): the same rules, every word in its own. Rolled by itself in about 1 world in 50 (switch `felineroll`). 1605 whole texts, 139 phrases and 922 words are renamed; names built from content get a name in its style ({n}paws, Mew{l}, {n}whiskers, {n}kins, Purr{l}, {n}fluff, {n}mittens, Sir {n}, {n}-Meow); a text with nothing renamed gets a flourish (Mrrp. Purr. (meow) Mew! *tail flick* Prrrt? *slow blink* Nya.).
 
 | Race | As a cat |
 | --- | --- |
@@ -2464,6 +2503,7 @@ What they say, by what is going on:
 | Torch | Nightlight |
 | Bandages | Cones of shame |
 | Fur Cloak | Fluff Cape |
+| Garden Basket | Lunchbox |
 
 | Whole text | Becomes |
 | --- | --- |
@@ -3729,6 +3769,7 @@ What they say, by what is going on:
 | It stands high. A light here would be seen from a long way off. | It is HIGH. You could sit here and disapprove of everything. |
 | Nothing dens near here. | Nothing with a loud motor lives near here. |
 | Every road you know begins here. | Every catwalk you know begins here. |
+| There are squared stones under the turf. Somebody lived here before you. | There are square pebbles under the fluff. Some cat had a box here before you. |
 | There is no water near. You would carry all of it. | There is no bowl near. You would have to carry your own, like an animal. |
 | Nothing to burn for a long way round. | Nothing to scratch for a long way round. |
 | There are tracks about that you do not like the size of. | There are paw prints about that you do not like the size of. |
@@ -3757,6 +3798,24 @@ What they say, by what is going on:
 | You are home. The lamp should have burned out days ago. Somebody has filled it. | You are back in the Box. The nightlight should have gone out days ago. Some cat has been in and seen to it. |
 | The lamp has been filled again. There is a thumbprint in the oil. | The nightlight has been seen to again. There is a nose print on the glass. |
 | You are home. The lamp has been filled again. There is a thumbprint in the oil. | You are back in the Box. The nightlight has been seen to again. There is a nose print on the glass. |
+| Something has been at the store, and thought better of the salt. | Something has been at the treat cupboard. It has not learned about the hook. You could teach it. |
+| You are home. Something has been at the store, and thought better of the salt. | You are back in the Box. Something has been at the treat cupboard. It has not learned about the hook. You could teach it. |
+| Something has eaten one row of the garden, neatly, and left the rest. | Something has eaten one row of the catnip. It cannot have got far. It will be asleep. |
+| You are home. Something has eaten one row of the garden, neatly, and left the rest. | You are back in the Box. Something has eaten one row of the catnip. It cannot have got far. It will be asleep. |
+| There is one leaf in the bucket, and no tree near enough to own it. | There is one leaf in the bowl. You fish it out. You put it back. You fish it out. |
+| You are home. There is one leaf in the bucket, and no tree near enough to own it. | You are back in the Box. There is one leaf in the bowl. You fish it out. You put it back. You fish it out. |
+| The wind has been up the tower, and has tied a knot in the flag. | The draught has been up the cat tree, and has tied a knot in the dangly thing. Good. |
+| You are home. The wind has been up the tower, and has tied a knot in the flag. | You are back in the Box. The draught has been up the cat tree, and has tied a knot in the dangly thing. Good. |
+| Somebody has put a small flower in the shrine. It is not from round here. | Somebody has left a small flower in the tiny temple. You eat it. |
+| You are home. Somebody has put a small flower in the shrine. It is not from round here. | You are back in the Box. Somebody has left a small flower in the tiny temple. You eat it. |
+| The fire is out and the rooms have gone quiet. Everything is where you left it. | The radiator is off and the box has gone quiet. Every hair is where you left it. |
+| You let yourself in. The fire is out and the rooms have gone quiet. Everything is where you left it. | You let yourself in at the flap. The radiator is off and the box has gone quiet. Every hair is where you left it. |
+| Somebody has slept here, and swept, and left more wood than they burned. | Some cat has napped here, and tidied, and left more scratching posts than it scratched. |
+| You let yourself in. Somebody has slept here, and swept, and left more wood than they burned. | You let yourself in at the flap. Some cat has napped here, and tidied, and left more scratching posts than it scratched. |
+| An owl has the rafters now. It moves over a little, for you. | There is an OWL under the lid now. It moves over a little. You both pretend not to have noticed. |
+| You let yourself in. An owl has the rafters now. It moves over a little, for you. | You let yourself in at the flap. There is an OWL under the lid now. It moves over a little. You both pretend not to have noticed. |
+| Something green has come in at the window, and got as far as the table. | Something green and dangly has come in at the window, and got as far as the table. You bat it. It is yours. |
+| You let yourself in. Something green has come in at the window, and got as far as the table. | You let yourself in at the flap. Something green and dangly has come in at the window, and got as far as the table. You bat it. It is yours. |
 | There is a note under a stone by the door. | There is a note under a pebble by the flap, and somebody has sat on it. |
 | the house in the rock | the cupboard |
 | The house in the rock | The cupboard |
@@ -3791,6 +3850,83 @@ What they say, by what is going on:
 | the house in the open | the box in the open |
 | The house in the open | The box in the open |
 | You would call it the house in the open. | You would call it the box in the open. |
+| A store | A treat cupboard |
+| a store: you can | a treat cupboard: you may |
+| Put down all you carry for building and trade at once, set out light, and build from what is in it. | Drop everything you have dragged in, all at once, set out light on the beans, and build from what is in it. |
+| You put one thing in it, and shut the door, and open it again to see if it is still there. It is a good store. | You put one thing in it, and shut the door, and scratch at the door until it opens. It is a good cupboard. |
+| A well | A bowl that fills itself |
+| a well: you can | a bowl that fills itself: you may |
+| Sweet water at your own door, before you go and when you come back. | Fresh kibble-water at your own flap, before you go and when you come back. You will drink from the puddle beside it. |
+| A long way down, something says a small wet word. You let the bucket go after it. | A long way down, something goes plip. You put a whole arm in. Plip. |
+| A garden | A catnip patch |
+| a garden: you can | a catnip patch: you may |
+| It grows while you are away, and not while you look at it: herbs, and a basket for the road. | It grows while you are away, and not while you sit on it: catnip, and a lunchbox for the catwalk. |
+| Four rows, nearly straight. There is nothing to see yet. You look at it for some time. | Four rows, nearly straight. You lie down on the second one, to help. |
+| A workbench | A tinkering table |
+| a workbench: you can | a tinkering table: you may |
+| At it you can make what cannot be made on the road: a frame pack, a rope, a spyglass, leather armour. | On it you can make what no cat makes on the catwalk: a saddlebag, a very long string, a peering tube, a quilted vest. |
+| You plane the top until it is flat, and then a little more, because you like the sound. | It is flat, and warm, and has small things on it that roll. You see to the small things. |
+| A tower | A cat tree |
+| a tower: you can | a cat tree: you may |
+| Each time you come home it shows you one place you have never been. Its light is seen from much further off. | Each time you come back to the Box it shows you one place you have never sat. Its nightlight is seen from much further off. |
+| It sways when you climb it, and then it holds. You had not known there was so much of everything. | It wobbles when you climb it, and then it holds. You are now taller than everybody. This is correct. |
+| A shrine | A tiny temple |
+| a shrine: you can | a tiny temple: you may |
+| The first night home from a journey mends any wound or sickness you brought back. | The first nap back from a prowl mends any ouch or sniffle you brought with you. |
+| You stand it where the light comes first. You do not know what they said to it. You say good morning. | You set it where the first sunbeam lands. The old cats knew what it was. You rub your cheek on it, to be safe. |
+| Dig | Dig dig dig |
+| Plant | Tread it in |
+| Raise | Up, up |
+| Climb | Scramble up |
+| Stay | Loaf |
+| Pack | Toy box |
+| Put by | Drop it |
+| it could be more | it wants more on it |
+| Add to it | Improve the Box |
+| One thing more could be made here. | One thing more would make it the best of all boxes. |
+| Something else | Look at another, then the first again |
+| Digging for the corner posts, you hear the ground ring hollow. There is a cellar under you, dry, with nine steps down. You have a store. | Digging, because it was there, you go straight through. There is a cupboard under the Box, dry, with nine steps to run up and down. It is yours. |
+| Under the turf is a round lid of stone, and under the lid is water. They lined it well. You have a well. | Under the fluff is a round lid, and under the lid is a bowl. It goes down and down. Some cat was very thirsty once. |
+| The stone you had chosen for the doorstep has writing on its other side. | The pebble you had chosen for the doormat has been scratched on its other side. In an old, careful paw. |
+| Somebody lies here, with a cup between their hands. You put everything back as it was, and build a little to the left. | Some cat is asleep under here, for good, with a cup between the paws. You put the fluff back, and box a little to the left. |
+| Fill water | Fill the pouch |
+| 15 min, your own well | 15 min, at your own bowl |
+| You fill up at your own well. | You fill up at your own bowl, and drink from the puddle. |
+| The store | The treat cupboard |
+| It is empty, and smells of the last thing that was in it. | It is empty. You look again. It is still empty. You look at whoever is nearest. |
+| Put by what you carry | Drop all you have dragged in |
+| Take it all with you | Drag it all along |
+| The garden is ready, and you have no room for what is in it. | The catnip is ready, and your mouth is full. |
+| a basket for the road | a lunchbox for the catwalk |
+| two baskets for the road | two lunchboxes for the catwalk |
+| Garden Basket | Lunchbox |
+| Climb the tower | Climb the cat tree |
+| You have not been up since you came home. | You have not sat up there since you came back. |
+| You can see a long way in every direction, and you have been to all of it. It may be time to live somewhere else. | You can see everything from here, and you have sat on all of it. It may be time for another box. |
+| You climb up, and see weather. | You climb up, and it is hoovering up there too. You come down backwards. |
+| old walls with nothing over them | an old carton with no lid |
+| a dark place in the rock | the back of a very large cupboard |
+| a glint of water | something wet in a bowl |
+| a small roof on posts | a small lid on legs |
+| a fire on a height | a big warm light, high up |
+| smoke from a few chimneys | a few warm chimneys to sit on |
+| smoke from a good many chimneys | a great many warm chimneys to sit on |
+| a door with no house to it | a door, shut, which is an outrage |
+| stones that somebody has piled | a heap of pebbles, with something under it |
+| not far off | a short trot off |
+| some hours off | a nap or two off |
+| a day off, or more | a whole caturday off, or more |
+| You wake, and what hurt when you lay down does not. The old thing in the shrine looks as it always looks. | You wake, and the ouch is gone. The old thing in the tiny temple looks smug. It always does. |
+| Live here instead | Claim this spot instead |
+| Pack up to move | Change boxes |
+| Live here again | Sit in this box again |
+| The lamp goes back in this window. | The nightlight goes back on this sill. |
+| You open the shutters, and light the fire, and put the lamp back in the window. This is home again. | You turn round three times, and the radiator comes on, and the nightlight. If it fits. It still fits. |
+| You let yourself in. | You let yourself in at the flap. |
+| A place you lived in | A box you used to sit in |
+| They went out for water. | They went out to see about the bowl. |
+| They went out in the snow. | They went out in the fluff. |
+| They went further than the rest of us. | They went further than any cat had sat. |
 | Ask them to come with you a while | Stare until they come with you |
 | Set out together | Lead on, tail up |
 | "You have company already. I would only be in the way." | "You already have a human. I would only be in the way." |
@@ -3885,7 +4021,6 @@ What they say, by what is going on:
 | Far Beacon 3D | Far Red Dot: Super Feline Mode |
 | Close | Shoo |
 | Menu | Meownu |
-| Pack | Toy box |
 | Pack + | Toy box + |
 | Map | Sniff map |
 | Begin | Pounce! |
@@ -5178,6 +5313,21 @@ What they say, by what is going on:
 | `You are home\. The (.+?) is on its shelf, and has caught what light there is\.` | You are back in the Box. The $1 is still up on the high place. It looks at you. It knows. |
 | `Somebody lived here: (.+?)\. The fire is out, but the lamp is not, and the bed is made\. It is yours now, if you like\.` | Some cat lived here: $1. The radiator is off, the nightlight is on, and the cushion still smells of naps. If it fits, it is yours. |
 | `(.+?) kept a house to the (.+?)\. They said to leave the lamp in the window\.` | $1 kept a box to the $2. They said to leave the nightlight on. |
+| `(.+?) things more could be made here\.` | $1 more things would make it more of a box. |
+| `In it: (.+?)\.` | In the cupboard: $1. |
+| `You put by (.+?)\.` | You drop $1, and pat it. |
+| `You take (.+?)\.` | You drag off $1. |
+| `The garden has done without you: (.+?)\.` | The catnip has managed without you: $1. |
+| `From the top, to the (.+?), (.+?): (.+?)\. You have never been there\. You mark it on your map\.` | From the top, to the $1, $2: $3. You have never sat on it. You stare until it is on your catmap. |
+| `The lamp at (.+?) is out now\. It will keep\.` | The nightlight at $1 is off now. It will still smell of you. |
+| `(.+?) would come with you\. All the rest stays, and will be here\.` | $1 would come along, by the scruff. The rest stays, and will be here to be sniffed. |
+| `You take down what will come: (.+?)\. Then you go round once more and touch the walls\.` | You drag out what will come: $1. Then you go round once more and rub your cheek on every corner. |
+| `You do not live here now\. The lamp is at (.+?)\.` | This is not your box now. The nightlight is at $1. |
+| `By the window you have chalked the signs you know, (.+?) of them\.` | By the window you have scratched the scratches you know, $1 of them. The wall was asking for it. |
+| `There is a stone by the path: (.+?)\. (.+?)` | There is a pebble by the box: $1. $2 |
+| `The book on the table is open at the last page: "Day (.+?)\. (.+?)\. I have left the lamp\."` | The diary on the table has been sat on, open: "Caturday $1. $2. I left the nightlight on." |
+| `Under the stones by the path: (.+?)\.` | Under the pebbles by the box: $1. |
+| `Somebody meant to live here: (.+?)\. They got as far as this\. It is yours now, if you like\.` | Some cat meant to nap here: $1. This is as far as the box got. If it fits, it is yours. |
 | `They (.+?)\. They will not go below ground\.` | They $1. They will not go down into the basement. |
 | `(.+?): "Left of the big stone, then down\. There is always a down\."` | $1: "Left of the big pebble, then down. There is always a down." |
 | `(.+?): "I cannot see the sky in here\. I do not like a place where I cannot see the sky\."` | $1: "I cannot see the birds in here. I do not like a place where I cannot see the birds." |

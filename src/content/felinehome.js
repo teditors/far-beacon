@@ -73,6 +73,7 @@ const GOOD = {
   view: 'It is HIGH. You could sit here and disapprove of everything.',
   quiet: 'Nothing with a loud motor lives near here.',
   start: 'Every catwalk you know begins here.',
+  old: 'There are square pebbles under the fluff. Some cat had a box here before you.',
 };
 const BAD = {
   dry: 'There is no bowl near. You would have to carry your own, like an animal.',
@@ -100,11 +101,23 @@ const AWAY = {
   nest: 'There is a BIRD under your lid. It lives here now. This is the greatest box in the world.',
   lamp: 'The nightlight should have gone out days ago. Some cat has been in and seen to it.',
   lamp2: 'The nightlight has been seen to again. There is a nose print on the glass.',
+  store: 'Something has been at the treat cupboard. It has not learned about the hook. You could teach it.',
+  row: 'Something has eaten one row of the catnip. It cannot have got far. It will be asleep.',
+  bucket: 'There is one leaf in the bowl. You fish it out. You put it back. You fish it out.',
+  flag: 'The draught has been up the cat tree, and has tied a knot in the dangly thing. Good.',
+  candle: 'Somebody has left a small flower in the tiny temple. You eat it.',
+  quiet: 'The radiator is off and the box has gone quiet. Every hair is where you left it.',
+  slept: 'Some cat has napped here, and tidied, and left more scratching posts than it scratched.',
+  owl: 'There is an OWL under the lid now. It moves over a little. You both pretend not to have noticed.',
+  green: 'Something green and dangly has come in at the window, and got as far as the table. You bat it. It is yours.',
   shelf: 'The {thing} is still up on the high place. It looks at you. It knows.',
 };
 for (const q of h.away) {
   pairs(q.text, AWAY[q.id]);
-  pairs(h.home + ' ' + q.text, 'You are back in the Box. ' + AWAY[q.id]);
+  pairs(
+    (q.old ? h.move.shut : h.home) + ' ' + q.text,
+    (q.old ? 'You let yourself in at the flap. ' : 'You are back in the Box. ') + AWAY[q.id],
+  );
 }
 pairs(h.note.text, 'There is a note under a pebble by the flap, and somebody has sat on it.');
 pairs(
@@ -133,6 +146,126 @@ for (const i in NAMES) {
   pairs(n.replace(/^t/, 'T'), 'The ' + NAMES[i]);
   pairs('You would call it ' + n + '.', 'You would call it the ' + NAMES[i] + '.');
 }
+
+/* ---------- the box grows ---------- */
+for (const [id, name, gives, done] of [
+  [
+    'store',
+    'A treat cupboard',
+    'Drop everything you have dragged in, all at once, set out light on the beans, and build from what is in it.',
+    'You put one thing in it, and shut the door, and scratch at the door until it opens. It is a good cupboard.',
+  ],
+  [
+    'well',
+    'A bowl that fills itself',
+    'Fresh kibble-water at your own flap, before you go and when you come back. You will drink from the puddle beside it.',
+    'A long way down, something goes plip. You put a whole arm in. Plip.',
+  ],
+  [
+    'garden',
+    'A catnip patch',
+    'It grows while you are away, and not while you sit on it: catnip, and a lunchbox for the catwalk.',
+    'Four rows, nearly straight. You lie down on the second one, to help.',
+  ],
+  [
+    'bench',
+    'A tinkering table',
+    'On it you can make what no cat makes on the catwalk: a saddlebag, a very long string, a peering tube, a quilted vest.',
+    'It is flat, and warm, and has small things on it that roll. You see to the small things.',
+  ],
+  [
+    'tower',
+    'A cat tree',
+    'Each time you come back to the Box it shows you one place you have never sat. Its nightlight is seen from much further off.',
+    'It wobbles when you climb it, and then it holds. You are now taller than everybody. This is correct.',
+  ],
+  [
+    'shrine',
+    'A tiny temple',
+    'The first nap back from a prowl mends any ouch or sniffle you brought with you.',
+    'You set it where the first sunbeam lands. The old cats knew what it was. You rub your cheek on it, to be safe.',
+  ],
+]) {
+  const q = h.more.find((k) => k.id === id);
+  pairs(q.name, name);
+  pairs(q.name.toLowerCase() + ': you can', name.toLowerCase() + ': you may');
+  pairs(q.gives, gives);
+  pairs(q.done, done);
+}
+pairs('Dig', 'Dig dig dig');
+pairs('Plant', 'Tread it in');
+pairs('Raise', 'Up, up');
+pairs('Climb', 'Scramble up');
+pairs('Stay', 'Loaf');
+pairs('Pack', 'Drag it out');
+pairs('Put by', 'Drop it');
+pairs(h.button.more, 'it wants more on it');
+pairs(h.add.label, 'Improve the Box');
+pairs(h.add.note, '{n} more things would make it more of a box.');
+pairs(h.add.one, 'One thing more would make it the best of all boxes.');
+pairs(h.also.label, 'Look at another, then the first again');
+const FINDS = {
+  cellar:
+    'Digging, because it was there, you go straight through. There is a cupboard under the Box, dry, with nine steps to run up and down. It is yours.',
+  cistern: 'Under the fluff is a round lid, and under the lid is a bowl. It goes down and down. Some cat was very thirsty once.',
+  signs: 'The pebble you had chosen for the doormat has been scratched on its other side. In an old, careful paw.',
+  bones:
+    'Some cat is asleep under here, for good, with a cup between the paws. You put the fluff back, and box a little to the left.',
+};
+for (const f of h.under.finds) pairs(f.text, FINDS[f.id]);
+pairs(h.well.label, 'Fill the pouch');
+pairs(h.well.hint, '15 min, at your own bowl');
+pairs(h.well.text, 'You fill up at your own bowl, and drink from the puddle.');
+pairs(h.store.label, 'The treat cupboard');
+pairs(h.store.none, 'It is empty. You look again. It is still empty. You look at whoever is nearest.');
+pairs(h.store.has, 'In the cupboard: {what}.');
+pairs(h.store.put.label, 'Drop all you have dragged in');
+pairs(h.store.put.done, 'You drop {what}, and pat it.');
+pairs(h.store.take.label, 'Drag it all along');
+pairs(h.store.take.done, 'You drag off {what}.');
+pairs(h.garden.ripe, 'The catnip has managed without you: {what}.');
+pairs(h.garden.full, 'The catnip is ready, and your mouth is full.');
+pairs('a basket for the road', 'a lunchbox for the catwalk');
+pairs('two baskets for the road', 'two lunchboxes for the catwalk');
+exact[h.base.name] = 'Lunchbox';
+pairs(h.tower.label, 'Climb the cat tree');
+pairs(h.tower.note, 'You have not sat up there since you came back.');
+pairs(h.tower.sees, 'From the top, to the {dir}, {far}: {what}. You have never sat on it. You stare until it is on your catmap.');
+pairs(h.tower.none, 'You can see everything from here, and you have sat on all of it. It may be time for another box.');
+pairs(h.tower.storm, 'You climb up, and it is hoovering up there too. You come down backwards.');
+const SEES = {
+  ruin: 'an old carton with no lid',
+  cave: 'the back of a very large cupboard',
+  spring: 'something wet in a bowl',
+  shrine: 'a small lid on legs',
+  beacon: 'a big warm light, high up',
+  hamlet: 'a few warm chimneys to sit on',
+  town: 'a great many warm chimneys to sit on',
+  vault: 'a door, shut, which is an outrage',
+  cache: 'a heap of pebbles, with something under it',
+};
+for (const k in SEES) pairs(h.tower.what[k], SEES[k]);
+h.tower.far.forEach((t, i) => pairs(t, ['a short trot off', 'a nap or two off', 'a whole caturday off, or more'][i]));
+pairs(h.shrine.mend, 'You wake, and the ouch is gone. The old thing in the tiny temple looks smug. It always does.');
+pairs(h.move.offer.label, 'Claim this spot instead');
+pairs(h.move.moved, 'The nightlight at {name} is off now. It will still smell of you.');
+pairs(h.move.pack.label, 'Change boxes');
+pairs(h.move.pack.note, '{what} would come along, by the scruff. The rest stays, and will be here to be sniffed.');
+pairs(h.move.pack.done, 'You drag out what will come: {what}. Then you go round once more and rub your cheek on every corner.');
+pairs(h.move.back.label, 'Sit in this box again');
+pairs(h.move.back.note, 'The nightlight goes back on this sill.');
+pairs(h.move.back.done, 'You turn round three times, and the radiator comes on, and the nightlight. If it fits. It still fits.');
+pairs(h.move.old, 'This is not your box now. The nightlight is at {name}.');
+pairs(h.move.shut, 'You let yourself in at the flap.');
+pairs('A place you lived in', 'A box you used to sit in');
+pairs(h.wall, 'By the window you have scratched the scratches you know, {n} of them. The wall was asking for it.');
+pairs(h.grave.here, 'There is a pebble by the box: {name}. {words}');
+pairs(h.grave.went, 'The diary on the table has been sat on, open: "Caturday {day}. {goal}. I left the nightlight on."');
+pairs(h.grave.words.thirst, 'They went out to see about the bowl.');
+pairs(h.grave.words.cold, 'They went out in the fluff.');
+pairs(h.grave.words[''], 'They went further than any cat had sat.');
+pairs(h.grave.stones, 'Under the pebbles by the box: {names}.');
+pairs(h.heir.bare, 'Some cat meant to nap here: {name}. This is as far as the box got. If it fits, it is yours.');
 
 /* ---------- a human, coming along ---------- */
 pairs(k.ask.label, 'Stare until they come with you');

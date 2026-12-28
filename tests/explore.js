@@ -70,7 +70,9 @@ for (let w = 0; w < 12; w++) {
         const act = acts[Math.floor(rnd() * acts.length)];
         if (act.id === 'townAsk' && act.section === 'home') {
           // a home, or a place that could be one (commission 13): whatever its window offers
-          R.homePage(rnd() < 0.5 ? 'shelf' : 'main');
+          R.homePage(['main', 'shelf', 'add', 'add2', 'store'][Math.floor(rnd() * 5)]);
+          if (rnd() < 0.3)
+            Object.assign(s.player, { mats: { hide: 4, salvage: 6, herbs: 3 }, goods: { timber: 2, tools: 1, salt: 1 } });
           s.player.fuel += 2;
           const opts = R.homeInfo(s).options.filter((o) => !o.off);
           if (opts.length) {
