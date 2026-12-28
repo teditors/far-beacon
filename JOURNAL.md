@@ -15,7 +15,7 @@ decisions; a journey that changes. Under way, one piece at a time; pieces, newes
 
 ## C12.4 Callings: a way of its own for every class
 
-Commit: `COMMIT`. Switch: `callings`. Pictures: `a-lullaby.jpg`, `lay-it-to-rest.jpg`, `its-own-tongue.jpg` in `docs/look/c12/`. Its
+Commit: `eba1454`. Switch: `callings`. Pictures: `a-lullaby.jpg`, `lay-it-to-rest.jpg`, `its-own-tongue.jpg` in `docs/look/c12/`. Its
 menus: "What each calling can do in a meeting" in the Almanac.
 
 **What it changes in play**
