@@ -17,7 +17,7 @@ a house in a town, stranger places to live (a wreck, an island), and an inn.
 | C13.3 The home grows: six things to add, moving, what is in the ground, graves | `home` | `284f493` |
 | C13.4 Company widened: opinions, being hurt, dying, losing each other, debts, living with you | `company` | `84cfc6c` |
 | C13.5 A mule with a name, a cart, a sledge, a cart with a sail, a stable | `company` | `84cfc6c` |
-| C13.6 Callers, neighbours, troubles of a house, a living, life after the ending, the last page | `stay` | `@@HASH@@` |
+| C13.6 Callers, neighbours, troubles of a house, a living, life after the ending, the last page | `stay` | `bf5888b` |
 
 **Before and after**
 
