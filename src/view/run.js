@@ -39,6 +39,7 @@ import { setWaterSky } from './water.js';
 import { warmSurfaces } from './paint.js';
 import { draw as drawFrame } from './post.js';
 import { updateLook } from './mood.js';
+import { benchAfter, benchBefore } from './benchmark.js';
 import { fogBandsOn, setBands, setCel } from './cel.js';
 import { setOutline } from './outline.js';
 
@@ -50,6 +51,7 @@ try {
   codex = {};
 }
 R.on('learned', (s, d) => {
+  if (V.bench) return;
   if (d.axis === 'god') return;
   codex[d.axis + ':' + d.id] = 1;
   try {
@@ -59,6 +61,7 @@ R.on('learned', (s, d) => {
 const codexTotal = R.AXES.reduce((n, a) => n + R.C.civ[a].length, 0);
 /* ---------- run control ---------- */
 function save() {
+  if (V.bench) return; // the benchmark's worlds are nobody's run (benchmark.js)
   try {
     // a world that has ended well is kept while you may still go on living in it (commission 13)
     if (!V.S || (V.S.over && (V.S.over.won ? !R.canStay(V.S) : R.livesLeft(V.S) <= 0))) localStorage.removeItem(KEY);
@@ -138,7 +141,7 @@ const landKey = () => (R.isLevel(V.S) ? V.S.area : R.outdoorRec(V.S).id),
       .sort()
       .join();
 function enter(state) {
-  keepPage(V.S); // the page of the world you are leaving (commission 13)
+  if (!V.bench) keepPage(V.S); // the page of the world you are leaving (commission 13)
   V.S = state;
   forgetActors();
   warmSurfaces();
@@ -200,7 +203,7 @@ const input = { fx: 0, fy: 0, keys: {} },
   sunDir = new THREE.Vector3();
 const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function tick(dt, now) {
-  if (!V.S || V.S.over || !$('modal').hidden) return;
+  if (V.bench || !V.S || V.S.over || !$('modal').hidden) return;
   const k = input.keys;
   let fx = input.fx,
     fy = input.fy;
@@ -472,7 +475,7 @@ function finishFrame() {
   if (!still) guard('company', () => (mateFrame(frameDt), followFrame(frameDt))); // who walks with you, and behind you (commission 13)
   animateActors(frameDt, P.x, P.z, still);
   guard('the cat', () => catFrame(frameDt, still)); // C9: whiskers, paw prints (catpov.js)
-  guard('sound', () => updateSound(frameDt));
+  if (!V.bench) guard('sound', () => updateSound(frameDt));
   updateFx(frameDt, nightNow, still);
   if (!still) flickerPools(performance.now() / 1000), updateLevels(performance.now() / 1000);
   // over water you stand in it, and on deep water (a boat, swimming) you are at its surface
@@ -494,6 +497,7 @@ function finishFrame() {
   const deg = ((((-P.yaw * 180) / Math.PI) % 360) + 360) % 360;
   $('facing').textContent = R.believed(V.S) ? 'Facing somewhere' : 'Facing ' + DIRN[Math.round(deg / 45) % 8] + (V.wind || '');
   drawFrame(renderer, scene, camera); // through the finish on High (post.js)
+  if (!V.firstPicture) V.firstPicture = performance.now();
   perfFrame(renderer, capOf() < 30); // a slow panel frame says nothing about the device
 }
 let last = performance.now();
@@ -502,7 +506,7 @@ let frameDt = 0.016,
 const BUILD_BUDGET = 5; // milliseconds a frame for building the land after crossing a border
 /* Heat and battery (C6): a phone's screen may ask for 120 frames a second; the game draws at most 60, or 30 with "Save
    battery" (Menu, Settings), and 10 while a panel is open over the scene. The skipped frames cost nothing. */
-const capOf = () => (!$('modal').hidden ? 10 : SET.battery ? 30 : 60);
+const capOf = () => (V.bench ? 1000 : !$('modal').hidden ? 10 : SET.battery ? 30 : 60);
 function loop(now) {
   requestAnimationFrame(loop); // first, so that nothing that goes wrong below can stop the game
   if (now - last < 1000 / capOf() - 3) return;
@@ -513,7 +517,9 @@ function loop(now) {
     const t0 = performance.now();
     guard('walking', () => tick(dt, now));
     guard('building the land', () => stepBuild(BUILD_BUDGET));
+    if (V.bench) benchBefore();
     guard('drawing', () => frame());
+    if (V.bench) benchAfter();
     perfWork(performance.now() - t0);
   }
 }

@@ -9,6 +9,7 @@ import { act, codex, codexTotal, enter, input, load, loop, placePlayer, randomSe
 import { box, buildDynamic, buildStatic, renderer, resize, scene } from './scene.js';
 import { LOOK_SWITCHES, ORDER, Q, QUALITY, SET, lookChanged, lookOn, saveSettings, setQuality } from './quality.js';
 import { PF, autoQuality } from './perf.js';
+import { runBenchmark } from './benchmark.js';
 import { NOW } from './mood.js';
 import { toHex } from './look.js';
 import { setVolume, soundState } from './sound.js';
@@ -1742,7 +1743,7 @@ function openMenu() {
     el('h3', { text: 'Settings' }),
     el('p', {
       cls: 'note',
-      text: 'Graphics quality for this device. Low is the plainest; Medium and High add outlines, far hills, a painted grain and more. If the game stays slow it lowers the quality by itself. Smoothing of edges changes the next time the page is loaded.',
+      text: 'Graphics quality for this device. Low is the plainest; Medium and High add outlines, far hills, a painted grain and more. When the game runs slowly the picture gets a little less sharp by itself, and sharp again later; only if that is not enough does it go down a level, and then it says so. Smoothing of edges changes the next time the page is loaded.',
     }),
     el(
       'div',
@@ -1751,6 +1752,8 @@ function openMenu() {
         btn(
           QUALITY[k].label + (SET.quality === k ? ' (now)' : ''),
           () => {
+            if (SET.fell === QUALITY[k].label) SET.keep = k; // chosen again after the game lowered it: then it stays
+            delete SET.fell;
             useQuality(k);
             openMenu();
           },
@@ -1777,6 +1780,12 @@ function openMenu() {
         el('li', { cls: 'item' }, [el('label', { for: 'battery', text: 'Save battery: 30 frames a second' }), bat]),
       ]);
     })(),
+    // the benchmark (commission 14, benchmark.js)
+    el('p', {
+      cls: 'note',
+      text: 'The benchmark flies through eight fixed scenes at the level chosen above, in about a minute, and gives a report to copy. Your game waits, untouched. The long run goes on for ten minutes more, to see how a warm phone does.',
+    }),
+    el('div', { cls: 'row' }, [btn('Run the benchmark', () => benchmark(false)), btn('Long run', () => benchmark(true))]),
     // Super Feline Mode for this world (commission 9): words, faces, foes and sounds; the rules are untouched
     (() => {
       const cb = el('input', { type: 'checkbox', id: 'feline' });
@@ -2003,34 +2012,93 @@ if (saved) {
   enter(saved);
   if (V.S.over) showEnd();
 } else start(randomSeed());
+// The benchmark, and its report in a window with a button to copy it.
+function benchmark(long) {
+  closeModal();
+  runBenchmark(
+    {
+      enter,
+      refresh: window.__g.refresh,
+      restore(S, at) {
+        enter(S);
+        Object.assign(P, at); // where you stood and looked
+        if (V.S.over) showEnd();
+      },
+      show(text) {
+        const box = el('textarea', {
+            id: 'bench-report',
+            rows: '14',
+            readonly: '',
+            'aria-label': 'Benchmark report',
+            wrap: 'off',
+          }),
+          msg = el('p', { cls: 'note', text: 'Copy it and paste it to Claude.' }),
+          copy = btn(
+            'Copy the report',
+            () => {
+              box.select();
+              const by = () =>
+                (msg.textContent =
+                  document.execCommand && document.execCommand('copy') ? 'Copied.' : 'Copy the text in the box by hand.');
+              try {
+                navigator.clipboard.writeText(text).then(() => (msg.textContent = 'Copied.'), by);
+              } catch (e) {
+                by();
+              }
+            },
+            'primary',
+          );
+        box.value = text;
+        box.style.cssText = 'width:100%;font:11px/1.45 ui-monospace,monospace;white-space:pre;overflow:auto';
+        openModal('Benchmark', [el('div', { cls: 'row' }, [copy]), msg, box]);
+      },
+    },
+    long,
+  );
+}
 // Change the graphics quality and redraw everything for it.
 function useQuality(k) {
   setQuality(k);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.ratio));
-  resize();
+  drawAt(1);
   guard('redrawing', () => {
     buildStatic();
     buildDynamic();
   });
   autoQuality(null); // a fresh grace before the watching judges this level
 }
-// When frames stay slow, one level down, with a note that says so (perf.js watches).
+/* When frames stay slow even at the smallest resolution, one level down (perf.js watches). It says so in a note that stays
+   until it is answered, with a way back: "Keep High" goes back and never lowers that level again on this device. */
 function stepDown() {
-  const i = ORDER.indexOf(SET.quality);
-  if (i <= 0) return;
+  const i = ORDER.indexOf(SET.quality),
+    was = SET.quality;
+  if (i <= 0 || SET.keep === was) return;
+  SET.fell = QUALITY[was].label; // (the benchmark's report says so)
   useQuality(ORDER[i - 1]);
-  const n = el('div', {
-    id: 'quality-note',
-    text: 'The game was running slowly, so the graphics are now ' + Q.label + '. Menu, Settings to change it.',
-  });
+  const old = $('quality-note');
+  if (old) old.remove();
+  const n = el('div', { id: 'quality-note' }, [
+    el('p', { text: 'The game was running slowly, so the graphics are now ' + Q.label + ', not ' + QUALITY[was].label + '.' }),
+    el('div', { cls: 'row' }, [
+      btn('Keep ' + QUALITY[was].label, () => {
+        SET.keep = was;
+        delete SET.fell;
+        useQuality(was);
+        n.remove();
+      }),
+      btn(Q.label + ' is fine', () => n.remove()),
+    ]),
+  ]);
   n.style.cssText =
-    'position:fixed;left:12px;right:12px;bottom:96px;z-index:40;background:#1d2430e8;color:#eef;border-radius:10px;' +
-    'padding:10px 12px;font:13px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none;transition:opacity 1s';
+    'position:fixed;left:12px;right:12px;bottom:96px;z-index:40;background:#1d2430f0;color:#eef;border-radius:10px;' +
+    'padding:4px 12px 12px;font:13px/1.4 system-ui,sans-serif;text-align:center';
   document.body.appendChild(n);
-  setTimeout(() => (n.style.opacity = '0'), 7000);
-  setTimeout(() => n.remove(), 8200);
 }
-autoQuality(stepDown);
+// draw at this share of the level's own resolution (perf.js: the resolution gives way before anything else does)
+const drawAt = (share) => {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.ratio) * share);
+  resize();
+};
+autoQuality(stepDown, true, drawAt);
 window.__g = {
   showEnd,
   homesAt: () => homesAt(V.S), // your places, as drawn
@@ -2053,8 +2121,7 @@ window.__g = {
   Q,
   setQuality(name) {
     setQuality(name);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.ratio));
-    resize();
+    drawAt(1);
   },
   // the automatic step down when frames are slow: off for the benchmark and the tests (software drawing is slow)
   autoQuality(on) {

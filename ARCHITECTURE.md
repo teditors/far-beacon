@@ -439,6 +439,7 @@ moving to another version of Three.js**, compare before and after: `python3 tool
 | Module | What it does |
 | --- | --- |
 | `engine.js` | the renderer: the WebGL 2 context, and colours left as they are; loaded before anything else that draws |
+| `benchmark.js` | Menu, Settings, Run the benchmark: fixed scenes, then a report to copy (`V.bench` stands while it runs, and nothing is saved) |
 | `light.js` | the sun, the sky's light and the moon, by the hour |
 | `grounds.js` | the ground's eight kinds, the macro noise, crisp edges and flowers (C8.3) |
 | `roads.js` | roads as their own ribbons with made edges (C8.4) |
@@ -484,8 +485,9 @@ the player sends on are worth a test in `tests/explore.js` or `tests/c4.test.js`
 
 The game must run on a phone. `src/view/quality.js` holds the graphics presets (Low / Medium / High, and a hidden
 Fallback below them; since commission 6 Low is what was High) and the device's settings (`farbeacon.settings` in
-browser storage, not in the run). `perf.js` steps the quality down a level by itself when frames stay slow for a dozen
-seconds (`autoQuality`), and ui.js says so. Anything visual that costs reads `Q` (the preset in
+browser storage, not in the run). `perf.js` watches the frames: when
+60 a second are not held the resolution gives way first, in three steps, and comes back when there is room; only when that is
+not enough does it step the quality down a level (`autoQuality`), and ui.js says so in a note with a way back. Anything visual that costs reads `Q` (the preset in
 use) rather than a constant: `terrain.js` takes the drawn margin and the ground's fineness from it (`setDetail`), the
 scene takes tree and rock density, the renderer its pixel ratio. `src/view/perf.js` is the on-screen meter. Measure a
 change with `python3 tools/bench.py fallback low medium high` before and after, and photograph it with
@@ -601,6 +603,8 @@ node tools/check.js          everything, including a 40-world playtest and the b
 | wildlife.test.js | commission 12: herds, birds and the rest are kept apart from the old creatures, old saves find them, hunters follow herds and birds hunters, a death changes nobody's past, a friend keeps by you |
 | meets.js | thousands of meetings: a bot that always strikes against one that reads the creature (`--classes`: every class in turn, and how its own answers do; `NO=callings`: without them). `--check` fails if thinking does not pay, if one answer is best for everything, or if the odds in words are not the odds |
 | playtest.js | a bot plays honestly and reports win rate and causes of death; a balance thermometer, not a pass or fail |
+| watch.test.js | commission 14: slow frames cost sharpness first, a level last, and nothing flickers between two |
+| benchmark.py | the benchmark in the game, hurried: every scene, the report, and nothing of the run touched |
 | smoke.py | the built page in a real browser: create, walk, panels, town, a fight, four troubles of the road, reload, with no page errors |
 
 ## Where this is going

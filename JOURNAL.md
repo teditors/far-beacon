@@ -4,6 +4,35 @@ The brief (COMMISSION.md): peoples you can tell apart, in a world worth looking 
 
 **From Andrew, playing v0.25:** he noticed that you veer off your line when walking blind (`veer` in `src/content/astray.js`), took it for a bug, and loves it. **It stays.**
 
+## C14.2 A benchmark in the game, and High is held on to
+
+> **Andrew, please run this one** on your phone, on High: Menu, Settings, **Run the benchmark**, wait about a minute, **Copy the report**, paste it to Claude. It measures the
+> picture as it was in v0.25, on the new engine: the number everything after it is compared with.
+
+**What it is.** Eight fixed scenes in fixed worlds (open land, a forest, evening, a storm, a town by day and by night, a room, a dungeon), seen from a camera that always takes the
+same way, and then a report: device, graphics chip, whether the browser offers WebGPU, size of the picture, frame times (middle, 95 in 100, worst), draw calls, triangles, memory, load
+time. "Cost" is a frame waited for until the chip has truly finished it, so it shows how much room is left even when the screen holds the rate at 60. The first scene is flown again
+at the end, to see whether the phone grew warm; **Long run** goes on for ten minutes more. Your own game waits, and nothing of the benchmark's worlds is saved.
+
+**High is not lost quietly.** When 60 frames a second are not held, the picture first gets a little less sharp by itself, in three steps down to 70% along each side, and sharp again
+once there is room. If fewer points do not help, it goes back to sharp. Only when that is not enough does a level go, as before; and then a note says so and stays until it is
+answered: **Keep High** goes back and never lowers it again. `tests/watch.test.js` plays the watch on made-up devices.
+
+**WebGL 2 or WebGPU: WebGL 2.** The same small scene (600 moving boxes with shadows) in both of Three.js 0.188's renderers, here, without a graphics card, so only our own work is measured:
+
+| | `WebGLRenderer` | `WebGPURenderer` (fallen back to WebGL 2) |
+| --- | --- | --- |
+| Our own work a frame | 3.3 ms | 20.1 ms |
+| First frame | 133 ms | 433 ms |
+| Code in the page | 744 KB | 1122 KB |
+
+- *Gain*: compute shaders and cheaper draw calls, where WebGPU is really there. Nothing in this commission's list needs them.
+- *Cost*: the new renderer takes none of our shaders. The cel light rewrites Three's own (13 places), on top of 20 patches and 16 whole shaders, and all of it would be written again in
+  another language.
+- *Certainty*: a phone without WebGPU would fall back to something six times slower than now. The report says whether this phone offers it. The question can be asked again when that is known.
+
+---
+
 ## C14.1 A new engine under the same picture
 
 **What it is.** The game drew with a Three.js from 2021 (r128), fetched from another site each time. It now draws with the current one (0.188), which is inside the page, on WebGL 2.

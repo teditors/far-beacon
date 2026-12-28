@@ -48,6 +48,10 @@ async def main():
         # too slow: the game steps down from Low to the hidden Fallback by itself, and says so
         got = await pg.evaluate("()=>{window.__g.stepDown();const n=document.getElementById('quality-note');return [window.__g.Q.label,n?n.textContent:'']}")
         assert got[0] == 'Fallback' and 'slowly' in got[1], 'no step down to Fallback: %r' % got
+        # the note stays until it is answered, and one can go back and stay there (C14)
+        await pg.wait_for_timeout(300); await pg.locator('#quality-note button', has_text='Keep Low').click(); await pg.wait_for_timeout(300)
+        got = await pg.evaluate("()=>{const g=window.__g;g.stepDown();return [g.Q.label,!!document.getElementById('quality-note')]}")
+        assert got == ['Low', False], 'Low was not kept: %r' % got
         steps.append('step down')
         await pg.click('#btn-menu'); await pg.wait_for_timeout(150)
         await pg.locator('#modal-body button', has_text='Medium').click(); await pg.wait_for_timeout(300)
