@@ -19,8 +19,12 @@ piece at a time, each with its tests:
 3. **To finish**: a bot that reads (does it pay?); `tools/look.py` pictures for `docs/look/`; the summary the brief asks for,
    with one world's script worked out step by step; a CHANGELOG row.
 
-Measured so far, against v0.21 on the same machine: streets, rooms and open land draw as fast as before (land has about 1%
-more triangles).
+Measured so far, against v0.21 on the same machine:
+
+- Streets, rooms and open land draw as fast as before (land has about 1% more triangles).
+- The bot's wins of 150 worlds, v0.21 and then now: 30 and 31 (`OFF=5`), 23 and 15 (`OFF=1005`), 18 and 16 (`OFF=5005`). All
+  over 8%. The middle set is lower: with `NO=residents` it won 25, but making the bot wait for a shut shop changed nothing,
+  and a fourth set (`OFF=9005`, before theft) was 26 and 26. Probably chance; measure it again after the next piece.
 
 ## C11.3 Theft that can go unseen
 
@@ -44,7 +48,7 @@ you: awake, with a clear view, facing your way or close by, with light enough, o
 **Checked** (`tests/residents.test.js`): in three towns at four hours, what the button says and what happens agree every
 time; each answer costs what it should; paying, working and waiting each clear a name; a thief can still see the elder.
 
-**Switch.** `crime`. Off, or with `residents` off, the old rule holds: always seen, always put back.
+**Commit** `a495a5c`. **Switch.** `crime`. Off, or with `residents` off, the old rule holds: always seen, always put back.
 
 **Where.** `rules/crime.js`, lines in `content/residents.js` (`crime`).
 
