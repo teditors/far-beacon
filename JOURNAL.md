@@ -38,10 +38,10 @@ switches go (CLAUDE.md, "How features are built").
 
 - Every set is at 10% or more; the floor was 8%. In all, 139 of 900 before and 121 now. That gap is small enough to be
   chance, but it leans one way, and most of it goes when the people are switched off (20 and 19 in the two low sets). If it
-  is real, the likely cause is shops that keep hours.
+  is real I have not found the cause: making the bot wait for a shut shop changed nothing.
 - **Does reading pay?** Two more bots, on the two low sets. One reads what is near its way and works it out as a player would
   (`READ=1`): 13 and 18. One can read from the start (`KNOW=1`): 18 and 18. So for a bot in a hurry it neither helps nor
-  hurts. It never stays long enough to read a whole line: about 5 or 6 signs a world. What reading gives a player is places,
+  hurts. It seldom stays long enough to read a whole line (17 stones lifted in 150 worlds): about 5 or 6 signs a world. What reading gives a player is places,
   finds and people more than wins.
 - Frames are timed on a software renderer, so only the comparison means anything: no slower anywhere. Triangles are up by 6%
   at most (open land on Medium). Fallback, timed
