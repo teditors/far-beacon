@@ -10,7 +10,7 @@ import { C, H, TERR, W, biomeOf, clock, emit, idx, on, say, srand, stream } from
 import { inOverworld, mapOf, nearIds, townInRegion } from './areas.js';
 import { gainXp } from './progress.js';
 import { packGrid, unpackGrid } from './grids.js';
-import { ACTIONS, NOTES, SIGHTS, SKY_WORDS } from './hooks.js';
+import { ACTIONS, GUIDES, NOTES, SIGHTS, SKY_WORDS } from './hooks.js';
 import { groundHere, inShelter, siteHere } from './map.js';
 import { BUSY, climate, ended } from './perils.js';
 import { restHour } from './actions.js';
@@ -92,6 +92,7 @@ function guide(s) {
   if (TERR[s.terrain[i]] === 'river') return 'water';
   if (st && st.visited) return 'place';
   if (town && Math.max(Math.abs(p.x - town.x), Math.abs(p.y - town.y)) <= 5) return 'town';
+  for (const f of GUIDES) if (f(s)) return f(s);
   return null;
 }
 const keen = (s) => X().keen.includes(s.char.cls);
@@ -133,6 +134,7 @@ function recognise(s) {
   // a place you had never seen tells you nothing of where you are
   if (g === 'town' || (g === 'place' && then && then[idx(p.x, p.y)])) return putRight(s, 'place');
   if (g === 'water') return putRight(s, 'water');
+  if (g === 'light' || g === 'friend') return putRight(s, g);
   if (g === 'road' && then && then[idx(p.x, p.y)]) return putRight(s, 'road');
   if (blindBy(s)) return;
   let n = 0;

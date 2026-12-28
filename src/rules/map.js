@@ -2,7 +2,7 @@
 import { civOf } from './civ.js';
 import { DEEP, FLOOR, H, TERR, W, WALL, biomeOf, clock, idx, say } from './core.js';
 import { campHere, homePos, inTownBlock, indoors, inOverworld, isDark, worldPos } from './areas.js';
-import { SHELTERS, SIGHTS } from './hooks.js';
+import { HEARTHS, SHELTERS, SIGHTS } from './hooks.js';
 import { stat } from './stats.js';
 
 const phase = (s) => (clock(s).isDay ? biomeOf(s).day : biomeOf(s).night);
@@ -43,6 +43,8 @@ const isShelter = (site) =>
     site.kind === 'shelter');
 const inShelter = (s) => indoors(s) || isShelter(siteHere(s)) || SHELTERS.some((f) => f(s));
 const atCamp = (s) => campHere(s) === here(s);
+// By a fire of your own: at camp, or at home (home.js).
+const atFire = (s) => atCamp(s) || HEARTHS.some((f) => f(s));
 // In god mode nothing stops you but the edge of a level and a town's block (walking into it enters the town).
 const passable = (s, x, y) =>
   x >= 0 &&
@@ -165,6 +167,7 @@ export {
   isShelter,
   inShelter,
   atCamp,
+  atFire,
   DIRS,
   dirTo,
   dirFrom,

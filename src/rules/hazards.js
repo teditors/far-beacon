@@ -378,4 +378,4 @@ NOTES.push((s) => {
     : [];
 });
 
-export { alight, fireNow, floodOf, hazardAt, hazardsNear, scorched, watchFire };
+export { remember as knowGround, alight, fireNow, floodOf, hazardAt, hazardsNear, scorched, watchFire };

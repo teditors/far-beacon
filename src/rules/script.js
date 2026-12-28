@@ -388,6 +388,9 @@ function guessSign(s, id, word) {
   return true;
 }
 // Someone tells the traveller what signs mean.
+// The signs cut on the stones of a land that you do not know yet, for somebody who can show you one.
+const newSigns = (s, area) =>
+  [...new Set(marksIn(s, area).flatMap((m) => (m.lines || []).flatMap((l) => l.t || [])))].filter((id) => !isKnown(s, id));
 const tellSigns = (s, ids, who) => know(s, ids, 'told', who ? who + ':' : 'You learn:');
 // The world agrees: of the signs in a line, those guessed right are certain now.
 function agree(s, t) {
@@ -665,6 +668,7 @@ export {
   canRead,
   meaning,
   guessSign,
+  newSigns,
   tellSigns,
   readMarks,
   liftSlab,

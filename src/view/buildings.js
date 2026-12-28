@@ -1067,3 +1067,5 @@ function buildingModel(S, climate, kind, sign) {
   return group;
 }
 export { townGroup, townGroupG, hamletGroup, styleOf, setNight, PROPS, climateOf, GLOW, signOf, buildingModel };
+// for a house put together elsewhere (homestead.js)
+export { corners, dice, finish, kits, now, roof };

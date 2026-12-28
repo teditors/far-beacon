@@ -6,6 +6,7 @@ import { autoEquip } from './equipment.js';
 import { genItem, isCursed, itemName, makeItem, weight } from './items.js';
 import {
   atCamp,
+  atFire,
   dirFrom,
   dirTo,
   groundHere,
@@ -288,13 +289,13 @@ function survey(s) {
   return true;
 }
 function restHour(s) {
-  const gain = (atCamp(s) ? 22 : inShelter(s) ? 14 : 8) * stat(s, 'restGain', 1);
+  const gain = (atFire(s) ? 22 : inShelter(s) ? 14 : 8) * stat(s, 'restGain', 1);
   advance(s, 60, 'rest');
   if (!s.over && s.player.water > 0) {
     const p = s.player;
     p.stamina = Math.min(100, p.stamina + gain);
-    p.hp = Math.min(p.hpMax, p.hp + (atCamp(s) ? 2 + p.level : inShelter(s) ? 1 : 0));
-    p.mana = Math.min(p.manaMax, p.mana + (atCamp(s) ? 2 : 1));
+    p.hp = Math.min(p.hpMax, p.hp + (atFire(s) ? 2 + p.level : inShelter(s) ? 1 : 0));
+    p.mana = Math.min(p.manaMax, p.mana + (atFire(s) ? 2 : 1));
   }
 }
 function rest(s) {
@@ -617,7 +618,7 @@ function makeCamp(s) {
   return true;
 }
 function study(s, id) {
-  if (s.over || !atCamp(s)) return false;
+  if (s.over || !atFire(s)) return false;
   const it = s.player.items.find((i) => i.id === id);
   if (!it || it.known || it.thing) return false; // a thing picked up has nothing to study (a merchant may know more)
   advance(s, 120 * stat(s, 'studyTime', 1), 'rest');

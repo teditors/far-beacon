@@ -37,6 +37,10 @@ import { catBed, cardboard } from './catworld.js';
 import { FURS } from './catkit.js';
 import { bridgeMesh } from './bridges.js';
 import { curledCat } from './catfoes.js';
+import { nearSpots } from './neighbours.js';
+import { homeGroup, homeLight, homesAt } from './homestead.js';
+import { drawMate } from './company.js';
+import { drawFollowing } from './following.js';
 import { HOUSE_TS, houseGroup, houseOrigin } from './rooms.js';
 
 /* ---------- scene ---------- */
@@ -826,8 +830,16 @@ function* buildLand(S, timed) {
   group.add(fd.group);
   T.inField = fd.inField;
   if (fd.lods.length) group.userData.lods = (group.userData.lods || []).concat(fd.lods);
+  const homes = homesAt(S, land); // nothing grows through a home (commission 13)
+  const cottages = homes.flatMap((q) =>
+    nearSpots(S, q).map((n) => ({
+      x: q.x + n.x * Math.cos(q.ry) + n.z * Math.sin(q.ry),
+      z: q.z - n.x * Math.sin(q.ry) + n.z * Math.cos(q.ry),
+    })),
+  );
   const nearSite = (x, z) => {
-    if (fd.inField(x, z)) return true;
+    if (cottages.some((q) => Math.hypot(q.x - x, q.z - z) < 6.5)) return true;
+    if (fd.inField(x, z) || homes.some((q) => Math.hypot(q.x - x, q.z - z) < (q.h.parts.stable ? 16 : 11))) return true;
     for (const t of towns) if (Math.abs(x - t.x) < townHalf + 4 && Math.abs(z - t.z) < townHalf + 4) return true;
     const site = land.siteAt[T.etile(x, z)];
     return site && Math.hypot(centre(site.x) - x, centre(site.y) - z) < (PAD[site.st.kind] || 8) + 3;
@@ -902,7 +914,7 @@ function* buildLand(S, timed) {
     group,
     T,
     pal.map((p) => p.lush),
-    towns,
+    towns.concat(homes.map((q) => ({ x: q.x, z: q.z, half: 4.4 }))),
     townHalf,
     S.seed,
   );
@@ -1068,6 +1080,7 @@ function buildDynamic() {
   else {
     const rec = R.outdoorRec(V.S);
     drawArea(rec.id, 'region');
+    drawHome();
     if (V.townAt && V.townId && V.S.areas[V.townId]) drawArea(V.townId, 'town');
     if (V.townAt && V.townId) drawHouses(); // inside a building, and the rooms seen through the open doors near you (C7)
     // the creatures of the regions round about, near the borders (built ahead by the rules; never built here)
@@ -1079,8 +1092,35 @@ function buildDynamic() {
           drawArea(nid, 'region', { x: dx * 2 * HALF, z: dy * 2 * HALF });
       }
   }
+  if (!R.isLevel(V.S)) {
+    const T = V.base && V.terrain === V.base ? V.base : null;
+    const ground = (x, z) =>
+      Math.max(
+        V.terrain.height(x, z),
+        T && T.waterAt ? T.waterAt(x, z) - 0.5 : -Infinity,
+        T && T.deck ? T.deck(x, z) : -Infinity,
+      );
+    drawMate(dynGroup, ground);
+    drawFollowing(dynGroup, ground); // the mule, what it pulls, and those at home
+  }
   facet(dynGroup);
   settleActors(dynGroup);
+}
+// Your home and any place you have lived in, wherever they stand in sight: in this region or the next (commission 13).
+function drawHome() {
+  if (!V.base) return;
+  for (const at of homesAt(V.S)) {
+    const y = V.base.height(at.x, at.z),
+      c = Math.cos(at.ry),
+      s = Math.sin(at.ry),
+      lift = (x, z) => V.base.height(at.x + x * c + z * s, at.z - x * s + z * c) - y;
+    for (const g of [homeGroup(V.S, at, lift), at.lived ? homeLight(at.h, lift) : null]) {
+      if (!g) continue;
+      g.position.set(at.x - FR.x, y - FR.y, at.z - FR.z);
+      g.rotation.y = at.ry;
+      dynGroup.add(g);
+    }
+  }
 }
 // nb: for a neighbouring region, its offset in metres; only its creatures near the border are drawn, so that they are
 // already there, and walking, when the border is crossed.

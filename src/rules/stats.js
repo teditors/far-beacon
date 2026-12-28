@@ -4,7 +4,7 @@ import { charMods } from './character.js';
 import { C, biomeOf, byId, clock, godOf, stormOf } from './core.js';
 import { active } from './equipment.js';
 import { itemAffixes, weight } from './items.js';
-import { atCamp, groundHere, inShelter, phase } from './map.js';
+import { atFire, groundHere, inShelter, phase } from './map.js';
 
 /* Rule 3: every number passes through one modifier stack. A new feature is a new source. */
 const SOURCES = [
@@ -62,7 +62,7 @@ const SOURCES = [
         out.push({ stat: 'cold', op: 'mul', value: 0.25 });
         out.push({ stat: 'stormCold', op: 'mul', value: 0 });
       }
-      if (atCamp(s)) out.push({ stat: 'warm', op: 'add', value: 25 });
+      if (atFire(s)) out.push({ stat: 'warm', op: 'add', value: 25 });
     },
   },
   {

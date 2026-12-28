@@ -68,6 +68,35 @@ for (let w = 0; w < 12; w++) {
           continue;
         }
         const act = acts[Math.floor(rnd() * acts.length)];
+        if (act.id === 'townAsk' && act.section === 'home') {
+          // a home, or a place that could be one (commission 13): whatever its window offers
+          R.homePage(['main', 'shelf', 'add', 'add2', 'store', 'near'][Math.floor(rnd() * 6)]);
+          if (rnd() < 0.3)
+            Object.assign(s.player, { mats: { hide: 4, salvage: 6, herbs: 3 }, goods: { timber: 2, tools: 1, salt: 1 } });
+          s.player.fuel += 2;
+          const opts = R.homeInfo(s).options.filter((o) => !o.off);
+          if (opts.length) {
+            const o = opts[Math.floor(rnd() * opts.length)];
+            R.homeUse(s, o.id, o.arg);
+          }
+          continue;
+        }
+        if (act.id === 'townAsk' && act.section === 'company') {
+          const opts = R.companyInfo(s).options;
+          s.player.coin = 500;
+          R.companyUse(s, opts[Math.floor(rnd() * opts.length)].id);
+          continue;
+        }
+        if (act.id === 'townAsk' && (act.section === 'caller' || act.section === 'want')) {
+          const at = act.section === 'caller',
+            opts = (at ? R.callerInfo(s) : R.wantInfo(s)).options.filter((o) => !o.off);
+          s.player.coin = 500;
+          if (opts.length) {
+            const o = opts[Math.floor(rnd() * opts.length)];
+            at ? R.callerUse(s, o.id, o.arg) : R.wantUse(s, o.id);
+          }
+          continue;
+        }
         if (act.id === 'townAsk') {
           // the dialog the button opens: read it, and take one of its options
           const info = act.section === 'elder' ? (R.talkElder(s), null) : R.serviceInfo(s);

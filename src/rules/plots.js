@@ -985,7 +985,8 @@ function relicGoal(s) {
 function goalMark(s) {
   if (s.over || areaRec(s).kind === 'vault') return null;
   const p = tracked(s),
-    g = p && p.kind !== 'relic' ? (p.known ? plotGoal(s, p) : { town: p.giver }) : relicGoal(s);
+    free = PLOT_HOOKS.goal && PLOT_HOOKS.goal(s), // (life after the ending: after.js)
+    g = free !== undefined ? free : p && p.kind !== 'relic' ? (p.known ? plotGoal(s, p) : { town: p.giver }) : relicGoal(s);
   if (!g) return null;
   const rt = route(s, g.area || g.town ? g : null);
   if (!rt) return null;
