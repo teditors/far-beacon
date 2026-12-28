@@ -13592,7 +13592,7 @@
         }
       },
       hurt: {
-        chance: 0.16,
+        chance: 0.33,
         // for each time you are hit, that it is they who are hit instead (and half of it comes back to you)
         again: 0.35,
         // the same when they are hurt already; and that is the end of them
@@ -59140,7 +59140,8 @@ void main() {
     if (!last2 || !T5.hold && Math.hypot(last2.x - P4.x, last2.z - P4.z) > 12) start2();
     const put5 = (mesh3, key3, far, shadow, speed) => {
       const g = new THREE.Group(), at4 = back(far);
-      g.add(mesh3, blob(shadow));
+      g.add(mesh3);
+      if (!Q2.lite) g.add(blob(shadow));
       g.position.set(at4.x, ground(at4.x, at4.z), at4.z);
       g.rotation.y = Math.atan2((T5.hold || P4).x - at4.x, (T5.hold || P4).z - at4.z);
       group2.add(g);
@@ -59223,10 +59224,11 @@ void main() {
   function drawHomeFolk(group2) {
     const S5 = V.S, hour = R.clock(S5).hour;
     for (const at4 of homesAt(S5)) {
-      if (!at4.lived || Math.hypot(at4.x - P4.x, at4.z - P4.z) > 70 || !V.base) continue;
+      if (!at4.lived || Math.hypot(at4.x - P4.x, at4.z - P4.z) > (Q2.lite ? 35 : 70) || !V.base) continue;
       const c = Math.cos(at4.ry), s = Math.sin(at4.ry), stand = (x, z, up, mesh3, key3, o) => {
         const g = new THREE.Group(), wx = at4.x + x * c + z * s, wz = at4.z - x * s + z * c;
-        g.add(mesh3, blob(0.45));
+        g.add(mesh3);
+        if (!Q2.lite) g.add(blob(0.45));
         g.position.set(wx - FR.x, (up === null ? V.base.height(wx, wz) : V.base.height(at4.x, at4.z) + up) - FR.y, wz - FR.z);
         g.rotation.y = at4.ry + (o.ry || 0);
         group2.add(g);

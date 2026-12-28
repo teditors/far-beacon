@@ -13,6 +13,7 @@ import { homesAt } from './homestead.js';
 import { cartParts } from './homeyard.js';
 import { figure } from './residents.js';
 import { feline } from './themeflag.js';
+import { Q } from './quality.js';
 
 const T = { trail: [], mule: null, ride: null, pet: null, px: 0, pz: 0, v: 0, still: 0 };
 const KEPT = {};
@@ -66,7 +67,8 @@ function drawFollowing(group, ground) {
   const put = (mesh, key, far, shadow, speed) => {
     const g = new THREE.Group(),
       at = back(far);
-    g.add(mesh, blob(shadow));
+    g.add(mesh);
+    if (!Q.lite) g.add(blob(shadow));
     g.position.set(at.x, ground(at.x, at.z), at.z);
     g.rotation.y = Math.atan2((T.hold || P).x - at.x, (T.hold || P).z - at.z);
     group.add(g);
@@ -165,14 +167,15 @@ function drawHomeFolk(group) {
   const S = V.S,
     hour = R.clock(S).hour;
   for (const at of homesAt(S)) {
-    if (!at.lived || Math.hypot(at.x - P.x, at.z - P.z) > 70 || !V.base) continue;
+    if (!at.lived || Math.hypot(at.x - P.x, at.z - P.z) > (Q.lite ? 35 : 70) || !V.base) continue;
     const c = Math.cos(at.ry),
       s = Math.sin(at.ry),
       stand = (x, z, up, mesh, key, o) => {
         const g = new THREE.Group(),
           wx = at.x + x * c + z * s,
           wz = at.z - x * s + z * c;
-        g.add(mesh, blob(0.45));
+        g.add(mesh);
+        if (!Q.lite) g.add(blob(0.45));
         g.position.set(wx - FR.x, (up === null ? V.base.height(wx, wz) : V.base.height(at.x, at.z) + up) - FR.y, wz - FR.z);
         g.rotation.y = at.ry + (o.ry || 0);
         group.add(g);

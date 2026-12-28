@@ -5,8 +5,8 @@ The brief (COMMISSION.md): a place to come back to. A home, company on the road,
 
 | Piece | Switch | Commit | State |
 | --- | --- | --- | --- |
-| C13.5 A mule with a name, a cart, a sledge, a cart with a sail, a stable | `company` | this commit | done |
-| C13.4 Company widened: opinions, being hurt, dying, losing each other, debts, living with you | `company` | this commit | done |
+| C13.5 A mule with a name, a cart, a sledge, a cart with a sail, a stable | `company` | `84cfc6c` | done |
+| C13.4 Company widened: opinions, being hurt, dying, losing each other, debts, living with you | `company` | `84cfc6c` | done |
 | C13.3 The home grows: six things to add, moving, what is in the ground, graves | `home` | `284f493` | done |
 | C13.2 Company: somebody from a town for a few days | `company` | `0a18bd1` | the thin slice, widened in C13.4 |
 | C13.1 A home: a hearth, a roof and a bed | `home` | `0a18bd1` | the thin slice |
@@ -15,9 +15,10 @@ The brief (COMMISSION.md): a place to come back to. A home, company on the road,
 
 | | v0.24 | now |
 | --- | --- | --- |
-| Wins of 150 worlds, three sets (a bot that has no home and asks nobody) | 72, 61, 57 | 72, 61, 57 |
-| Wins of a bot that settles and builds, the same worlds | | 65, 73, 62 |
-| A frame with a full home and company in sight, against the same view without: Low / Medium | | +0% / +0% |
+| Wins of 150 worlds, three sets (a bot that has no home and asks nobody) | 77, 65, 61 (counted at C13.3; the same as v0.24 when counted the old way) | 77, 65, 61 |
+| Wins of a bot that settles and builds, the same worlds | | 65, 72, 61 |
+| Wins of one that also takes company | | 79, 84, 59 |
+| A frame with a full home and company in sight, against the same view without: Low / Medium / Fallback | | +0% / +0% / +8% |
 | The page | 2459 KB | 2645 KB |
 
 (Also put right on the way: two ways the browser test could fail by chance, both older than this commission. A trouble on the road that began just as
@@ -81,10 +82,41 @@ happens to it. I tried a stable that let a rested mule carry more, and took it o
 
 **Before and after**
 
-The bots are still being counted (`tools/winrate.sh`, 450 worlds a time). The first count, taken a new way (nine parts instead of one long run), has the ordinary bot at 77, 65, 61 where the
-one long run of C13.3 said 72, 61, 57. Whether that is the way of counting or this piece is being checked against the version before it.
+Wins of 150 worlds, three sets. Counted with `tools/winrate.sh`, which plays each set in three parts. It gives 77, 65, 61 where the one
+long run used until now gave 72, 61, 57; I have not looked into why. The version before this piece, counted again the same way, gives the same 77, 65, 61.
 
-**Verdict.** Tested by long play of the rules and seen in pictures, not yet played for an evening by a person. What I am least sure of is how often they are hurt: 1 blow in 6
+| The bot | `OFF=5` | `1005` | `5005` | Of 450 |
+| --- | --- | --- | --- | --- |
+| Ordinary, before this piece (C13.3) | 77 | 65 | 61 | 203 |
+| Ordinary, now | 77 | 65 | 61 | 203 |
+| Settles (`SETTLE=1`) | 65 | 72 | 61 | 198 |
+| Settles and takes company (`MATE=1`) | 79 | 84 | 59 | 222 |
+| The same, and buys a mule (`MULE=1`) | 80 | 84 | 59 | 223 |
+
+| Whom it took (settling, `MATE=1`) | Worlds | Won |
+| --- | --- | --- |
+| Nobody | 296 | 47% |
+| Goatherd, carter | 64 | 45% |
+| Mason | 47 | 53% |
+| Washer | 36 | 61% |
+| Hunter, fisher, candler | 12 together | too few to say |
+
+- Company helps a bot somewhat, in two sets of three. A third of worlds had any at all, and no calling is clearly best; the washer is the one to watch.
+- The bot bought a mule in 23 worlds and won 17, but only a traveller who is doing well has the coin, so that says little about the mule.
+- These were counted with companions hurt by 1 blow in 6. Blows are rare for a bot that talks its way out: 8 landed in 30 trips, and it bound one wound in 172. So it is
+  now 1 in 3. The company rows have not been counted again since.
+- It never got anybody to live at its home: three days is short to be liked, for a bot that does nothing to be liked. That part is only tested by itself.
+
+| With a full home, two people in it, company, a mule and a cart, against without | Frame | Things drawn |
+| --- | --- | --- |
+| Low | no difference seen | 94, 75 without |
+| Medium | no difference seen | 102, 82 without |
+| Fallback | 54 ms, 50 without | 60, 49 without |
+
+(The frames are counted in whole steps of the display, so a small cost would not show on Low and Medium; on Fallback one measurement in four took a step more. The brief asks
+for nothing there. Shadows under those who follow, and people further than 35 m, are already left out on Fallback.)
+
+**Verdict.** Tested by long play of the rules and seen in pictures, not yet played for an evening by a person. What I am least sure of is how often they are hurt: 1 blow in 3
 that lands on you. It is one number in `src/content/company.js` (`hurt.chance`).
 
 ## C13.3 The home grows (switch `home`)

@@ -149,7 +149,7 @@ export default {
       },
     },
     hurt: {
-      chance: 0.16, // for each time you are hit, that it is they who are hit instead (and half of it comes back to you)
+      chance: 0.33, // for each time you are hit, that it is they who are hit instead (and half of it comes back to you)
       again: 0.35, // the same when they are hurt already; and that is the end of them
       least: 2,
       took: '{name} is between you and it, and takes the worst of that.',

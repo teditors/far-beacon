@@ -859,7 +859,7 @@ What they see you do counts, once a day each. At -3 they warn you; at -5 they go
 | theft | -2 | {name} has seen what you put in your pack, and whose it was, and looks at the road. | mason (-3) |
 | dry | -1 | "We are out? Out of all of it?" {name} shakes the skin beside one ear, to be sure. | fisher (-2) |
 
-**Hurt**: 16% of the blows meant for you are taken by them, and half of the harm comes back to you. Not seen to, they go home after 60 h. Hit again before it is mended (24 h), at 35%, they die.
+**Hurt**: 33% of the blows meant for you are taken by them, and half of the harm comes back to you. Not seen to, they go home after 60 h. Hit again before it is mended (24 h), at 35%, they die.
 
 **Living at your home**: up to 2. What each has done while you were away:
 

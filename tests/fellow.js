@@ -12,6 +12,7 @@ function fellow(s, stats) {
   if (!(WHO || MULE) || s.over || s.combat || s.moment) return false;
   const p = s.player,
     c = R.mateOf(s);
+  if (c && c.hurt && stats.woundAt !== c.hurt.t) (stats.woundAt = c.hurt.t), (stats.hurt = (stats.hurt || 0) + 1);
   if (c && c.hurt && !c.hurt.bound && R.inOverworld(s) && use(s, 'bind')) return (stats.bound = (stats.bound || 0) + 1);
   if (c && R.homeHere(s) && R.inOverworld(s)) {
     const n = R.folkOf(R.homeHere(s)).length;
@@ -62,6 +63,6 @@ function tell(res) {
       if (r.won) by[k][1]++;
     }
   const n = (k) => res.reduce((a, r) => a + (r[k] || 0), 0);
-  console.log('company (worlds, wins)', JSON.stringify(by), ' set out', n('mateCount'), ' bound', n('bound'), ' housed', n('housed'), ' dead', n('dead')); // prettier-ignore
+  console.log('company (worlds, wins)', JSON.stringify(by), ' set out', n('mateCount'), ' hurt', n('hurt'), ' bound', n('bound'), ' housed', n('housed'), ' dead', n('dead')); // prettier-ignore
 }
 module.exports = { fellow, tell };
