@@ -7,6 +7,46 @@
            The view picks one (view/catpov.js); the rules never see them. */
 export default {
   lines: [
+    // doors that open to a reader, and what a guardian fears (C11): the lost cats left scratches on everything
+    [
+      'The three stones sink, and the door swings in on its own weight\\. (.+)',
+      'The three stones sink. The door opens. A shut door has LOST to you. $1',
+    ],
+    [
+      'The stones sink, grind, and slowly come back\\. That is not what it asks\\.',
+      'The stones sink, grind, and slowly come back. You bat at them again out of spite. That is not it.',
+    ],
+    [
+      'A door of stone with no handle\\. Eight pictures stand round it, each on a stone that gives a little under your hand\\. The last line above is cut over it\\.',
+      'A SHUT DOOR. The worst thing there is. Eight pictures stand round it, each on a stone that gives a little under your paw. The last row of scratches above is meant for it.',
+    ],
+    ['Signs are cut in the wall here\\.', 'Somebody sharpened their claws on this wall, and meant something by it.'],
+    [
+      'A shut door of stone, with pictures round it and a line of signs\\.',
+      'A shut door of stone, with pictures round it and a row of scratches. You sit down and stare at it.',
+    ],
+    ['Choose three, in order\\. .+', 'Bat three of them, in order. Get it wrong and it sulks for half an hour.'],
+    ['Press these three', 'Bat these three'],
+    ['Throw fire at it', 'Knock a candle over at it'],
+    ['Throw water over it', 'Tip a water bowl over it'],
+    ['Strike stone on stone', 'Push a stone off a ledge'],
+    ['Lie down like the dead', 'Flop over, dead'],
+    [
+      'You empty a skin over it\\. The (.+) steams and writhes\\. It is hurt for (\\d+)\\.(.*)',
+      'You tip a whole bowl over it. The $1 is WET. You have never seen such misery. Hurt for $2.$3',
+    ],
+    [
+      'You lie down like the dead\\. The (.+) will not come near, and turns its side to you\\. It is hurt for (\\d+)\\.(.*)',
+      'You flop over, dead. The $1 leans in to check. You were not dead. Hurt for $2.$3',
+    ],
+    [
+      'You strike stone on stone\\. The (.+) cringes from the sound\\. It is hurt for (\\d+)\\.(.*)',
+      'You push a stone off a ledge, looking right at it. The $1 cringes. Hurt for $2.$3',
+    ],
+    [
+      'You fling burning brands\\. The (.+) shrieks and backs away\\. It is hurt for (\\d+)\\.(.*)',
+      'You knock every candle over. The $1 shrieks and backs away. Hurt for $2.$3',
+    ],
     // the people of the towns (C11): what they say to a stranger, to a friend, at their door, at supper
     ['(.+) has stopped talking\\. "Put the (.+) down\\."', '$1 has stopped purring. "Drop the $2. DROP it."'],
     [

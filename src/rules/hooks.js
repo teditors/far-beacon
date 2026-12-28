@@ -16,6 +16,9 @@ const ACTIONS = [];
 const LAST_ACTIONS = [];
 // TALK: { info(s), use(s, option, arg) } for people a piece puts in the world; the first whose info(s) answers speaks.
 const TALK = [];
+// LORE: functions (s, speech) for the elder of a town that keeps the old lore; one that says its piece returns true, and then
+// the elder does not simply tell everything (the script: commission 11).
+const LORE = [];
 // ITEM_HOOKS: functions (s, item, options) that may finish an item genItem has just made.
 const ITEM_HOOKS = [];
 const LOADERS = [];
@@ -84,6 +87,7 @@ export {
   ACTIONS,
   TALK,
   ITEM_HOOKS,
+  LORE,
   ITEM_NAMES,
   ITEM_VALUES,
   MOVES,

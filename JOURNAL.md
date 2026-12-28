@@ -5,18 +5,14 @@ people at home in the towns with days of their own, and the two meeting. Pieces,
 
 ## Where this stands, and what comes next
 
-Done: the thin slice (C11.1 signs, C11.2 people) and theft (C11.3). Everything is in the game together and pushed. Next, a
-piece at a time, each with its tests:
+Done: the thin slice (C11.1 signs, C11.2 people), theft (C11.3) and more to read (C11.4). Everything is in the game together
+and pushed. Next, a piece at a time, each with its tests:
 
-1. **More to read** (`script`): sealed doors that open to whoever reads them; the line that tells a guardian's weakness; the
-   way to the locked place, or a shorter one; marks in dungeon levels, drowned halls, sky places and other worlds; the
-   people who never fell. An elder who now tells all five traits should tell one and teach a few signs instead
-   (`cultureTalk` in towns.js). A cat's version of the script (paw prints and scratches), and a sound for a line read.
-2. **Where the two meet** (a switch of its own, say `ties`): made from parts, two or three a world. The stone in two scripts
+1. **Where the two meet** (a switch of its own, say `ties`): made from parts, two or three a world. The stone in two scripts
    in a rich house's private room; an old woman's evening rhyme that is the order of a sealed door's signs; a fisher's door
    carving nobody there can read; a grave that tells a family where it came from; two people who each know half and do not
    speak. What there is to hang them on: `peopleOf`, `trustOf`, `TALK_MORE`, `marksIn`, `s.folk`, `eyesOn`.
-3. **To finish**: a bot that reads (does it pay?); `tools/look.py` pictures for `docs/look/`; the summary the brief asks for,
+2. **To finish**: a bot that reads (does it pay?); `tools/look.py` pictures for `docs/look/`; the summary the brief asks for,
    with one world's script worked out step by step; a CHANGELOG row.
 
 Measured so far, against v0.21 on the same machine:
@@ -25,6 +21,42 @@ Measured so far, against v0.21 on the same machine:
 - The bot's wins of 150 worlds, v0.21 and then now: 30 and 31 (`OFF=5`), 23 and 15 (`OFF=1005`), 18 and 16 (`OFF=5005`). All
   over 8%. The middle set is lower: with `NO=residents` it won 25, but making the bot wait for a shut shop changed nothing,
   and a fourth set (`OFF=9005`, before theft) was 26 and 26. Probably chance; measure it again after the next piece.
+
+## C11.4 More to read
+
+**What it is.** Reading now opens doors, wins fights and shows the way below ground.
+
+**In play.**
+- **Sealed doors.** One ruin in each country has a stone door with eight pictures round it and a line of signs over it. The
+  line names three pictures to press, in order, and sometimes one to leave alone. A wrong press costs half an hour. Behind
+  it: coin, a good relic, and signs on the inner wall.
+- The first country's inner wall tells you which country near by holds the best thing they made: a named artifact, behind a
+  door of its own.
+- **The locked place opens to a reader**, without its key. Any place three levels deep or more has a sealed door on its first
+  level with a stair straight to the bottom.
+- **What a guardian fears** is written in the country a great beast lives in, and at the way into a dungeon: fire, water, the
+  sound of stone, or the dead. Once you have copied the line, your reading of it is a button in the fight. Right, and the
+  thing is hurt, holds off for two turns and is easier to hit. Wrong, and you have lost a turn.
+- Walls in the locked place, dungeons, sky places and sea caves say where the way on is, or where the hoard lies.
+- People of the sky, of drowned places and of other worlds have a line about how they came there.
+- An elder who kept the old lore used to tell you all five traits. Now they tell one and draw three signs. The people who
+  never fell tell two and draw six.
+- A line read rings quietly, and a sealed door grinds.
+
+**Choices made.**
+- The door shows pictures and its line is in signs, so matching shapes is no help: you have to know what they mean. Three of
+  eight in order is 336 ways, so trying them all would take a week.
+- A guess about a guardian can be tried in the fight without being sure. If it works, the sign is certain.
+- Shape of the thing: nothing here is needed. The key still opens the locked place, and every stair is still there.
+
+**Checked** (`tests/script.test.js`, 50 worlds with every level built): 808 doors each ask for what they open to, 653 lines on
+guardians and 1,150 ways on are all true, and one can climb out again from the bottom of a straight stair.
+
+**Switch.** `script`. Off, none of this is there and the elder tells everything as before.
+
+**Where.** `content/carvings.js`, `rules/carvings.js`, the door in `view/script.js`.
+
+**Verdict.** The door is the best use of the script so far: a sum you do in your head, with something behind it.
 
 ## C11.3 Theft that can go unseen
 

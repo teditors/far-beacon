@@ -297,7 +297,6 @@ export default {
         weaver: 'yarn untangler',
         potter: 'vase pusher',
         carter: 'cardboard-box hauler',
-        gravedigger: 'litter raker',
         washer: 'ear-licker',
         candlemaker: 'sunbeam polisher',
         campaigner: 'tomcat',
@@ -366,6 +365,7 @@ export default {
         witch: "Witch's Cat",
         dowser: 'Bowlsniffer',
         lamplighter: 'Lightswitch-flicker',
+        throw: 'swat',
         gravedigger: 'Litter-scooper',
         // abilities
         strength: 'Swat',

@@ -7,7 +7,7 @@ import { genItem, makeItem } from './items.js';
 import { mark, findSite } from './quest.js';
 import { curTown, inTown, mapOf, townArea, withTown } from './areas.js';
 import { SOURCES } from './stats.js';
-import { NOTES, TOWN_MAKERS } from './hooks.js';
+import { LORE, NOTES, TOWN_MAKERS } from './hooks.js';
 
 const T = () => C.townCulture;
 const cultureOf = (s) => {
@@ -89,7 +89,7 @@ function cultureTalk(s, d) {
   s.townCulture.elderDone = true;
   const sp = s.town.speech;
   for (const p of partsOf(s)) {
-    if (p.elder === 'lore') {
+    if (p.elder === 'lore' && !LORE.some((f) => f(s, sp))) {
       for (const ax of AXES) learn(s, ax);
       s.known.civ = true;
       sp.push(

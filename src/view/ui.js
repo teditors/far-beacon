@@ -139,10 +139,14 @@ function openModal(title, body) {
   input.keys = {};
 }
 // The script (C11): look at what is cut here, copy it down, and show it
-startScript(openModal, () => {
-  render();
-  save();
-});
+startScript(
+  openModal,
+  () => {
+    render();
+    save();
+  },
+  (fn) => act(fn),
+);
 function openMarks() {
   act(() => R.readMarks(V.S));
   const mk = !V.S.over && !V.S.combat && R.markHere(V.S);
@@ -1255,7 +1259,7 @@ function openMenu() {
     }),
     R.scriptOn(V.S)
       ? el('p', {
-          text: 'The lost people cut signs over springs and doors, on ruins and on standing stones, and each sign is a word. Nobody will translate them all for you. Look at the carvings, open the Notebook, and guess from where a sign stands and what is drawn beside it. Read a line and you may find water, shelter or something left for you.',
+          text: 'The lost people cut signs over springs and doors, on ruins and on standing stones, and each sign is a word. Nobody will translate them all for you. Look at the carvings, open the Notebook, and guess from where a sign stands and what is drawn beside it. Read a line and you may find water, shelter or something left for you. A shut door of stone opens to whoever presses the pictures its line names, and a guardian has something it fears: if you have copied down what, you can try it in the fight.',
         })
       : null,
     R.residentsOn(V.S)

@@ -574,6 +574,42 @@
         margin: 2px 0 4px;
         font-weight: 600;
       }
+      .seal .ring {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin: 8px 0;
+      }
+      .seal .press {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        min-height: 78px;
+        padding: 6px 2px 4px;
+        border-radius: 10px;
+        border: 1px solid #6f6458;
+        background: linear-gradient(160deg, #a89c87, #8d8072);
+        color: #2a211b;
+      }
+      .seal .press.in {
+        background: #5d5347;
+        color: #f4e8cf;
+        box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.55);
+      }
+      .seal .press i {
+        font-size: 11px;
+        line-height: 1.15;
+        font-style: normal;
+      }
+      .seal .press.in i {
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .seal .fig {
+        width: 42px;
+        height: 42px;
+      }
       .carved {
         display: block;
         width: 200px;
@@ -2455,7 +2491,7 @@
         {
           id: "lore",
           name: "keepers of old lore",
-          text: "The elder tells you everything known about the lost people.",
+          text: "The elder tells you something of the lost people, and can draw some of their signs.",
           elder: "lore"
         },
         {
@@ -2472,7 +2508,7 @@
         {
           id: "unfallen",
           name: "the people who never fell",
-          text: "This town is of the lost people themselves: they did not fall, they only stopped building. They tell you all they are, and their shop is full of their own marked gear.",
+          text: "This town is of the lost people themselves: they did not fall, they only stopped building. They tell you some of what they are, teach you signs, and their shop is full of their own marked gear.",
           elder: "lore",
           marked: 3
         },
@@ -6834,6 +6870,119 @@
     }
   };
 
+  // src/content/carvings.js
+  var carvings_default = {
+    carvings: {
+      weak: [
+        {
+          id: "fire",
+          label: "Throw fire at it",
+          cost: { fuel: 1 },
+          hint: "1 fuel",
+          does: "You fling burning brands. The {it} shrieks and backs away.",
+          fails: "You fling burning brands. The {it} walks through them.",
+          says: "fears fire"
+        },
+        {
+          id: "water",
+          label: "Throw water over it",
+          cost: { water: 1 },
+          hint: "1 water",
+          does: "You empty a skin over it. The {it} steams and writhes.",
+          fails: "You empty a skin over it. The {it} is wet, and no kinder.",
+          says: "fears water"
+        },
+        {
+          id: "stone",
+          label: "Strike stone on stone",
+          cost: {},
+          hint: "free",
+          does: "You strike stone on stone. The {it} cringes from the sound.",
+          fails: "You strike stone on stone. The {it} does not care.",
+          says: "fears the sound of stone"
+        },
+        {
+          id: "dead",
+          label: "Lie down like the dead",
+          cost: {},
+          hint: "free",
+          does: "You lie down like the dead. The {it} will not come near, and turns its side to you.",
+          fails: "You lie down like the dead. The {it} is glad of it.",
+          says: "fears the dead"
+        }
+      ],
+      // turns it holds off, how much easier it is to hit after that, and the share of its life the shock takes
+      cowed: { turns: 2, ac: 3, share: 0.3 },
+      weakText: { land: "The great beast of this country {says}.", deep: "What guards the bottom of this place {says}." },
+      doors: {
+        ring: [
+          ["sun", "a rayed disc"],
+          ["moon", "a crescent"],
+          ["tree", "a tree"],
+          ["hill", "a hill"],
+          ["house", "a house"],
+          ["fire", "a flame"],
+          ["person", "a tall figure"],
+          ["stone", "a flat stone"],
+          ["gift", "a pot of coins"],
+          ["water", "a pool"],
+          ["grain", "a sheaf"],
+          ["road", "a long road"],
+          ["beast", "a beast"]
+        ],
+        shown: 8,
+        press: 3,
+        notChance: 0.5,
+        // how often a line also names one that must be left alone
+        wrong: 30
+        // minutes lost while the stones settle
+      },
+      inside: {
+        coin: [6, 16],
+        open: "The three stones sink, and the door swings in on its own weight.",
+        vault: "Something falls inside the lock, and the door stands open. No key was needed.",
+        shaft: "Behind it a stair goes straight down, past every floor between.",
+        room: "A room nobody has stood in since they shut it. On a ledge: {coin} coin, and {item}. Open Pack to take them. There are signs on the inner wall.",
+        best: "A room made for one thing. It lies on a block of white stone: {item}. Open Pack to take it."
+      },
+      // on the inner wall of the first country's sealed room: the way to the best thing they made
+      best: "The best thing we made is behind a shut door, {way}.",
+      beyond: {
+        quiet: {
+          t: ["person", "open", "door", "go", "road", "up", "house"],
+          text: "We opened a door and came by this road, to a house on the far side."
+        },
+        any: {
+          t: ["person", "open", "door", "not", "go", "house"],
+          text: "Some of us opened a door and came here. We did not go home."
+        }
+      },
+      places: {
+        isle: { t: ["person", "house", "under", "sun"], text: "Our house was here, with nothing over it but the sun." },
+        castle: {
+          t: ["person", "house", "up", "hill", "up", "hill"],
+          text: "We raised this house over the hills, and over the hills above those."
+        },
+        moon: { t: ["moon", "not", "water", "not", "grain"], text: "The moon. No water, no grain." },
+        seacave: { t: ["not", "go", "under", "water", "fear"], text: "Do not go down under the water. Be afraid." },
+        drowned: { t: ["water", "up", "house", "person", "go"], text: "The water came up over the house, and the people went." }
+      },
+      ways: {
+        down: "The way down: {way} of here.",
+        up: "The way up: {way} of here.",
+        gift: "What is kept here lies {way} of here."
+      },
+      lore: {
+        town: { traits: 1, signs: 3 },
+        lost: { traits: 2, signs: 6 },
+        order: ["person", "not", "under", "house", "open", "door", "gift", "sun", "moon", "road", "fear", "keeper"],
+        says: '"We keep what is left of the old lore of the {name}. It is not much. This I can tell you, and these signs I can draw."',
+        lostSays: '"You think the {name} are gone? We are the {name}. We only stopped building. The rest is written, for whoever takes the trouble. Here is a start."',
+        more: '"The rest is cut in the stones. Go and look."'
+      }
+    }
+  };
+
   // src/content/script.js
   var script_default = {
     script: {
@@ -7469,6 +7618,46 @@
   // src/content/felinevoice.js
   var felinevoice_default = {
     lines: [
+      // doors that open to a reader, and what a guardian fears (C11): the lost cats left scratches on everything
+      [
+        "The three stones sink, and the door swings in on its own weight\\. (.+)",
+        "The three stones sink. The door opens. A shut door has LOST to you. $1"
+      ],
+      [
+        "The stones sink, grind, and slowly come back\\. That is not what it asks\\.",
+        "The stones sink, grind, and slowly come back. You bat at them again out of spite. That is not it."
+      ],
+      [
+        "A door of stone with no handle\\. Eight pictures stand round it, each on a stone that gives a little under your hand\\. The last line above is cut over it\\.",
+        "A SHUT DOOR. The worst thing there is. Eight pictures stand round it, each on a stone that gives a little under your paw. The last row of scratches above is meant for it."
+      ],
+      ["Signs are cut in the wall here\\.", "Somebody sharpened their claws on this wall, and meant something by it."],
+      [
+        "A shut door of stone, with pictures round it and a line of signs\\.",
+        "A shut door of stone, with pictures round it and a row of scratches. You sit down and stare at it."
+      ],
+      ["Choose three, in order\\. .+", "Bat three of them, in order. Get it wrong and it sulks for half an hour."],
+      ["Press these three", "Bat these three"],
+      ["Throw fire at it", "Knock a candle over at it"],
+      ["Throw water over it", "Tip a water bowl over it"],
+      ["Strike stone on stone", "Push a stone off a ledge"],
+      ["Lie down like the dead", "Flop over, dead"],
+      [
+        "You empty a skin over it\\. The (.+) steams and writhes\\. It is hurt for (\\d+)\\.(.*)",
+        "You tip a whole bowl over it. The $1 is WET. You have never seen such misery. Hurt for $2.$3"
+      ],
+      [
+        "You lie down like the dead\\. The (.+) will not come near, and turns its side to you\\. It is hurt for (\\d+)\\.(.*)",
+        "You flop over, dead. The $1 leans in to check. You were not dead. Hurt for $2.$3"
+      ],
+      [
+        "You strike stone on stone\\. The (.+) cringes from the sound\\. It is hurt for (\\d+)\\.(.*)",
+        "You push a stone off a ledge, looking right at it. The $1 cringes. Hurt for $2.$3"
+      ],
+      [
+        "You fling burning brands\\. The (.+) shrieks and backs away\\. It is hurt for (\\d+)\\.(.*)",
+        "You knock every candle over. The $1 shrieks and backs away. Hurt for $2.$3"
+      ],
       // the people of the towns (C11): what they say to a stranger, to a friend, at their door, at supper
       ['(.+) has stopped talking\\. "Put the (.+) down\\."', '$1 has stopped purring. "Drop the $2. DROP it."'],
       [
@@ -8206,7 +8395,6 @@
           weaver: "yarn untangler",
           potter: "vase pusher",
           carter: "cardboard-box hauler",
-          gravedigger: "litter raker",
           washer: "ear-licker",
           candlemaker: "sunbeam polisher",
           campaigner: "tomcat",
@@ -8275,6 +8463,7 @@
           witch: "Witch's Cat",
           dowser: "Bowlsniffer",
           lamplighter: "Lightswitch-flicker",
+          throw: "swat",
           gravedigger: "Litter-scooper",
           // abilities
           strength: "Swat",
@@ -9167,6 +9356,7 @@
     music_default,
     things_default,
     rooms_default,
+    carvings_default,
     script_default,
     residents_default,
     feline_default
@@ -9662,6 +9852,7 @@
   var ACTIONS = [];
   var LAST_ACTIONS = [];
   var TALK = [];
+  var LORE = [];
   var ITEM_HOOKS = [];
   var LOADERS = [];
   var TUNERS = [];
@@ -9688,9 +9879,9 @@
   var worldNotes = (s) => NOTES.flatMap((fn) => fn(s) || []);
 
   // src/rules/items.js
-  function makeItem(s, baseId, pre, suf, known) {
+  function makeItem(s, baseId, pre, suf, known2) {
     const b = byId(C.bases, baseId);
-    const it = { id: s.nextId++, base: baseId, pre: pre || null, suf: suf || null, known: !!known || !!b.plain, carried: 0 };
+    const it = { id: s.nextId++, base: baseId, pre: pre || null, suf: suf || null, known: !!known2 || !!b.plain, carried: 0 };
     if (b.mystery) it.effect = Math.floor(srand(s) * C.flasks.length);
     return it;
   }
@@ -10097,9 +10288,9 @@
   if (!C.races.some((r) => r.exotic)) C.races.push(...C.exoticRaces);
   if (!C.classes.some((r) => r.exotic)) C.classes.push(...C.exoticClasses);
   on("worldBorn", (s, d) => {
-    const r = stream(s.seed, "exotics"), X14 = C.exotics, pick = (a) => a[Math.floor(r() * a.length)];
-    if (r() < X14.raceChance) s.offer.races[s.offer.races.length - 1] = pick(C.exoticRaces).id;
-    if (r() < X14.classChance) s.offer.classes[s.offer.classes.length - 1] = pick(C.exoticClasses).id;
+    const r = stream(s.seed, "exotics"), X15 = C.exotics, pick = (a) => a[Math.floor(r() * a.length)];
+    if (r() < X15.raceChance) s.offer.races[s.offer.races.length - 1] = pick(C.exoticRaces).id;
+    if (r() < X15.classChance) s.offer.classes[s.offer.classes.length - 1] = pick(C.exoticClasses).id;
     sworn(s);
   });
   function sworn(s) {
@@ -10245,8 +10436,8 @@
     if (!sp || sp.named) return NONE;
     const key3 = s.seed + ":" + sp.name;
     if (!(key3 in cache)) {
-      const r = stream(s.seed, "special:" + sp.name), X14 = C.specials;
-      cache[key3] = r() < X14.chance ? X14.list[Math.floor(r() * X14.list.length)].id : null;
+      const r = stream(s.seed, "special:" + sp.name), X15 = C.specials;
+      cache[key3] = r() < X15.chance ? X15.list[Math.floor(r() * X15.list.length)].id : null;
     }
     return cache[key3] ? byId(C.specials.list, cache[key3]) : NONE;
   }
@@ -10387,6 +10578,11 @@
   function enemyTurn(s) {
     const c = foe(s);
     if (!c || s.over) return;
+    if (s.combat.cowed > 0) {
+      s.combat.cowed--;
+      clog(s, "The " + spOf(s, c).name + " keeps its distance.");
+      return;
+    }
     const spc = specialOf(s, spOf(s, c));
     if (spc.regen && c.hp < c.hpMax) c.hp = Math.min(c.hpMax, c.hp + spc.regen);
     for (let k = 1; k < (spc.attacks || 1) && s.combat && !s.over; k++) enemyBlow(s, c);
@@ -10511,7 +10707,7 @@
   function flee(s) {
     const c = foe(s);
     if (!c || s.over) return false;
-    const f2 = formOf(s, c), sp = spOf(s, c), ch = s.char.cls === "rogue" ? 1 : 0.65 + amod(scores(s.char).dex) * 0.05 - (f2.fleePenalty || 0) - (specialOf(s, sp).fleePenalty || 0);
+    const f2 = formOf(s, c), sp = spOf(s, c), ch = s.char.cls === "rogue" || s.combat.cowed ? 1 : 0.65 + amod(scores(s.char).dex) * 0.05 - (f2.fleePenalty || 0) - (specialOf(s, sp).fleePenalty || 0);
     s.player.stamina = Math.max(0, s.player.stamina - 5);
     if (srand(s) < ch) {
       c.cool = 5;
@@ -12789,7 +12985,7 @@
     return (ra ? s.town.name + " is a town of " + ra.name + ". " + ra.text + " " : "") + "Its people are " + tr.name + ", and " + cu.name + ". " + tr.text + " " + cu.text;
   };
   function rollCulture(s, r) {
-    const pick = (a) => a[Math.floor(r() * a.length)], X14 = T2(), rare = r() < X14.rareChance ? pick(X14.rares) : null, trade = pick(X14.trades), custom = pick(X14.customs.filter((c) => !rare || !c.elder || c.elder !== rare.elder));
+    const pick = (a) => a[Math.floor(r() * a.length)], X15 = T2(), rare = r() < X15.rareChance ? pick(X15.rares) : null, trade = pick(X15.trades), custom = pick(X15.customs.filter((c) => !rare || !c.elder || c.elder !== rare.elder));
     s.townCulture = { trade: trade.id, custom: custom.id, rare: rare ? rare.id : null };
     if (trade.stock)
       for (let i = 0; i < trade.stock.n; i++) s.town.stock.push(makeItem(s, pick(trade.stock.bases), null, null, true));
@@ -12832,7 +13028,7 @@
     s.townCulture.elderDone = true;
     const sp = s.town.speech;
     for (const p of partsOf(s)) {
-      if (p.elder === "lore") {
+      if (p.elder === "lore" && !LORE.some((f2) => f2(s, sp))) {
         for (const ax of AXES) learn(s, ax);
         s.known.civ = true;
         sp.push(
@@ -12885,14 +13081,14 @@
     return false;
   }
   function tryErrand(s) {
-    const pick = (a) => a[Math.floor(srand(s) * a.length)], X14 = E(), home = s.areas[townArea(s)] || s.world.home, near2 = [];
+    const pick = (a) => a[Math.floor(srand(s) * a.length)], X15 = E(), home = s.areas[townArea(s)] || s.world.home, near2 = [];
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
         const id = ensureRegion(s, wrap(home.cx + dx, s.world.cols), wrap(home.cy + dy, s.world.rows)).id;
         if (id !== townArea(s) && mapOf2(s, id) && !near2.includes(id)) near2.push(id);
       }
     if (!near2.length) return false;
-    const kind2 = pick(X14.kinds), area = pick(near2), m = mapOf2(s, area), rec = s.areas[area], liar = srand(s) < X14.liarChance, giver = pick(X14.givers) + (liar ? " " + pick(X14.tells) : ""), reward = kind2.reward[0] + Math.floor(srand(s) * (kind2.reward[1] - kind2.reward[0] + 1)), e = { kind: kind2.id, area, liar, giver, reward, done: false };
+    const kind2 = pick(X15.kinds), area = pick(near2), m = mapOf2(s, area), rec = s.areas[area], liar = srand(s) < X15.liarChance, giver = pick(X15.givers) + (liar ? " " + pick(X15.tells) : ""), reward = kind2.reward[0] + Math.floor(srand(s) * (kind2.reward[1] - kind2.reward[0] + 1)), e = { kind: kind2.id, area, liar, giver, reward, done: false };
     let fill3 = { region: byId(C.biomes, rec.biome).name, reward };
     if (kind2.id === "slay") {
       const live3 = m.creatures.filter((c2) => !s.species[c2.sp].rare || s.species[c2.sp].rare !== "docile");
@@ -13041,12 +13237,12 @@
       h *= 60;
     }
     h = ((h + deg) % 360 + 360) % 360;
-    const C22 = (1 - Math.abs(2 * l - 1)) * s, X14 = C22 * (1 - Math.abs(h / 60 % 2 - 1)), m = l - C22 / 2, [r1, g1, b1] = h < 60 ? [C22, X14, 0] : h < 120 ? [X14, C22, 0] : h < 180 ? [0, C22, X14] : h < 240 ? [0, X14, C22] : h < 300 ? [X14, 0, C22] : [C22, 0, X14];
+    const C22 = (1 - Math.abs(2 * l - 1)) * s, X15 = C22 * (1 - Math.abs(h / 60 % 2 - 1)), m = l - C22 / 2, [r1, g1, b1] = h < 60 ? [C22, X15, 0] : h < 120 ? [X15, C22, 0] : h < 180 ? [0, C22, X15] : h < 240 ? [0, X15, C22] : h < 300 ? [X15, 0, C22] : [C22, 0, X15];
     const out = Math.round((r1 + m) * 255) << 16 | Math.round((g1 + m) * 255) << 8 | Math.round((b1 + m) * 255);
     return num2 ? out : "#" + out.toString(16).padStart(6, "0");
   }
   function makeBiome(seed2, n) {
-    const r = stream(seed2, "biomegen:" + n), pick = (a) => a[Math.floor(r() * a.length)], X14 = G(), cl = pick(X14.climates), suits = (list2) => list2.filter((e) => e.climates.includes(cl.id)), lf = pick(X14.landforms), wa = pick(suits(X14.waters)), wo = pick(suits(X14.woodlands)), gr = pick(suits(X14.grounds)), rare = r() < X14.rareChance ? pick(X14.rares) : null, copy2 = (o) => JSON.parse(JSON.stringify(o));
+    const r = stream(seed2, "biomegen:" + n), pick = (a) => a[Math.floor(r() * a.length)], X15 = G(), cl = pick(X15.climates), suits = (list2) => list2.filter((e) => e.climates.includes(cl.id)), lf = pick(X15.landforms), wa = pick(suits(X15.waters)), wo = pick(suits(X15.woodlands)), gr = pick(suits(X15.grounds)), rare = r() < X15.rareChance ? pick(X15.rares) : null, copy2 = (o) => JSON.parse(JSON.stringify(o));
     const forest = copy2(wo.forest);
     if (rare && rare.treeMul) {
       forest.tree.h = forest.tree.h.map((h) => h * rare.treeMul);
@@ -13094,11 +13290,11 @@
   }
   SKETCHERS.push((seed2, world2, off) => {
     ensureBiomes(seed2);
-    const r = stream(seed2, "biomegen:sketch"), X14 = G();
+    const r = stream(seed2, "biomegen:sketch"), X15 = G();
     for (let cy = 0; cy < world2.rows; cy++)
       for (let cx = 0; cx < world2.cols; cx++) {
-        const home = cx === world2.home.cx && cy === world2.home.cy, roll3 = r(), which = Math.floor(r() * X14.perWorld);
-        if (roll3 < (home ? X14.homeChance : X14.regionChance))
+        const home = cx === world2.home.cx && cy === world2.home.cy, roll3 = r(), which = Math.floor(r() * X15.perWorld);
+        if (roll3 < (home ? X15.homeChance : X15.regionChance))
           world2.sketch[cy * world2.cols + cx].biome = ofSeed(seed2) + (home ? 0 : which);
       }
   });
@@ -13290,21 +13486,21 @@
   for (const sv of L2().services) SITE_NAME[sv.id] = sv.role.replace(/^the /, "") + "'s door";
   Object.assign(SITE_NAME, { folk: "townsperson", grave: "grave" });
   function rollLife(s, r) {
-    const X14 = L2(), pick = (a) => a[Math.floor(r() * a.length)];
-    let t2 = X14.sizes.reduce((a, e) => a + e.w, 0) * r(), size2 = X14.sizes[0];
-    for (const e of X14.sizes)
+    const X15 = L2(), pick = (a) => a[Math.floor(r() * a.length)];
+    let t2 = X15.sizes.reduce((a, e) => a + e.w, 0) * r(), size2 = X15.sizes[0];
+    for (const e of X15.sizes)
       if ((t2 -= e.w) < 0) {
         size2 = e;
         break;
       }
-    if (s.town.want) size2 = byId(X14.sizes, s.town.want) || size2;
-    const cul = s.townCulture ? Object.values(s.townCulture).filter((v) => typeof v === "string") : [], want = X14.services.filter((sv) => sv.always.some((a) => cul.includes(a))).map((sv) => sv.id), rest2 = SERVICE_IDS().filter((id) => !want.includes(id));
+    if (s.town.want) size2 = byId(X15.sizes, s.town.want) || size2;
+    const cul = s.townCulture ? Object.values(s.townCulture).filter((v) => typeof v === "string") : [], want = X15.services.filter((sv) => sv.always.some((a) => cul.includes(a))).map((sv) => sv.id), rest2 = SERVICE_IDS().filter((id) => !want.includes(id));
     while (want.length < size2.services && rest2.length) want.push(rest2.splice(Math.floor(r() * rest2.length), 1)[0]);
-    const ls = X14.lessons.map((l) => l.id);
+    const ls = X15.lessons.map((l) => l.id);
     s.town.size = size2.id;
     s.town.services = want;
     s.town.lessons = [];
-    while (s.town.lessons.length < X14.lessonsOffered) s.town.lessons.push(ls.splice(Math.floor(r() * ls.length), 1)[0]);
+    while (s.town.lessons.length < X15.lessonsOffered) s.town.lessons.push(ls.splice(Math.floor(r() * ls.length), 1)[0]);
     if (size2.stock < 0) s.town.stock.splice(5, -size2.stock);
     for (let i = 0; i < size2.stock; i++) {
       const b = pick(["sword", "spear", "cloak", "boots", "framepack", "compass", "spyglass", "salve", "tonic", "draught"]);
@@ -13321,7 +13517,7 @@
   GENERATORS.town = (s, rec) => withTown(s, townById(s, rec.id) || s.town, () => lifeTown(s, rec));
   function lifeTown(s, rec) {
     if (!s.town.size) return oldTown(s, rec);
-    const X14 = L2(), size2 = byId(X14.sizes, s.town.size), r = stream(s.seed, "area:town2" + townSfx(s)), rw = stream(s.seed, "town:walls" + townSfx(s)), pick = (a) => a[Math.floor(r() * a.length)], terrain = new Array(W * H).fill(FLOOR), sites = {}, c = 18, big = size2.id === "town" || size2.id === "city", plaza = { hamlet: 3, village: 4, town: 5, city: 6 }[size2.id], walled = rw() < size2.walled, ring3 = (x, y) => big && Math.max(Math.abs(x - c), Math.abs(y - c)) === 12, street = (x, y) => Math.abs(x - c) <= 1 || Math.abs(y - c) <= 1 || ring3(x, y), used = new Array(W * H).fill(0);
+    const X15 = L2(), size2 = byId(X15.sizes, s.town.size), r = stream(s.seed, "area:town2" + townSfx(s)), rw = stream(s.seed, "town:walls" + townSfx(s)), pick = (a) => a[Math.floor(r() * a.length)], terrain = new Array(W * H).fill(FLOOR), sites = {}, c = 18, big = size2.id === "town" || size2.id === "city", plaza = { hamlet: 3, village: 4, town: 5, city: 6 }[size2.id], walled = rw() < size2.walled, ring3 = (x, y) => big && Math.max(Math.abs(x - c), Math.abs(y - c)) === 12, street = (x, y) => Math.abs(x - c) <= 1 || Math.abs(y - c) <= 1 || ring3(x, y), used = new Array(W * H).fill(0);
     if (walled)
       for (let i = 0; i < W; i++)
         for (const [x, y] of [
@@ -13379,7 +13575,7 @@
       { kind: "elder" },
       { kind: "inn" },
       { kind: "shop" },
-      ...s.town.services.map((id) => ({ kind: id, name: nameOf(), role: byId(X14.services, id).role }))
+      ...s.town.services.map((id) => ({ kind: id, name: nameOf(), role: byId(X15.services, id).role }))
     ];
     let li = 0;
     for (const q of queue) if (order[li]) build2(order[li++], q);
@@ -13387,7 +13583,7 @@
       const lot = order[li++], sp = s.species.filter((x) => !x.named), fill4 = (t2) => t2.replace("{storm}", byId(C.biomes, s.biome).storm.name).replace("{species}", sp.length ? pick(sp).name : "wolf").replace("{dir}", pick(["north", "south", "east", "west"])).replace("{site}", pick(["spring", "ruin", "cave"])), nm = byId(C.races, s.town.race).names;
       lot.cells.forEach(([x, y], i) => {
         if ((x + y) % 2 === 0 && i % 2 === 0)
-          sites[idx(x, y)] = { kind: "grave", seen: true, name: pick(nm), text: fill4(pick(X14.epitaphs)) };
+          sites[idx(x, y)] = { kind: "grave", seen: true, name: pick(nm), text: fill4(pick(X15.epitaphs)) };
       });
     }
     const fill3 = { hamlet: 0.35, village: 0.55, town: 0.8, city: 1 }[size2.id];
@@ -13399,7 +13595,7 @@
       let nearDoor = false;
       for (const key3 in sites) if (Math.abs(key3 % W - x) + Math.abs(Math.floor(key3 / W) - y) <= 1) nearDoor = true;
       if (nearDoor) continue;
-      sites[k] = { kind: "folk", seen: true, name: nameOf(), role: pick(X14.folkRoles) };
+      sites[k] = { kind: "folk", seen: true, name: nameOf(), role: pick(X15.folkRoles) };
       n++;
     }
     if (walled) {
@@ -15088,9 +15284,9 @@
     const plan = CACHE2.get(pk), hand2 = HANDS[o.style] || HANDS.sea, ends = ENDS[o.habit] || ENDS.cistern, out = { line: "", fill: "", w: hand2.w };
     const put3 = (strokes, dots, bx) => {
       const T7 = ([x, y]) => {
-        let X14 = (x - 50) * ends.sx * 0.84, Y2 = (y - 50) * ends.sy * 0.84;
-        X14 -= Y2 * hand2.lean;
-        return [50 + X14 * bx[2] + bx[0], 50 + Y2 * bx[3] + bx[1]];
+        let X15 = (x - 50) * ends.sx * 0.84, Y2 = (y - 50) * ends.sy * 0.84;
+        X15 -= Y2 * hand2.lean;
+        return [50 + X15 * bx[2] + bx[0], 50 + Y2 * bx[3] + bx[1]];
       };
       for (const st of strokes) {
         const p = st.p.map(T7), curved = st.s || hand2.curve && p.length > 2;
@@ -15122,8 +15318,8 @@
         }
       }
       for (const [x, y, r] of dots) {
-        const [X14, Y2] = T7([x, y]);
-        out.fill += dot(X14, Y2, r * 0.95 * Math.min(bx[2], bx[3]) + 1.5);
+        const [X15, Y2] = T7([x, y]);
+        out.fill += dot(X15, Y2, r * 0.95 * Math.min(bx[2], bx[3]) + 1.5);
       }
     };
     const plain2 = (id, bx) => {
@@ -15265,12 +15461,15 @@
   };
   var KIND_LABEL = { spring: "water", well: "water", cave: "cave", cache: "gift" };
   var MARKS2 = /* @__PURE__ */ new Map();
+  var MARKERS = {};
+  var KEEPERS = {};
   var theMarks = (s, area) => {
-    const rec = s.areas[area];
-    if (!scriptOn(s) || !rec || rec.kind !== "region" || area !== s.area && !rec.map) return { list: [], hidden: [] };
-    const [base, others] = asFound(s, area), key3 = [homeSeed(s), s.seed, area, base.join(";"), others.join()].join("|");
+    const rec = s.areas[area], land3 = rec && rec.kind === "region";
+    if (!scriptOn(s) || !rec || !land3 && !MARKERS[rec.kind] || area !== s.area && !rec.map) return { list: [], hidden: [] };
+    const [base, others] = land3 ? asFound(s, area) : [[], []], kept4 = KEEPERS[rec.kind] ? KEEPERS[rec.kind](s, rec, mapOf(s, area)) : "", key3 = [homeSeed(s), s.seed, area, base.join(";"), others.join()].concat(kept4, Object.values(s.civ).join()).join("|");
     if (MARKS2.has(key3)) return MARKS2.get(key3);
-    const out = makeMarks(s, rec, mapOf(s, area), base, others);
+    const out = land3 ? makeMarks(s, rec, mapOf(s, area), base, others) : { list: [], hidden: [] };
+    if (MARKERS[rec.kind]) MARKERS[rec.kind](s, rec, mapOf(s, area), out);
     if (MARKS2.size > 40) MARKS2.delete(MARKS2.keys().next().value);
     MARKS2.set(key3, out);
     return out;
@@ -15423,11 +15622,12 @@
   };
   var lineText = (s, t2) => readLine(s, t2).map((x) => x.text).join(" ");
   var canRead = (s, t2) => t2.every((id) => isKnown(s, id));
-  var markAt = (s, k) => inOverworld(s) ? marksIn(s, s.area).find((m) => m.k === k) || null : null;
+  var markAt = (s, k) => marksIn(s, s.area).find((m) => m.k === k) || null;
   var markHere = (s) => markAt(s, idx(s.player.x, s.player.y));
   var packLine = (l) => {
     const o = { t: l.t.join(" ") };
-    for (const f2 of ["scene", "claim", "axis", "jars", "way", "name", "who", "text"]) if (l[f2] !== void 0) o[f2] = l[f2];
+    for (const f2 of ["scene", "claim", "axis", "jars", "way", "name", "who", "text", "weak", "spot", "site"])
+      if (l[f2] !== void 0) o[f2] = l[f2];
     return o;
   };
   var tokens = (l) => l.t.split(" ");
@@ -15497,12 +15697,25 @@
         if (b.r[rid] || !(l.claim || l.axis || l.text) || !canRead(s, tokens(l))) return;
         b.r[rid] = 1;
         const text = meaning(s, b.n[id], l);
-        if (text) say(s, "You can read it now: \u201C" + text + "\u201D" + (l.claim ? " It is on your map." : ""), "good");
+        if (text)
+          say(s, "You can read it now: \u201C" + text + "\u201D" + (l.claim || l.spot || l.site ? " It is on your map." : ""), "good");
         gainXp(s, 10);
-        if (l.claim) onMap(s, b.n[id].a, l.claim);
+        showLine(s, b.n[id], l);
         if (l.axis) learn(s, l.axis);
         emit(s, "readLine", { id, line: l });
       });
+  }
+  function showLine(s, note, l) {
+    if (l.claim) onMap(s, note.a, l.claim);
+    if (l.spot !== void 0 && s.areas[note.a] && (note.a === s.area || s.areas[note.a].map)) {
+      const m = mapOf(s, note.a);
+      if (m.seen) m.seen[l.spot] = 1;
+      if (m.sites[l.spot]) m.sites[l.spot].seen = true;
+    }
+    if (l.site) {
+      const [area, k] = l.site.split(":");
+      if (s.areas[area]) mark(s, k % W, Math.floor(k / W), area);
+    }
   }
   function onMap(s, area, hid) {
     if (!s.areas[area] || area !== s.area && !s.areas[area].map || peek(s).f[hid]) return;
@@ -15514,7 +15727,7 @@
   }
   function remap(s) {
     const b = peek(s);
-    for (const id in b.n) b.n[id].l.forEach((l, i) => l.claim && b.r[id + "#" + i] && onMap(s, b.n[id].a, l.claim));
+    for (const id in b.n) b.n[id].l.forEach((l, i) => b.r[id + "#" + i] && showLine(s, b.n[id], l));
   }
   var hiddenHere = (s) => {
     if (!inOverworld(s) || !scriptOn(s)) return null;
@@ -15530,9 +15743,19 @@
     stone: "A standing stone:",
     picture: "A standing stone with a picture:"
   };
+  var MANY = {
+    ruin: "",
+    wall: "Signs are cut in the wall here.",
+    seal: "A shut door of stone, with pictures round it and a line of signs.",
+    gate: "Round the lock stand small pictures, and over them a line of signs."
+  };
   function noticed(s) {
     const mk = markHere(s);
-    if (!mk || mk.kind === "ruin") return;
+    if (!mk) return;
+    if (MANY[mk.kind] !== void 0) {
+      if (MANY[mk.kind] && !peek(s).n[mk.id]) sayTo(s, MANY[mk.kind]);
+      return;
+    }
     const b = peek(s), st = s.sites[mk.k], t2 = mk.lines[0].t;
     if (st && st.kind === "spring" && !st.known && t2[0] === "foul" && isKnown(s, "foul")) {
       st.known = true;
@@ -15547,9 +15770,9 @@
   }
   on("did", (s, d) => {
     if (!scriptOn(s) || s.over) return;
-    if (d.id === "move" || d.id === "setCharacter" || d.id === "nextTraveller") {
+    if (["move", "setCharacter", "nextTraveller", "enterDeep", "enterVault", "goDown"].includes(d.id)) {
       if (d.id === "nextTraveller") remap(s);
-      if (d.id !== "move") scholar(s);
+      if (d.id === "setCharacter" || d.id === "nextTraveller") scholar(s);
       noticed(s);
     }
   });
@@ -15606,10 +15829,15 @@
     if (s.combat || !scriptOn(s) || s.player.aloft) return;
     const mk = markHere(s);
     if (hiddenHere(s)) a.push({ id: "liftSlab", label: "Lift the flat stone", hint: "15 min" });
-    if (mk && (mk.kind === "ruin" || mk.kind === "picture" || mk.kind === "stone"))
+    if (mk && (MANY[mk.kind] !== void 0 || mk.kind === "picture" || mk.kind === "stone"))
       a.push({
         id: "readMarks",
-        label: mk.kind === "ruin" ? "Look at the carvings" : "Look at the stone",
+        label: {
+          ruin: "Look at the carvings",
+          wall: "Look at the carvings",
+          seal: "Look at the sealed door",
+          gate: "Look at the signs on the door"
+        }[mk.kind] || "Look at the stone",
         hint: peek(s).n[mk.id] ? "in your notebook" : "15 min"
       });
   });
@@ -15637,7 +15865,11 @@
       cache: "On a cache",
       slab: "On a flat stone in the ground",
       stone: "On a standing stone",
-      ruin: "On the wall of a ruin"
+      ruin: "On the wall of a ruin",
+      wall: "On a wall far from the sun",
+      seal: "On a sealed door",
+      gate: "On the door of the locked place",
+      inner: "In a room behind a sealed door"
     }[note.d] || "On a stone";
   }
   var sceneText = (s, sc) => sc.text.replace("{beast}", X5().beastPic[s.civ.affinity] || "a beast");
@@ -17009,14 +17241,14 @@
     say(s, st.name + ", a hamlet. " + st.talk + " There is a well, and shelter.", "good");
   });
   NOTES.push((s) => {
-    const known = [];
+    const known2 = [];
     for (const id in s.areas) {
       const m = s.areas[id].map || (id === s.area ? s : null);
       if (m && m.sites) {
-        for (const k in m.sites) if (m.sites[k].kind === "hamlet" && m.sites[k].told) known.push(m.sites[k].name);
+        for (const k in m.sites) if (m.sites[k].kind === "hamlet" && m.sites[k].told) known2.push(m.sites[k].name);
       }
     }
-    return known.length ? [{ label: "Hamlets you have found", text: known.join(", ") + "." }] : [];
+    return known2.length ? [{ label: "Hamlets you have found", text: known2.join(", ") + "." }] : [];
   });
 
   // src/rules/tiers.js
@@ -17198,12 +17430,12 @@
       ] : [[door, find("vault"), false]],
       [find("vault"), s.quest.dest === "beacon" ? find("beacon") : find("shrine"), false]
     ];
-    for (const [a, b, known] of legs2) {
+    for (const [a, b, known2] of legs2) {
       if (!a || !b) continue;
       const pa = homePos(s, a.area, a.x, a.y), pb = homePos(s, b.area, b.x, b.y), n = Math.floor(Math.hypot(pb.x - pa.x, pb.y - pa.y) / 7);
       for (let i = 1; i <= n; i++) {
         const gx = Math.round(pa.x + (pb.x - pa.x) * i / (n + 1)), gy = Math.round(pa.y + (pb.y - pa.y) * i / (n + 1));
-        waterAt(s, gx, gy, known);
+        waterAt(s, gx, gy, known2);
       }
     }
     for (const [a, b] of legs2) road(s, a, b);
@@ -17237,7 +17469,7 @@
       put3(x, y);
     }
   }
-  function waterAt(s, gx, gy, known) {
+  function waterAt(s, gx, gy, known2) {
     const h = s.world.home, rx = Math.floor(gx / W), ry = Math.floor(gy / H), cx = wrap(h.cx + rx, s.world.cols), cy = wrap(h.cy + ry, s.world.rows), n = { id: regionId(s, cx, cy), cx, cy }, m = n.id === HOME ? s : regionMap(s, n), x0 = gx - rx * W, y0 = gy - ry * H;
     for (let rad = 0; rad < 5; rad++)
       for (let j = -rad; j <= rad; j++)
@@ -17248,8 +17480,8 @@
           for (const key3 in m.sites)
             if (m.sites[key3].kind === "town" && Math.abs(key3 % W - x) <= 3 && Math.abs(Math.floor(key3 / W) - y) <= 4) near2 = true;
           if (near2) continue;
-          m.sites[k] = { kind: "spring", foul: false, known, sure: true, seen: known };
-          if (known) {
+          m.sites[k] = { kind: "spring", foul: false, known: known2, sure: true, seen: known2 };
+          if (known2) {
             for (let b = -1; b <= 1; b++)
               for (let a = -1; a <= 1; a++) if (x + a >= 0 && y + b >= 0 && x + a < W && y + b < H) m.seen[idx(x + a, y + b)] = 1;
           }
@@ -17436,20 +17668,20 @@
   var levelId = (d, n) => d.id === "vault" ? "vault" + n : d.id + "." + n;
   SITE_NAME.cellar = "cellar stair";
   function rollDeeps(s, ev) {
-    const set = ev.set || genOf(s), r = stream(s.seed, "deeps"), X14 = D2(), w = s.world, pick = (a) => a[Math.floor(r() * a.length)], most = Math.max(1, set.depth), list2 = [];
+    const set = ev.set || genOf(s), r = stream(s.seed, "deeps"), X15 = D2(), w = s.world, pick = (a) => a[Math.floor(r() * a.length)], most = Math.max(1, set.depth), list2 = [];
     let n = 0;
     const add = (area, at) => {
-      const themes = X14.themes.filter((t3) => t3.entry.includes(at)), t2 = pick(themes), [lo, hi] = X14.depth, depth = clamp(lo + Math.floor(r() * (hi - lo + 1)), 1, most), unused = t2.names.filter((nm) => !list2.some((o) => o.name === nm || o.name === "the Lower " + nm.slice(4))), name = unused.length ? pick(unused) : "the Lower " + pick(t2.names).slice(4), d = { id: "d" + n++, theme: t2.id, name, area, at, depth };
+      const themes = X15.themes.filter((t3) => t3.entry.includes(at)), t2 = pick(themes), [lo, hi] = X15.depth, depth = clamp(lo + Math.floor(r() * (hi - lo + 1)), 1, most), unused = t2.names.filter((nm) => !list2.some((o) => o.name === nm || o.name === "the Lower " + nm.slice(4))), name = unused.length ? pick(unused) : "the Lower " + pick(t2.names).slice(4), d = { id: "d" + n++, theme: t2.id, name, area, at, depth };
       list2.push(d);
       return d;
     };
-    const per = X14.perRegion * set.dungeons;
+    const per = X15.perRegion * set.dungeons;
     for (let cy = 0; cy < w.rows; cy++)
       for (let cx = 0; cx < w.cols; cx++) {
         let k = Math.floor(per) + (r() < per - Math.floor(per) ? 1 : 0);
         for (; k > 0; k--) add(regionId(s, cx, cy), r() < 0.5 ? "cave" : "ruin");
       }
-    for (const t2 of [s.town].concat(s.towns || [])) if (t2 && r() < X14.townChance * set.dungeons) add(townId(t2), "town");
+    for (const t2 of [s.town].concat(s.towns || [])) if (t2 && r() < X15.townChance * set.dungeons) add(townId(t2), "town");
     const deepest = list2.slice().sort((a, b) => b.depth - a.depth)[0];
     if (deepest && deepest.depth >= 3) deepest.prize = makeArtifact(s, stream(s.seed, "deeps:art"), []);
     s.deeps = list2;
@@ -17945,11 +18177,11 @@
     return d.x === void 0 ? null : { area: d.area, x: d.x, y: d.y };
   }
   NOTES.push((s) => {
-    const known = deepsOf(s).filter((d) => d.entered);
-    return known.length ? [
+    const known2 = deepsOf(s).filter((d) => d.entered);
+    return known2.length ? [
       {
         label: "Below",
-        text: known.map(
+        text: known2.map(
           (d) => d.name + " (" + themeOf(d).name.toLowerCase() + ", " + d.depth + (d.cleared ? ", its heart dead" : "") + ")"
         ).join("; ") + "."
       }
@@ -18033,11 +18265,11 @@
   function rollSky(s, ev) {
     const set = ev.set || genOf(s), r = stream(s.seed, "sky");
     if (!(r() < set.sky)) return;
-    const X14 = K(), w = s.world, pickW3 = (list3) => {
+    const X15 = K(), w = s.world, pickW3 = (list3) => {
       let t2 = list3.reduce((a, e) => a + e.weight, 0) * r();
       for (const e of list3) if ((t2 -= e.weight) < 0) return e;
       return list3[0];
-    }, n = X14.places[0] + Math.floor(r() * (X14.places[1] - X14.places[0] + 1)), regions = [];
+    }, n = X15.places[0] + Math.floor(r() * (X15.places[1] - X15.places[0] + 1)), regions = [];
     for (let cy = 0; cy < w.rows; cy++)
       for (let cx = 0; cx < w.cols; cx++) {
         const d = sketchOf(s, cx, cy).danger;
@@ -18047,7 +18279,7 @@
     regions.sort((a, b) => a.k - b.k);
     const list2 = [];
     for (let i = 0; i < n && regions.length; i++) {
-      const kd = pickW3(X14.kinds.filter((k) => !k.rare)), at = regions.shift(), id = "s" + i;
+      const kd = pickW3(X15.kinds.filter((k) => !k.rare)), at = regions.shift(), id = "s" + i;
       const free = kd.names.filter((nm) => !list2.some((o) => o.name === nm));
       list2.push({
         id,
@@ -18059,7 +18291,7 @@
         levels: kd.levels
       });
     }
-    const moon = X14.kinds.find((k) => k.rare);
+    const moon = X15.kinds.find((k) => k.rare);
     if (moon && list2.length && regions.length && r() < 0.35) {
       const at = regions.pop();
       list2.push({
@@ -18073,7 +18305,7 @@
       });
     }
     s.skies = list2;
-    const F2 = X14.firstFlight, deepest = deepsOf(s).slice().sort((a, b) => b.depth - a.depth)[0], boots = makeItem(s, "wingboots", null, null, true);
+    const F2 = X15.firstFlight, deepest = deepsOf(s).slice().sort((a, b) => b.depth - a.depth)[0], boots = makeItem(s, "wingboots", null, null, true);
     if (r() < F2.shop || !deepest) {
       const towns = allTowns(s), t2 = towns[Math.floor(r() * towns.length)];
       t2.stock.push(boots);
@@ -19776,13 +20008,13 @@
   var carrying2 = (s, p, key3) => s.player.items.find((i) => i.plot === p.id && i.role === key3);
   var canNeed = (s, need) => need === "sky" ? true : need === "sea" ? !!s.world.sea : need === "realm" ? doorsOf(s).length > 0 : true;
   on("worldBorn", (s, d) => {
-    const r = stream(s.seed, "plots"), X14 = P2(), pickW3 = (list2, w) => {
+    const r = stream(s.seed, "plots"), X15 = P2(), pickW3 = (list2, w) => {
       let t2 = list2.reduce((a, e) => a + (e[w] || 0), 0) * r();
       for (const e of list2) if ((t2 -= e[w] || 0) < 0) return e;
       return list2[0];
     };
     s.plots = [];
-    const fits = X14.kinds.filter((k) => !k.needs || k.needs === "other" || canNeed(s, k.needs)), rolled = pickW3(fits, "main"), main = d.set && d.set.trouble && byId(X14.kinds, d.set.trouble) || rolled;
+    const fits = X15.kinds.filter((k) => !k.needs || k.needs === "other" || canNeed(s, k.needs)), rolled = pickW3(fits, "main"), main = d.set && d.set.trouble && byId(X15.kinds, d.set.trouble) || rolled;
     let n = 0;
     const add = (kind2, giver, isMain, link) => {
       const p = { id: "p" + n++, kind: kind2.id, giver, main: !!isMain, known: false, step: 0 };
@@ -19791,9 +20023,9 @@
       return p;
     };
     let mp = add(main, "town", true);
-    if (!mp) mp = add(byId(X14.kinds, "relic"), "town", true);
-    if (mp.kind !== "relic") add(byId(X14.kinds, "relic"), "town", false);
-    const towns = (s.towns || []).filter((t2) => !t2.realm), want = Math.min(towns.length, X14.side[0] + Math.floor(r() * (X14.side[1] - X14.side[0] + 1)));
+    if (!mp) mp = add(byId(X15.kinds, "relic"), "town", true);
+    if (mp.kind !== "relic") add(byId(X15.kinds, "relic"), "town", false);
+    const towns = (s.towns || []).filter((t2) => !t2.realm), want = Math.min(towns.length, X15.side[0] + Math.floor(r() * (X15.side[1] - X15.side[0] + 1)));
     for (let i = 0; i < want && towns.length; i++) {
       const t2 = towns.splice(Math.floor(r() * towns.length), 1)[0];
       for (let tries = 0; tries < 4; tries++) {
@@ -19802,7 +20034,7 @@
         if (s.plots.some((q) => q.kind === kind2.id)) continue;
         const beast = s.plots.find((q) => q.kind === "beast");
         let link = null;
-        if (kind2.id === "plague" && beast && r() < X14.linkChance) link = { place: "patch", item: "cure", at: beast.roles.lair };
+        if (kind2.id === "plague" && beast && r() < X15.linkChance) link = { place: "patch", item: "cure", at: beast.roles.lair };
         const p = add(kind2, townId(t2), false, link);
         if (p) {
           if (link) p.linked = beast.id;
@@ -19825,7 +20057,7 @@
       if (placeRoles(s, p, r, null)) s.plots.push(p);
     }
     const sides = s.plots.filter((q) => !q.main && q.kind !== "relic");
-    for (let i = 0; i + 1 < sides.length; i++) if (r() < X14.chainChance) sides[i].opens = sides[i + 1].id;
+    for (let i = 0; i + 1 < sides.length; i++) if (r() < X15.chainChance) sides[i].opens = sides[i + 1].id;
     s.track = mp.id;
     if (mp.kind === "relic") mp.known = false;
   });
@@ -19915,7 +20147,7 @@
   function finishPlot(s, p, ending) {
     if (p.done) return;
     p.done = true;
-    const k = kindOf5(p), X14 = P2();
+    const k = kindOf5(p), X15 = P2();
     say(s, fill2(s, p, ending || p.branch === "peace" && k.peaceEnd || k.end), "good");
     if (s.curses) {
       for (const a in s.curses) if (s.curses[a] === p.id) delete s.curses[a];
@@ -19927,9 +20159,9 @@
       s.over = { won: true, ending: fill2(s, p, k.end), plot: k.id };
       return;
     }
-    const coin = X14.reward.coin[0] + Math.floor(srand(s) * (X14.reward.coin[1] - X14.reward.coin[0] + 1));
+    const coin = X15.reward.coin[0] + Math.floor(srand(s) * (X15.reward.coin[1] - X15.reward.coin[0] + 1));
     s.player.coin += coin;
-    gainXp(s, X14.reward.xp);
+    gainXp(s, X15.reward.xp);
     say(s, "They give you " + coin + " coin for it.");
     emit(s, "plotDone", { id: p.id, kind: k.id });
     const next = plotById(s, p.opens);
@@ -20155,11 +20387,11 @@
   function relicSideDone(s) {
     const p = plotsOf(s).find((q) => q.kind === "relic");
     if (p) p.done = true;
-    const X14 = P2().relicSide;
+    const X15 = P2().relicSide;
     s.player.items = s.player.items.filter((i) => i.base !== "relic");
-    s.player.coin += X14.coin;
-    gainXp(s, X14.xp);
-    say(s, "The old story is ended, and this land remembers you for it: " + X14.coin + " coin, and a name in every town.", "good");
+    s.player.coin += X15.coin;
+    gainXp(s, X15.xp);
+    say(s, "The old story is ended, and this land remembers you for it: " + X15.coin + " coin, and a name in every town.", "good");
   }
   SOURCES.push({
     id: "plots",
@@ -20579,6 +20811,321 @@
     say(s, t2.name + ", a hamlet. " + (t2.talk || "") + " Every door is open to a traveller.", "good");
   });
 
+  // src/rules/carvings.js
+  var X14 = () => C.carvings;
+  var weakOf = (s, spi) => {
+    const list2 = X14().weak;
+    return list2[Math.floor(stream(homeSeed(s), "weak:" + s.species[spi].name)() * list2.length)];
+  };
+  var weakLine = (s, spi, where) => ({
+    t: [where === "land" ? "beast" : "keeper", "fear", weakOf(s, spi).id],
+    weak: spi,
+    text: X14().weakText[where].replace("{says}", weakOf(s, spi).says)
+  });
+  function beastsOf(s, area, m) {
+    const b = book(s);
+    b.w = b.w || {};
+    if (!b.w[area]) {
+      const list2 = [];
+      for (const c of m.creatures || []) if (c.key || c.lair || c.plot && s.species[c.sp].rare === "elder") list2.push(c.sp);
+      b.w[area] = [...new Set(list2)].sort((x, y) => x - y).slice(0, 3);
+    }
+    return b.w[area];
+  }
+  function guardOf(s, rec) {
+    if (rec.kind === "vault") return s.quest.guardSp;
+    const bottom = rec.kind === "deep" ? rec.deep + "." + rec.levels : rec.kind === "sky" ? rec.sky + "." + rec.levels : rec.water + "." + rec.levels;
+    const held2 = heldIn(s, bottom).find((h) => h.creature);
+    if (held2) return held2.creature.sp;
+    const bm = s.areas[bottom] && (bottom === s.area ? { creatures: s.creatures } : s.areas[bottom].map);
+    const c = bm && bm.creatures.find((q) => q.plot || q.warden);
+    if (c) return c.sp;
+    if (rec.kind === "deep") {
+      const l = (s.deepSpecies || {})[rec.theme];
+      return l ? l[l.length - 1] : null;
+    }
+    if (rec.kind === "sky") {
+      const l = (s.skySpecies || {})[rec.place], kd = byId(C.sky.kinds, rec.place);
+      return l && kd && kd.prize ? l[l.length - 1] : null;
+    }
+    return null;
+  }
+  function known(s) {
+    const c = foe(s), b = peek(s), out = /* @__PURE__ */ new Map();
+    if (!c || !scriptOn(s)) return [];
+    for (const id in b.n)
+      for (const l of b.n[id].l) {
+        if (l.weak !== c.sp) continue;
+        const w = tokens(l)[2], as = b.k[w] ? w : b.g[w], way = as && byId(X14().weak, as);
+        if (way) out.set(way.id, !!b.k[w]);
+      }
+    return [...out];
+  }
+  var canPay = (s, w) => Object.keys(w.cost).every((k) => s.player[k] >= w.cost[k]);
+  ACTIONS.push((s, st, a) => {
+    if (!s.combat) return;
+    for (const [id, sure] of known(s)) {
+      const w = byId(X14().weak, id);
+      if (canPay(s, w))
+        a.push({ id: "scare", arg: id, label: w.label, hint: (sure ? "as is written" : "your guess") + ", " + w.hint });
+    }
+  });
+  function scare(s, id) {
+    if (!known(s).some(([k]) => k === id)) return false;
+    return turn(s, () => {
+      const w = byId(X14().weak, id), c = foe(s), sp = spOf(s, c), it = (t2) => t2.replace("{it}", sp.name);
+      if (!canPay(s, w)) return false;
+      for (const k in w.cost) s.player[k] = Math.max(0, s.player[k] - w.cost[k]);
+      if (weakOf(s, c.sp).id !== id) return clog(s, it(w.fails));
+      if (s.combat.scared) return clog(s, "The " + sp.name + " has seen that now, and only blinks.");
+      s.combat.scared = 1;
+      s.combat.cowed = X14().cowed.turns;
+      if (!c.scared) c.ac -= X14().cowed.ac;
+      c.scared = 1;
+      const id0 = c.id;
+      emit(s, "scared", { sp: c.sp, id });
+      hurt(s, c, Math.max(1, Math.round(c.hpMax * X14().cowed.share)), it(w.does) + " It is hurt");
+      const b = peek(s);
+      for (const n in b.n) for (const l of b.n[n].l) if (l.weak === c.sp) agree(s, tokens(l));
+      gainXp(s, 10);
+      return id0;
+    });
+  }
+  function makeDoor2(s, id, kind2, words) {
+    const r = stream(s.seed, "seal:" + id), D3 = X14().doors, all = D3.ring.map((q) => q[0]), from = words && words.length >= D3.press + 1 ? words.slice() : all.slice(), draw2 = (list2) => list2.splice(Math.floor(r() * list2.length), 1)[0], answer = [];
+    for (let i = 0; i < D3.press; i++) answer.push(draw2(from));
+    const no = r() < D3.notChance ? draw2(from) : null, ring3 = answer.concat(no || []), rest2 = all.filter((w) => !ring3.includes(w));
+    while (ring3.length < D3.shown) ring3.push(draw2(rest2));
+    for (let i = ring3.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [ring3[i], ring3[j]] = [ring3[j], ring3[i]];
+    }
+    const t2 = ["open", "door", ...answer], at = 3 + Math.floor(r() * 3);
+    if (no) t2.splice(at, 0, "not", no);
+    const word = (w) => D3.ring.find((q) => q[0] === w)[1], said = answer.map(word);
+    if (no) said.splice(at - 2, 0, "not " + word(no));
+    return { id, kind: kind2, t: t2, ring: ring3, answer, text: "Open the door: " + said.join(", ") + "." };
+  }
+  var doorLine = (d) => ({ t: d.t, seal: d.id, text: d.text });
+  var isOpen = (s, id) => !!(peek(s).o || {})[id];
+  function sealHere(s) {
+    const mk = markHere(s);
+    return mk && mk.door || null;
+  }
+  function trySeal(s, picks) {
+    const d = sealHere(s);
+    if (!d || s.over || isOpen(s, d.id) || !Array.isArray(picks) || picks.length !== X14().doors.press) return false;
+    copyHere(s);
+    if (picks.join() !== d.answer.join()) {
+      advance(s, X14().doors.wrong, "rest");
+      if (!s.over) say(s, "The stones sink, grind, and slowly come back. That is not what it asks.");
+      emit(s, "sealTried", { id: d.id, open: false });
+      return true;
+    }
+    const b = book(s);
+    (b.o = b.o || {})[d.id] = 1;
+    gainXp(s, 25);
+    let text = X14().inside[d.kind];
+    if (d.kind === "vault") {
+      const v = findSite(s, "vault");
+      if (v) v.st.open = true;
+    } else if (d.kind === "room") text = openRoom(s, d);
+    say(s, X14().inside.open + " " + text, "good");
+    emit(s, "sealTried", { id: d.id, open: true, text });
+    if (d.kind === "room") readNew(s);
+    agree(s, d.t);
+    return true;
+  }
+  function copyHere(s) {
+    const mk = markHere(s);
+    if (mk) copy(s, mk);
+  }
+  var leave = (s, it) => {
+    const k = idx(s.player.x, s.player.y), d = s.depots[k] || (s.depots[k] = { water: 0, fuel: 0, items: [] });
+    d.items.push(it);
+  };
+  function openRoom(s, d) {
+    const r = stream(s.seed, "room:" + d.id), b = book(s), I = X14().inside, area = s.area, k = idx(s.player.x, s.player.y), note = { a: area, k, d: "inner", l: [], at: Math.round(s.time) };
+    let text = "";
+    if (b.best === d.id) {
+      const A4 = s.artifacts || {}, have = s.player.items.concat(s.town.stock, A4.vault || [], A4.region && A4.region.item || []), it = makeArtifact(s, r, have.map((q) => q.art).filter(Boolean));
+      it.known = true;
+      leave(s, it);
+      text = I.best.replace("{item}", itemName(it));
+    } else {
+      const n = I.coin[0] + Math.floor(r() * (I.coin[1] - I.coin[0] + 1)), it = genItem(s, { civ: true, relic: true, noConsumables: true });
+      it.known = true;
+      s.player.coin += n;
+      leave(s, it);
+      text = I.room.replace("{coin}", n).replace("{item}", itemName(it));
+    }
+    const scenes = C.script.scenes, sc = scenes[Math.floor(r() * scenes.length)], ax = AXES.filter((a) => a !== "habit"), axis = ax.find((a) => !s.civKnown[a]) || ax[Math.floor(r() * ax.length)], h = C.script.history[axis], line = (l) => note.l.push(Object.assign({}, l, { t: l.t.join(" ") }));
+    line({ t: sc.t, scene: sc.id });
+    if (area === "overworld" && !b.best) {
+      const best = bestDoor(s);
+      if (best) {
+        b.best = best.door;
+        line({
+          t: ["gift", "not", "open", "door", "road"].concat(wayWords(best.dx, best.dy)),
+          text: X14().best.replace(
+            "{way}",
+            tellWay(best.dx, best.dy).replace(/^(\w+)/, "$1 " + (Math.abs(best.dx || best.dy) === 1 ? "country" : "countries"))
+          ),
+          site: best.area + ":" + best.k
+        });
+      }
+    }
+    line({ t: (h[s.civ[axis]] || h.any).t, axis });
+    b.n[d.id + ":in"] = note;
+    return text;
+  }
+  function bestDoor(s) {
+    const w = s.world, off = (a, b, n) => (a - b + n + Math.floor(n / 2)) % n - Math.floor(n / 2), r = stream(s.seed, "best"), opts = [];
+    for (const id of Object.keys(s.areas).sort()) {
+      const rec = s.areas[id];
+      if (rec.kind !== "region" || rec.realm || id === "overworld" || !rec.map) continue;
+      const dx = off(rec.cx, w.home.cx, w.cols), dy = off(rec.cy, w.home.cy, w.rows);
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > 1) continue;
+      const mk = marksIn(s, id).find((m) => m.door && m.door.kind === "room");
+      if (mk && !isOpen(s, mk.door.id)) opts.push({ area: id, k: mk.k, door: mk.door.id, dx, dy });
+    }
+    return opts.length ? opts[Math.floor(r() * opts.length)] : null;
+  }
+  var SHAFT = 9;
+  function takeShaft(s) {
+    const d = sealHere(s), rec = areaRec(s);
+    if (s.over || !d || d.kind !== "shaft" || !isOpen(s, d.id)) return false;
+    advance(s, 15, "rest");
+    if (s.over) return true;
+    const to = Math.min(rec.levels, rec.level + SHAFT), v = rec.kind === "vault" ? findSite(s, "vault") : null, dg = v ? null : deepById(s, rec.deep);
+    for (let n = rec.level; n < to; n++) {
+      const down = Object.keys(s.sites).find((q) => s.sites[q].kind === "stairsDown");
+      if (down === void 0) break;
+      s.player.x = down % W;
+      s.player.y = Math.floor(down / W);
+      if (v)
+        enterArea(s, "vault" + (n + 1), {
+          kind: "vault",
+          indoor: true,
+          dark: true,
+          level: n + 1,
+          levels: v.st.floors.length,
+          floor: v.st.floors[n]
+        });
+      else enterArea(s, levelId(dg, n + 1), levelRec(s, dg, n + 1));
+    }
+    reveal(s, s.player.x, s.player.y, sightRadius(s), true);
+    if (dg) emit(s, "levelEntered", { deep: dg.id, level: areaRec(s).level });
+    say(s, "Down and down, with the walls close on both sides. Level " + areaRec(s).level + " of " + rec.levels + ".");
+    return true;
+  }
+  ACTIONS.push((s, st, a) => {
+    if (s.combat || !scriptOn(s)) return;
+    const d = sealHere(s);
+    if (d && d.kind === "shaft" && isOpen(s, d.id))
+      a.push({
+        id: "takeShaft",
+        label: "Take the straight stair down",
+        hint: "to level " + Math.min(areaRec(s).levels, 1 + SHAFT)
+      });
+  });
+  KEEPERS.region = (s, rec, m) => beastsOf(s, rec.id, m).join();
+  MARKERS.region = (s, rec, m, out) => {
+    const ruins = out.list.filter((q) => q.kind === "ruin"), pics = out.list.filter((q) => q.kind === "picture"), home = rec.id === "overworld";
+    const at = ruins[home ? 1 : 0] || ruins[0];
+    if (at) {
+      const ring3 = X14().doors.ring.map((q) => q[0]), shown2 = home ? ring3.filter((w) => out.list.some((q) => q.lines.some((l) => l.scene && l.t.includes(w)))) : null;
+      at.door = makeDoor2(s, at.id, "room", shown2);
+      at.lines.push(doorLine(at.door));
+    }
+    beastsOf(s, rec.id, m).forEach((spi, i) => {
+      const mk = ruins[ruins.length - 1 - i % Math.max(1, ruins.length)] || pics[i % Math.max(1, pics.length)];
+      if (mk) mk.lines.push(weakLine(s, spi, "land"));
+    });
+    if (s.realm) {
+      const B = X14().beyond, l = B[s.civ.doom] || B.any, mk = ruins[0] || pics[0];
+      if (mk) mk.lines.push({ t: l.t, text: l.text });
+    }
+    for (const k in m.sites)
+      if (m.sites[k].kind === "vault") {
+        const door = makeDoor2(s, rec.id + ":" + k, "vault");
+        out.list.push({ id: door.id, area: rec.id, k: +k, kind: "gate", lines: [doorLine(door)], door });
+      }
+  };
+  var LEVEL_KINDS = ["vault", "deep", "sky", "sea"];
+  for (const kind2 of LEVEL_KINDS) {
+    KEEPERS[kind2] = (s, rec, m) => {
+      const b = book(s);
+      b.b = b.b || {};
+      if (b.b[rec.id] === void 0) b.b[rec.id] = sited(s, rec, m);
+      return b.b[rec.id];
+    };
+    MARKERS[kind2] = (s, rec, m, out) => {
+      const b = book(s);
+      if (!b.b[rec.id]) return;
+      const [wall, to, way, seal, guard2] = b.b[rec.id].split("."), k = +wall, dx = +to % W - k % W, dy = Math.floor(+to / W) - Math.floor(k / W), lines2 = [], place = X14().places[rec.place], sp = guard2 ? +guard2 : null;
+      if (rec.level === 1 && place) lines2.push({ t: place.t, text: place.text });
+      if (sp !== null && s.species[sp]) lines2.push(weakLine(s, sp, "deep"));
+      if (way !== "-")
+        lines2.push({
+          t: { down: ["road", "under"], up: ["road", "up"], gift: ["gift"] }[way].concat(wayWords(dx, dy)),
+          text: X14().ways[way].replace("{way}", tellWay(dx, dy)),
+          spot: +to
+        });
+      if (lines2.length) out.list.push({ id: rec.id + ":" + k, area: rec.id, k, kind: "wall", lines: lines2 });
+      if (seal && seal !== "-") {
+        const door = makeDoor2(s, rec.id + ":" + seal, "shaft");
+        out.list.push({ id: door.id, area: rec.id, k: +seal, kind: "seal", lines: [doorLine(door)], door });
+      }
+    };
+  }
+  function sited(s, rec, m) {
+    if (rec.kind === "sky" && !X14().places[rec.place]) return "";
+    if (rec.kind === "sea" && !X14().places[rec.place]) return "";
+    if (!rec.entry) return "";
+    const start3 = idx(rec.entry.x, rec.entry.y), sites = Object.keys(m.sites), on4 = sites.find((k) => m.sites[k].kind === "stairsDown" || m.sites[k].kind === "skyway" && !m.sites[k].back), hoard = on4 === void 0 && Object.keys(m.depots || {}).find((k) => {
+      const d = m.depots[k];
+      return d.prize || d.skyPrize || d.seaPrize || d.items.some((i) => i.base === "relic");
+    }), to = on4 !== void 0 ? +on4 : hoard ? +hoard : null, way = to === null ? "-" : on4 === void 0 ? "gift" : rec.kind === "sky" ? "up" : "down";
+    const from = new Array(W * H).fill(-1), far = new Array(W * H).fill(-1), q = [start3], open = (i) => m.terrain[i] === FLOOR, busy = (i) => m.sites[i] || (m.depots || {})[i];
+    far[start3] = 0;
+    for (let h = 0; h < q.length; h++)
+      for (const j of [q[h] + 1, q[h] - 1, q[h] + W, q[h] - W])
+        if (j >= 0 && j < W * H && open(j) && far[j] < 0) {
+          far[j] = far[q[h]] + 1;
+          from[j] = q[h];
+          q.push(j);
+        }
+    let wall = null;
+    if (to !== null && far[to] > 0) {
+      const path2 = [];
+      for (let i = to; i >= 0 && i !== start3; i = from[i]) path2.unshift(i);
+      wall = path2.find(
+        (i) => i !== to && !busy(i) && wayWords(to % W - i % W, Math.floor(to / W) - Math.floor(i / W)).length <= 7
+      );
+    }
+    if (wall === null || wall === void 0) wall = q.find((i) => i !== start3 && !busy(i));
+    if (wall === void 0) return "";
+    let seal = "-";
+    if (rec.level === 1 && rec.levels >= 3 && (rec.kind === "vault" || rec.kind === "deep")) {
+      const r = stream(s.seed, "shaft:" + rec.id), by = q.filter(
+        (i) => far[i] >= 5 && i !== wall && !busy(i) && [i + 1, i - 1, i + W, i - W].some((j) => m.terrain[j] === WALL)
+      );
+      if (by.length) seal = by[Math.floor(r() * by.length)];
+    }
+    return [wall, to === null ? wall : to, wall === to ? "-" : way, seal, rec.level === 1 ? guardOf(s, rec) ?? "" : ""].join(".");
+  }
+  LORE.push((s, sp) => {
+    if (!scriptOn(s)) return false;
+    const L4 = X14().lore, n = s.town.lost ? L4.lost : L4.town, r = stream(s.seed, "lore:" + s.town.name), name = (t2) => t2.replace(/\{name\}/g, s.civ.name), axes = ["affinity", "style", "age", "doom"].filter((a) => !s.civKnown[a]), signs = L4.order.filter((id) => !isKnown(s, id)).slice(0, n.signs);
+    s.known.civ = true;
+    sp.push(name(s.town.lost ? L4.lostSays : L4.says));
+    for (let i = 0; i < n.traits && axes.length; i++) learn(s, axes.splice(Math.floor(r() * axes.length), 1)[0]);
+    if (signs.length) tellSigns(s, signs, s.town.elder + " draws you " + (signs.length === 1 ? "a sign" : "some signs"));
+    sp.push(L4.more);
+    return true;
+  });
+
   // src/rules/theme.js
   var byTheme = (id) => (C.themes || []).find((t2) => t2.id === id) || null;
   function rolledTheme(s) {
@@ -20768,6 +21315,14 @@
 
   // src/rules/index.js
   var api = {
+    beastsOf,
+    guardOf,
+    sealOpen: isOpen,
+    scare,
+    sealHere,
+    takeShaft,
+    trySeal,
+    weakOf,
     canRead,
     guessSign,
     hiddenIn,
@@ -21099,6 +21654,8 @@
     "takeThing",
     "readMarks",
     "liftSlab",
+    "trySeal",
+    "takeShaft",
     "knock",
     "amends",
     "talkUse"
@@ -21118,6 +21675,7 @@
     "smite",
     "mend",
     "flee",
+    "scare",
     "identify",
     "useItem",
     "setCharacter",
@@ -21554,14 +22112,14 @@
     if (d) h = mx === r ? (g - b) / d % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
     h = ((h * 60 + deg) % 360 + 360) % 360;
     s = Math.max(0, Math.min(1, s * sat));
-    const C22 = (1 - Math.abs(2 * l - 1)) * s, X14 = C22 * (1 - Math.abs(h / 60 % 2 - 1)), m = l - C22 / 2, k = Math.floor(h / 60);
+    const C22 = (1 - Math.abs(2 * l - 1)) * s, X15 = C22 * (1 - Math.abs(h / 60 % 2 - 1)), m = l - C22 / 2, k = Math.floor(h / 60);
     const [r1, g1, b1] = [
-      [C22, X14, 0],
-      [X14, C22, 0],
-      [0, C22, X14],
-      [0, X14, C22],
-      [X14, 0, C22],
-      [C22, 0, X14]
+      [C22, X15, 0],
+      [X15, C22, 0],
+      [0, C22, X15],
+      [0, X15, C22],
+      [X15, 0, C22],
+      [C22, 0, X15]
     ][k % 6];
     return [r1 + m, g1 + m, b1 + m];
   }
@@ -21586,9 +22144,9 @@
     return biome && biome.parts && biome.parts.climate || biome && L3().biomeClimate[biome.id] || "temperate";
   }
   function oddLook(seed2, region) {
-    const X14 = L3(), pick = (r) => X14.odd[Math.floor(r * X14.odd.length) % X14.odd.length];
-    if (roll2(seed2, "look:world") < X14.worldChance) return pick(roll2(seed2, "look:world:which"));
-    if (region && region !== "overworld" && roll2(seed2, "look:" + region) < X14.countryChance)
+    const X15 = L3(), pick = (r) => X15.odd[Math.floor(r * X15.odd.length) % X15.odd.length];
+    if (roll2(seed2, "look:world") < X15.worldChance) return pick(roll2(seed2, "look:world:which"));
+    if (region && region !== "overworld" && roll2(seed2, "look:" + region) < X15.countryChance)
       return pick(roll2(seed2, "look:which:" + region));
     return null;
   }
@@ -21624,8 +22182,8 @@
     ].join("|");
     let o = KEPT2.get(key3);
     if (o) return o;
-    const X14 = L3(), cl = X14.climates[ctx.climate] || X14.climates.temperate;
-    o = layer(fresh(X14.base), cl);
+    const X15 = L3(), cl = X15.climates[ctx.climate] || X15.climates.temperate;
+    o = layer(fresh(X15.base), cl);
     o.names = [cl.name];
     const v = cl.vary || { hue: [0, 0], sat: 0 }, dh = v.hue[0] + roll2(ctx.seed, "look:hue:" + ctx.climate) * (v.hue[1] - v.hue[0]), ds = 1 + (roll2(ctx.seed, "look:sat:" + ctx.climate) * 2 - 1) * v.sat;
     if (dh || v.sat)
@@ -21633,33 +22191,33 @@
     o.turned = Math.round(dh);
     if (ctx.biomeSky !== null && ctx.biomeSky !== void 0) {
       const bs = hex(ctx.biomeSky);
-      o.horizon = mix(o.horizon, bs, X14.biomeSky);
-      o.fog = mix(o.fog, bs, X14.biomeSky);
+      o.horizon = mix(o.horizon, bs, X15.biomeSky);
+      o.fog = mix(o.fog, bs, X15.biomeSky);
     }
     const odd = ctx.realm === null ? oddLook(ctx.seed, ctx.region) : null;
     if (odd) layer(o, odd);
     if (ctx.realm !== null && ctx.realm !== void 0) {
-      layer(o, X14.realm.style);
+      layer(o, X15.realm.style);
       layer(o, realmPalette(ctx.realm));
     }
-    layer(o, X14.years[ctx.year]);
-    if (X14.troubles[ctx.trouble]) layer(o, X14.troubles[ctx.trouble], X14.troubleK);
-    if (ctx.cursed) layer(o, X14.troubles.curse, X14.curseK);
-    layer(o, X14.rares[ctx.rare]);
+    layer(o, X15.years[ctx.year]);
+    if (X15.troubles[ctx.trouble]) layer(o, X15.troubles[ctx.trouble], X15.troubleK);
+    if (ctx.cursed) layer(o, X15.troubles.curse, X15.curseK);
+    layer(o, X15.rares[ctx.rare]);
     if (KEPT2.size > 64) KEPT2.clear();
     KEPT2.set(key3, o);
     return o;
   }
   function lookFor(ctx, day, dusk, storm) {
-    const X14 = L3(), d = dayLook(ctx), o = { names: d.names.slice(), turned: d.turned };
+    const X15 = L3(), d = dayLook(ctx), o = { names: d.names.slice(), turned: d.turned };
     for (const c of COLS) o[c] = d[c].slice();
     for (const n of NUMS) o[n] = d[n];
     if (storm !== null && storm !== void 0) {
-      layer(o, X14.weather.storm);
-      layer(o, X14.weather[storm]);
+      layer(o, X15.weather.storm);
+      layer(o, X15.weather[storm]);
     }
-    if (dusk > 0) layer(o, X14.dusk, dusk * (0.4 + 0.6 * day));
-    if (day < 1) layer(o, X14.night, 1 - (day === void 0 ? 1 : day));
+    if (dusk > 0) layer(o, X15.dusk, dusk * (0.4 + 0.6 * day));
+    if (day < 1) layer(o, X15.night, 1 - (day === void 0 ? 1 : day));
     return o;
   }
 
@@ -28390,14 +28948,14 @@ if (uv.x > ${SKIN.fire - 400}.0) transformed.x += sin(windTime * 9.0 + position.
       for (let i = 0; i < 6; i++)
         T7.w(P4.box(1.25, 0.09, 0.2), dk(DARKWOOD, 0.9 + i % 3 * 0.12), { y: 0.045, z: -1.4 + i * 0.56, ry: (r() - 0.5) * 0.08 });
       const side2 = (a, b, c, d) => grid(2, 1, false, (q, k) => q ? k ? c : d : k ? b : a);
-      const X14 = 0.62, x = 0.46, Z2 = 0.85, z = 0.66, Y2 = 1.25, y = 0.48;
-      T7.w(side2([-X14, Y2, Z2], [X14, Y2, Z2], [x, y, z], [-x, y, z]), WOOD);
-      T7.w(side2([X14, Y2, -Z2], [-X14, Y2, -Z2], [-x, y, -z], [x, y, -z]), WOOD);
-      T7.w(side2([X14, Y2, Z2], [X14, Y2, -Z2], [x, y, -z], [x, y, z]), dk(WOOD, 0.88));
-      T7.w(side2([-X14, Y2, -Z2], [-X14, Y2, Z2], [-x, y, z], [-x, y, -z]), dk(WOOD, 0.88));
+      const X15 = 0.62, x = 0.46, Z2 = 0.85, z = 0.66, Y2 = 1.25, y = 0.48;
+      T7.w(side2([-X15, Y2, Z2], [X15, Y2, Z2], [x, y, z], [-x, y, z]), WOOD);
+      T7.w(side2([X15, Y2, -Z2], [-X15, Y2, -Z2], [-x, y, -z], [x, y, -z]), WOOD);
+      T7.w(side2([X15, Y2, Z2], [X15, Y2, -Z2], [x, y, -z], [x, y, z]), dk(WOOD, 0.88));
+      T7.w(side2([-X15, Y2, -Z2], [-X15, Y2, Z2], [-x, y, z], [-x, y, -z]), dk(WOOD, 0.88));
       T7.m(P4.box(1.34, 0.1, 0.09), IRON, { y: Y2, z: Z2 });
       T7.m(P4.box(1.34, 0.1, 0.09), IRON, { y: Y2, z: -Z2 });
-      both((s) => T7.m(P4.box(0.09, 0.1, 1.72), IRON, { x: s * X14, y: Y2 }));
+      both((s) => T7.m(P4.box(0.09, 0.1, 1.72), IRON, { x: s * X15, y: Y2 }));
       both(
         (s) => both((e) => {
           T7.m(raw(P4.cyl(0.24, 0.24, 0.09, 14).rotateZ(PI2 / 2)), dk(IRON, 1.25), { x: s * 0.44, y: 0.38, z: e * 0.45 });
@@ -34169,11 +34727,11 @@ if ( length( vViewPosition ) < ${near2.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
     return s - Math.floor(s);
   };
   function shove(x, y, z, k) {
-    const a = Math.sin(x * 0.61 + z * 0.37 + y * 0.9) + Math.sin(x * 0.23 - z * 0.71 + 2.1), b = Math.sin(z * 0.57 - x * 0.31 + y * 0.8 + 1.3) + Math.sin(z * 0.27 + x * 0.66 + 4), X14 = Math.round(x * 16), Y2 = Math.round(y * 16), Z2 = Math.round(z * 16);
+    const a = Math.sin(x * 0.61 + z * 0.37 + y * 0.9) + Math.sin(x * 0.23 - z * 0.71 + 2.1), b = Math.sin(z * 0.57 - x * 0.31 + y * 0.8 + 1.3) + Math.sin(z * 0.27 + x * 0.66 + 4), X15 = Math.round(x * 16), Y2 = Math.round(y * 16), Z2 = Math.round(z * 16);
     return [
-      (a * 0.2 + (hash6(X14, Y2, Z2) - 0.5) * 0.62) * k,
-      (hash6(Y2, Z2, X14) - 0.5) * 0.4 * k,
-      (b * 0.2 + (hash6(Z2, X14, Y2) - 0.5) * 0.62) * k
+      (a * 0.2 + (hash6(X15, Y2, Z2) - 0.5) * 0.62) * k,
+      (hash6(Y2, Z2, X15) - 0.5) * 0.4 * k,
+      (b * 0.2 + (hash6(Z2, X15, Y2) - 0.5) * 0.62) * k
     ];
   }
   function sheet2(nu, nv, at, col, k) {
@@ -34678,7 +35236,7 @@ if ( length( vViewPosition ) < ${near2.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
   function puffs() {
     if (PUFFS) return PUFFS;
     const N3 = 256, C5 = 12, out = new Uint8Array(N3 * N3 * 4), h = (x, y, k) => hash6((x % C5 + C5) % C5, (y % C5 + C5) % C5, k), soft = (x, y, n) => {
-      const X14 = x / N3 * n, Y2 = y / N3 * n, i = Math.floor(X14), j = Math.floor(Y2), u = X14 - i, v = Y2 - j, s = u * u * (3 - 2 * u), t2 = v * v * (3 - 2 * v), g = (a, b) => hash6(a % n, b % n, n);
+      const X15 = x / N3 * n, Y2 = y / N3 * n, i = Math.floor(X15), j = Math.floor(Y2), u = X15 - i, v = Y2 - j, s = u * u * (3 - 2 * u), t2 = v * v * (3 - 2 * v), g = (a, b) => hash6(a % n, b % n, n);
       return (g(i, j) * (1 - s) + g(i + 1, j) * s) * (1 - t2) + (g(i, j + 1) * (1 - s) + g(i + 1, j + 1) * s) * t2;
     };
     for (let y = 0; y < N3; y++)
@@ -35063,14 +35621,14 @@ void main(){
   function sign(k, id, color, x, y, z, s, ry) {
     const turn5 = ry || 0;
     (SIGNS[id] || SIGNS.owl)((g, dx, dy, dz, rz, c) => {
-      const X14 = dx * s, Z2 = (dz || 0) * s;
+      const X15 = dx * s, Z2 = (dz || 0) * s;
       k.add(
         g,
         c || color,
         {
-          x: x + X14 * Math.cos(turn5) + Z2 * Math.sin(turn5),
+          x: x + X15 * Math.cos(turn5) + Z2 * Math.sin(turn5),
           y: y + dy * s,
-          z: z - X14 * Math.sin(turn5) + Z2 * Math.cos(turn5),
+          z: z - X15 * Math.sin(turn5) + Z2 * Math.cos(turn5),
           s,
           ry: turn5,
           rz: rz || 0
@@ -35994,18 +36552,99 @@ void main(){
     const n = R.notebook(V.S).n[id];
     if (!n) return;
     const raw2 = [...new Set(n.l.flatMap(toks))].filter((w) => !R.notebook(V.S).k[w]).length;
-    show(n.d === "ruin" ? "Cut in the walls" : "Cut in the stone", [
+    const seal = n.d !== "inner" && R.sealHere(V.S);
+    show(
+      {
+        ruin: "Cut in the walls",
+        wall: "Cut in the wall",
+        seal: "A sealed door",
+        gate: "Signs on the door",
+        inner: "The room behind the door"
+      }[n.d] || "Cut in the stone",
+      [
+        el(
+          "div",
+          { cls: "slab" },
+          n.l.map((l) => carving(n, l, (w) => openSign(w, () => openCarvings(id))))
+        ),
+        n.d === "inner" && behind && el("p", { text: behind }),
+        seal && sealEl(seal, id),
+        el("p", {
+          cls: "note",
+          text: raw2 ? "Tap a sign to see where you have met it, and to note a guess. All this is in your Notebook now." : "You can read every sign of it."
+        }),
+        btn("Notebook", () => openNotebook())
+      ]
+    );
+  }
+  var pressed = [];
+  var figSvg = (f2) => svg("svg", { viewBox: "-4 -4 108 108", class: "fig", "aria-hidden": "true" }, [
+    svg("path", {
+      d: FIG[f2],
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 4.4,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round"
+    })
+  ]);
+  var FIG_OF = { fire: "flame", stone: "slab", gift: "pot", water: "pool", grain: "sheaf" };
+  function sealEl(d, id) {
+    const X15 = R.C.carvings.doors;
+    if (R.sealOpen(V.S, d.id))
+      return el("p", {
+        text: d.kind === "room" ? "The door stands open. The room behind it is bare now." : "The door stands open."
+      });
+    if (pressed.of !== d.id) pressed = [], pressed.of = d.id;
+    const beast = FIG[V.S.civ.affinity] ? V.S.civ.affinity : "ox", again = () => box4.replaceWith(sealEl(d, id));
+    const box4 = el("div", { cls: "seal" }, [
+      el("p", {
+        text: wrong === d.id ? "The stones sink, grind, and slowly come back. That is not what it asks." : "A door of stone with no handle. Eight pictures stand round it, each on a stone that gives a little under your hand. The last line above is cut over it."
+      }),
       el(
         "div",
-        { cls: "slab" },
-        n.l.map((l) => carving(n, l, (w) => openSign(w, () => openCarvings(id))))
+        { cls: "ring" },
+        d.ring.map((w) => {
+          const n = pressed.indexOf(w), [, words] = X15.ring.find((q) => q[0] === w);
+          return el(
+            "button",
+            {
+              type: "button",
+              cls: "press" + (n >= 0 ? " in" : ""),
+              title: words,
+              on: () => {
+                if (n >= 0) pressed.splice(n, 1);
+                else if (pressed.length < X15.press) pressed.push(w);
+                again();
+              }
+            },
+            [figSvg(FIG_OF[w] || (w === "beast" ? beast : w)), el("i", { text: n >= 0 ? String(n + 1) : words })]
+          );
+        })
       ),
-      el("p", {
-        cls: "note",
-        text: raw2 ? "Tap a sign to see where you have met it, and to note a guess. All this is in your Notebook now." : "You can read every sign of it."
-      }),
-      btn("Notebook", () => openNotebook())
+      el("div", { cls: "row" }, [
+        pressed.length === X15.press ? btn("Press these three", () => {
+          const p = pressed.slice();
+          pressed = [];
+          tryDoor(d, p, id);
+        }) : el("span", { cls: "note", text: "Choose three, in order. If they are wrong it takes half an hour to settle." })
+      ])
     ]);
+    return box4;
+  }
+  var press = () => {
+  };
+  var wrong = null;
+  var behind = "";
+  R.on("sealTried", (s, d) => behind = d.text || "");
+  function tryDoor(d, picks, id) {
+    press(() => R.trySeal(V.S, picks));
+    if (V.S.over || V.S.combat) return;
+    const open = R.sealOpen(V.S, d.id);
+    wrong = open ? null : d.id;
+    openCarvings(open && R.notebook(V.S).n[d.id + ":in"] ? d.id + ":in" : id);
+    wrong = null;
+    behind = "";
   }
   var tab = "signs";
   function openNotebook(which) {
@@ -36070,25 +36709,35 @@ void main(){
     show("Notebook", body);
   }
   function placeOf2(n) {
-    const S5 = V.S, kind2 = n.who || { ruin: "A ruin", stone: "A standing stone", picture: "A picture stone", slab: "A flat stone" }[n.d] || "A stone";
+    const S5 = V.S, kind2 = n.who || {
+      ruin: "A ruin",
+      stone: "A standing stone",
+      picture: "A picture stone",
+      slab: "A flat stone",
+      wall: "A wall",
+      seal: "A sealed door",
+      gate: "The door of the locked place",
+      inner: "A sealed room"
+    }[n.d] || "A stone";
     if (n.a !== S5.area) return kind2 + (R.regionName && S5.areas[n.a] ? ", in " + country(n.a) : "");
     const dx = n.k % R.W - S5.player.x, dy = Math.floor(n.k / R.W) - S5.player.y;
     return kind2 + (dx || dy ? ", " + [dx ? Math.abs(dx) + (dx > 0 ? " east" : " west") : "", dy ? Math.abs(dy) + (dy > 0 ? " south" : " north") : ""].filter(Boolean).join(" and ") + " of you" : ", here");
   }
   var country = (a) => {
     const rec = V.S.areas[a], b = rec && R.byId(R.C.biomes, rec.biome);
-    return a === "overworld" ? "your first country" : b ? b.name : "another country";
+    const below = rec && { vault: "the locked place", deep: "a dungeon", sky: "a place in the sky", sea: "a place under the water" }[rec.kind];
+    return below ? below : a === "overworld" ? "your first country" : b ? b.name : "another country";
   };
   function openSign(id, back) {
-    const S5 = V.S, b = R.notebook(S5), L4 = R.lexicon(S5), seen4 = R.met(S5)[id] || [], known = b.k[id], again = () => openSign(id, back), parts2 = L4.by[id].parts;
+    const S5 = V.S, b = R.notebook(S5), L4 = R.lexicon(S5), seen4 = R.met(S5)[id] || [], known2 = b.k[id], again = () => openSign(id, back), parts2 = L4.by[id].parts;
     const body = [
-      el("div", { cls: "signhead " + (known ? "known" : b.g[id] ? "guess" : "raw") }, [
+      el("div", { cls: "signhead " + (known2 ? "known" : b.g[id] ? "guess" : "raw") }, [
         signSvg(id, "big"),
         el("div", null, [
-          el("strong", { text: known ? R.wordOf(S5, id) : b.g[id] ? R.wordOf(S5, b.g[id]) + "?" : "Not known" }),
+          el("strong", { text: known2 ? R.wordOf(S5, id) : b.g[id] ? R.wordOf(S5, b.g[id]) + "?" : "Not known" }),
           el("p", {
             cls: "note",
-            text: known ? { set: "You worked it out.", world: "You worked it out, and the land agreed.", told: "You were told." }[known] : b.g[id] ? "Your guess." : "What might it mean?"
+            text: known2 ? { set: "You worked it out.", world: "You worked it out, and the land agreed.", told: "You were told." }[known2] : b.g[id] ? "Your guess." : "What might it mean?"
           }),
           parts2 && el("div", { cls: "row" }, [
             el("span", { cls: "note", text: "Two signs joined:" }),
@@ -36126,7 +36775,7 @@ void main(){
         })
       )
     );
-    if (!known) {
+    if (!known2) {
       body.push(el("h3", { text: "Your guess" }));
       for (const [g, label] of R.C.script.groups)
         body.push(
@@ -36152,7 +36801,7 @@ void main(){
         );
     }
     body.push(el("div", { cls: "row foot" }, [btn("Back", () => (back || openNotebook)(), "primary")]));
-    show(known ? "A sign" : "A sign to work out", body);
+    show(known2 ? "A sign" : "A sign to work out", body);
   }
   var rankSeen = (e) => e.line.scene ? 0 : e.line.way || e.line.jars ? 1 : toks(e.line).length === 1 ? 0 : 2;
   function openFits(was, back) {
@@ -36174,7 +36823,7 @@ void main(){
   }
   var after = () => {
   };
-  var startScript = (openModal2, refresh) => (show = openModal2, after = refresh);
+  var startScript = (openModal2, refresh, act2) => (show = openModal2, after = refresh, press = act2);
   var ATLAS = null;
   var atlasFor = "";
   var COLS2 = 6;
@@ -36263,16 +36912,66 @@ void main(){
     g.computeBoundingSphere();
     return g;
   }
+  function sealedDoor(K2, cuts, t2, [x, y, z], ry, col, open) {
+    const put3 = (w, h, d, u, v, f2, c) => K2.add(P4.box(w, h, d), c, {
+      x: x + Math.cos(ry) * u + Math.sin(ry) * f2,
+      y: y + v,
+      z: z - Math.sin(ry) * u + Math.cos(ry) * f2,
+      ry
+    });
+    put3(0.5, 3.1, 0.6, -1.2, 1.4, 0, col);
+    put3(0.5, 3.1, 0.6, 1.2, 1.4, 0, col);
+    put3(3.3, 0.95, 0.66, 0, 3.2, 0, col);
+    put3(1.9, 2.9, 0.2, 0, 1.3, open ? -0.2 : 0.05, open ? 789001 : new THREE.Color(col).multiplyScalar(0.86).getHex());
+    for (let i = 0; i < 8; i++) put3(0.26, 0.26, 0.1, i % 2 ? 1.2 : -1.2, 0.5 + (i >> 1) * 0.62, 0.32, 9274488);
+    const rows = t2.length > 4 ? [t2.slice(0, Math.ceil(t2.length / 2)), t2.slice(Math.ceil(t2.length / 2))] : [t2], cell = 0.42;
+    rows.forEach(
+      (r, j) => r.forEach((id, i) => {
+        const u = (i - (r.length - 1) / 2) * cell * 1.3, f2 = 0.345;
+        cuts.push({
+          id,
+          z: cell,
+          m: [
+            x + Math.cos(ry) * u + Math.sin(ry) * f2,
+            y + 3.2 + ((rows.length - 1) / 2 - j) * cell,
+            z - Math.sin(ry) * u + Math.cos(ry) * f2,
+            0,
+            ry
+          ]
+        });
+      })
+    );
+  }
+  function onWall(S5, area, m, at, K2, cuts, col, ts) {
+    const map = R.mapOf(S5, area), wall = [
+      [0, -1],
+      [-1, 0],
+      [1, 0],
+      [0, 1]
+    ].find(([dx2, dz2]) => map.terrain[m.k + dx2 + dz2 * R.W] === R.WALL), [dx, dz] = wall || [0, -1], reach3 = ts / 2 - (m.door ? 0.3 : 0.1), ry = Math.atan2(-dx, -dz);
+    if (m.door) return sealedDoor(K2, cuts, m.door.t, at(m.k, dx * reach3, dz * reach3), ry, col, R.sealOpen(S5, m.door.id));
+    const rows = m.lines.slice(-2).flatMap((l) => rowsOf(l.t)), cell = 0.4, wide = Math.max(...rows.map((r) => r.length)), [x, y, z] = at(m.k, dx * reach3, dz * reach3);
+    stoneAt(K2, cuts, rows, { x, y, z, ry, w: wide * cell + 0.4, h: rows.length * cell + 0.9, col });
+  }
   var STONES = null;
   var stonesFor = "";
-  function stonesGroup(S5, area, at, frame2) {
+  function stonesGroup(S5, area, at, frame2, ts) {
     if (!R.scriptOn(S5)) return null;
-    const marks = R.marksIn(S5, area), found = Object.keys(R.notebook(S5).f).filter((h) => h.startsWith(area + ":")), key3 = [S5.seed, area, frame2, marks.length, found.join(), feline() ? 1 : 0, Q.label].join("|");
+    const marks = R.marksIn(S5, area), found = Object.keys(R.notebook(S5).f).filter((h) => h.startsWith(area + ":")), key3 = [
+      S5.seed,
+      area,
+      frame2,
+      marks.length,
+      found.join(),
+      Object.keys(R.notebook(S5).o || {}).length,
+      feline() ? 1 : 0,
+      Q.label
+    ].join("|");
     if (STONES && stonesFor === key3) return STONES;
     if (STONES) STONES.traverse((o) => o.geometry && THREE.BufferGeometry.prototype.dispose.call(o.geometry));
     STONES = null;
     if (!marks.length) return null;
-    const A4 = atlas(), K2 = kit(), cuts = [], style = R.trait(S5, "style"), col = new THREE.Color(style.stone).lerp(new THREE.Color(12103844), 0.45).getHex();
+    const A4 = atlas(), K2 = kit(), cuts = [], style = R.trait(S5, "style"), look2 = S5.areas[area].kind === "region" ? null : R.levelLook(S5), col = new THREE.Color(look2 ? look2.stone : style.stone).lerp(new THREE.Color(12103844), 0.45).getHex();
     for (const m of marks) {
       if (m.kind === "slab") {
         if (found.includes(m.id)) continue;
@@ -36280,7 +36979,22 @@ void main(){
         stoneAt(K2, cuts, [m.lines[0].t], { x: x2, y: y2, z: z2, ry: 0, w: 2, h: 2, flat: 1, col });
         continue;
       }
-      const wayside = m.kind === "stone" || m.kind === "picture", off = m.kind === "ruin" ? [9.5, 9.5] : m.kind === "spring" ? [6.4, 4.2] : m.kind === "well" ? [4.4, 3.2] : m.kind === "cave" ? [5.2, 9] : wayside ? [0, 0] : [3.4, 1.4], [x, y, z] = at(m.k, off[0], off[1]), main = m.kind === "ruin" ? [m.lines[0].t, m.lines[m.lines.length - 1].t] : [m.lines[0].t], rows = m.kind === "stone" ? m.lines[0].t.map((w) => [w]) : main.flatMap(rowsOf), wide = Math.max(...rows.map((r) => r.length)), cell = m.kind === "stone" ? 0.72 : wide > 2 ? 0.62 : wide > 1 ? 0.7 : 1;
+      if (m.kind === "wall" || m.kind === "seal") {
+        onWall(S5, area, m, at, K2, cuts, col, ts);
+        continue;
+      }
+      if (m.door)
+        sealedDoor(
+          K2,
+          cuts,
+          m.door.t,
+          at(m.k, m.kind === "gate" ? 7 : -9.5, m.kind === "gate" ? 8 : 9.5),
+          0.3,
+          col,
+          R.sealOpen(S5, m.door.id) && m.kind !== "gate"
+        );
+      if (m.kind === "gate") continue;
+      const wayside = m.kind === "stone" || m.kind === "picture", off = m.kind === "ruin" ? [9.5, 9.5] : m.kind === "spring" ? [6.4, 4.2] : m.kind === "well" ? [4.4, 3.2] : m.kind === "cave" ? [5.2, 9] : wayside ? [0, 0] : [3.4, 1.4], [x, y, z] = at(m.k, off[0], off[1]), main = m.kind === "ruin" ? [m.lines[0].t, (m.lines.find((l) => l.claim || l.axis) || m.lines[1]).t] : [m.lines[0].t], rows = m.kind === "stone" ? m.lines[0].t.map((w) => [w]) : main.flatMap(rowsOf), wide = Math.max(...rows.map((r) => r.length)), cell = m.kind === "stone" ? 0.72 : wide > 2 ? 0.62 : wide > 1 ? 0.7 : 1;
       stoneAt(K2, cuts, rows, {
         x,
         y,
@@ -39788,8 +40502,8 @@ void main() {
       hand(k, s, W2 + 0.06, L4.glove || L4.skin, ao, L4.grip);
     }
   }
-  function hand(k, s, X14, c, o, grip) {
-    const x = s * X14, q = Object.assign({ edge: 0 }, o), z0 = 0.03;
+  function hand(k, s, X15, c, o, grip) {
+    const x = s * X15, q = Object.assign({ edge: 0 }, o), z0 = 0.03;
     k.add(
       loft(
         [
@@ -40322,15 +41036,15 @@ void main() {
           o
         );
     }
-    const X14 = -(B.sh + 0.075), held2 = { bone: 3, pivot: [-B.sh, 1.405, -4e-3], bend: { pivot: [-(B.sh + 0.042), 1.135, -0.012], w: () => 1 } };
+    const X15 = -(B.sh + 0.075), held2 = { bone: 3, pivot: [-B.sh, 1.405, -4e-3], bend: { pivot: [-(B.sh + 0.042), 1.135, -0.012], w: () => 1 } };
     if (L4.staff) {
       k.add(
         tube(
           [
-            [X14, 0.02, 0.05, 0.014],
-            [X14 + 4e-3, 0.6, 0.052, 0.015],
-            [X14 - 3e-3, 1.2, 0.05, 0.016],
-            [X14, 1.72, 0.05, 0.02]
+            [X15, 0.02, 0.05, 0.014],
+            [X15 + 4e-3, 0.6, 0.052, 0.015],
+            [X15 - 3e-3, 1.2, 0.05, 0.016],
+            [X15, 1.72, 0.05, 0.02]
           ],
           { seg: 7, smooth: 2 }
         ),
@@ -40341,11 +41055,11 @@ void main() {
       k.add(
         tube(
           [
-            [X14, 1.7, 0.05, 0.02],
-            [X14, 1.8, 0.09, 0.017],
-            [X14, 1.86, 0.04, 0.015],
-            [X14, 1.82, -0.01, 0.012],
-            [X14, 1.77, 0.012, 8e-3]
+            [X15, 1.7, 0.05, 0.02],
+            [X15, 1.8, 0.09, 0.017],
+            [X15, 1.86, 0.04, 0.015],
+            [X15, 1.82, -0.01, 0.012],
+            [X15, 1.77, 0.012, 8e-3]
           ],
           { seg: 7, smooth: 2 }
         ),
@@ -40355,19 +41069,19 @@ void main() {
       );
     }
     if (L4.hammer) {
-      k.add(P4.cyl(0.013, 0.014, 0.36, 8), 9068608, { x: X14, y: 0.8, z: 0.13, rx: 1.35 }, held2);
-      k.add(P4.box(0.062, 0.12, 0.062), 5659494, { x: X14, y: 0.77, z: 0.29, rx: -0.22 }, Object.assign({}, held2, { gloss: 0.7 }));
+      k.add(P4.cyl(0.013, 0.014, 0.36, 8), 9068608, { x: X15, y: 0.8, z: 0.13, rx: 1.35 }, held2);
+      k.add(P4.box(0.062, 0.12, 0.062), 5659494, { x: X15, y: 0.77, z: 0.29, rx: -0.22 }, Object.assign({}, held2, { gloss: 0.7 }));
     }
     if (L4.fork) {
-      k.add(P4.cyl(0.013, 0.014, 1.5, 7), 10122312, { x: X14, y: 0.78, z: 0.05 }, held2);
-      k.add(P4.box(0.17, 0.018, 0.018), 5922924, { x: X14, y: 1.53, z: 0.05 }, held2);
+      k.add(P4.cyl(0.013, 0.014, 1.5, 7), 10122312, { x: X15, y: 0.78, z: 0.05 }, held2);
+      k.add(P4.box(0.17, 0.018, 0.018), 5922924, { x: X15, y: 1.53, z: 0.05 }, held2);
       for (const d of [-1, 0, 1])
         k.add(
           tube(
             [
-              [X14 + d * 0.075, 1.53, 0.05, 9e-3],
-              [X14 + d * 0.08, 1.66, 0.075, 8e-3],
-              [X14 + d * 0.078, 1.83, 0.06, 2e-3]
+              [X15 + d * 0.075, 1.53, 0.05, 9e-3],
+              [X15 + d * 0.08, 1.66, 0.075, 8e-3],
+              [X15 + d * 0.078, 1.83, 0.06, 2e-3]
             ],
             { seg: 5, smooth: 2 }
           ),
@@ -40378,15 +41092,15 @@ void main() {
     }
     if (L4.scales) {
       const M4 = Object.assign({}, held2, { gloss: 0.8 }), z = 0.05, y = 0.74;
-      k.add(P4.cyl(8e-3, 8e-3, 0.14, 6), 14200912, { x: X14, y: y + 0.05, z }, M4);
-      k.add(P4.box(0.02, 0.016, 0.36), 14200912, { x: X14, y, z }, M4);
+      k.add(P4.cyl(8e-3, 8e-3, 0.14, 6), 14200912, { x: X15, y: y + 0.05, z }, M4);
+      k.add(P4.box(0.02, 0.016, 0.36), 14200912, { x: X15, y, z }, M4);
       for (const e of [-1, 1]) {
         for (const d of [-1, 1])
           k.add(
             tube(
               [
-                [X14, y, z + e * 0.17, 4e-3],
-                [X14, y - 0.2, z + e * 0.17 + d * 0.06, 4e-3]
+                [X15, y, z + e * 0.17, 4e-3],
+                [X15, y - 0.2, z + e * 0.17 + d * 0.06, 4e-3]
               ],
               { seg: 4 }
             ),
@@ -40397,29 +41111,29 @@ void main() {
         k.add(
           sculpt(12, 5, (a, b, c) => [a * 0.075, Math.min(b, 0) * 0.04, c * 0.075]),
           14200912,
-          { x: X14, y: y - 0.195, z: z + e * 0.17 },
+          { x: X15, y: y - 0.195, z: z + e * 0.17 },
           M4
         );
-        k.add(P4.ball(0.03, 7, 5), e < 0 ? 9067060 : 15261904, { x: X14, y: y - 0.175, z: z + e * 0.17 }, held2);
+        k.add(P4.ball(0.03, 7, 5), e < 0 ? 9067060 : 15261904, { x: X15, y: y - 0.175, z: z + e * 0.17 }, held2);
       }
     }
     if (L4.tankard) {
-      k.add(P4.cyl(0.058, 0.064, 0.15, 12), 11565112, { x: X14, y: 0.83, z: 0.13 }, held2);
-      for (const h of [-0.05, 0.05]) k.add(P4.cyl(0.067, 0.067, 0.018, 12), 5922924, { x: X14, y: 0.83 + h, z: 0.13 }, held2);
+      k.add(P4.cyl(0.058, 0.064, 0.15, 12), 11565112, { x: X15, y: 0.83, z: 0.13 }, held2);
+      for (const h of [-0.05, 0.05]) k.add(P4.cyl(0.067, 0.067, 0.018, 12), 5922924, { x: X15, y: 0.83 + h, z: 0.13 }, held2);
       for (const [a, b] of [
         [0.02, 0.15],
         [-0.028, 0.13],
         [0.01, 0.105]
       ])
-        k.add(P4.ball(0.036, 8, 6), 16774880, { x: X14 + a, y: 0.915, z: b }, Object.assign({}, held2, { ink: 0.4 }));
+        k.add(P4.ball(0.036, 8, 6), 16774880, { x: X15 + a, y: 0.915, z: b }, Object.assign({}, held2, { ink: 0.4 }));
     }
     if (L4.map) {
       const N3 = Object.assign({}, held2, { ink: 0 });
-      k.add(P4.box(0.014, 0.36, 0.3), 15918788, { x: X14 - 0.012, y: 0.66, z: 0.09 }, held2);
+      k.add(P4.box(0.014, 0.36, 0.3), 15918788, { x: X15 - 0.012, y: 0.66, z: 0.09 }, held2);
       for (const h of [0.18, -0.18])
-        k.add(raw(P4.cyl(0.02, 0.02, 0.33, 9).rotateX(Math.PI / 2)), 14205066, { x: X14 - 0.012, y: 0.66 + h, z: 0.09 }, held2);
+        k.add(raw(P4.cyl(0.02, 0.02, 0.33, 9).rotateX(Math.PI / 2)), 14205066, { x: X15 - 0.012, y: 0.66 + h, z: 0.09 }, held2);
       for (const f2 of [-1, 1]) {
-        const x = X14 - 0.012 + f2 * 85e-4;
+        const x = X15 - 0.012 + f2 * 85e-4;
         k.add(
           sculpt(9, 6, (a, b, c) => [a * 2e-3, b * 0.07 * (1 + 0.25 * a), c * 0.075]),
           9418856,
@@ -41275,13 +41989,13 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
     for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
     return h | 0;
   };
-  function placeOf3(X14, key3) {
+  function placeOf3(X15, key3) {
     let k = key3;
     while (k) {
-      if (X14.places[k]) return X14.places[k];
+      if (X15.places[k]) return X15.places[k];
       k = k.includes(":") ? k.slice(0, k.lastIndexOf(":")) : "";
     }
-    return X14.places.land;
+    return X15.places.land;
   }
   var PROG_A = [
     [0, 3, 4, 4, 0, 3, 4, 0],
@@ -41308,13 +42022,13 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
     return out;
   }
   var notesIn = (cell) => cell.filter((u) => u > 0).length;
-  function themeOf3(X14, key3) {
-    const place = placeOf3(X14, key3), dance = X14.dances[place.dance] || X14.dances.drift, r = dice4(hash7("theme:" + key3)), pick = (a) => a[Math.floor(r() * a.length)], c1 = Math.floor(r() * dance.cells.length), c2 = (c1 + 1 + Math.floor(r() * (dance.cells.length - 1))) % dance.cells.length, c3 = Math.floor(r() * dance.cells.length), s1 = pick([0, 2, 4]), m1 = contour(r, notesIn(dance.cells[c1]), s1, false), m2 = contour(r, notesIn(dance.cells[c2]), Math.max(0, m1[m1.length - 1]), true), m3 = contour(r, notesIn(dance.cells[c3]), pick([2, 4]), r() < 0.5);
+  function themeOf3(X15, key3) {
+    const place = placeOf3(X15, key3), dance = X15.dances[place.dance] || X15.dances.drift, r = dice4(hash7("theme:" + key3)), pick = (a) => a[Math.floor(r() * a.length)], c1 = Math.floor(r() * dance.cells.length), c2 = (c1 + 1 + Math.floor(r() * (dance.cells.length - 1))) % dance.cells.length, c3 = Math.floor(r() * dance.cells.length), s1 = pick([0, 2, 4]), m1 = contour(r, notesIn(dance.cells[c1]), s1, false), m2 = contour(r, notesIn(dance.cells[c2]), Math.max(0, m1[m1.length - 1]), true), m3 = contour(r, notesIn(dance.cells[c3]), pick([2, 4]), r() < 0.5);
     return { key: key3, place, dance, cells: [c1, c2, c3], shapes: [m1, m2, m3], A: pick(PROG_A), B: pick(PROG_B) };
   }
-  function makeTune(X14, key3, seed2) {
-    const th = themeOf3(X14, key3);
-    return Object.assign(th, { bar: 0, r: dice4(hash7("play:" + key3) ^ (seed2 | 0)), mode: X14.modes[th.place.mode] || X14.modes.ionian });
+  function makeTune(X15, key3, seed2) {
+    const th = themeOf3(X15, key3);
+    return Object.assign(th, { bar: 0, r: dice4(hash7("play:" + key3) ^ (seed2 | 0)), mode: X15.modes[th.place.mode] || X15.modes.ionian });
   }
   var deg2m = (mode, root2, d, oct) => {
     const n = mode.length, k = (d % n + n) % n;
@@ -41382,8 +42096,8 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
       }
     return { beats, spb: 60 / dance.tempo, chord: [0, 2, 4].map((o) => deg2m(mode, root2, chord + o, -1)), notes };
   }
-  function eventPiece(X14, kind2, seed2) {
-    const e = X14.events[kind2], mode = X14.modes[e.mode], root2 = e.root, r = dice4(hash7("event:" + kind2) ^ (seed2 | 0)), out = [], n = (d, o) => deg2m(mode, root2, d, o), v = e.voice;
+  function eventPiece(X15, kind2, seed2) {
+    const e = X15.events[kind2], mode = X15.modes[e.mode], root2 = e.root, r = dice4(hash7("event:" + kind2) ^ (seed2 | 0)), out = [], n = (d, o) => deg2m(mode, root2, d, o), v = e.voice;
     if (kind2 === "discovery") {
       const s = 0.11, steps = r() < 0.5 ? [0, 2, 4, 7] : [0, 4, 2, 7];
       steps.forEach((d, i) => out.push({ t: i * s, d: s, m: n(d), v: 0.1, voice: v }));
@@ -41895,7 +42609,7 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
       M2.key = null;
       return;
     }
-    const key3 = placeKey(), X14 = R.C.music;
+    const key3 = placeKey(), X15 = R.C.music;
     if (key3 !== M2.key) {
       const old = M2.gain;
       if (old) {
@@ -41908,7 +42622,7 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
       M2.gain.connect(musicBus);
       M2.gain.connect(verb);
       M2.key = key3;
-      M2.tune = makeTune(X14, key3, Math.floor(Math.random() * 1e9));
+      M2.tune = makeTune(X15, key3, Math.floor(Math.random() * 1e9));
       M2.next = Math.max(M2.next, now2 + 0.1);
     }
     const tu = M2.tune, pl = tu.place, out = M2.gain;
@@ -41948,6 +42662,19 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
   }
   R.on("learned", () => eventMusic("discovery"));
   R.on("plotDone", () => eventMusic("discovery"));
+  R.on("readLine", () => {
+    if (!A3 || !on2()) return;
+    for (const [i, m] of [62, 69, 74, 77].entries()) bell(A3.currentTime + 0.05 + i * 0.16, m, 0.05, sfxBus);
+  });
+  R.on("sealTried", (s, d) => {
+    if (!A3 || !on2()) return;
+    const t2 = A3.currentTime;
+    for (let i = 0; i < 3; i++)
+      noiseHit(t2 + i * 0.22, 0.25, 240, 0.2, sfxBus, "lowpass"), drum2(t2 + i * 0.22, 0.22, sfxBus, 55 + i * 8);
+    noiseHit(t2 + 0.7, d.open ? 0.3 : 0.18, d.open ? 180 : 320, d.open ? 1.8 : 0.5, sfxBus, "lowpass");
+    if (d.open) for (const [i, m] of [50, 57, 62].entries()) bell(t2 + 1.5 + i * 0.2, m, 0.07, sfxBus);
+  });
+  R.on("scared", () => A3 && on2() && (blow(A3.currentTime), noiseHit(A3.currentTime + 0.1, 0.25, 1400, 0.6, sfxBus, "bandpass", 1)));
   var AMB = {};
   function loopNoise(type, freq, q) {
     const s = A3.createBufferSource(), f2 = A3.createBiquadFilter(), g = A3.createGain();
@@ -42627,7 +43354,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
     }
     return g;
   }
-  var KEEPERS = ["elder", "inn", "shop"];
+  var KEEPERS2 = ["elder", "inn", "shop"];
   function postSign(g, id) {
     const m = signOf(id, 0.9);
     m.position.set(1.5, 2.5, -0.6);
@@ -42636,7 +43363,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
   }
   function interiorSite(st, ts, inTown2, k, lived) {
     const g = new THREE.Group(), look2 = R.levelLook(V.S), roofed = !!look2 && look2.ceiling !== false;
-    if (lived && (KEEPERS.includes(st.kind) || R.byId(R.C.townLife.services, st.kind))) {
+    if (lived && (KEEPERS2.includes(st.kind) || R.byId(R.C.townLife.services, st.kind))) {
       if (st.kind === "inn") g.add(part("barrels").translateX(1.4));
       if (st.kind === "shop") g.add(part("crates").translateZ(-1.1));
       if (!R.interiorsOn(V.S, V.townId) && R.byId(R.C.townLife.services, st.kind)) postSign(g, st.kind);
@@ -43350,8 +44077,8 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
       }
       drawPeople(dynGroup, id, ts, at, blob, climateOf2(R.biomeOf(V.S)), cap, P3);
     }
-    if (!indoor && !nb) {
-      const sg = stonesGroup(V.S, id, at, [FR.x, FR.y, FR.z, V.shift ? V.shift.x + "," + V.shift.z : ""].join());
+    if (!nb && (!indoor || kind2 === "vault")) {
+      const sg = stonesGroup(V.S, id, at, [FR.x, FR.y, FR.z, V.shift ? V.shift.x + "," + V.shift.z : ""].join(), ts);
       if (sg) dynGroup.add(sg);
     }
     const camp = !nb && V.S.camp && V.S.camp.area === id ? V.S.camp.i : null;
@@ -45717,10 +46444,14 @@ void main() {
     input.fx = input.fy = 0;
     input.keys = {};
   }
-  startScript(openModal, () => {
-    render();
-    save();
-  });
+  startScript(
+    openModal,
+    () => {
+      render();
+      save();
+    },
+    (fn) => act(fn)
+  );
   function openMarks() {
     act(() => R.readMarks(V.S));
     const mk = !V.S.over && !V.S.combat && R.markHere(V.S);
@@ -46670,7 +47401,7 @@ void main() {
         text: "There is more than the land. Stairs in caves, ruins and town cellars go down into dungeons, harder and richer the deeper you go; they are dark, so bring a light. Something may float in the sky over a shadow with no cloud to cast it: you need a way to fly, and flying is quick but tiring, cold and grounded by storms. Deep water needs a boat or a way to breathe it. And rarely a door of old stone leads to another world. The goal line always points the next step of the way: a stair, a shadow, a door."
       }),
       R.scriptOn(V.S) ? el("p", {
-        text: "The lost people cut signs over springs and doors, on ruins and on standing stones, and each sign is a word. Nobody will translate them all for you. Look at the carvings, open the Notebook, and guess from where a sign stands and what is drawn beside it. Read a line and you may find water, shelter or something left for you."
+        text: "The lost people cut signs over springs and doors, on ruins and on standing stones, and each sign is a word. Nobody will translate them all for you. Look at the carvings, open the Notebook, and guess from where a sign stands and what is drawn beside it. Read a line and you may find water, shelter or something left for you. A shut door of stone opens to whoever presses the pictures its line names, and a guardian has something it fears: if you have copied down what, you can try it in the fight."
       }) : null,
       R.residentsOn(V.S) ? el("p", {
         text: "Townspeople keep hours. Shops shut in the evening; the inn never does, and you can knock for the elder or the healer. Walk up to anyone awake to talk. Come back, or bring something they like, and they will know you: some can tell you a sign or two, and a friend will find you a bed. What stands in their houses is theirs: the button says who is looking."
@@ -46680,15 +47411,15 @@ void main() {
         text: ((o) => o.text + (o.dir && o.dir !== "here" ? ", to the " + o.dir : "") + ".")(R.objective(V.S)) + (V.S.quest.told ? " " + V.S.town.elder + " of " + V.S.town.name + " told you: the " + V.S.quest.relic + " lies in the " + V.S.quest.vault.name + " and belongs at the " + V.S.quest.dest + "." : " The town will know what this land needs.")
       }),
       ...(() => {
-        const known = R.plotsOf(V.S).filter((p) => p.kind === "relic" ? V.S.quest.told && !p.main : p.known);
-        if (!known.length) return [];
+        const known2 = R.plotsOf(V.S).filter((p) => p.kind === "relic" ? V.S.quest.told && !p.main : p.known);
+        if (!known2.length) return [];
         const cur = R.tracked(V.S);
         return [
           el("h3", { text: "Troubles" }),
           el(
             "ul",
             { cls: "items" },
-            known.map((p) => {
+            known2.map((p) => {
               const k = R.byId(R.C.plots.kinds, p.kind), o = p.kind === "relic" ? { text: k.text } : R.plotObjective(V.S, p);
               return el("li", { cls: "item" }, [
                 el("div", null, [

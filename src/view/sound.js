@@ -373,6 +373,20 @@ function eventMusic(kind) {
 }
 R.on('learned', () => eventMusic('discovery'));
 R.on('plotDone', () => eventMusic('discovery'));
+// The script (C11): a line read is a few quiet bells; a sealed door is stone on stone, and one that opens, a long breath
+R.on('readLine', () => {
+  if (!A || !on()) return;
+  for (const [i, m] of [62, 69, 74, 77].entries()) bell(A.currentTime + 0.05 + i * 0.16, m, 0.05, sfxBus);
+});
+R.on('sealTried', (s, d) => {
+  if (!A || !on()) return;
+  const t = A.currentTime;
+  for (let i = 0; i < 3; i++)
+    noiseHit(t + i * 0.22, 0.25, 240, 0.2, sfxBus, 'lowpass'), drum(t + i * 0.22, 0.22, sfxBus, 55 + i * 8);
+  noiseHit(t + 0.7, d.open ? 0.3 : 0.18, d.open ? 180 : 320, d.open ? 1.8 : 0.5, sfxBus, 'lowpass');
+  if (d.open) for (const [i, m] of [50, 57, 62].entries()) bell(t + 1.5 + i * 0.2, m, 0.07, sfxBus);
+});
+R.on('scared', () => A && on() && (blow(A.currentTime), noiseHit(A.currentTime + 0.1, 0.25, 1400, 0.6, sfxBus, 'bandpass', 1)));
 
 /* ---------- the world ---------- */
 const AMB = {};

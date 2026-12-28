@@ -21,7 +21,8 @@ import { areaRec, inOverworld, mapOf, townInRegion } from './areas.js';
 import { learn, trait } from './civ.js';
 import { glyphOf } from './glyphs.js';
 import { genItem } from './items.js';
-import { SITE_NAME, passable } from './map.js';
+import { SITE_NAME } from './map.js';
+import { mark } from './quest.js';
 import { gainXp, roll } from './progress.js';
 import { ACTIONS, NOTES, SWITCHES } from './hooks.js';
 import { advance } from './systems.js';
@@ -86,13 +87,22 @@ const signOfChar = (ch) => {
 /* ---------- what is written in a region ---------- */
 const KIND_LABEL = { spring: 'water', well: 'water', cave: 'cave', cache: 'gift' };
 const MARKS = new Map();
+/* MARKERS: by the kind of an area, functions (s, rec, map, { list, hidden }) that add what else is cut there (carvings.js:
+   to a country's marks once they are made, and to the levels of other places, which have none but these). KEEPERS, by kind
+   too: (s, rec, map) => what must be worked out once and kept in the book for that, asked for before anything is made. */
+const MARKERS = {},
+  KEEPERS = {};
 const theMarks = (s, area) => {
-  const rec = s.areas[area];
-  if (!scriptOn(s) || !rec || rec.kind !== 'region' || (area !== s.area && !rec.map)) return { list: [], hidden: [] };
-  const [base, others] = asFound(s, area),
-    key = [homeSeed(s), s.seed, area, base.join(';'), others.join()].join('|');
+  const rec = s.areas[area],
+    land = rec && rec.kind === 'region';
+  if (!scriptOn(s) || !rec || (!land && !MARKERS[rec.kind]) || (area !== s.area && !rec.map)) return { list: [], hidden: [] };
+  const [base, others] = land ? asFound(s, area) : [[], []],
+    kept = KEEPERS[rec.kind] ? KEEPERS[rec.kind](s, rec, mapOf(s, area)) : '',
+    // (and who its people were, in case two worlds share a seed)
+    key = [homeSeed(s), s.seed, area, base.join(';'), others.join()].concat(kept, Object.values(s.civ).join()).join('|');
   if (MARKS.has(key)) return MARKS.get(key);
-  const out = makeMarks(s, rec, mapOf(s, area), base, others);
+  const out = land ? makeMarks(s, rec, mapOf(s, area), base, others) : { list: [], hidden: [] };
+  if (MARKERS[rec.kind]) MARKERS[rec.kind](s, rec, mapOf(s, area), out);
   if (MARKS.size > 40) MARKS.delete(MARKS.keys().next().value);
   MARKS.set(key, out);
   return out;
@@ -312,11 +322,12 @@ const lineText = (s, t) =>
     .join(' ');
 const canRead = (s, t) => t.every((id) => isKnown(s, id));
 // The mark on tile k of the area the traveller is in, or underfoot.
-const markAt = (s, k) => (inOverworld(s) ? marksIn(s, s.area).find((m) => m.k === k) || null : null);
+const markAt = (s, k) => marksIn(s, s.area).find((m) => m.k === k) || null;
 const markHere = (s) => markAt(s, idx(s.player.x, s.player.y));
 const packLine = (l) => {
   const o = { t: l.t.join(' ') };
-  for (const f of ['scene', 'claim', 'axis', 'jars', 'way', 'name', 'who', 'text']) if (l[f] !== undefined) o[f] = l[f];
+  for (const f of ['scene', 'claim', 'axis', 'jars', 'way', 'name', 'who', 'text', 'weak', 'spot', 'site'])
+    if (l[f] !== undefined) o[f] = l[f];
   return o;
 };
 const tokens = (l) => l.t.split(' ');
@@ -403,12 +414,26 @@ function readNew(s) {
       if (b.r[rid] || !(l.claim || l.axis || l.text) || !canRead(s, tokens(l))) return;
       b.r[rid] = 1;
       const text = meaning(s, b.n[id], l);
-      if (text) say(s, 'You can read it now: “' + text + '”' + (l.claim ? ' It is on your map.' : ''), 'good');
+      if (text)
+        say(s, 'You can read it now: “' + text + '”' + (l.claim || l.spot || l.site ? ' It is on your map.' : ''), 'good');
       gainXp(s, 10);
-      if (l.claim) onMap(s, b.n[id].a, l.claim);
+      showLine(s, b.n[id], l);
       if (l.axis) learn(s, l.axis);
       emit(s, 'readLine', { id, line: l });
     });
+}
+// What a line speaks of goes on the map: a hidden place, a spot of a level, or a place in another country.
+function showLine(s, note, l) {
+  if (l.claim) onMap(s, note.a, l.claim);
+  if (l.spot !== undefined && s.areas[note.a] && (note.a === s.area || s.areas[note.a].map)) {
+    const m = mapOf(s, note.a);
+    if (m.seen) m.seen[l.spot] = 1;
+    if (m.sites[l.spot]) m.sites[l.spot].seen = true;
+  }
+  if (l.site) {
+    const [area, k] = l.site.split(':');
+    if (s.areas[area]) mark(s, k % W, Math.floor(k / W), area);
+  }
 }
 // A hidden place that was read of goes on the map, as a marked stone.
 function onMap(s, area, hid) {
@@ -423,7 +448,7 @@ function onMap(s, area, hid) {
 // Everything read before, put on the map again (a new traveller's map is blank, but the notebook is not).
 function remap(s) {
   const b = peek(s);
-  for (const id in b.n) b.n[id].l.forEach((l, i) => l.claim && b.r[id + '#' + i] && onMap(s, b.n[id].a, l.claim));
+  for (const id in b.n) b.n[id].l.forEach((l, i) => b.r[id + '#' + i] && showLine(s, b.n[id], l));
 }
 
 /* ---------- on the land ---------- */
@@ -441,9 +466,20 @@ const ONE = {
   stone: 'A standing stone:',
   picture: 'A standing stone with a picture:',
 };
+// Marks with more than one line are looked at on purpose; walking up to one only says that it is there.
+const MANY = {
+  ruin: '',
+  wall: 'Signs are cut in the wall here.',
+  seal: 'A shut door of stone, with pictures round it and a line of signs.',
+  gate: 'Round the lock stand small pictures, and over them a line of signs.',
+};
 function noticed(s) {
   const mk = markHere(s);
-  if (!mk || mk.kind === 'ruin') return;
+  if (!mk) return;
+  if (MANY[mk.kind] !== undefined) {
+    if (MANY[mk.kind] && !peek(s).n[mk.id]) sayTo(s, MANY[mk.kind]);
+    return;
+  }
   const b = peek(s),
     st = s.sites[mk.k],
     t = mk.lines[0].t;
@@ -461,9 +497,9 @@ function noticed(s) {
 }
 on('did', (s, d) => {
   if (!scriptOn(s) || s.over) return;
-  if (d.id === 'move' || d.id === 'setCharacter' || d.id === 'nextTraveller') {
+  if (['move', 'setCharacter', 'nextTraveller', 'enterDeep', 'enterVault', 'goDown'].includes(d.id)) {
     if (d.id === 'nextTraveller') remap(s);
-    if (d.id !== 'move') scholar(s);
+    if (d.id === 'setCharacter' || d.id === 'nextTraveller') scholar(s);
     noticed(s);
   }
 });
@@ -525,10 +561,16 @@ ACTIONS.push((s, st, a) => {
   if (s.combat || !scriptOn(s) || s.player.aloft) return;
   const mk = markHere(s);
   if (hiddenHere(s)) a.push({ id: 'liftSlab', label: 'Lift the flat stone', hint: '15 min' });
-  if (mk && (mk.kind === 'ruin' || mk.kind === 'picture' || mk.kind === 'stone'))
+  if (mk && (MANY[mk.kind] !== undefined || mk.kind === 'picture' || mk.kind === 'stone'))
     a.push({
       id: 'readMarks',
-      label: mk.kind === 'ruin' ? 'Look at the carvings' : 'Look at the stone',
+      label:
+        {
+          ruin: 'Look at the carvings',
+          wall: 'Look at the carvings',
+          seal: 'Look at the sealed door',
+          gate: 'Look at the signs on the door',
+        }[mk.kind] || 'Look at the stone',
       hint: peek(s).n[mk.id] ? 'in your notebook' : '15 min',
     });
 });
@@ -567,6 +609,10 @@ function whereMet(s, note, l) {
       slab: 'On a flat stone in the ground',
       stone: 'On a standing stone',
       ruin: 'On the wall of a ruin',
+      wall: 'On a wall far from the sun',
+      seal: 'On a sealed door',
+      gate: 'On the door of the locked place',
+      inner: 'In a room behind a sealed door',
     }[note.d] || 'On a stone'
   );
 }
@@ -588,6 +634,10 @@ function inLine(s, note) {
 }
 
 export {
+  KEEPERS,
+  MARKERS,
+  agree,
+  readNew,
   scriptOn,
   isKnown,
   lexicon,

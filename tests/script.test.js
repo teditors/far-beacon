@@ -152,6 +152,98 @@ for (let i = 0; i < N; i++) {
   }
 }
 
+/* ---------- doors, guardians and the places below: every line of them is true ---------- */
+{
+  const n = { doors: 0, weak: 0, ways: 0, seals: 0, levels: 0, gates: 0, words: new Set() };
+  const step = { east: [1, 0], west: [-1, 0], south: [0, 1], north: [0, -1] };
+  // follow the way written at the end of a line, from tile k
+  const follow = (L, k, t) => {
+    let { x, y } = at(k),
+      dir = null;
+    for (const w of t) {
+      if (step[w]) dir = step[w];
+      else if (L.by[w].n && dir) (x += dir[0] * L.by[w].n), (y += dir[1] * L.by[w].n);
+    }
+    return { x, y };
+  };
+  const door = (tag, d) => {
+    ok(new Set(d.ring).size === 8, tag + ': eight different pictures stand round a door');
+    // what the line says, read as it stands: press these, and not the one after a ‘not’
+    const say = d.t.slice(2),
+      press = say.filter((w, i) => w !== 'not' && say[i - 1] !== 'not');
+    ok(
+      d.t[0] === 'open' && d.t[1] === 'door' && press.join() === d.answer.join(),
+      tag + ': a door asks for one thing and wants another',
+    );
+    ok(
+      d.answer.every((w) => d.ring.includes(w)),
+      tag + ': a door asks for a picture it does not have',
+    );
+  };
+  for (let i = 0; i < Math.max(20, N / 4); i++) {
+    const seed = 300 + i * 41,
+      s = R.newGame(seed),
+      L = R.lexicon(s);
+    R.setCharacter(s, Object.assign(R.makeChar(Math.random, s), { cls: 'fighter' }));
+    const look = (area) => {
+      const map = R.mapOf(s, area),
+        rec = s.areas[area];
+      for (const m of R.marksIn(s, area)) {
+        const tag = seed + ' ' + area + ' ' + m.kind;
+        if (m.door) n.doors++, m.kind === 'gate' && n.gates++, m.kind === 'seal' && n.seals++, door(tag, m.door);
+        if (rec.kind !== 'region')
+          ok(map.terrain[m.k] === R.FLOOR && !map.sites[m.k], tag + ': a wall with signs cannot be walked up to');
+        for (const l of m.lines) {
+          l.t.forEach((w) => (n.words.add(w), ok(L.by[w], tag + ': no such sign as ' + w)));
+          if (l.weak !== undefined) {
+            n.weak++;
+            ok(R.weakOf(s, l.weak).id === l.t[2], tag + ': a guardian does not fear what is written');
+            const here = rec.kind === 'region' ? map : R.mapOf(s, bottomOf(area, rec));
+            if (rec.kind === 'region' || here)
+              ok(
+                here.creatures.some((c) => c.sp === l.weak),
+                tag + ': the guardian that is written of is not there',
+              );
+          }
+          if (l.spot !== undefined) {
+            n.ways++;
+            const p = follow(L, m.k, l.t.slice(l.t[0] === 'gift' ? 1 : 2)),
+              k = p.y * 36 + p.x,
+              st = map.sites[k];
+            ok(k === l.spot, tag + ': the way written does not lead there');
+            ok(
+              l.t[0] === 'gift' ? map.depots[k] : st && ['stairsDown', 'skyway'].includes(st.kind),
+              tag + ': there is nothing where the way leads',
+            );
+          }
+        }
+      }
+    };
+    const bottomOf = (area, rec) => (rec.kind === 'vault' ? 'vault' + rec.levels : area.replace(/\d+$/, rec.levels));
+    for (const a of Object.keys(s.areas)) if (s.areas[a].kind === 'region') look(a);
+    s.godMode = true;
+    const seen = new Set();
+    for (const p of R.places(s)) {
+      if (!/^(vault|deep|sky|sea):/.test(p.id)) continue;
+      p.go(s);
+      const top = s.area;
+      // on the way there every level above was made too
+      for (const a of Object.keys(s.areas))
+        if (['vault', 'deep', 'sky', 'sea'].includes(s.areas[a].kind) && (a === top || s.areas[a].map)) seen.add(a);
+    }
+    for (const a of seen) {
+      n.levels++;
+      const rec = s.areas[a],
+        b = bottomOf(a, rec);
+      if (b === s.area || (s.areas[b] && s.areas[b].map)) look(a);
+    }
+  }
+  console.log(
+    `${n.doors} sealed doors (${n.seals} to a straight stair, ${n.gates} on the locked place), ${n.weak} lines on what a guardian fears, ${n.ways} ways on in ${n.levels} levels`,
+  );
+  ok(n.seals > 5 && n.gates > 5 && n.weak > 50 && n.ways > 50, 'there is enough of everything to have tested it');
+}
+
 /* ---------- the signs can be told apart, in every hand ---------- */
 {
   // each sign as strokes on a small grid; no two alike in one world
@@ -256,6 +348,130 @@ for (let i = 0; i < N; i++) {
   R.nextTraveller(s, R.makeChar(Math.random, s));
   ok(slabs() === n && Object.keys(s.script.n).length > 4, 'the next traveller inherits it');
   ok(start !== '', '');
+  // a sealed door: a wrong press costs time, the right one opens it, and the first room says where the best one is
+  {
+    const q = R.newGame(11);
+    R.setCharacter(q, Object.assign(R.makeChar(Math.random, q), { cls: 'fighter' }));
+    q.godMode = true;
+    const go = (area, k) => {
+        if (q.area !== area) R.jumpTo(q, 'region:' + area);
+        q.player.x = k % 36;
+        q.player.y = Math.floor(k / 36);
+      },
+      room = R.marksIn(q, 'overworld').find((m) => m.door && m.door.kind === 'room');
+    go('overworld', room.k);
+    const d = R.sealHere(q),
+      wrong = d.answer.slice().reverse(),
+      then = q.time,
+      coin = q.player.coin;
+    ok(R.trySeal(q, wrong) && !R.sealOpen(q, d.id) && q.time > then, 'a wrong press costs time and opens nothing');
+    ok(R.trySeal(q, d.answer) && R.sealOpen(q, d.id), 'the right three open it');
+    ok(q.player.coin > coin && q.depots[room.k].items.length, 'there is something behind it');
+    ok(!R.trySeal(q, d.answer), 'it opens once');
+    const inner = R.notebook(q).n[d.id + ':in'],
+      to = inner && inner.l.find((l) => l.site);
+    ok(to, 'the inner wall says where the best thing is');
+    R.tellSigns(q, ids);
+    if (to) {
+      const [area, k] = to.site.split(':');
+      ok(R.mapOf(q, area).sites[k].seen, 'reading it marks the place');
+      go(area, +k);
+      R.trySeal(q, R.sealHere(q).answer);
+      ok(
+        q.depots[k].items.some((it) => it.art),
+        'and there lies a thing with a name of its own',
+      );
+    }
+    // the locked place, without its key
+    const v = R.findSite(q, 'vault'),
+      va = v.area || 'overworld';
+    go(va, v.y * 36 + v.x);
+    ok(!v.st.open && R.sealHere(q), 'the locked place has a line of its own');
+    R.trySeal(q, R.sealHere(q).answer);
+    ok(R.findSite(q, 'vault').st.open, 'the locked place opens to a reader without its key');
+    // the straight stair, and the way back up from the bottom of it
+    let tried = 0;
+    for (const p of R.places(q)) {
+      if (!/^(deep|vault):.*1$/.test(p.id) || tried > 3) continue;
+      p.go(q);
+      const seal = R.marksIn(q, q.area).find((m) => m.kind === 'seal'),
+        levels = R.areaRec(q).levels;
+      if (!seal) continue;
+      tried++;
+      q.player.x = at(seal.k).x;
+      q.player.y = at(seal.k).y;
+      ok(!R.takeShaft(q), 'a shut door is no way down');
+      R.trySeal(q, R.sealHere(q).answer);
+      ok(R.takeShaft(q) && R.areaRec(q).level === Math.min(levels, 10), 'the straight stair goes to the bottom');
+      let up = 0;
+      while (!['region', 'town'].includes(R.areaRec(q).kind) && up++ < 30) {
+        const ex = Object.keys(q.sites).find((j) => ['exit', 'stairsUp'].includes(q.sites[j].kind));
+        q.player.x = at(ex).x;
+        q.player.y = at(ex).y;
+        R.goUp(q);
+      }
+      ok(up <= levels, 'and one can climb out again');
+    }
+    ok(tried, 'a deep place has a straight stair');
+    const again = R.deserialize(R.serialize(q)).state;
+    ok(R.sealOpen(again, d.id), 'opened doors are saved');
+  }
+  // what a guardian fears, used in the fight
+  {
+    const q = R.newGame(11);
+    R.setCharacter(q, Object.assign(R.makeChar(Math.random, q), { cls: 'fighter' }));
+    const c = q.creatures[0],
+      w = R.weakOf(q, c.sp).id,
+      no = C.carvings.weak.find((x) => x.id !== w).id;
+    q.player.fuel = q.player.water = 3;
+    c.hp = c.hpMax = 60;
+    q.player.hp = q.player.hpMax = 60;
+    q.combat = { cid: c.id, lines: [], round: 0 };
+    const can = () =>
+      R.actions(q)
+        .filter((a) => a.id === 'scare')
+        .map((a) => a.arg);
+    ok(!can().length && !R.scare(q, w), 'nothing to try before a line about it is copied');
+    R.notebook(q).n.x = { a: 'overworld', k: 1, d: 'ruin', at: 0, l: [{ t: 'beast fear ' + w, weak: c.sp, text: 'It.' }] };
+    ok(!can().length, 'nothing to try before a guess is made');
+    R.guessSign(q, w, no);
+    ok(can().join() === no, 'a guess can be tried');
+    R.scare(q, no);
+    ok(c.hp === 60 && !q.script.k[w], 'a wrong guess does nothing');
+    R.guessSign(q, w, w);
+    const ac = c.ac,
+      hp = q.player.hp;
+    R.scare(q, w);
+    ok(c.hp < 60 && c.ac < ac && q.player.hp === hp, 'what it fears hurts it and holds it off');
+    ok(q.script.k[w], 'and the sign is certain now');
+    const left = c.hp;
+    R.scare(q, w);
+    ok(c.hp === left, 'it works once in a fight');
+  }
+  // a town that keeps the old lore teaches some signs and some of the story, not all
+  {
+    let seen = 0;
+    for (let i = 0; i < 400 && seen < 6; i++) {
+      const q = R.newGame(2000 + i);
+      if (!q.townCulture || !(q.townCulture.custom === 'lore' || q.townCulture.rare === 'unfallen')) continue;
+      seen++;
+      R.setCharacter(q, Object.assign(R.makeChar(Math.random, q), { cls: 'fighter' }));
+      const before = Object.keys(q.script.k).length;
+      q.godMode = true;
+      R.jumpTo(q, R.places(q).find((p) => p.id.startsWith('town')).id);
+      const e = Object.keys(q.sites).find((k) => q.sites[k].kind === 'elder');
+      q.player.x = at(e).x;
+      q.player.y = at(e).y;
+      R.talkElder(q);
+      const signs = Object.keys(q.script.k).length - before,
+        told = Object.keys(q.civKnown).length;
+      ok(
+        signs >= 3 && signs <= 6 && told >= 1 && told < 5,
+        'an elder who keeps the lore gives a start (' + signs + ' signs, ' + told + ' traits)',
+      );
+    }
+    ok(seen, 'some towns keep the old lore');
+  }
   // off: nothing is there, and nothing breaks
   const o = R.newGame(11, { script: true });
   ok(!R.marksIn(o, 'overworld').length && !R.scriptOn(o), 'switched off, nothing is written');

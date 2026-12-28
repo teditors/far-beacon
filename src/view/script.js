@@ -244,20 +244,109 @@ function openCarvings(id) {
   const n = R.notebook(V.S).n[id];
   if (!n) return;
   const raw = [...new Set(n.l.flatMap(toks))].filter((w) => !R.notebook(V.S).k[w]).length;
-  show(n.d === 'ruin' ? 'Cut in the walls' : 'Cut in the stone', [
+  const seal = n.d !== 'inner' && R.sealHere(V.S);
+  show(
+    {
+      ruin: 'Cut in the walls',
+      wall: 'Cut in the wall',
+      seal: 'A sealed door',
+      gate: 'Signs on the door',
+      inner: 'The room behind the door',
+    }[n.d] || 'Cut in the stone',
+    [
+      el(
+        'div',
+        { cls: 'slab' },
+        n.l.map((l) => carving(n, l, (w) => openSign(w, () => openCarvings(id)))),
+      ),
+      n.d === 'inner' && behind && el('p', { text: behind }),
+      seal && sealEl(seal, id),
+      el('p', {
+        cls: 'note',
+        text: raw
+          ? 'Tap a sign to see where you have met it, and to note a guess. All this is in your Notebook now.'
+          : 'You can read every sign of it.',
+      }),
+      btn('Notebook', () => openNotebook()),
+    ],
+  );
+}
+/* The door itself: the pictures round it, three to press in the order its line gives. */
+let pressed = [];
+const figSvg = (f) =>
+  svg('svg', { viewBox: '-4 -4 108 108', class: 'fig', 'aria-hidden': 'true' }, [
+    svg('path', {
+      d: FIG[f],
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': 4.4,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+    }),
+  ]);
+const FIG_OF = { fire: 'flame', stone: 'slab', gift: 'pot', water: 'pool', grain: 'sheaf' };
+function sealEl(d, id) {
+  const X = R.C.carvings.doors;
+  if (R.sealOpen(V.S, d.id))
+    return el('p', {
+      text: d.kind === 'room' ? 'The door stands open. The room behind it is bare now.' : 'The door stands open.',
+    });
+  if (pressed.of !== d.id) (pressed = []), (pressed.of = d.id);
+  const beast = FIG[V.S.civ.affinity] ? V.S.civ.affinity : 'ox',
+    again = () => box.replaceWith(sealEl(d, id));
+  const box = el('div', { cls: 'seal' }, [
+    el('p', {
+      text:
+        wrong === d.id
+          ? 'The stones sink, grind, and slowly come back. That is not what it asks.'
+          : 'A door of stone with no handle. Eight pictures stand round it, each on a stone that gives a little under your hand. The last line above is cut over it.',
+    }),
     el(
       'div',
-      { cls: 'slab' },
-      n.l.map((l) => carving(n, l, (w) => openSign(w, () => openCarvings(id)))),
+      { cls: 'ring' },
+      d.ring.map((w) => {
+        const n = pressed.indexOf(w),
+          [, words] = X.ring.find((q) => q[0] === w);
+        return el(
+          'button',
+          {
+            type: 'button',
+            cls: 'press' + (n >= 0 ? ' in' : ''),
+            title: words,
+            on: () => {
+              if (n >= 0) pressed.splice(n, 1);
+              else if (pressed.length < X.press) pressed.push(w);
+              again();
+            },
+          },
+          [figSvg(FIG_OF[w] || (w === 'beast' ? beast : w)), el('i', { text: n >= 0 ? String(n + 1) : words })],
+        );
+      }),
     ),
-    el('p', {
-      cls: 'note',
-      text: raw
-        ? 'Tap a sign to see where you have met it, and to note a guess. All this is in your Notebook now.'
-        : 'You can read every sign of it.',
-    }),
-    btn('Notebook', () => openNotebook()),
+    el('div', { cls: 'row' }, [
+      pressed.length === X.press
+        ? btn('Press these three', () => {
+            const p = pressed.slice();
+            pressed = [];
+            tryDoor(d, p, id);
+          })
+        : el('span', { cls: 'note', text: 'Choose three, in order. If they are wrong it takes half an hour to settle.' }),
+    ]),
   ]);
+  return box;
+}
+let press = () => {}; // ui.js's way of doing a thing, given when it starts
+let wrong = null, // the door that has just refused
+  behind = ''; // and what was behind the one that has just opened
+R.on('sealTried', (s, d) => (behind = d.text || ''));
+function tryDoor(d, picks, id) {
+  press(() => R.trySeal(V.S, picks));
+  if (V.S.over || V.S.combat) return;
+  const open = R.sealOpen(V.S, d.id);
+  wrong = open ? null : d.id;
+  openCarvings(open && R.notebook(V.S).n[d.id + ':in'] ? d.id + ':in' : id);
+  wrong = null;
+  behind = '';
 }
 let tab = 'signs';
 function openNotebook(which) {
@@ -335,7 +424,18 @@ function openNotebook(which) {
 function placeOf(n) {
   const S = V.S,
     kind =
-      n.who || { ruin: 'A ruin', stone: 'A standing stone', picture: 'A picture stone', slab: 'A flat stone' }[n.d] || 'A stone';
+      n.who ||
+      {
+        ruin: 'A ruin',
+        stone: 'A standing stone',
+        picture: 'A picture stone',
+        slab: 'A flat stone',
+        wall: 'A wall',
+        seal: 'A sealed door',
+        gate: 'The door of the locked place',
+        inner: 'A sealed room',
+      }[n.d] ||
+      'A stone';
   if (n.a !== S.area) return kind + (R.regionName && S.areas[n.a] ? ', in ' + country(n.a) : '');
   const dx = (n.k % R.W) - S.player.x,
     dy = Math.floor(n.k / R.W) - S.player.y;
@@ -353,7 +453,9 @@ function placeOf(n) {
 const country = (a) => {
   const rec = V.S.areas[a],
     b = rec && R.byId(R.C.biomes, rec.biome);
-  return a === 'overworld' ? 'your first country' : b ? b.name : 'another country';
+  const below =
+    rec && { vault: 'the locked place', deep: 'a dungeon', sky: 'a place in the sky', sea: 'a place under the water' }[rec.kind];
+  return below ? below : a === 'overworld' ? 'your first country' : b ? b.name : 'another country';
 };
 function openSign(id, back) {
   const S = V.S,
@@ -480,7 +582,7 @@ function openFits(was, back) {
   ]);
 }
 let after = () => {};
-const startScript = (openModal, refresh) => ((show = openModal), (after = refresh));
+const startScript = (openModal, refresh, act) => ((show = openModal), (after = refresh), (press = act));
 
 /* ---------- the stones on the land ---------- */
 let ATLAS = null,
@@ -587,15 +689,77 @@ function cutsGeo(cuts, ids) {
   g.computeBoundingSphere();
   return g;
 }
+// A door of stone in its frame, eight blank stones round it and its line over it; open, only the dark behind it.
+function sealedDoor(K, cuts, t, [x, y, z], ry, col, open) {
+  const put = (w, h, d, u, v, f, c) =>
+    K.add(P.box(w, h, d), c, {
+      x: x + Math.cos(ry) * u + Math.sin(ry) * f,
+      y: y + v,
+      z: z - Math.sin(ry) * u + Math.cos(ry) * f,
+      ry,
+    });
+  put(0.5, 3.1, 0.6, -1.2, 1.4, 0, col);
+  put(0.5, 3.1, 0.6, 1.2, 1.4, 0, col);
+  put(3.3, 0.95, 0.66, 0, 3.2, 0, col);
+  put(1.9, 2.9, 0.2, 0, 1.3, open ? -0.2 : 0.05, open ? 0x0c0a09 : new THREE.Color(col).multiplyScalar(0.86).getHex());
+  for (let i = 0; i < 8; i++) put(0.26, 0.26, 0.1, i % 2 ? 1.2 : -1.2, 0.5 + (i >> 1) * 0.62, 0.32, 0x8d8478);
+  const rows = t.length > 4 ? [t.slice(0, Math.ceil(t.length / 2)), t.slice(Math.ceil(t.length / 2))] : [t],
+    cell = 0.42;
+  rows.forEach((r, j) =>
+    r.forEach((id, i) => {
+      const u = (i - (r.length - 1) / 2) * cell * 1.3,
+        f = 0.345;
+      cuts.push({
+        id,
+        z: cell,
+        m: [
+          x + Math.cos(ry) * u + Math.sin(ry) * f,
+          y + 3.2 + ((rows.length - 1) / 2 - j) * cell,
+          z - Math.sin(ry) * u + Math.cos(ry) * f,
+          0,
+          ry,
+        ],
+      });
+    }),
+  );
+}
+// Signs (or a sealed door) against the nearest wall of a tile below ground; where there is none, on a stone of their own.
+function onWall(S, area, m, at, K, cuts, col, ts) {
+  const map = R.mapOf(S, area),
+    wall = [
+      [0, -1],
+      [-1, 0],
+      [1, 0],
+      [0, 1],
+    ].find(([dx, dz]) => map.terrain[m.k + dx + dz * R.W] === R.WALL),
+    [dx, dz] = wall || [0, -1],
+    reach = ts / 2 - (m.door ? 0.3 : 0.1),
+    ry = Math.atan2(-dx, -dz);
+  if (m.door) return sealedDoor(K, cuts, m.door.t, at(m.k, dx * reach, dz * reach), ry, col, R.sealOpen(S, m.door.id));
+  const rows = m.lines.slice(-2).flatMap((l) => rowsOf(l.t)),
+    cell = 0.4,
+    wide = Math.max(...rows.map((r) => r.length)),
+    [x, y, z] = at(m.k, dx * reach, dz * reach);
+  stoneAt(K, cuts, rows, { x, y, z, ry, w: wide * cell + 0.4, h: rows.length * cell + 0.9, col });
+}
 let STONES = null,
   stonesFor = '';
 // The stones of the region the traveller is in, as one group of two meshes, kept until something about them changes.
 // at(k, dx, dz): a tile and an offset in metres to [x, y, z]; frame: where the view's origin is, in words.
-function stonesGroup(S, area, at, frame) {
+function stonesGroup(S, area, at, frame, ts) {
   if (!R.scriptOn(S)) return null;
   const marks = R.marksIn(S, area),
     found = Object.keys(R.notebook(S).f).filter((h) => h.startsWith(area + ':')),
-    key = [S.seed, area, frame, marks.length, found.join(), feline() ? 1 : 0, Q.label].join('|');
+    key = [
+      S.seed,
+      area,
+      frame,
+      marks.length,
+      found.join(),
+      Object.keys(R.notebook(S).o || {}).length,
+      feline() ? 1 : 0,
+      Q.label,
+    ].join('|');
   if (STONES && stonesFor === key) return STONES;
   if (STONES) STONES.traverse((o) => o.geometry && THREE.BufferGeometry.prototype.dispose.call(o.geometry));
   STONES = null;
@@ -604,7 +768,8 @@ function stonesGroup(S, area, at, frame) {
     K = kit(),
     cuts = [],
     style = R.trait(S, 'style'),
-    col = new THREE.Color(style.stone).lerp(new THREE.Color(0xb8b0a4), 0.45).getHex();
+    look = S.areas[area].kind === 'region' ? null : R.levelLook(S), // below ground a stone is of the place
+    col = new THREE.Color(look ? look.stone : style.stone).lerp(new THREE.Color(0xb8b0a4), 0.45).getHex();
   for (const m of marks) {
     if (m.kind === 'slab') {
       if (found.includes(m.id)) continue;
@@ -612,6 +777,21 @@ function stonesGroup(S, area, at, frame) {
       stoneAt(K, cuts, [m.lines[0].t], { x, y, z, ry: 0, w: 2, h: 2, flat: 1, col });
       continue;
     }
+    if (m.kind === 'wall' || m.kind === 'seal') {
+      onWall(S, area, m, at, K, cuts, col, ts);
+      continue;
+    }
+    if (m.door)
+      sealedDoor(
+        K,
+        cuts,
+        m.door.t,
+        at(m.k, m.kind === 'gate' ? 7 : -9.5, m.kind === 'gate' ? 8 : 9.5),
+        0.3,
+        col,
+        R.sealOpen(S, m.door.id) && m.kind !== 'gate',
+      );
+    if (m.kind === 'gate') continue;
     const wayside = m.kind === 'stone' || m.kind === 'picture',
       off =
         m.kind === 'ruin'
@@ -626,7 +806,7 @@ function stonesGroup(S, area, at, frame) {
                   ? [0, 0]
                   : [3.4, 1.4],
       [x, y, z] = at(m.k, off[0], off[1]),
-      main = m.kind === 'ruin' ? [m.lines[0].t, m.lines[m.lines.length - 1].t] : [m.lines[0].t],
+      main = m.kind === 'ruin' ? [m.lines[0].t, (m.lines.find((l) => l.claim || l.axis) || m.lines[1]).t] : [m.lines[0].t],
       rows = m.kind === 'stone' ? m.lines[0].t.map((w) => [w]) : main.flatMap(rowsOf),
       wide = Math.max(...rows.map((r) => r.length)),
       cell = m.kind === 'stone' ? 0.72 : wide > 2 ? 0.62 : wide > 1 ? 0.7 : 1;

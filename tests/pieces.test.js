@@ -229,8 +229,8 @@ const findSeed = (fn, from = 1) => {
   u.player.y = el.y;
   need(R.talkElder(u), 'could not talk to the elder');
   need(
-    R.AXES.every((a) => u.civKnown[a]),
-    'the people who never fell did not tell all they were',
+    Object.keys(u.civKnown).length >= 2 && Object.keys(u.script.k).length >= 6,
+    'the people who never fell did not tell something of what they were, and teach some signs',
   );
 }
 // Errands: offered at the inn, done by playing, paid at the inn (or not, by a liar).

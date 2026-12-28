@@ -574,6 +574,42 @@
         margin: 2px 0 4px;
         font-weight: 600;
       }
+      .seal .ring {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin: 8px 0;
+      }
+      .seal .press {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        min-height: 78px;
+        padding: 6px 2px 4px;
+        border-radius: 10px;
+        border: 1px solid #6f6458;
+        background: linear-gradient(160deg, #a89c87, #8d8072);
+        color: #2a211b;
+      }
+      .seal .press.in {
+        background: #5d5347;
+        color: #f4e8cf;
+        box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.55);
+      }
+      .seal .press i {
+        font-size: 11px;
+        line-height: 1.15;
+        font-style: normal;
+      }
+      .seal .press.in i {
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .seal .fig {
+        width: 42px;
+        height: 42px;
+      }
       .carved {
         display: block;
         width: 200px;

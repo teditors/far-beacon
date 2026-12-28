@@ -216,6 +216,11 @@ chance. The rules only say which theme a world wears and turn text into it; the 
   seed and from the places that are there; only what the player has done is kept, in `s.script` (it belongs to the world,
   so the next traveller has it). Every line that says something is made from a real place or a real trait, never the
   other way round, so none can be false. `tests/script.test.js` solves worlds by evidence alone and checks every claim.
+- **What else is written** (`rules/carvings.js`, content `content/carvings.js`): `MARKERS[kind]` in script.js lets a piece add
+  marks to a kind of area (a country, or a level of any place) and `KEEPERS[kind]` says what must be worked out once and
+  kept, so that a line does not change when a beast dies. A mark with a `door` is a sealed door: `sealHere`, `trySeal`,
+  `takeShaft`; opened ones are in `s.script.o`. `weakOf(s, species)` is what a species fears; `scare` uses it in a fight,
+  offered only for lines the traveller has copied. `LORE` (hooks.js) is what an elder who keeps the old lore says.
 - **People at home** (`rules/residents.js`, content `content/residents.js`, drawn by `view/residents.js`): `peopleOf(s,
   town)` is who lives there, `whereIs(s, person, time)` where they are and in what pose. Both are functions of the seed
   and the time: nothing runs while you are away. `peopleIn(s, area)` is what the view draws. `doorNow` and `knock` are

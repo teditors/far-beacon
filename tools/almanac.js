@@ -1317,6 +1317,45 @@ section('The script of the lost people', ['script'], () => {
   );
 });
 
+section('Sealed doors, and what guardians fear', ['script'], () => {
+  const X = C.carvings;
+  line(
+    'More that is written (`rules/carvings.js`). A sealed door stands in a ruin of each country, by the door of the locked place ' +
+      'and on the first level of a place three deep or more. ' +
+      X.doors.shown +
+      ' pictures stand round it; its line names ' +
+      X.doors.press +
+      ' to press in order, and sometimes one to leave alone. A wrong press costs ' +
+      X.doors.wrong +
+      ' minutes.',
+  );
+  line();
+  table(
+    ['Picture on a door', 'Sign'],
+    X.doors.ring.map(([w, t]) => [t, w]),
+  );
+  line('Every species fears one of these. For a guardian it is written down, and can be tried in the fight.');
+  line();
+  table(
+    ['Fears', 'What you do', 'Costs'],
+    X.weak.map((w) => [w.id, w.label, w.hint]),
+  );
+  line('Lines cut in other worlds, above and under the water:');
+  line();
+  table(
+    ['Where', 'Signs', 'Read'],
+    Object.keys(X.places)
+      .map((k) => [k, X.places[k].t.join(' '), X.places[k].text])
+      .concat(
+        Object.keys(X.beyond).map((k) => [
+          'another world, ' + (k === 'any' ? 'otherwise' : 'their end: ' + k),
+          X.beyond[k].t.join(' '),
+          X.beyond[k].text,
+        ]),
+      ),
+  );
+});
+
 section('The people of the towns', ['residents'], () => {
   const X = C.residents,
     kinds = X.trades.concat(X.elders).map((t) => [t.name, t.w || '', t.where, t.signs.join(', '), t.likes.join(', ')]);

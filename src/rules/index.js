@@ -221,9 +221,18 @@ import {
   whereMet,
   wordOf,
 } from './script.js'; // commission 11: after everything that puts places on the land
+import { beastsOf, guardOf, isOpen as sealOpen, scare, sealHere, takeShaft, trySeal, weakOf } from './carvings.js';
 import { setTheme, themeById, themeOf, themeRolled, themed } from './theme.js'; // commission 9: words only
 
 const api = {
+  beastsOf,
+  guardOf,
+  sealOpen,
+  scare,
+  sealHere,
+  takeShaft,
+  trySeal,
+  weakOf,
   canRead,
   guessSign,
   hiddenIn,
@@ -555,6 +564,8 @@ const ACTIONS = [
   'takeThing',
   'readMarks',
   'liftSlab',
+  'trySeal',
+  'takeShaft',
   'knock',
   'amends',
   'talkUse',
@@ -575,6 +586,7 @@ for (const k of [
   'smite',
   'mend',
   'flee',
+  'scare',
   'identify',
   'useItem',
   'setCharacter',
