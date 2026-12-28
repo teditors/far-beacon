@@ -378,6 +378,7 @@ export {
   regionOffset,
   switchRegion,
   mapOf,
+  nearIds,
   ensureAround,
   ensureRegion,
   buildArea,

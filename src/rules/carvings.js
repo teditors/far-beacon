@@ -49,6 +49,7 @@ const X = () => C.carvings;
 /* ---------- what a guardian fears ---------- */
 const weakOf = (s, spi) => {
   const list = X().weak;
+  if (typeof spi === 'string') return list[Math.floor(stream(homeSeed(s), 'weak:' + spi)() * list.length)]; // wildlife.js
   return list[Math.floor(stream(homeSeed(s), 'weak:' + s.species[spi].name)() * list.length)];
 };
 const weakLine = (s, spi, where) => ({

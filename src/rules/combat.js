@@ -10,6 +10,7 @@ import { amod, gainXp, playerAC, prof, roll, weaponOf } from './progress.js';
 import { stat } from './stats.js';
 import { specialOf } from './specials.js';
 import { clock } from './core.js';
+import { MEETINGS, STEPPERS } from './hooks.js';
 
 /* Creatures and combat: rare, one at a time, turn by turn. */
 function makeSpecies(s, r, biomeId) {
@@ -75,9 +76,34 @@ function makeCreature(s, id, spi, x, y, tier) {
     seen: false,
   };
 }
-const spOf = (s, c) => s.species[c.sp],
-  formOf = (s, c) => byId(C.creature.forms, spOf(s, c).form),
-  foe = (s) => (s.combat ? s.creatures.find((c) => c.id === s.combat.cid) : null);
+/* The game of the land (wildlife.js) keeps out of s.creatures and s.species, so that nothing that picks a creature for a
+   task or a story picks a deer: they are in their region's `game`, and their species is spelled out in `sp`. */
+const GAME = {};
+function gameSpecies(key) {
+  if (!GAME[key]) {
+    const [, form, name, cut] = key.split('|');
+    GAME[key] = { name, form, cut: +cut, temper: C.kinds[form].tame ? 'skittish' : 'territorial', rare: null };
+  }
+  return GAME[key];
+}
+const spOf = (s, c) => (c.game ? gameSpecies(c.sp) : s.species[c.sp]),
+  formOf = (s, c) => (c.game ? C.kinds[spOf(s, c).form].body : byId(C.creature.forms, spOf(s, c).form)),
+  gameHere = (s) => (s.areas && s.areas[s.area] && s.areas[s.area].game) || [],
+  foe = (s) => {
+    if (!s.combat) return null;
+    const is = (c) => c.id === s.combat.cid;
+    return s.creatures.find(is) || gameHere(s).find(is);
+  };
+const gone = (s, c) => {
+  const rec = s.areas && s.areas[s.area],
+    day = Math.floor((s.time + 360) / 1440);
+  if (rec && c.den && !s.off.wildlife)
+    rec.past = (rec.past || [])
+      .filter((o) => o.gone > day - 4)
+      .concat({ id: c.id, sp: c.sp, game: c.game, den: c.den, x: c.x, y: c.y, gone: day });
+  if (c.game) s.areas[s.area].game = gameHere(s).filter((x) => x !== c);
+  else s.creatures = s.creatures.filter((x) => x.id !== c.id);
+};
 function clog(s, msg, tone) {
   if (s.combat) {
     s.combat.lines.push(msg);
@@ -86,6 +112,7 @@ function clog(s, msg, tone) {
   say(s, msg, tone);
 }
 function startCombat(s, c, enemyFirst) {
+  if (MEETINGS.some((m) => m.start(s, c, enemyFirst))) return;
   const sp = spOf(s, c);
   s.combat = { cid: c.id, lines: [], round: 0 };
   c.seen = true;
@@ -131,7 +158,7 @@ function hurt(s, c, dmg, lead) {
   const spc = specialOf(s, sp);
   if (c.hp > 0 && spc.fleesAt && c.hp < c.hpMax * spc.fleesAt && !c.key && !c.warden) {
     s.combat = null;
-    s.creatures = s.creatures.filter((x) => x.id !== c.id);
+    gone(s, c);
     say(s, lead + ' for ' + dmg + '. The ' + sp.name + ' turns tail and is gone.', 'good');
     gainXp(s, Math.round((formOf(s, c).xp * c.tier) / 2));
     return;
@@ -144,8 +171,9 @@ function hurt(s, c, dmg, lead) {
     xp = f.xp * c.tier;
   s.combat = null;
   emit(s, 'killed', { sp: c.sp, tier: c.tier, c });
-  s.creatures = s.creatures.filter((x) => x.id !== c.id);
+  gone(s, c);
   say(s, lead + ' for ' + dmg + '. The ' + sp.name + ' is dead. ' + xp + ' experience.', 'good');
+  if (c.game) return gainXp(s, xp); // no purse on a deer
   if (sp.rare === 'gilded' || srand(s) < 0.25) {
     const it = genItem(s, sp.rare === 'gilded' ? { relic: true, noConsumables: true } : { onlyConsumables: true });
     depotHere(s, true).items.push(it);
@@ -168,7 +196,13 @@ function hurt(s, c, dmg, lead) {
     );
   gainXp(s, xp);
 }
+// In a meeting (encounters.js) a creature does what it has shown it will; in a plain fight it strikes.
+const met = (s) => (s.combat && s.combat.enc ? MEETINGS[0] : null);
 function enemyTurn(s) {
+  if (met(s)) return met(s).turn(s);
+  strikeBack(s);
+}
+function strikeBack(s) {
   const c = foe(s);
   if (!c || s.over) return;
   if (s.combat.cowed > 0) {
@@ -187,16 +221,17 @@ function enemyBlow(s, c) {
     f = formOf(s, c),
     p = s.player,
     d20 = roll(s, 1, 20);
-  if (d20 === 1 || (d20 !== 20 && d20 + c.hit < playerAC(s))) {
+  if (d20 === 1 || (d20 !== 20 && d20 + c.hit + ((s.combat && s.combat.sure) || 0) < playerAC(s))) {
     clog(s, 'The ' + sp.name + ' misses you.');
     return;
   }
-  let dmg = Math.max(1, roll(s, f.dice[0], f.dice[1]) + c.add);
+  let dmg = Math.max(1, roll(s, f.dice[0], f.dice[1]) + c.add) + ((s.combat && s.combat.extra) || 0);
   if (s.combat && s.combat.ward) {
     // a blow blunted by a shield wall or a parry
     dmg = Math.max(0, dmg - s.combat.ward);
     s.combat.ward = 0;
   }
+  if (s.combat && s.combat.spare) dmg = Math.min(dmg, Math.max(0, Math.ceil(p.hp) - 1)); // (encounters.js)
   p.hp -= dmg;
   let extra = '';
   if (f.chill) {
@@ -239,9 +274,11 @@ const turn = (s, fn) => {
   return true;
 };
 const attack = (s) =>
-  turn(s, () => {
-    strike(s, { double: s.char.cls === 'rogue' && s.combat.round === 0 });
-  });
+  met(s)
+    ? met(s).attack(s)
+    : turn(s, () => {
+        strike(s, { double: s.char.cls === 'rogue' && s.combat.round === 0 });
+      });
 const power = (s) =>
   turn(s, () => {
     if (s.player.stamina < 6) {
@@ -312,6 +349,7 @@ function identify(s, id) {
   return true;
 }
 function flee(s) {
+  if (met(s) && !s.over) return met(s).flee(s);
   const c = foe(s);
   if (!c || s.over) return false;
   const f = formOf(s, c),
@@ -336,6 +374,7 @@ function stepCreatures(s) {
   if (s.over) return;
   const p = s.player;
   for (const c of s.creatures) {
+    if (STEPPERS.some((f) => f(s, c))) continue;
     const sp = spOf(s, c);
     if (c.cool > 0) c.cool--;
     let d = Math.max(Math.abs(c.x - p.x), Math.abs(c.y - p.y));
@@ -396,11 +435,13 @@ export {
   spOf,
   formOf,
   foe,
+  gameHere,
   clog,
   startCombat,
   strike,
   hurt,
   enemyTurn,
+  strikeBack,
   turn,
   attack,
   power,

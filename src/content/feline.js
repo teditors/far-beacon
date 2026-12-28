@@ -13,13 +13,15 @@
 
    Another theme is another entry in `themes` with the same fields. */
 import voice from './felinevoice.js';
+import beasts from './felinebeasts.js';
+import game from './felinegame.js';
 
 export default {
   themes: [
     {
       id: 'feline',
       name: 'Super Feline Mode',
-      lines: voice.lines, // whole lines in a cat's own words (felinevoice.js)
+      lines: beasts.lines.concat(game.lines, voice.lines), // whole lines in a cat's own words (felinevoice.js)
       quips: voice.quips, // the cat's inner monologue, shown by the view
       rare: 1 / 50,
       rolledNote: 'This world simply is feline. It happens, about one world in fifty. Nobody asked the cats.',
@@ -32,7 +34,18 @@ export default {
       // the sound bank: which voice each instrument of the score becomes, the foes' calls, and sounds for events
       sounds: {
         voices: { harpsichord: 'meow', lute: 'meow', pipe: 'meow', bass: 'mrrow', organ: 'trill', pad: 'purr', drone: 'purr' },
-        calls: { hound: 'woof', brute: 'vacuum', wight: 'spray', serpent: 'hiss' },
+        calls: {
+          hound: 'woof',
+          brute: 'vacuum',
+          wight: 'spray',
+          serpent: 'hiss',
+          grazer: 'squeak',
+          bird: 'chirp',
+          fox: 'meow',
+          boar: 'vacuum',
+          lantern: 'trill',
+          hill: 'purr',
+        },
         events: {
           rest: 'purr',
           sleep: 'purr',
@@ -51,7 +64,63 @@ export default {
       // words that change only with a capital: the nouns of generated country names, which are verbs elsewhere
       cased: { Breaks: 'Sofa Cracks', Keep: 'Cushion Keep' },
       exact: {
+        ...beasts.exact,
+        ...game.exact,
         'Far Beacon': 'Far Red Dot',
+        // meetings with creatures (C12): the buttons, what the foe shows, its moods, and what it leaves
+        'Back away slowly': 'Leave backwards, as if it was your idea',
+        'Stand tall and shout': 'Puff up to twice your size and yowl',
+        'Wave fire at it': 'Wave the glow-mouse at it',
+        'Strike stone on stone': 'Knock two pebbles off something, loudly',
+        'Throw water in its face': 'Tip the water bowl on its face',
+        'Lie down like the dead': 'Play dead (nap)',
+        'Climb a tree': 'Up the curtains',
+        'Get up on the rocks': 'Get on top of the wardrobe',
+        'Go through the water': 'Go through the BATH (no) (yes)',
+        Run: 'The zoomies',
+        'Keep quite still': 'Loaf. Do not blink.',
+        'Step aside at the last moment': 'Sidestep at the last whisker',
+        'Kick it away': 'Bunny-kick it',
+        'Slip away': 'Become liquid',
+        'Strike at it': 'Bap it',
+        'Loose a shot': 'Launch a hairball',
+        'Read the prints': 'Sniff the paw prints',
+        'Belly low, ears flat, it is coming nearer without a sound.':
+          'Belly low, bottom wiggling: it is stalking YOU. That is your move. How dare it.',
+        'It is swinging wide, to come at you from behind.': 'It is going round behind you, where your tail is.',
+        'Its ears are flat and its legs gather under it: it is about to spring.':
+          'The bottom wiggle has stopped. It is about to pounce.',
+        'It stands over its ground and growls, every hair up.': 'It stands over its favourite spot and grumbles, all floof.',
+        'Stiff legs, ears up, a great deal of noise: it means to rush you and stop short.':
+          'All noise and floof: it means to charge, brake, and pretend it never did.',
+        'It stands and watches what you will do.': 'It has begun a staring contest.',
+        'It stretches its neck, and means to come and smell you.': 'The nose is coming. It wants to sniff you. All of you.',
+        'It is nosing at your boots.': 'It is sniffing your toe beans.',
+        'It is looking past you for a way out.': 'It is looking past you for something to hide under.',
+        'It rears back on its haunches: it will go for your throat.': 'It rears up: it is going for the scruff.',
+        'Its lip is up and its eyes are on your legs: it will snap at them.':
+          'Its eyes are on your ankles. You know that look. You invented that look.',
+        'It is watching your hands: it will go for your arm and hang on.':
+          'It is watching your paws: it will grab one and bunny-kick.',
+        'It lies curled up, its nose under its tail.': 'It is a perfect donut. Nose under tail. Ten out of ten.',
+        'It goes about its business.': 'It is busy with its own important nonsense.',
+        'Its head is on one side and its tail is up.': 'Head on one side, tail up like a question mark.',
+        'It stands quite still and watches you.': 'It has frozen, one paw in the air, and stares.',
+        'Its hackles are up and it growls: come no nearer.': 'Full bottle-brush. It grumbles: this is MY cushion.',
+        'Its ears are flat and it makes no sound at all.': 'Airplane ears and no sound at all. Serious business.',
+        'Its tail is tucked under and it looks for a way out.': 'It is trying to be a very small loaf.',
+        'bitten leg': 'nibbled hind paw',
+        'torn arm': 'scratched front paw',
+        'Your leg is bitten: you limp. Bind it, or give it a day and a half.':
+          'Your hind paw is nibbled: you limp, dramatically, when anyone is looking. Bind it, or be carried about for a day and a half.',
+        'Your arm is torn: your blows go wide. Bind it, or give it a day and a half.':
+          'Your bapping paw is sore: your baps go wide. Bind it, or lick it for a day and a half.',
+        'Your leg will bear you again.': 'Your paw is fine. It was always fine. You were never limping.',
+        'Your arm has knitted.': 'Your paw is a real paw again. You flex the beans.',
+        'at arm’s length': 'nose to nose',
+        'a few steps off': 'a pounce away',
+        'a stone’s throw off': 'a sofa away',
+        'well off': 'a whole hallway away',
         'Far Beacon 3D': 'Far Red Dot: Super Feline Mode',
         Close: 'Shoo',
         Menu: 'Meownu',
@@ -153,6 +222,7 @@ export default {
       },
 
       phrases: {
+        ...game.phrases,
         'far beacon': 'Far Red Dot',
         'the well': 'the food bowl',
         'a well': 'a food bowl',
@@ -288,6 +358,7 @@ export default {
       },
 
       words: {
+        ...game.words,
         // the people of the towns, by trade (C11)
         mason: 'scratching-post builder',
         masons: 'scratching-post builders',

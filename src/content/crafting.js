@@ -17,7 +17,15 @@ export default {
       },
     ],
     // what a kill leaves, by the creature's form
-    kills: { hound: { hide: 1 }, brute: { hide: 1, bone: 1 }, wight: { bone: 2 }, serpent: { hide: 1 } },
+    kills: {
+      hound: { hide: 1 },
+      brute: { hide: 1, bone: 1 },
+      wight: { bone: 2 },
+      serpent: { hide: 1 },
+      grazer: { hide: 1, bone: 1 },
+      boar: { hide: 1, bone: 1 },
+      fox: { hide: 1 },
+    },
     search: { ruin: { salvage: 2 }, cache: { salvage: 1 }, cave: { bone: 1 } },
     herbChance: 0.5, // each time you gather wood
     recipes: [

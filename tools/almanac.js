@@ -240,6 +240,182 @@ section('Creatures', ['creature'], () => {
   );
 });
 
+section('How creatures live', ['beasts', 'kinds'], () => {
+  const B = C.beasts,
+    clockAt = (h) => String(Math.floor(h)).padStart(2, '0') + ':' + (h % 1 ? '30' : '00');
+  line(
+    'Commission 12. The forms below keep a day of their own: where one is at any hour follows from the world, the clock and what you did to it, and its prints lie where it went. ' +
+      'It may see, hear or smell you (the wind carries your smell), and what it does then comes from its reason that day.',
+  );
+  line();
+  table(
+    ['Form', 'Days it may keep', 'Together', 'Tiles an hour', 'From its den', 'Sees, hears, smells (tiles)'],
+    Object.keys(C.kinds).map((k) => {
+      const q = C.kinds[k];
+      return [k, q.habits.join(', '), q.pack.join(' to '), q.pace, q.range, [q.sight, q.hear, q.scent].join(', ')];
+    }),
+  );
+  table(
+    ['Day', 'What it is like', 'Its stops'],
+    Object.keys(B.habits).map((k) => [k, B.habits[k].text, B.habits[k].stops.map((q) => clockAt(q[0]) + ' ' + q[2]).join(', ')]),
+  );
+  table(
+    [
+      'Reason',
+      'Mood when it notices you',
+      'How set on it (more is harder to turn)',
+      'What watching it shows',
+      'Tempers (weight)',
+    ],
+    Object.keys(B.reasons).map((k) => [
+      k,
+      B.moods[B.reasons[k].mood].word,
+      B.reasons[k].will,
+      B.reasons[k].text,
+      Object.keys(B.whys)
+        .filter((t) => B.whys[t][k])
+        .map((t) => t + ' ' + B.whys[t][k])
+        .join(', '),
+    ]),
+  );
+  table(
+    ['Ground', 'Keeps a print (hours)'],
+    Object.keys(B.holds).map((k) => [k, B.holds[k]]),
+  );
+});
+
+section('The game of the land', ['wildlife'], () => {
+  const L = C.wildlife,
+    of = (q) => (q.n ? q.n.join(' to ') : 'one, in ' + Math.round(q.chance * 100) + '% of lands');
+  line(
+    'Commission 12. What lives beside the creatures every land has always had, most of it harmless. Hunters go where the herds graze, and the birds go where a hunter has been.',
+  );
+  line();
+  table(
+    ['Kind', 'It may look like', 'In a land', 'Its band', 'What it leaves', 'In Super Feline Mode'],
+    Object.keys(C.kinds)
+      .filter((k) => C.kinds[k].game)
+      .map((k) => {
+        const q = C.kinds[k],
+          names = [...new Set(q.names)];
+        return [
+          k,
+          names.join(', '),
+          L.herds[k] ? of(L.herds[k]) : 'impossible: one of these in ' + Math.round(L.odd.chance * 100) + '% of lands',
+          q.pack.join(' to '),
+          q.track,
+          names.map((n) => R.themed(n, 'feline')).join(', '),
+        ];
+      }),
+  );
+  line(
+    '- A herd that knows you: lie down among it for ' +
+      L.herd.mins / 60 +
+      ' hours (+' +
+      L.herd.warmth +
+      ' warmth, +' +
+      L.herd.stamina +
+      ' stamina, and no weather reaches you).',
+  );
+  line(
+    '- A scrounger won over ' +
+      L.friends.after +
+      ' times goes with you in its own land, and hears a hunter ' +
+      L.friends.hears +
+      ' tiles off.',
+  );
+  line('- On the walking hill: an hour gives ' + L.hill.water + ' water once a day, warmth, and it may have moved.');
+  line(
+    '- Under the birds: ' +
+      L.carcass.mats
+        .map((m) =>
+          Object.keys(m)
+            .map((k) => m[k] + ' ' + k)
+            .join(' and '),
+        )
+        .join(', or ') +
+      '.',
+  );
+  line();
+});
+
+section('Meetings with creatures', ['encounters'], () => {
+  const E = C.encounters,
+    plain = (t) =>
+      t
+        .replace(/\{(\w+)\}/g, 'your $1')
+        .replace('your food', 'food')
+        .replace('the your', 'your')
+        .replace('your your', 'your')
+        .replace('your door', 'a door or cave')
+        .replace('your metal', 'metal'),
+    pct = (v) => Math.round(v * 100) + '%';
+  line(
+    'Commission 12. A meeting starts at a distance. The creature shows what it is about to do; if your answer works, that does not happen. A blow lands or not, and it does it all the same. ' +
+      'The four best answers for the moment are shown first, the rest under More.',
+  );
+  line();
+  table(
+    ['Answer', 'Base chance', 'Distances', 'Cost or need', 'If it works'],
+    E.answers.map((a) => [
+      plain(a.label),
+      pct(a.base) + (a.fear ? ' (sure on those that fear it)' : ''),
+      (a.gaps || [1, 2, 3, 4]).join(', '),
+      [a.cls && 'a ' + a.cls, a.hint && plain(a.hint), a.needs && !a.hint && plain('needs ' + a.needs)]
+        .filter(Boolean)
+        .join(', '),
+      plain(a.yes.text),
+    ]),
+  );
+  line('**Going up to one that means no harm**');
+  line();
+  table(
+    ['What you do', 'Base chance', 'Distances', 'If it works', 'If not'],
+    E.calm.map((a) => [
+      plain(a.label).replace('your treat', 'something it likes'),
+      pct(a.base),
+      (a.gaps || [1, 2, 3, 4]).join(', '),
+      plain(a.yes.text).replace('your treat', 'it'),
+      a.no ? plain(a.no.text).replace('your treat', 'it') : '',
+    ]),
+  );
+  for (const f in C.kinds) {
+    const K = C.kinds[f];
+    if (!K.meets) continue;
+    line('**The ' + f + '**');
+    line();
+    table(
+      ['It is about to', 'How it shows', 'If you do not stop it'],
+      Object.keys(K.acts).map((k) => [k, K.acts[k].text, K.acts[k].said]),
+    );
+    const own = (K.own || []).map((a) => [plain(a.label), pct(a.base), plain(a.yes.text)]),
+      not = Object.keys(K.answers || {}).filter((k) => K.answers[k] === false),
+      base = (k) => plain(E.answers.find((a) => a.id === k).label),
+      more = Object.keys(K.answers || {}).filter((k) => K.answers[k] && Math.abs(K.answers[k].add || 0) >= 0.2);
+    if (own.length) table(['Works on a ' + f + ' only', 'Base chance', 'If it works'], own);
+    if (more.length)
+      line(
+        'Better or worse than usual: ' +
+          more
+            .map((k) => base(k) + ' (' + (K.answers[k].add > 0 ? '+' : '−') + pct(Math.abs(K.answers[k].add)) + ')')
+            .join(', ') +
+          '.',
+      );
+    if (not.length) line('No use at all: ' + not.map(base).join(', ') + '.');
+    line();
+  }
+  table(
+    ['Words for the odds', 'At least'],
+    E.odds.map(([at, w]) => [w, pct(at)]),
+  );
+  table(
+    ['Wound', 'What it does'],
+    Object.keys(E.wounds)
+      .filter((k) => E.wounds[k].mods)
+      .map((k) => [E.wounds[k].name, E.wounds[k].text]),
+  );
+});
+
 section('Items', ['bases', 'value', 'flasks', 'affixes'], () => {
   line(
     'An item is a base, up to one prefix and one suffix, and sometimes a lost people\'s mark. "Weight" is how often it turns up.',

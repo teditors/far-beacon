@@ -9,6 +9,7 @@
    Same joints as the creatures they stand in for (actors.js): 0 body, 1 and 2 the gait, 3 and 4 the arms, 5 the head,
    6 a tail, 7 a serpent's body, 8 the bright eyes; so they walk, look and lunge as those do. */
 import { P, kit, raw } from './kit.js';
+import { CATWILD, COAT } from './catwild.js';
 import { hull, loft, sculpt, tube } from './shape.js';
 
 const PI = Math.PI,
@@ -756,6 +757,8 @@ function catCreature(k, form, eye, v) {
   else if (form === 'wight') sprayBottle(k, eye, v || 0);
   else if (form === 'housecat') houseCat(k, eye);
   else if (form === 'dustbunny') dustBunny(k, eye);
+  else if (form === 'fox') houseCat(k, COAT[v || 0]);
+  else if (CATWILD[form]) CATWILD[form](k, eye, v || 0);
   else cucumber(k, eye);
 }
 export { catCreature, curledCat };

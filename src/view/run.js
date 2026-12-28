@@ -152,9 +152,17 @@ function sync() {
     placePlayer();
   }
 }
+// A button moved you to another tile of the same place (backing away from a creature): just inside it, from where you were.
+function stepAside() {
+  const near = (v, t) => clamp(v, tileX(t) - G.ts / 2 + 3, tileX(t) + G.ts / 2 - 3);
+  P.x = near(P.x, V.S.player.x);
+  P.z = near(P.z, V.S.player.y);
+}
 function act(fn) {
   if (!V.S || V.S.over) return;
+  const at = [V.S.area, V.S.player.x, V.S.player.y];
   guard('that action', fn);
+  if (V.S.area === at[0] && (V.S.player.x !== at[1] || V.S.player.y !== at[2])) stepAside();
   guard('moving to the new place', () => sync());
   guard('drawing what is here', () => buildDynamic());
   guard('the panel', () => render());
@@ -446,10 +454,15 @@ function finishFrame() {
   const target =
     Math.max(V.terrain.height(P.x, P.z), wat) + EYE + (R.aloft(V.S) ? 28 : still ? 0 : Math.sin(P.walked * 1.7) * 0.05); // flying: high above the land
   P.y = lerp(P.y, target, Math.abs(target - P.y) > 3 ? 0.06 : 0.35); // rise and fall slowly
+  if (V.aim && V.S.combat) {
+    // a meeting (C12): the eye goes to the creature, into the room the panels leave
+    P.pitch = lerp(P.pitch, V.aim.pitch, still ? 1 : 1 - Math.exp(-frameDt * 7));
+    if ((V.aim.left -= frameDt) <= 0) V.aim = null;
+  }
   camera.position.set(P.x, P.y, P.z);
   camera.rotation.set(P.pitch, P.yaw, 0);
   const deg = ((((-P.yaw * 180) / Math.PI) % 360) + 360) % 360;
-  $('facing').textContent = 'Facing ' + DIRN[Math.round(deg / 45) % 8];
+  $('facing').textContent = 'Facing ' + DIRN[Math.round(deg / 45) % 8] + (V.wind || '');
   drawFrame(renderer, scene, camera); // through the finish on High (post.js)
   perfFrame(renderer, capOf() < 30); // a slow panel frame says nothing about the device
 }

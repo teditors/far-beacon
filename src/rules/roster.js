@@ -181,8 +181,14 @@ function classMove(s, id) {
   }
   if (!s.combat) return true;
   s.combat.round++;
-  if (mv.stun) say(s, 'The ' + spOf(s, c).name + ' reels, and does nothing.', 'good');
-  else enemyTurn(s);
+  if (mv.stun) {
+    say(s, 'The ' + spOf(s, c).name + ' reels, and does nothing.', 'good');
+    if (s.combat.enc) {
+      s.combat.will -= 2; // in a meeting it may be the end of it (encounters.js)
+      s.combat.stunned = 1;
+      enemyTurn(s);
+    }
+  } else enemyTurn(s);
   return true;
 }
 ACTIONS.push((s, st, a) => {

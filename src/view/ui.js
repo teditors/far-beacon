@@ -1,4 +1,5 @@
 /* HUD, panels and screens, input and start-up. */
+import { GAPS } from './beasts.js';
 import { gallery } from './gallery.js';
 import { $, G, P, R, V, VIEW, clamp, el, f1 } from './ctx.js';
 import { guard, showError, errors } from './oops.js';
@@ -19,6 +20,17 @@ function meter(id, v, max, txt) {
   $(id + '-bar').style.width = clamp((v / max) * 100, 0, 100) + '%';
   $(id + '-val').textContent = txt;
   $(id).classList.toggle('low', v / max <= 0.25);
+}
+// The pitch that puts a creature `gap` off in the middle of what the panels leave of the screen (C12).
+function aimAt(gap, panel) {
+  const h = window.innerHeight,
+    top = document.querySelector('.tools').getBoundingClientRect().bottom,
+    room = (top + panel.getBoundingClientRect().top) / 2,
+    focal = h / 2 / Math.tan((35 * Math.PI) / 180);
+  return (
+    -Math.atan(clamp((P.y - (V.meetY || 0) - (V.meetH || 1.4) / 2) / (V.meetD || GAPS[gap]), -1, 1)) -
+    Math.atan((h / 2 - room) / focal)
+  );
 }
 function render() {
   if (!V.S) return;
@@ -52,13 +64,22 @@ function render() {
   const fo = R.foe(V.S),
     fc2 = $('fight');
   fc2.hidden = !fo;
+  const mv = fo ? R.meetView(V.S) : null; // a meeting (C12): its mood, how far off it is and what it is about to do
+  document.body.classList.toggle('meeting', !!mv);
+  for (const k of ['foe-mood', 'foe-tell', 'foe-will']) $(k).hidden = !mv;
+  if (mv) {
+    $('foe-mood').textContent = mv.mood;
+    $('foe-mood').className = { hunting: 'hot', angry: 'hot', warning: 'warm', wary: 'warm' }[mv.m] || 'calm';
+    $('foe-tell').textContent = mv.tell;
+    $('foe-will').textContent = mv.where.charAt(0).toUpperCase() + mv.where.slice(1) + '. ' + mv.will;
+  }
   if (fo) {
     $('foe-name').textContent = R.spOf(V.S, fo).name;
     $('foe-bar').style.width = clamp((fo.hp / fo.hpMax) * 100, 0, 100) + '%';
     $('foe-val').textContent = fo.hp + '/' + fo.hpMax;
     const fl = $('foe-log');
     fl.textContent = '';
-    V.S.combat.lines.slice(-3).forEach((l) => fl.appendChild(el('li', { text: l })));
+    V.S.combat.lines.slice(mv ? -2 : -3).forEach((l) => fl.appendChild(el('li', { text: l })));
   }
   meter('m-water', p.water, Math.max(cap, 1), f1(p.water) + '/' + f1(cap));
   meter('m-warm', p.warmth, 100, Math.round(p.warmth));
@@ -69,15 +90,28 @@ function render() {
   const st = R.siteHere(V.S);
   $('place').textContent =
     (st ? 'At ' + R.aOrAn(R.siteName(V.S, st)) : ((n) => n.charAt(0).toUpperCase() + n.slice(1))(R.groundHere(V.S).name)) +
-    (R.atCamp(V.S) ? ' (camp)' : '');
+    (R.atCamp(V.S) ? ' (camp)' : '') +
+    R.woundWords(V.S)
+      .map((w) => ' · ' + w)
+      .join('');
+  $('place').classList.toggle('bad', !!R.woundWords(V.S).length);
+  V.wind =
+    R.inOverworld(V.S) && !V.S.off.beasts
+      ? ' · ' + R.windWord(V.S).replace(/north-?|south-?|east|west/g, (w) => w[0].toUpperCase())
+      : ''; // which way your smell goes (C12)
   const box = $('actions');
   box.textContent = '';
-  R.actions(V.S).forEach((a) =>
+  const all = R.actions(V.S),
+    turn = mv ? V.S.combat.cid + ':' + V.S.combat.round + ':' + V.S.time : '';
+  const fresh = render.turn !== turn;
+  if (fresh) (render.turn = turn), (render.more = false);
+  const offered = mv && all.some((a) => a.more) ? all.filter((a) => !!a.more === !!render.more) : all;
+  offered.forEach((a) =>
     box.appendChild(
       el(
         'button',
         {
-          cls: 'act',
+          cls: 'act' + (mv && a.p !== undefined ? ' odds' + (a.p >= 0.58 ? 2 : a.p >= 0.35 ? 1 : 0) : ''),
           type: 'button',
           on: () =>
             a.id === 'pactAsk'
@@ -92,6 +126,23 @@ function render() {
       ),
     ),
   );
+  if (offered !== all)
+    box.appendChild(
+      el(
+        'button',
+        {
+          cls: 'act wide',
+          type: 'button',
+          on: () => {
+            render.more = !render.more;
+            render();
+          },
+        },
+        [el('span', { text: render.more ? 'Back' : 'Something else' })],
+      ),
+    );
+  fc2.style.bottom = mv ? box.offsetHeight + 24 + 'px' : '';
+  if (mv && fresh) V.aim = { pitch: aimAt(mv.gap, fc2), left: 0.9 };
   $('btn-pack').classList.toggle('has', !!R.depotHere(V.S));
   $('btn-pack').textContent = R.depotHere(V.S) ? 'Pack +' : 'Pack';
   const lg = $('log'),
@@ -860,9 +911,9 @@ function openMap() {
         g.fill();
       }
     }
-  for (const c of V.S.creatures)
+  for (const c of R.living(V.S))
     if (c.seen && Math.max(Math.abs(c.x - V.S.player.x), Math.abs(c.y - V.S.player.y)) <= 4) {
-      g.fillStyle = '#e0302a';
+      g.fillStyle = dotOf(c);
       g.beginPath();
       g.arc((c.x + 0.5) * ts, (c.y + 0.5) * ts, 4, 0, 7);
       g.fill();
@@ -871,6 +922,8 @@ function openMap() {
   if (gm) goalAt(g, (gm.x + 0.5) * ts, (gm.y + 0.5) * ts);
   youAt(g, ((P.x + G.half) / G.ts) * ts, ((P.z + G.half) / G.ts) * ts);
 }
+// A creature on the map: red, or the colour of dry grass if it means no harm (C12).
+const dotOf = (c) => (c.game && !R.kindFor(V.S, c).whys.territorial ? '#e8d8a0' : '#e0302a');
 // The next place the goal line points to: a gold ring.
 function goalAt(g, px, py) {
   g.beginPath();
@@ -930,7 +983,7 @@ function openWorldMap() {
       cls: 'note',
       text:
         (V.S.godMode ? 'God mode: tap anywhere to go there. ' : '') +
-        'The world as you have seen it. Drag to look around; it wraps around, like the world. White dot: you. Gold: camp and the well. Blue: water. Grey: paved road. Purple: ruin. Dark: cave. Red: shrine. Orange: beacon. Pale yellow: town. Black square: the locked place. Black dot: something left lying. Red dot: a creature you can see. Gold ring: where your goal leads next.',
+        'The world as you have seen it. Drag to look around; it wraps around, like the world. White dot: you. Gold: camp and the well. Blue: water. Grey: paved road. Purple: ruin. Dark: cave. Red: shrine. Orange: beacon. Pale yellow: town. Black square: the locked place. Black dot: something left lying. Red dot: a creature you can see. White arrow: prints you have read, and the way they went. Gold ring: where your goal leads next.',
     }),
   ]);
   // drag to pan
@@ -1038,13 +1091,37 @@ function drawWorldMap(cv) {
     }
   // creatures you can see, near you
   if (R.inOverworld(S))
-    for (const c of S.creatures)
+    for (const c of R.living(S))
       if (c.seen && Math.max(Math.abs(c.x - S.player.x), Math.abs(c.y - S.player.y)) <= 4) {
-        g.fillStyle = '#e0302a';
+        g.fillStyle = dotOf(c);
         g.beginPath();
         g.arc((wp.x + c.x - S.player.x + 0.5 - x0) * ts, (wp.y + c.y - S.player.y + 0.5 - y0) * ts, 4, 0, 7);
         g.fill();
       }
+  // the prints you have read (C12): a small arrow the way each went, fading with age
+  for (const q of R.peekWild(S).marks) {
+    const rec = S.areas[q.a];
+    if (!rec || rec.cx === undefined) continue;
+    const mx = wrapN((rec.cx - w.home.cx) * R.W + q.x + 0.5 - x0, WW),
+      my = wrapN((rec.cy - w.home.cy) * R.H + q.y + 0.5 - y0, HH);
+    if (mx > n || my > n) continue;
+    g.save();
+    g.globalAlpha = S.time - q.t < 36 * 60 ? 1 : 0.45;
+    g.translate(mx * ts, my * ts);
+    g.rotate(((q.dir < 0 ? 0 : q.dir) * Math.PI) / 4);
+    g.beginPath();
+    g.moveTo(7, 0);
+    g.lineTo(-4, 4.5);
+    g.lineTo(-2, 0);
+    g.lineTo(-4, -4.5);
+    g.closePath();
+    g.fillStyle = '#f4efe2';
+    g.fill();
+    g.strokeStyle = '#3a1f14';
+    g.lineWidth = 1.4;
+    g.stroke();
+    g.restore();
+  }
   // where the goal line points, a ring (it may be in another region: in your region's frame it lies off its edges)
   const gm = R.inOverworld(S) ? R.goalMark(S) : null;
   if (gm) {
@@ -1248,6 +1325,12 @@ function openMenu() {
       text: "Time only passes when you walk or act, so stop whenever you want to think. Creatures are rare and usually visible before they reach you; a fight is turn by turn, and fleeing is often the right call. A creature's eyes tell its temper: red hunts you, orange guards its ground, yellow keeps to itself. Water drains as you travel. Cold drains warmth at night and in storms. Stamina keeps you alive when either runs out.",
     }),
     el('p', {
+      text: 'Creatures have days of their own: they sleep, graze or hunt, and go to water. Their prints on the ground show where they went and how long ago, and the wind in the top panel carries your smell away from you or to them. When you meet one, the large words say what it is about to do. Pick an answer: if it works, that does not happen. Backing away, food, fire, noise, a tree or a stream can end a meeting as well as a blow can, and teach you as much. No two kinds mind the same things.',
+    }),
+    el('p', {
+      text: 'Most of what lives here means you no harm. The prints of a herd lead to water, and hunters follow herds. Birds wheel where something was killed, and shout when anything moves, you as well. Go up to a grazing creature with the wind in your face, slowly, and stop when its head comes up; it may come to know you.',
+    }),
+    el('p', {
       text: 'You cannot carry enough water to cross in one go. Look for green ground and blue pools, search ruins and caves, leave water and fuel as depots from the Pack screen, and move your camp forward to a cave or ruin.',
     }),
     el('p', {
@@ -1367,6 +1450,7 @@ function openMenu() {
               R.byId(R.C.creature.tempers, x.temper).text +
               (R.specialOf(V.S, x).text ? ' ' + R.specialOf(V.S, x).text : ''),
           )
+          .concat(R.gameMet(V.S))
           .join(' ') || 'None yet. They are few, and you will usually see one before it reaches you.',
     }),
     el('h3', { text: 'This world' }),

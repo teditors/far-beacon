@@ -1,0 +1,72 @@
+/* The scrounger: a fox, a jackal, a marten, a wild dog no bigger than a cat. It follows travellers for what they drop. Feed it
+   twice and it is yours, as far as it is anybody's: it goes where you go in its own country, and it hears what comes
+   long before you do. */
+export default {
+  body: { name: 'Fox', hp: [4, 2], ac: 14, hit: 1, dice: [1, 3], xp: 20, text: 'It wants your supper, not you.' },
+  names: ['Fox', 'Jackal', 'Marten', 'Fennec'],
+  game: 1,
+  tame: 1,
+  reach: 0,
+  habits: ['dusk', 'day'],
+  pack: [1, 1],
+  pace: 6,
+  range: 7,
+  drinksWithin: 14,
+  sight: 3,
+  hear: 3,
+  scent: 5,
+  one: 'scrounger',
+  many: 'scroungers',
+  call: 'one sharp bark',
+  smell: 'a smell of musk',
+  den: 'A hole under a root, with a glove, a spoon and half a boot in front of it: somebody collects.',
+  track: 'Small neat prints',
+  print: 'paw',
+  whys: { skittish: { hungry: 4, play: 4, shy: 2 } },
+  feels: { hungry: 'curious' }, // what it feels for a reason, where that is not the usual thing
+  moods: {
+    asleep: 'It is wound up in its own tail, one eye not quite shut.',
+    unaware: 'It is listening to something under the ground.',
+    curious: 'It sits down, its tail round its feet, and looks at your pack.',
+    wary: 'It has one foot in the air and has forgotten to put it down.',
+    afraid: 'It is flat to the ground, and mostly ears.',
+    friend: 'It sits beside you as if it had always sat there.',
+  },
+  reasons: {
+    hungry: 'It is thin, and very polite about it.',
+    play: 'It jumps on a leaf, and looks to see if you saw.',
+    shy: 'It has been chased before, and by people.',
+  },
+  meets: {
+    wary: { far: ['circlesit'], close: ['listen', 'circlesit'], near: ['listen', 'sit'] },
+    curious: { far: ['trot'], close: ['circlesit', 'trot'], near: ['sit', 'pilfer'] },
+    afraid: { far: ['bolt'], close: ['bolt'], near: ['bolt'] },
+    warning: { far: ['bolt'], close: ['bolt'], near: ['bolt'] },
+    angry: { far: ['bolt'], close: ['bolt'], near: ['nip', 'bolt'] },
+    hunting: { far: ['trot'], close: ['trot'], near: ['pilfer'] },
+  },
+  acts: {
+    trot: { text: 'It is coming, not quite straight at you, as if by chance.', does: { in: 1 }, said: 'It is a little nearer.' },
+    circlesit: { text: 'It sits down, and yawns, and watches your hands.', does: {}, said: 'It scratches one ear.' },
+    listen: {
+      text: 'Its ears go up. One quick move, and it is off.',
+      does: { mood: 'afraid' },
+      said: 'It did not like that.',
+    },
+    bolt: { text: 'It is already half turned to go.', does: { end: 'bolted' }, said: '' },
+    sit: { text: 'It sits at your feet and looks up.', does: {}, said: 'It waits.' },
+    pilfer: {
+      text: 'It has its nose in your pack, and thinks that you have not seen.',
+      does: { steal: 1, end: 'bolted' },
+      said: 'It has something in its mouth, and is gone.',
+    },
+    nip: { text: 'It shows you a row of very small teeth.', does: { blow: 0 }, said: 'It nips you.' },
+  },
+  answers: {},
+  own: [],
+  gift: 'friend',
+  ends: {
+    tamed: 'The {it} puts its chin on your boot.',
+    bolted: 'The {it} is a red line through the grass, and then it is grass.',
+  },
+};

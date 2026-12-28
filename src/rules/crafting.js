@@ -2,6 +2,7 @@
    wood is fuel), and recipes for what keeps you alive: waterskins, torches, bandages, salves, a fur cloak, a shelter.
    Materials are counts in s.player.mats (optional) and weigh something. */
 import { C, byId, on, say, srand } from './core.js';
+import { spOf } from './combat.js';
 import { areaRec, inOverworld } from './areas.js';
 import { autoEquip } from './equipment.js';
 import { makeItem } from './items.js';
@@ -65,7 +66,7 @@ function craft(s, id) {
 on('killed', (s, d) => {
   const c = d.c;
   if (!c) return;
-  const sp = s.species[c.sp],
+  const sp = spOf(s, c),
     got = Object.assign({}, X().kills[sp && sp.form]);
   if (c.tier > 2) for (const k in got) got[k]++;
   addMats(s, got, 'You take from the carcass: ');

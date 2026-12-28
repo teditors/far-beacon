@@ -1,3 +1,130 @@
+# Commission 12
+
+The brief (COMMISSION.md): the wild answers back. Danger with depth: creatures with days, signs and moods; meetings that are
+decisions; a journey that changes. Under way, one piece at a time; pieces, newest first. The summary comes when it is finished.
+
+**Still to do, in the brief's order**
+1. An answer for each class that is not a blow; packs that split and circle; the warning made harder to walk away from.
+2. The great beasts and human foes. 3. The perils of the journey. 4. Sounds and poses gone over, and the final summary.
+
+## C12.3 The game of the land: herds, birds, a scrounger, and something impossible
+
+Commit: `4c4d8bb`. Pictures: `docs/look/c12/`. Switch: `wildlife`. Its menus: "The game of the land" in the Almanac.
+
+**What it changes in play**
+- **Herds** (oryx, rams, deer, shaggy oxen, by the land). They graze, drink and sleep, some with their heads up while the
+  rest eat. They run when they notice you. Their prints lead to water, and reading them says which way it is.
+- **Hunters follow herds.** One stop in six of a hunter's hunting is where a herd grazes, so a herd is a warning too; and with
+  a hunter after you, you can put the herd between you.
+- **Birds** are where a hunter killed that day, wheeling over the place, a few hours late. Something is left under them. Walk
+  in on them and they go up shouting: for twenty minutes everything hears you from further off. They go up for others too,
+  so birds rising ahead mean something is moving there.
+- **The scrounger** (a fox, jackal, marten or fennec) trails after you for what you drop, and helps itself while you rest. Win it over
+  twice and it goes with you in its own country. It hears hunters five tiles off, and gives you more room when you meet one.
+- **The tusker** eats roots and means no harm, and is the worst thing in the wood to surprise. It goes in a straight line: get a
+  tree behind you.
+- **Impossible**, about one land in six: the *lantern stag*, which goes about at night with a light between its antlers and takes you
+  somewhere if you can lay a hand on it; and the *walking hill*, a tortoise with a tree and a pool on its back. Climb up and
+  rest. When you climb down you are somewhere else.
+- **Going up to one that means no harm** is a meeting of another sort: it is you who comes nearer, and what must not happen
+  is that it runs. Watch its head: go when it grazes, freeze when it listens. A herd that knows you lets you sleep among it,
+  and no weather reaches you there.
+
+**Choices made**
+- *The game is kept apart from the seven creatures each land always had.* Those are who the quests, carvings and stories pick
+  from, and a deer cannot steal a relic. Land, towns and troubles are the same; old saves find the game there.
+- *Nobody's past changes.* A hunter's day may hang on a herd's and the birds' on a hunter's, so one that is killed is still
+  counted for the days it lived. Without that, a death moved the prints of the others.
+- *No taming.* The scrounger keeps to its own land and does not fight or carry. A companion that crosses borders would start
+  from `TAMELY.friend`.
+- Killing one of a herd gives hide and bone, and the rest are gone for hours and forget that they knew you.
+
+**Numbers**
+- 40 lands: 58 herds, 30 flocks, 28 scroungers, 16 tuskers, 8 impossible. 89% of the birds' feeding is where a hunter had been.
+- Going up to one, always pressing the first button: it ends well two times in three, in three to five turns, nobody hurt.
+- The bot's wins of 150 (`OFF=5`, `1005`, `5005`): 37, 27, 27, with C12.2 alone 32, 29, 25, and v0.22 31, 15, 15.
+- A frame with six grazers a tile off, against v0.22 looking at one hound: Fallback 55.5 and 55.5 ms, Low 188.9 and 188.9, Medium 200.0 and
+  194.5 (3% more).
+
+**Verdict**
+- The land feels lived in, and most of it leaves you alone. Best: a herd's prints when you are thirsty.
+- Weak: the bot never goes up to anything, so how much a friend or a herd is worth in a whole game is not measured. The game
+  is a little easier than v0.22 for it, all from creatures killing less; the perils of the journey are to take that up.
+- Weak: a band still acts as one body in a meeting. Birds on the ground cast the shadow of open wings.
+
+## C12.2 The brute, the serpent and the wight
+
+Commit: `4c4d8bb`. Switches: `beasts` and `encounters`, as the hound.
+
+**What it changes in play**: each of the old four minds different things, so the hound's answers do not carry over.
+- *The brute* is slow and not clever. Run; ask it a riddle; throw a stone past it; throw it coins; duck under its arm. Climbing is
+  a mistake: it shakes you out.
+- *The serpent* is deaf and cannot chase. Noise is no use, stamping is. Do not meet its eyes; put your cloak over it. It lies in
+  the sun by day, and its venom keeps you from resting well.
+- *The wight* keeps to old places at night and comes to a light. Speak to it gently; put out your lamp; lay two coins down for its
+  eyes; stop your ears when it says your name. One that was spoken to points at something you had not found before it goes.
+
+**Choices made**
+- *One file for each kind* (`src/content/kinds/`): its day, its senses, its words, what it does and what works on it. The common
+  answers are one list, and a kind says only how it differs.
+
+**Numbers** (`node tests/meets.js`, always striking against pressing the best button): the brute kills 49% and 4%, the wight 52%
+and 1%, the serpent 45% and 1%, the hound 29% and 3%, the tusker 41% and 1%. The most used answer is another for each: running
+and backing off from a brute, speaking to a wight, backing from a serpent and a hound.
+
+**Verdict**: the wight is the best meeting in the game so far. The serpent is still mostly left alone, which is right for a serpent.
+
+## C12.1 The hound: a thin slice
+
+Commit: `2e67e93`. Pictures: `docs/look/c12/`. Switches: `beasts` (days, prints, senses) and `encounters` (meetings); each works
+without the other, and with both off the game is as it was. Only hounds so far, in every country that has them.
+
+**What it changes in play**
+- A hound has a day: some sleep till dusk, some hunt at first and last light, all of them go to water. Where one is at
+  three in the afternoon is where it would be, whether you look or not.
+- Its prints lie on the ground where it went, pointing the way it went, darker the fresher they are. Snow and mud keep them
+  long, a road hardly at all, and a storm wipes them out. "Read the prints" marks them on the map as an arrow.
+- It may see, hear or smell you. The wind, in the top panel, carries your smell or hides it. You can watch it first, and
+  learn why it is as it is today: hungry, fed, guarding young, sick, playful, shy.
+- A meeting starts at a distance. The large words say what it is about to do, its body shows it too, and four large buttons
+  answer it with the odds in words and the cost. If the answer works, what it was about to do does not happen.
+- About twenty answers, by where you stand and what you carry: back away, shout, throw it food, fire, bang on a pot, climb a
+  tree, wade a stream, make for a door, throw down something, set a spear, step aside, give it your cloak...
+- A bite can leave a limp or a torn arm for a day and a half, unless you bind it.
+
+**Choices made**
+- *Where a creature is comes from the seed and the clock*, so nothing runs while you are away, saves stay small, and a sign
+  cannot be false: the print is asked of the creature's own past.
+- *Backing away takes you back the way you came.* At first it was the answer to every warning, and free. Now it costs you
+  the ground you wanted, so the hound in the pass is a question.
+- *One hidden number* (how set on it the creature is), told in words, in place of a bar to fill.
+- What a creature fears (from the old carvings) shows as "untried" until you have tried it or read it.
+- A traveller who comes to it at seven tenths of their health or more is never killed by a single act.
+- The best four answers come first and the rest are one tap away. Blows are not put first against one that is not after you.
+
+**Numbers**
+
+| | v0.22 | now |
+| --- | --- | --- |
+| The bot's wins of 150: `OFF=5`, `1005`, `5005` | 31, 15, 15 | 27, 14, 21 |
+| Deaths by hound in those | 14, 20, 23 | 3, 13, 13 |
+| A frame with a pack in sight, Fallback | 50.0 to 55.5 ms | 55.6 ms |
+| A frame with a pack in sight, Low | 188.9 ms | 188.9 ms |
+| A frame with a pack in sight, Medium | 194.5 ms | 205.5 ms |
+
+- `node tests/meets.js`: the same 1534 meetings played three ways. Always striking in the old fight, 65% die; always striking
+  now, 41%; pressing the best of the buttons shown, 4%.
+- Of its choices, 33% are backing away, 19% shouting, 8% a set spear, 7% fire, then twenty others. By the water it fords, in
+  the woods it climbs, near a town it makes for the houses.
+- In whole games, on the same three sets: the bot that reads the creature had 355 meetings and lost 29 travellers to hounds;
+  the one that always strikes had 214 and lost 85. It is one death in twelve against two in five.
+
+**Verdict**
+- Better than the old fight, so it replaces it for hounds. The best of it is before the meeting: prints not an hour old, a
+  smell on the wind, and deciding to go round.
+- Weak: a creature that warns you off is still mostly answered by backing away (nine times in ten); packs only make it
+  harder, they do not act as a pack; classes other than the rogue have only their old fight moves as answers of their own.
+
 # Commission 11
 
 **On merging (v0.22):** Andrew merged all of it. The four switches of the run (`script`, `residents`, `crime`, `ties`) went,
