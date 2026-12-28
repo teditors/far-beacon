@@ -3,10 +3,10 @@
 The brief (COMMISSION.md): a place to come back to. A home, company on the road, and reasons to stay. On the branch
 `commission/13`; not finished. Pieces, newest first.
 
-| Piece | Switch | State |
-| --- | --- | --- |
-| C13.2 Company: somebody from a town for a few days | `company` | the thin slice |
-| C13.1 A home: a hearth, a roof and a bed | `home` | the thin slice |
+| Piece | Switch | Commit | State |
+| --- | --- | --- | --- |
+| C13.2 Company: somebody from a town for a few days | `company` | `0a18bd1` | the thin slice |
+| C13.1 A home: a hearth, a roof and a bed | `home` | `0a18bd1` | the thin slice |
 
 **Before and after**
 
