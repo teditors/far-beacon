@@ -5,7 +5,7 @@ The brief (COMMISSION.md): a place to come back to. A home, company on the road,
 
 | Piece | Switch | Commit | State |
 | --- | --- | --- | --- |
-| C13.3 The home grows: six things to add, moving, what is in the ground, graves | `home` | see below | done |
+| C13.3 The home grows: six things to add, moving, what is in the ground, graves | `home` | `284f493` | done |
 | C13.2 Company: somebody from a town for a few days | `company` | `0a18bd1` | the thin slice |
 | C13.1 A home: a hearth, a roof and a bed | `home` | `0a18bd1` | the thin slice |
 
