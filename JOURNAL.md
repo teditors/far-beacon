@@ -5,8 +5,10 @@ The brief (COMMISSION.md): a place to come back to. A home, company on the road,
 
 | Piece | Switch | Commit | State |
 | --- | --- | --- | --- |
+| C13.5 A mule with a name, a cart, a sledge, a cart with a sail, a stable | `company` | this commit | done |
+| C13.4 Company widened: opinions, being hurt, dying, losing each other, debts, living with you | `company` | this commit | done |
 | C13.3 The home grows: six things to add, moving, what is in the ground, graves | `home` | `284f493` | done |
-| C13.2 Company: somebody from a town for a few days | `company` | `0a18bd1` | the thin slice |
+| C13.2 Company: somebody from a town for a few days | `company` | `0a18bd1` | the thin slice, widened in C13.4 |
 | C13.1 A home: a hearth, a roof and a bed | `home` | `0a18bd1` | the thin slice |
 
 **Before and after**
@@ -16,15 +18,74 @@ The brief (COMMISSION.md): a place to come back to. A home, company on the road,
 | Wins of 150 worlds, three sets (a bot that has no home and asks nobody) | 72, 61, 57 | 72, 61, 57 |
 | Wins of a bot that settles and builds, the same worlds | | 65, 73, 62 |
 | A frame with a full home and company in sight, against the same view without: Low / Medium | | +0% / +0% |
-| The page | 2459 KB | 2580 KB |
+| The page | 2459 KB | 2645 KB |
 
 (Also put right on the way: two ways the browser test could fail by chance, both older than this commission. A trouble on the road that began just as
 it left the town moved its traveller, and in a hot world a long meeting let them die of
 thirst. And a third failure that was a real old bug: about one traveller in 300, a small and weak one, set out carrying more than they could and could not
 take a step. They now leave a little wood at home.)
 
-**Next**: company widened (what they fear, being hurt or lost, staying at your home, beasts and carts, with a stable), then the reasons to stay
-(living from the land, neighbours, trouble that fits a home, life after the ending, a last page). Also left for later: a house in a town, and stranger places to live. The list is in the brief.
+**Next**: the reasons to stay, switch `stay` (living from the land, neighbours, trouble that fits a home, life after the ending, a last page). Also left
+for later: a boat of your own, a house in a town, and stranger places to live. The list is in the brief.
+
+## C13.5 The mule, and what it pulls (switch `company`)
+
+**What it is.** The pack mule was a line in the pack. Now it walks behind you, in your own footsteps, with a name (Bishop, Thursday, Old Tax, Perhaps)
+and a mood for each day.
+
+**What it changes.**
+- It **knows things**. It will not put a foot on bad ground, and says which way that lies, even where you could not see it. At night or in fog its ears
+  point at what is out there.
+- It **drinks**, by itself, wherever there is sweet water, snow or rain. Only in dry country does it ever come up: after a day and a half it puts its
+  nose to your water skin, and you may let it drink, or go more slowly from the third day on.
+- It can **pull something**, one thing at a time:
+
+| | Where from | Carries | Is good for |
+| --- | --- | --- | --- |
+| Cart | 45 coin at a stable, or your own workbench | +14 | roads and flat country; a nuisance in hills and woods |
+| Sledge | your workbench, in the cold | +9 | quicker than walking over flat snow, a heavy box anywhere else |
+| Sail cart | your workbench, in hot, open or ashen land | +6 | flies over open flat ground by day; it needs no mule, who runs behind, shouting |
+
+- **A stable** is the seventh thing a home can have. It is only offered to somebody with a beast. A mule that has slept in it steps out quicker for a day, and a
+  wild creature that follows you may move in. It then comes out with you on the first day and hears things.
+
+**Choices made.** Like company it has no place in the rules, so it cannot be lost or stuck, and it waits at any door it cannot go through. Nothing bad ever
+happens to it. I tried a stable that let a rested mule carry more, and took it out: when it wore off, you were overloaded and could not move.
+
+**Verdict.** The mule stopping dead in the fog is my favourite thing in this piece. It is useful, and it is in character.
+
+## C13.4 Company widened (switch `company`)
+
+**What it is.** The people who walk with you are now people: they have opinions, they can be hurt, and they can end up living in your house.
+
+**What it changes.**
+- **They think something of what you do.** A theft, killing what was only eating grass, letting something go, saving a stranger, walking past one. Each
+  is one line, once a day. A hunter does not mind a kill; a goatherd minds it a great deal. They warn you once, and then they go home.
+- **They can be hurt.** Now and then one of them takes a blow meant for you. It wants seeing to: a herb, a bandage, or half a day by a fire. Leave it and they
+  go home, slowly. If they are hit again before it has mended they may die, and you pile the stones. The stones stay there, and somebody in their
+  town may still have to be told.
+- **You can lose each other** when you lose your way. A fire brings them in; otherwise they find you.
+- **Somebody you save may owe you some days**, and comes for nothing.
+- **Two more will come**: a washer, who sees a fever coming and mends bites, and a candler, who sings.
+- **They may come to live at your home**, two at most, if they think well of you. You see them at work by day and by the hearth in the evening. Each does
+  one thing while you are away: a cheese for the road, dried hides, a spring on your map, or a part of the house that you had left unfinished. They can
+  walk with you again whenever you ask, they move when you move, and they are at the door when the next traveller comes.
+
+**Choices made.**
+- A person is always in exactly one place: their town, with you, at your home, or under a stone. A test counts them, through saves, moves and deaths.
+- They only die by a second blow, in a later fight, on top of a wound that you were told about: whoever has just been hurt keeps back until the fight is over.
+- (The bot found a fault my own test had hidden. In 173 trips nobody was ever hurt, because the blow was only looked for after the fight had ended. A blow now says so
+  itself, `struck` in `combat.js`, and the test fights real fights.)
+- "Afraid" became "has opinions". Somebody who is afraid all the time is tiresome company, and each calling already has a kind of country it dislikes.
+- What they do at home needs you to have been *away*, as with the garden.
+
+**Before and after**
+
+The bots are still being counted (`tools/winrate.sh`, 450 worlds a time). The first count, taken a new way (nine parts instead of one long run), has the ordinary bot at 77, 65, 61 where the
+one long run of C13.3 said 72, 61, 57. Whether that is the way of counting or this piece is being checked against the version before it.
+
+**Verdict.** Tested by long play of the rules and seen in pictures, not yet played for an evening by a person. What I am least sure of is how often they are hurt: 1 blow in 6
+that lands on you. It is one number in `src/content/company.js` (`hurt.chance`).
 
 ## C13.3 The home grows (switch `home`)
 
@@ -119,7 +180,7 @@ their time is up they part from you at the next town, or a day later wherever yo
 - Nobody comes below ground, into the air, or to another world. They wait at the door, and are glad to see you.
 - While they are with you they are missing from their own town.
 - Only callings that belong out of doors will come. Of 132 towns in 20 worlds, 16 have nobody who would.
-- They cannot be hurt yet, and do not fight. That comes when company is widened.
+- They do not fight. (They could not be hurt either, until C13.4.)
 
 **Verdict.** Seen in pictures and in long walks by the tests, not yet played for an evening by a person. I expect the hunter to be the best of them:
 somebody says quietly where the brute is before you have seen it. The goatherd is the most useful and has the least to say.

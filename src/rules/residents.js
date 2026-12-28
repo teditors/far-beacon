@@ -690,6 +690,8 @@ function peopleIn(s, area) {
     s.weather && s.weather.storm,
     s.woken ? s.woken.until : '',
     s.company && s.company.length ? s.company[0].id : '',
+    (s.homes || []).map((h) => (h.folk || []).map((q) => q.id).join()).join(), // (those who live with you: companions.js)
+    (s.lost || []).length,
   ].join('|');
   if (!LAST || LAST.key !== key || LAST.T !== (townFolk(s, townId) || {}).T)
     LAST = { key, T: (townFolk(s, townId) || {}).T, all: peopleOf(s, townId).map((p) => ({ p, w: nowAt(s, p) })) };

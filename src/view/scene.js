@@ -39,6 +39,7 @@ import { bridgeMesh } from './bridges.js';
 import { curledCat } from './catfoes.js';
 import { homeGroup, homeLight, homesAt } from './homestead.js';
 import { drawMate } from './company.js';
+import { drawFollowing } from './following.js';
 import { HOUSE_TS, houseGroup, houseOrigin } from './rooms.js';
 
 /* ---------- scene ---------- */
@@ -830,7 +831,7 @@ function* buildLand(S, timed) {
   if (fd.lods.length) group.userData.lods = (group.userData.lods || []).concat(fd.lods);
   const homes = homesAt(S, land); // nothing grows through a home (commission 13)
   const nearSite = (x, z) => {
-    if (fd.inField(x, z) || homes.some((q) => Math.hypot(q.x - x, q.z - z) < 11)) return true;
+    if (fd.inField(x, z) || homes.some((q) => Math.hypot(q.x - x, q.z - z) < (q.h.parts.stable ? 16 : 11))) return true;
     for (const t of towns) if (Math.abs(x - t.x) < townHalf + 4 && Math.abs(z - t.z) < townHalf + 4) return true;
     const site = land.siteAt[T.etile(x, z)];
     return site && Math.hypot(centre(site.x) - x, centre(site.y) - z) < (PAD[site.st.kind] || 8) + 3;
@@ -1085,13 +1086,14 @@ function buildDynamic() {
   }
   if (!R.isLevel(V.S)) {
     const T = V.base && V.terrain === V.base ? V.base : null;
-    drawMate(dynGroup, (x, z) =>
+    const ground = (x, z) =>
       Math.max(
         V.terrain.height(x, z),
         T && T.waterAt ? T.waterAt(x, z) - 0.5 : -Infinity,
         T && T.deck ? T.deck(x, z) : -Infinity,
-      ),
-    );
+      );
+    drawMate(dynGroup, ground);
+    drawFollowing(dynGroup, ground); // the mule, what it pulls, and those at home
   }
   facet(dynGroup);
   settleActors(dynGroup);

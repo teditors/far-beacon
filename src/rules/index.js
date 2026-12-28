@@ -117,7 +117,7 @@ import { carryCap, stat, waterCap } from './stats.js';
 import { newGame } from './worldgen.js';
 
 import { serialize, deserialize } from './save.js';
-import { SWITCHES, worldNotes } from './hooks.js';
+import { TALK_MORE, SWITCHES, worldNotes } from './hooks.js';
 import { enterArea, localPos, townArea } from './areas.js';
 import { keyRuin, beastOf } from './quest.js';
 import { yearOf } from './year.js';
@@ -274,6 +274,8 @@ import {
 } from './home.js'; // commission 13
 import { homeFill, homePacked, homeUnseen } from './homeparts.js'; // what is added to it, moving, and graves
 import { companyInfo, companyUse, mateHere, mateOf } from './company.js';
+import { folkOf } from './companions.js'; // being hurt, lost, owed, and living with you
+import { muleOf, petNow, rideOf, waterMule } from './mule.js';
 
 const api = {
   teachMe: teach,
@@ -658,6 +660,12 @@ const api = {
   companyUse,
   mateHere,
   mateOf,
+  TALK_MORE,
+  folkOf,
+  muleOf,
+  petNow,
+  rideOf,
+  waterMule,
   canSettle,
   homeHere,
   homeHas,
@@ -759,6 +767,7 @@ const ACTIONS = [
   'homeUse',
   'homeFill',
   'companyUse',
+  'waterMule',
 ];
 for (const k of ACTIONS) {
   const fn = api[k];

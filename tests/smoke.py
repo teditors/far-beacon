@@ -360,6 +360,15 @@ async def main():
         await pg.locator('#modal-body button', has_text='Part').click(); await pg.wait_for_timeout(300)
         assert await pg.evaluate("()=>!window.__g.S.company.length"), 'company did not go home when asked'
         if await pg.evaluate("()=>!document.getElementById('modal').hidden"): await pg.click('#modal-close')
+        # a mule with a cart keeps behind you, neither lost nor on top of you; somebody who lives at the home is seen there
+        far = await pg.evaluate("""async(at)=>{const g=window.__g,S=g.S,wait=ms=>new Promise(r=>setTimeout(r,ms)),w=Rules.peopleOf(S,'town').find(x=>x.age==='grown'&&!x.keeper&&x.job);
+          S.player.items.push({id:7e5,base:'mule',known:true},{id:7e5+1,base:'cart',known:true});S.mule={it:7e5,name:'Plum',drank:S.time,said:{}};
+          S.homes[0].folk=[{town:'town',id:w.id,name:w.name,role:w.role,seed:w.seed,climate:'temperate',call:'way',day:1}];S.time=1440*2+6*60;
+          S.player.x=at[0];S.player.y=at[1];g.refresh();await wait(300);let folk=0;g.scene.traverse(o=>{if((o.userData.key||'').startsWith('p:home:'))folk++});S.player.y=at[1]+2;g.refresh();await wait(300);g.P.yaw=Math.PI;g.input.fy=1;for(let i=0;i<14;i++)await wait(250);g.input.fy=0;await wait(800);
+          const F=g.following,d=q=>q&&q.g.parent?Math.hypot(q.g.position.x-g.P.x,q.g.position.z-g.P.z):-1;
+          const out=[d(F.mule),d(F.ride),folk];S.player.items=S.player.items.filter(i=>i.id<7e5);delete S.mule;g.refresh();return out}""", spot)
+        assert 1 < far[0] < 14 and 1.5 < far[1] < 16 and far[2] == 1, 'the mule, the cart, or who lives at home: %r' % far
+        steps.append('a mule and a cart')
         await pg.reload(); await pg.wait_for_timeout(1200)
         assert await pg.evaluate("()=>Object.keys(window.__g.S.homes[0].parts).length") >= 4, 'the home was gone after a reload'
         steps.append('company on the road')

@@ -44,6 +44,8 @@ src/
     home.js       a place on the land made your own: where, its steps, its shelf, its light, coming back to it
     homeparts.js  what is added to it (store, well, garden, workbench, tower, shrine), moving, and graves
     company.js    somebody from a town who comes with you for some days
+    companions.js what they think of you; hurt, lost, owing you something, living at your home
+    mule.js       the mule, what it pulls, and the beast in your stable
     wildlife.js   the game of the land: herds, birds, scroungers, boars, and the impossible ones
     quest.js      the rolled quest, the town, the locked place
     character.js  rolling characters, setting out, the next traveller
@@ -363,6 +365,15 @@ fought in the old way (`kindOf`).
   go (below ground, other worlds, the air), and `mateOf(s)` is whoever it is, wherever.
 - Where they are seen to walk is worked out each frame in the view and saved nowhere: ahead and to one side, or along your own steps where a wall is in the way.
 - A calling is an entry in `C.company.callings`; what it sees to is one function in `SKILL`.
+- What they think, being hurt, lost and found, owing you, and living at your home are in `rules/companions.js`, which hangs itself on the lists
+  `company.js` exports (`ON_WAY`, `TALKS`, `TALK_USES`, `OFFERS`, `ON_PART`). A person is always in exactly one place: their town, `s.company`, a home's
+  `folk`, or `s.lost` (`ABSENT` keeps them out of the town). `tests/company.test.js` counts.
+
+**The mule** (`rules/mule.js`, `content/mule.js`, `view/following.js`)
+- It is still the item `mule` in the pack; `s.mule` is who it is (name, when it drank). What it pulls is an item too (`rides` in the content add their own bases and recipes).
+- A tame beast may live in the stable of a home (`h.pet`) and comes out with you for a day (`s.pet`).
+- `view/following.js` keeps your last steps and puts the mule, the cart and the pet so many metres back along them, so they are never where you could not have been.
+  It also draws who lives at a home, by the hour, and the stones of those who died.
 
 The view asks `meetView(s)` for the panel, and `view/beasts.js` turns mood and act into a stance (how low, which way it
 leans, whether it shakes), the colour of the eyes, and the prints on the ground (one instanced mesh, none on Fallback).
@@ -558,6 +569,7 @@ node tools/check.js          everything, including a 40-world playtest and the b
 | packs.test.js | commission 12: one goes behind only when it said so, a blow from behind comes only from one that is there, each of the four answers does what it says |
 | great.test.js | commission 12: a great one's nature never changes, can be watched and traced, and given what it wants it goes and its trouble moves on; the key stays behind; one can join those who follow, for a day; an old fight in a save goes on as one |
 | perils.test.js | commission 12: every stage of every moment has a way out for somebody with nothing, the odds in words are the odds, nobody whole is killed, bad ground is told of from the next tile, floods and fires come when they were said to, illness gives a sign first, a robbery can be undone |
+| company.test.js | what companions think, being hurt, dying, lost and found, living at home; the mule: nobody ever in two places |
 | home.test.js, homeparts.test.js | homes and company: made, lived in, moved, left to an heir, saved and loaded, never lost, never in the way |
 | settler.js | a bot that wants a home: `SETTLE=1 node tests/playtest.js 150` says where it settled, what it built and how it went |
 | journey.js | what the playtest's bot does about all that; `HEEDLESS=1` ignores every sign, to show what paying attention is worth |

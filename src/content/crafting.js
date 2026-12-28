@@ -2,7 +2,7 @@
    that keeps you alive or gets you further. Wood is your fuel; the rest are materials carried in the pack.
    mats: what each material is and weighs. sources: where they come from. recipes: needs (materials, and 'fuel' for
    wood), the minutes it takes, and what it makes (an item base, or a shelter built where you stand).
-   bench: only at a workbench of your own (content/home.js). */
+   bench: only at a workbench of your own (content/home.js). lands: only in these climates (content/mule.js adds some). */
 export default {
   crafting: {
     mats: [

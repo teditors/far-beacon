@@ -239,6 +239,7 @@ function enemyBlow(s, c) {
   }
   if (s.combat && s.combat.spare) dmg = Math.min(dmg, Math.max(0, Math.ceil(p.hp) - 1)); // (encounters.js)
   p.hp -= dmg;
+  emit(s, 'struck', { dmg }); // (companions.js: somebody may have been in the way of it)
   let extra = '';
   if (f.chill) {
     p.warmth = Math.max(0, p.warmth - f.chill);

@@ -689,6 +689,51 @@ section('Company on the road', ['company'], () => {
       .filter(([, v]) => Array.isArray(v))
       .map(([k, v]) => [k, v.join(' / ')]),
   );
+  line('What they see you do counts, once a day each. At ' + X.thinks.warn + ' they warn you; at ' + X.thinks.leave + ' they go home. Some callings think otherwise.'); // prettier-ignore
+  line();
+  table(
+    ['What you did', 'Counts', 'They say', 'Who thinks otherwise'],
+    Object.entries(X.thinks.deeds).map(([k, v]) => [
+      k,
+      v.n,
+      v.text,
+      X.callings
+        .filter((q) => q.thinks && q.thinks[k])
+        .map((q) => q.jobs[0] + ' (' + q.thinks[k].n + ')')
+        .join(', '),
+    ]),
+  );
+  line('**Hurt**: ' + Math.round(X.hurt.chance * 100) + '% of the blows meant for you are taken by them, and half of the harm comes back to you. Not seen to, they go home after ' + X.hurt.goes.hours + ' h. Hit again before it is mended (' + X.hurt.heals + ' h), at ' + Math.round(X.hurt.again * 100) + '%, they die.'); // prettier-ignore
+  line();
+  line('**Living at your home**: up to ' + X.lives.most + '. What each has done while you were away:');
+  line();
+  table(
+    ['Who', 'At home', 'After (days away)', 'What'],
+    X.callings.map((q) => [q.jobs.join(', '), X.lives.does[q.skill], X.lives.by[q.skill].days, X.lives.by[q.skill].text]),
+  );
+});
+section('The mule, and what it pulls', ['mule'], () => {
+  const X = C.mule;
+  line('Commission 13. Bought at a stable. Names: ' + X.names.join(', ') + '.');
+  line();
+  table(
+    ['Mood', 'How often', 'What is seen'],
+    X.moods.map((q) => [q.id, q.w, q.says.join(' / ')]),
+  );
+  line('It says that it is thirsty after ' + X.dry.asks + ' h without sweet water, and goes slowly after ' + X.dry.sulks + ' h.');
+  line();
+  table(
+    ['Behind you', 'Made in', 'Carry', 'A step takes', 'What it is'],
+    X.rides.map((q) => [
+      q.name + (q.price ? ' (' + q.price + ' coin at a stable)' : ''),
+      (q.lands || ['anywhere']).join(', '),
+      '+' + q.carry,
+      Object.entries(q.on)
+        .map(([k, v]) => k + ' x' + v)
+        .join(', ') + (q.else ? ', where it is not made for x' + q.else : ''),
+      q.text,
+    ]),
+  );
 });
 section('Losing your way', ['astray'], () => {
   const X = C.astray;

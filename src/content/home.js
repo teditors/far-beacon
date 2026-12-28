@@ -5,6 +5,7 @@
             In a cave or a ruin (`walled`) the needs marked `open` are not asked: the walls are there already.
    more     what can be added once there is a bed, in any order and as you find what it wants. Each does one thing, and does it
             for the next journey (rules/homeparts.js). `not`: grounds or kinds of place where it cannot be, or is not needed.
+            `asks: 'beast'`: only offered to somebody who has one (rules/mule.js).
             A way to meet a need may also be `old`: a thing the old people left, which is then seen in the house
    under    what may be in the ground there, found when the roof goes up; the land gives a sign of it beforehand (sense.good.old)
    move     packing up for another place, and coming back to one. Several may be kept, and one is home: the lamp burns there
@@ -224,6 +225,34 @@ export default {
         gives: 'The first night home from a journey mends any wound or sickness you brought back.',
         done: 'You stand it where the light comes first. You do not know what they said to it. You say good morning.',
       },
+      {
+        id: 'stable',
+        name: 'A stable',
+        go: 'Build',
+        mins: 240,
+        asks: 'beast',
+        needs: [
+          {
+            id: 'shed',
+            open: true,
+            what: 'something to build it of',
+            any: [
+              { goods: 'timber', n: 1, say: 'timber' },
+              { fuel: 5, say: '5 wood' },
+            ],
+          },
+          {
+            id: 'hay',
+            what: 'something to eat in it',
+            any: [
+              { mat: 'herbs', n: 3, say: '3 herbs, dried for hay' },
+              { goods: 'salt', n: 1, say: 'a block of salt' },
+            ],
+          },
+        ],
+        gives: 'A beast that has slept in it goes more quickly for a day; and one that follows you may come to live here.',
+        done: 'You hang the door, and it is looked at, and sniffed, and leaned on until it creaks. It is accepted.',
+      },
     ],
     offers: 3, // how many are shown at once
     add: {
@@ -377,7 +406,13 @@ export default {
       hearth: 'There is a red spark in the dark to the {dir}. It is your own fire, still in.',
       theirs: 'There is a light in the dark to the {dir}, where no town is. Somebody left a lamp in a window.',
     },
-    shelf: { holds: 8, xp: 10, further: 5, most: 30, never: ['campkit', 'waterskin', 'torch', 'relic', 'key', 'mule'] },
+    shelf: {
+      holds: 8,
+      xp: 10,
+      further: 5,
+      most: 30,
+      never: ['campkit', 'waterskin', 'torch', 'relic', 'key', 'mule', 'cart', 'sledge', 'sailcart'],
+    },
     home: 'You are home.',
     away: [
       { id: 'cup', min: 0.4, text: 'Nothing has moved. The cup is where you put it down.' },
@@ -411,6 +446,7 @@ export default {
       { id: 'row', min: 3, need: 'garden', text: 'Something has eaten one row of the garden, neatly, and left the rest.' },
       { id: 'bucket', min: 1, need: 'well', text: 'There is one leaf in the bucket, and no tree near enough to own it.' },
       { id: 'flag', min: 2, need: 'tower', text: 'The wind has been up the tower, and has tied a knot in the flag.' },
+      { id: 'hay', min: 2, need: 'stable', text: 'There is a hollow in the hay, still warm, the size of nothing you own.' },
       { id: 'candle', min: 2, need: 'shrine', text: 'Somebody has put a small flower in the shrine. It is not from round here.' },
       { id: 'quiet', min: 1, old: true, text: 'The fire is out and the rooms have gone quiet. Everything is where you left it.' },
       {

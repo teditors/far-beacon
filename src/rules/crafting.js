@@ -7,6 +7,7 @@ import { areaRec, inOverworld } from './areas.js';
 import { autoEquip } from './equipment.js';
 import { makeItem } from './items.js';
 import { siteHere } from './map.js';
+import { climate } from './perils.js';
 import { advance } from './systems.js';
 import { gainXp } from './progress.js';
 import { SOURCES } from './stats.js';
@@ -36,7 +37,7 @@ function recipes(s) {
     .recipes.filter((r) => atHand(s, r))
     .map((r) => ({ r, ok: has(s, r.needs) && (r.makes !== 'shelter' || canShelter(s)) }));
 }
-const atHand = (s, r) => !r.bench || BENCHES.some((f) => f(s));
+const atHand = (s, r) => (!r.bench || BENCHES.some((f) => f(s))) && (!r.lands || r.lands.includes(climate(s)));
 const canShelter = (s) => inOverworld(s) && !siteHere(s);
 function craft(s, id) {
   const r = byId(X().recipes, id);

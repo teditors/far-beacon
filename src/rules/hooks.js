@@ -87,6 +87,8 @@ const SHELTERS = [];
 const HEARTHS = [];
 // BENCHES: functions (s) => true if you stand at a workbench, where more can be made (homeparts.js).
 const BENCHES = [];
+// SERVICES: { options(s, st, list), use(s, id, arg) } more that the keeper of a door in a town will do (a cart: mule.js).
+const SERVICES = [];
 // GUIDES: functions (s) => a word for something else to find your way by (your own light at night: home.js), or null.
 const GUIDES = [];
 // SIGHTS: functions (s, tiles) => tiles, how far you see out of doors when fog, glare or the like has its say (astray.js).
@@ -103,6 +105,7 @@ const liveOff = (off) => {
 };
 const worldNotes = (s) => NOTES.flatMap((fn) => fn(s) || []);
 export {
+  SERVICES,
   MOMENTS,
   SKY_WORDS,
   SHELTERS,

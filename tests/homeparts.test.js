@@ -108,6 +108,8 @@ for (let w = 0; w < N; w++) {
   if (h.found === 'bones') ok(h.graves.length === 1, tag + ': no stone for whoever lies here');
   const x1 = xp(s);
   /* ---------- each addition ---------- */
+  ok(!R.homeOpen(s, h).some((q) => q.asks), tag + ': a stable offered to somebody with no beast');
+  p.items.push({ id: 987654, base: 'mule', known: true }); // (a stable is for somebody who has one)
   const offered = R.homeOpen(s, h).map((q) => q.id);
   for (const q of X.more) {
     const no = (q.not || []).some(

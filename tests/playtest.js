@@ -11,6 +11,7 @@ const ROAD = require('./journey'); // what it does about the troubles of the jou
   };
 } // repeatable runs
 const HOME = require('./settler'); // a home, if it wants one (C13): SETTLE=1
+const MATES = require('./fellow'); // somebody to go with, and a mule (C13): MATE=1, MULE=1
 const R = Rules,
   W = 36;
 const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -779,6 +780,7 @@ function play(seed) {
     maintain(s, stats);
     if (s.over || s.combat || s.moment) continue;
     if (ROAD.care(s, stats)) continue;
+    if (MATES.fellow(s, stats)) continue;
     if (HOME.settle(s, stats)) continue;
     if (!R.inOverworld(s)) {
       interior(s, stats);
@@ -976,6 +978,8 @@ function play(seed) {
   stats.plot = (R.mainPlot(s) || { kind: 'relic' }).kind;
   stats.biome = s.biome;
   stats.lastGoal = R.objective(s).text;
+  stats.dead = (s.lost || []).length;
+  stats.mateCount = (stats.mates || []).length;
   return stats;
 }
 const N = +process.argv[2] || 150,
@@ -1115,6 +1119,7 @@ console.log(
   res.reduce((a, r) => a + r.deaths.filter((d) => /hound/i.test(d.how || '')).length, 0),
 );
 HOME.tell(res);
+MATES.tell(res);
 console.log('noLight runs', res.filter((r) => r.noLight).length);
 // DEATHS=1 lists every world's deaths: where each traveller was going, and what killed them
 if (process.env.DEATHS)

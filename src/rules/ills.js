@@ -34,7 +34,7 @@ function expose(s, kind, mins) {
   const e = ex(s),
     K = X().exposure[kind];
   if (has(s, K.ill)) return;
-  e[kind] = Math.max(0, (e[kind] || 0) + mins);
+  e[kind] = Math.max(0, (e[kind] || 0) + (mins > 0 ? stat(s, 'expose', mins) : mins));
   if (e[kind] < K.at * 0.25) delete e.told[kind];
   if (mins <= 0) return;
   if (e[kind] >= K.at * 0.5 && !(kind in e.told)) {

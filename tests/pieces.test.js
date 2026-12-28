@@ -727,7 +727,7 @@ const findSeed = (fn, from = 1) => {
   need(R.weight(s) > before + 5, 'materials weigh nothing');
   s.player.fuel = 20;
   for (const r of R.C.crafting.recipes) {
-    if (r.makes === 'shelter') continue;
+    if (r.makes === 'shelter' || r.lands) continue; // (what is only made in some lands: company.test.js)
     if (r.bench) {
       // (some things want a workbench, which is part of a home)
       delete s.homes;

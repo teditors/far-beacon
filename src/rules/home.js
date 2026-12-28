@@ -47,6 +47,8 @@ const PAGES = {}, // (s, h) => a window of its own, by its page's name
   MORE = [], // (s, h, options, text): more on the first page
   USES = {}, // (s, arg, h) => true if something was done, by the option's id
   BUILT = [], // (s, h, step): something has just been built
+  ASKS = {}, // { what a step asks for: (s) => have you it? } (content: more[].asks)
+  FAR = [], // (s, h) => tiles: how much further off its light is seen
   COMING = []; // (s, h, days, lines): you have come in after so many days
 const has = (h, id) => !!(h && h.parts[id]);
 const walled = (s, i) => {
@@ -144,7 +146,10 @@ const steps = () => X().steps;
 const nextStep = (h) => steps().find((q) => !has(h, q.id)) || null;
 // What could be added now: the next step, or after the last of them whatever this place has room for and wants.
 const fits = (s, h, q) =>
-  !has(h, q.id) && !(q.not || []).some((k) => k === h.site || k === TERR[s.terrain[h.i]]) && livesIn(s, h);
+  !has(h, q.id) &&
+  (!q.asks || ASKS[q.asks](s)) &&
+  !(q.not || []).some((k) => k === h.site || k === TERR[s.terrain[h.i]]) &&
+  livesIn(s, h);
 const openTo = (s, h) => {
   const q = nextStep(h);
   return q ? (livesIn(s, h) ? [q] : []) : X().more.filter((k) => fits(s, h, k));
@@ -446,7 +451,8 @@ function lightSeen(s) {
     d <=
       X().light.tiles +
         (h.high || t === 'hill' || t === 'mountain' ? X().light.high : 0) +
-        (has(h, 'tower') ? X().light.tower : 0)
+        (has(h, 'tower') ? X().light.tower : 0) +
+        FAR.reduce((a, f) => a + f(s, h), 0)
     ? { d, dir: dirFrom(w, at.x, at.y), h }
     : null;
 }
@@ -587,6 +593,8 @@ NOTES.push((s) => {
 });
 
 export {
+  ASKS,
+  FAR,
   BUILT,
   COMING,
   MORE,

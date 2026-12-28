@@ -25,7 +25,7 @@ import { findSite, mark } from './quest.js';
 import { isCursed, itemName, makeItem } from './items.js';
 import { gainXp } from './progress.js';
 import { SOURCES, stat } from './stats.js';
-import { ACTIONS, NOTES, RUMOURS, TALK, TOWN_MAKERS } from './hooks.js';
+import { ACTIONS, NOTES, RUMOURS, SERVICES, TALK, TOWN_MAKERS } from './hooks.js';
 
 const L = () => C.townLife;
 const SERVICE_IDS = () => L().services.map((x) => x.id);
@@ -395,6 +395,7 @@ function serviceInfo(s) {
   }
   if (st.kind === 'stable' && !p.items.some((i) => i.base === 'mule'))
     opt.push({ id: 'mule', label: 'Buy a pack mule', price: price(s, 'mule'), note: 'carry 10 more' });
+  for (const f of SERVICES) f.options(s, st, opt);
   return { title: st.name + ', ' + sv.role, text, options: opt };
 }
 function useService(s, optId, arg) {
@@ -443,6 +444,8 @@ function useService(s, optId, arg) {
       for (const k in m.sites) if (['spring', 'ruin', 'cave'].includes(m.sites[k].kind)) markIn(s, id, +k), n++;
     }
     say(s, 'A map of the lands beyond, with ' + n + ' places marked. Half of it may even be right.', 'good');
+  } else if (SERVICES.some((f) => f.use(s, optId, arg))) {
+    // (a piece has seen to it)
   } else if (optId === 'mule') {
     p.items.push(makeItem(s, 'mule', null, null, true));
     say(s, 'A grey mule with a patient face. It will carry what you cannot.', 'good');

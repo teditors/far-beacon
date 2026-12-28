@@ -115,9 +115,11 @@ async def main():
                       for (let k = 0; k < 1296 && !i; k++) { p.x = k % 36; p.y = k / 36 | 0; if (p.y > 5 && p.y < 28 && p.x > 5 && p.x < 30 && !S.sites[k] && Rules.canSettle(S)) i = k; }
                       p.x = i % 36; p.y = (i / 36 | 0) + 1;
                       const shelf = Rules.C.things.kinds.filter((t) => Rules.C.bases.some((b) => b.id === 'th_' + t.id)).slice(0, 8).map((t, n) => ({ item: { id: 9e5 + n, base: 'th_' + t.id, known: true, thing: { k: t.id } }, day: 1, from: 'x' }));
-                      S.homes = [{ id: 'h', area: S.area, i, name: 'x', high: 0, site: '', since: 1, by: 'x', owner: 1, parts: Object.fromEntries(['hearth', 'roof', 'bed', 'store', 'well', 'garden', 'bench', 'tower', 'shrine'].map((k) => [k, { t: 0, mat: {} }])), laid: {}, shelf, been: {}, trips: 4, left: 0, graves: [{ name: 'x', day: 1, how: '' }] }];
+                      S.homes = [{ id: 'h', area: S.area, i, name: 'x', high: 0, site: '', since: 1, by: 'x', owner: 1, parts: Object.fromEntries(['hearth', 'roof', 'bed', 'store', 'well', 'garden', 'bench', 'tower', 'shrine', 'stable'].map((k) => [k, { t: 0, mat: {} }])), laid: {}, shelf, been: {}, trips: 4, left: 0, graves: [{ name: 'x', day: 1, how: '' }] }];
                       const who = Rules.peopleOf(S, 'town').find((x) => x.age === 'grown' && !x.keeper);
                       S.company = [{ town: 'town', id: who.id, name: who.name, role: who.role, seed: who.seed, climate: 'temperate', call: 'way', since: 0, until: 1e6, wish: 'shrine', said: {}, told: [], lands: [], last: 0 }];
+                      S.homes[0].folk = Rules.peopleOf(S, 'town').filter((x) => x.age === 'grown' && !x.keeper && x.job && x.id !== who.id).slice(0, 2).map((x) => ({ town: 'town', id: x.id, name: x.name, role: x.role, seed: x.seed, climate: 'temperate', call: 'water', day: 1 }));
+                      p.items.push({ id: 7e5, base: 'mule', known: true }, { id: 7e5 + 1, base: 'cart', known: true }); S.mule = { it: 7e5, name: 'x', drank: S.time, said: {} };
                       const run = async () => {
                         g.buildStatic(); g.refresh(); g.P.yaw = 0; g.P.pitch = -0.08; await wait(500);
                         const info = g.renderer.info.render, calls = info.calls, tris = info.triangles;

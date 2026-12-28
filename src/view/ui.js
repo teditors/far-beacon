@@ -15,6 +15,7 @@ import { setVolume, soundState } from './sound.js';
 import { syncTheme, onThemeChange } from './theme.js';
 import { catSplash, drawPaw } from './catsplash.js';
 import { openCarvings, openNotebook, startScript } from './script.js';
+import { FOLLOWING } from './following.js';
 import { setCatSongs, songsNote, loadList } from './catsongs.js';
 
 /* ---------- HUD and panels ---------- */
@@ -1445,7 +1446,10 @@ function openMenu() {
       text: 'You can live somewhere. Rest or look about you on any sensible ground and you can make a home there, a piece at a time, from what you bring back. The land says what a place is good and bad for. Its light shows from far off after dark, a night in it makes the next day easier, and the garden grows only while you are gone. You can move, and keep the old place. Whoever comes after you finds it all as you left it.',
     }),
     el('p', {
-      text: 'Some townspeople will come with you for a few days if you ask them: they know the way, or creatures, or water, or old walls. They drink half of what you do.',
+      text: 'Some townspeople will come with you for a few days if you ask them: they know the way, or creatures, or water, or old walls, or how to mend a bite, or songs. They drink half of what you do, they have opinions about how you go on, and they can be hurt: see to it soon. One who thinks well of you may come to live at your home.',
+    }),
+    el('p', {
+      text: 'A mule from a stable walks behind you and carries 10. It drinks wherever there is sweet water, and it notices bad ground before you do. A cart carries far more, but only does well on the flat; at a workbench of your own you can make one, or a sledge where there is snow, or something with a sail where it is flat and hot. A stable at home rests the mule, and a beast that follows you may move in.',
     }),
     el('p', {
       text: 'The ground matters. Each land has its own woods, watercourses and odd terrain: some shelter you, some give water or fuel, some are fast and some are punishing. The line under the meters says what you are standing on.',
@@ -1973,6 +1977,7 @@ function stepDown() {
 }
 autoQuality(stepDown);
 window.__g = {
+  following: FOLLOWING,
   MATE, // who walks with you, where they are drawn
   gallery, // any model alone, for tools/gallery.py
   get S() {

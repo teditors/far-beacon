@@ -6,18 +6,22 @@
    worlds they do not come: they wait where you went in, and are there when you come out. They are not commanded, carry
    nothing and do not fight. While they are away their own town is without them.
 
+   Here: asking them, the road, and talk. What they think of you, being hurt, lost and found, those who owe you something
+   and those who come to live at your home are in companions.js, which hangs itself on the lists below.
+
    Kept in s.company = [one, or none]:
      town, id, name, role, seed, climate   who they are (residents.js)       call   which calling of the content
      since, until    when they set out, and how long they mean to stay       wish, seen   the kind of place, and if they saw it
      said    what they have said already ({ occasion: day })                  last   when they last spoke
      lands   regions they have seen                     told    beasts they have pointed out                                     waits  1 while you are where they do not go
-     stop    'area:tile' where you last stopped: there is time to talk there */
+     stop    'area:tile' where you last stopped: there is time to talk there
+     like, day, hurt, astray, owes   (companions.js) */
 import { C, TERR, W, byId, clock, idx, on, say } from './core.js';
 import { HOME, areaRec, inOverworld, inTown, townById } from './areas.js';
 import { feel, hashOf, levelOf, personById } from './residents.js';
 import { ABSENT, ACTIONS, GUIDES, NOTES, SWITCHES, TALK_MORE } from './hooks.js';
 import { dirTo, here, inShelter } from './map.js';
-import { canSettle, homeHere, homeSenses } from './home.js';
+import { canSettle, homeHere, homeOf, homeSenses } from './home.js';
 import { livesWild, living, whereBeast } from './beasts.js';
 import { climate } from './perils.js';
 import { gainXp } from './progress.js';
@@ -32,14 +36,21 @@ const off = (s) => !!(s.off && s.off.company);
 const mateOf = (s) => (!off(s) && s.company && s.company[0]) || null;
 const callOf = (c) => byId(X().callings, c.call);
 // Do they come where you are now?
-const goes = (s) => !s.realm && !s.player.aloft && ['region', 'town', 'house'].includes(areaRec(s).kind);
+const goes = (s) => !(mateOf(s) || {}).astray && dry(s);
+const dry = (s) => !s.realm && !s.player.aloft && ['region', 'town', 'house'].includes(areaRec(s).kind);
 const mateHere = (s) => {
   const c = mateOf(s);
   return c && goes(s) ? c : null;
 };
+const ON_WAY = [], // (s, c, d) => true: something has happened, and is enough for one step. Before anything else is said
+  TALKS = [], // (s, c, options): more to say to them     TALK_USES: { id: (s, c, tell) => done }
+  TALK_USES = {},
+  OFFERS = [], // { info(s), use(s, id) } while nobody is with you, but somebody would be
+  ON_PART = []; // (s, c, person): they are going home
 const fill = (s, c, t, more) => {
   const town = townById(s, c.town) || s.town,
-    q = Object.assign({ name: c.name, town: town.name, days: X().days, wish: X().wish[c.wish] }, more);
+    own = c.lives && homeOf(s), // (one who lives with you goes back there)
+    q = Object.assign({ name: c.name, town: own ? own.name : town.name, days: X().days, wish: X().wish[c.wish] }, more);
   return t.replace(/\{(\w+)\}/g, (m, k) => (q[k] === undefined ? m : q[k]));
 };
 const pickOne = (list, ...h) => (Array.isArray(list) ? list[Math.floor(hashOf(...h) * list.length) % list.length] : list);
@@ -97,29 +108,37 @@ TALK_MORE.push({
     if (s.player.coin < pay) return X().ask.poor;
     ASKED = null;
     s.player.coin -= pay;
-    s.company = [
+    join(s, p);
+    say(s, X().ask.off, 'good');
+    say(s, p.name + ': ' + q.first);
+    return X().ask.off;
+  },
+});
+// Somebody sets out with you: p is one of a town's people, or somebody who lives with you (companions.js).
+function join(s, p, more) {
+  const q = p.call ? byId(X().callings, p.call) : callingFor(p);
+  s.company = [
+    Object.assign(
       {
         town: p.town,
         id: p.id,
         name: p.name,
         role: p.role,
         seed: p.seed,
-        climate: climate(s),
+        climate: p.climate || climate(s),
         call: q.id,
         since: s.time,
         until: s.time + X().days * 1440,
-        wish,
+        wish: wishFor(s, p, q),
         said: {},
         told: [],
         lands: [(townById(s, p.town) || s.town).area || HOME],
         last: s.time,
       },
-    ];
-    say(s, X().ask.off, 'good');
-    say(s, p.name + ': ' + q.first);
-    return X().ask.off;
-  },
-});
+      more,
+    ),
+  ];
+}
 ABSENT.push((s, p) => {
   const c = mateOf(s);
   return !!c && c.town === p.town && c.id === p.id;
@@ -129,6 +148,7 @@ function partWith(s, words, warmth) {
   if (!c) return false;
   s.company = [];
   const p = personById(s, c.town, c.id);
+  for (const f of ON_PART) f(s, c, p);
   if (p && warmth) feel(s, p, warmth);
   say(s, fill(s, c, words));
   return true;
@@ -141,15 +161,23 @@ SOURCES.push({
     const c = s.company && s.company.length ? mateHere(s) : null;
     if (!c) return;
     for (const m of X().more) out.push(m);
-    for (const m of callOf(c).mods) out.push(m);
+    if (!c.hurt) for (const m of callOf(c).mods) out.push(m);
   },
 });
 GUIDES.push((s) => {
   const c = s.company && s.company.length ? mateHere(s) : null;
-  return c && callOf(c).skill === 'way' ? 'friend' : null;
+  return c && !c.hurt && callOf(c).skill === 'way' ? 'friend' : null;
 });
 const SKILL = {
   way() {},
+  mend() {}, // (what they do is in their mods, and in companions.js)
+  // a night out of doors, or a bad one, goes by better
+  song(s, c, d) {
+    if (d.id !== 'sleep' || homeHere(s) || !inOverworld(s)) return;
+    s.player.stamina = Math.min(100, s.player.stamina + 15);
+    s.player.warmth = Math.min(100, s.player.warmth + 15);
+    says(s, c, 'song', true);
+  },
   // signs cut on the stones of this region that you do not know yet, one for each ruin you go through together
   stone(s, c, d) {
     if (d.id !== 'search' || d.site !== 'ruin') return;
@@ -203,7 +231,9 @@ on('did', (s, d) => {
   const c = mateOf(s);
   if (d.id === 'nextTraveller') return void partWith(s, X().says.told);
   if (s.over || s.combat || s.moment) return;
+  for (const f of ON_WAY) if (f(s, c, d) || !mateOf(s)) return;
   if (['rest', 'sleep', 'survey', 'makeCamp'].includes(d.id)) c.stop = s.area + ':' + here(s);
+  if (c.astray) return;
   if (!goes(s)) {
     if (!c.waits) {
       c.waits = 1;
@@ -235,7 +265,7 @@ on('did', (s, d) => {
     gainXp(s, 15);
     return;
   }
-  SKILL[q.skill](s, c, d);
+  if (!c.hurt) SKILL[q.skill](s, c, d);
   // time to go home: at a good place for it, or when it has been long enough
   const own = areaRec(s).kind === 'town' && s.area === c.town;
   if (s.time > c.until && (own || inTown(s) || s.time > c.until + 1440)) return void partWith(s, X().says.bye, 2);
@@ -270,16 +300,20 @@ const placeWords = (s) => {
 };
 function companyInfo(s) {
   const c = mateHere(s);
-  if (!c) return null;
+  if (!c) {
+    const o = !mateOf(s) && OFFERS.find((q) => q.info(s));
+    return o ? o.info(s) : null;
+  }
   const T = X().talk,
     days = Math.max(0, Math.ceil((c.until - s.time) / 1440)),
     d = clock(s).day,
     opt = [];
+  for (const f of TALKS) f(s, c, opt);
   if (inOverworld(s)) opt.push({ id: 'place', label: T.place, go: 'Ask' });
   if (c.said.news !== d) opt.push({ id: 'news', label: T.news, go: 'Ask' });
   if (c.until - s.time < X().days * 1440) {
     const p = personById(s, c.town, c.id),
-      pay = wageFor(p ? levelOf(s, p) : 3);
+      pay = c.owes ? 0 : wageFor(p ? levelOf(s, p) : 3);
     opt.push({ id: 'stay', label: T.stay, go: 'Ask', price: pay || undefined, note: fill(s, c, T.stayNote) });
   }
   opt.push({ id: 'part', label: T.part, go: 'Part', note: fill(s, c, T.partNote) });
@@ -289,17 +323,27 @@ function companyInfo(s) {
     text:
       SAID && SAID.t === s.time
         ? SAID.w
-        : [fill(s, c, days > 1 ? T.left[1] : T.left[0], { n: days }) + ' ' + fill(s, c, c.seen ? T.seen : T.wants)],
+        : [
+            stateOf(s, c) +
+              fill(s, c, days > 1 ? T.left[1] : T.left[0], { n: days }) +
+              ' ' +
+              fill(s, c, c.seen ? T.seen : T.wants),
+          ],
     options: opt,
     person: 1,
   };
 }
 function companyUse(s, id) {
   const c = mateHere(s);
-  if (!c || s.over) return false;
+  if (s.over) return false;
+  if (!c) {
+    const o = !mateOf(s) && OFFERS.find((q) => q.info(s));
+    return o ? o.use(s, id) : false;
+  }
   const T = X().talk,
     d = clock(s).day,
     tell = (...w) => (SAID = { t: s.time, w });
+  if (TALK_USES[id]) return TALK_USES[id](s, c, tell);
   if (id === 'place') {
     const w = placeWords(s);
     tell('"' + (w.join(' ') || 'It is a place.') + '"', ...(canSettle(s) && w.length ? [X().says.hearth] : []));
@@ -313,7 +357,7 @@ function companyUse(s, id) {
   }
   if (id === 'stay') {
     const p = personById(s, c.town, c.id),
-      pay = wageFor(p ? levelOf(s, p) : 3);
+      pay = c.owes ? 0 : wageFor(p ? levelOf(s, p) : 3);
     if (s.player.coin < pay) return tell(X().ask.poor), false;
     s.player.coin -= pay;
     c.until = Math.max(s.time, c.until) + X().days * 1440;
@@ -330,6 +374,9 @@ ACTIONS.push((s, st, a) => {
   if (c && (c.stop === s.area + ':' + here(s) || homeHere(s) || areaRec(s).kind === 'house'))
     a.push({ id: 'townAsk', section: 'company', label: fill(s, c, X().talk.label), hint: c.role });
 });
+// Anything that is the matter with them, in words.
+const stateOf = (s, c) =>
+  (c.astray ? X().astray.note + ' ' : '') + (c.hurt ? (c.hurt.bound ? X().hurt.bound : X().hurt.note) + ' ' : '');
 NOTES.push((s) => {
   const c = s.company && s.company.length ? mateOf(s) : null;
   if (!c) return [];
@@ -339,9 +386,25 @@ NOTES.push((s) => {
     {
       label: 'With you',
       text:
-        c.name + ', ' + c.role + '. They ' + callOf(c).does + '. ' + (c.waits ? fill(s, c, T.waits) + ' ' : '') + fill(s, c, days > 1 ? T.left[1] : T.left[0], { n: days }) + ' ' + fill(s, c, c.seen ? T.seen : T.wants), // prettier-ignore
+        c.name + ', ' + c.role + '. They ' + callOf(c).does + '. ' + (c.waits ? fill(s, c, T.waits) + ' ' : '') + stateOf(s, c) + fill(s, c, days > 1 ? T.left[1] : T.left[0], { n: days }) + ' ' + fill(s, c, c.seen ? T.seen : T.wants), // prettier-ignore
     },
   ];
 });
 
-export { companyInfo, companyUse, mateHere, mateOf };
+export {
+  OFFERS,
+  ON_PART,
+  ON_WAY,
+  TALKS,
+  TALK_USES,
+  callOf,
+  callingFor,
+  companyInfo,
+  companyUse,
+  fill as companyFill,
+  join as companyJoin,
+  mateHere,
+  mateOf,
+  off as companyOff,
+  partWith,
+};

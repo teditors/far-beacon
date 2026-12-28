@@ -20,6 +20,7 @@ const AT = {
   tower: [-6.2, -7],
   shrine: [8.6, 4.4],
   stones: [4.8, 6.6],
+  stable: [12.8, 1.6],
 };
 const TOP = 6.4; // the tower's floor
 const SHRINE = { x: AT.shrine[0], y: 1.02, z: AT.shrine[1] };
@@ -203,6 +204,26 @@ const DRAW = {
       K.plain.add(P.blob(0.07), col, { x: x - 0.9 + i * 0.6, y: y + 0.35, z: z + 0.85 + Math.sin(a) * 0.12 }, { ink: 0 });
     }
   },
+  stable(K, st, r, h, y, x, z) {
+    // three walls of boards and a low roof, open toward the house, with hay in it, a trough, and a half door
+    const W = 3.4,
+      D = 3.6,
+      H = 2.1;
+    K.wood.add(P.box(0.12, H + 0.8, D), '#8f6b40', { x: x + W / 2, y: y + H / 2 - 0.3, z }, { uv: 1.6 });
+    for (const s of [-1, 1])
+      K.wood.add(P.box(W, H + 0.6, 0.12), '#94703f', { x, y: y + H / 2 - 0.3, z: z + (s * D) / 2 }, { uv: 1.6 });
+    for (const s of [-1, 0.15, 1]) K.wood.add(P.box(0.17, H + 1, 0.17), st.trim, { x: x - W / 2, y: y + H / 2 - 0.2, z: z + (s * D) / 2 }, { uv: 1 }); // prettier-ignore
+    K.wood.add(P.box(0.1, 0.95, D * 0.55), st.trim, { x: x - W / 2 + 0.02, y: y + 0.62, z: z + D * 0.29 }, { uv: 1 });
+    K.roof.add(P.box(W + 1, 0.14, D + 0.7), st.roofCol[0], { x: x - 0.1, y: y + H + 0.42, z, rz: -0.16 }, { uv: 2 });
+    K.plain.add(P.blob(0.9), '#dcb858', { x: x + 0.7, y: y + 0.1, z: z - 0.9, sx: 1, sy: 0.65, sz: 0.9 }, { ink: 0 });
+    K.wood.add(P.box(0.55, 0.45, 1.5), '#7a5632', { x: x - W / 2 - 0.55, y: y + 0.2, z: z - 0.8 }, { uv: 1 });
+    K.plain.add(
+      P.box(0.42, 0.03, 1.34),
+      '#4a7a94',
+      { x: x - W / 2 - 0.55, y: y + 0.4, z: z - 0.8 },
+      { ink: 0, edge: 0, gloss: 0.5 },
+    );
+  },
   stones(K, st, r, h, y, x, z) {
     // one stone for each who lived here, by the way to the door, and a low one for whoever was here first
     h.graves.slice(-6).forEach((g, i) => {
@@ -228,8 +249,64 @@ function yard(K, st, r, h, lift, lived) {
     DRAW[id](K, st, r, h, lift(x, z), x, z, lived);
   }
 }
-const SIZE = { well: [1.1, 1.1], bench: [0.75, 1.1], store: [1.4, 1.2], tower: [1.55, 1.55], shrine: [0.7, 0.6] };
+const SIZE = {
+  well: [1.1, 1.1],
+  bench: [0.75, 1.1],
+  store: [1.4, 1.2],
+  tower: [1.55, 1.55],
+  shrine: [0.7, 0.6],
+  stable: [1.8, 1.9],
+};
 const yardWalls = (h) => Object.keys(SIZE).filter((id) => has(h, id)).map((id) => ({ x: AT[id][0], z: AT[id][1], w: SIZE[id][0], d: SIZE[id][1] })); // prettier-ignore
 const TOWER_LAMP = { x: AT.tower[0], y: TOP + 1.65, z: AT.tower[1] };
 
-export { SHRINE, TOWER_LAMP, yard, yardWalls };
+/* What goes behind you on wheels or runners (rules/mule.js), into a kit of its own; it looks along +z, its foot at y 0. */
+function cartParts(k, id) {
+  const wood = '#9a7446',
+    dark = '#6a4828',
+    box = (w, h, d, c, x, y, z, o) => k.add(P.box(w, h, d), c, Object.assign({ x, y, z }, o)),
+    wheel = (x, z, r) => {
+      k.add(new THREE.TorusGeometry(r, r * 0.12, 5, 16).rotateY(Math.PI / 2), dark, { x, y: r, z });
+      k.add(P.cyl(r * 0.2, r * 0.2, 0.2, 8), dark, { x, y: r, z, rz: Math.PI / 2 });
+      if (!Q.lite) for (let i = 0; i < 4; i++) box(0.05, r * 1.9, 0.07, wood, x, r, z, { rx: (i * Math.PI) / 4 });
+    },
+    load = (y) => {
+      // what you carry, under a cloth
+      k.add(P.blob(0.7), '#b9a98a', { x: 0.05, y: y + 0.12, z: -0.15, sx: 0.8, sy: 0.6, sz: 1.25 });
+      k.add(P.cyl(0.16, 0.16, 0.95, 9), '#5a6f86', { x: 0, y: y + 0.15, z: 0.72, rz: Math.PI / 2 });
+    };
+  if (id === 'sledge') {
+    for (const s of [-1, 1]) {
+      box(0.08, 0.1, 2.5, dark, s * 0.42, 0.05, 0);
+      k.add(tube([[s * 0.42, 0.06, 1.2, 0.05], [s * 0.42, 0.2, 1.5, 0.05], [s * 0.42, 0.5, 1.62, 0.04]], { seg: 6, smooth: 2 }), dark); // prettier-ignore
+      for (const z of [-0.8, 0, 0.8]) box(0.06, 0.24, 0.08, wood, s * 0.42, 0.2, z);
+    }
+    for (let i = 0; i < 6; i++) box(1.05, 0.05, 0.3, wood, 0, 0.35, -0.95 + i * 0.38);
+    for (const s of [-1, 1]) box(0.06, 0.06, 1.9, dark, s * 0.42, 0.62, 2.5, { rx: -0.13 });
+    return load(0.4);
+  }
+  if (id === 'sailcart') {
+    wheel(-0.85, -0.6, 0.45);
+    wheel(0.85, -0.6, 0.45);
+    wheel(0, 1.25, 0.34);
+    box(0.95, 0.09, 2.3, wood, 0, 0.55, 0.05);
+    box(1.7, 0.09, 0.12, dark, 0, 0.45, -0.6);
+    k.add(P.cyl(0.05, 0.07, 3.2, 8), dark, { x: 0, y: 2.1, z: 0.55 });
+    k.add(P.cyl(0.035, 0.035, 2, 6), dark, { x: 0, y: 3.3, z: 0.6, rz: Math.PI / 2 });
+    // the blanket, full of wind
+    for (let i = 0; i < 5; i++)
+      box(1.85 - i * 0.06, 0.46, 0.04, i % 2 ? '#c8553d' : '#e8d8b0', 0, 3.05 - i * 0.44, 0.72 + Math.sin(((i + 0.5) / 5) * Math.PI) * 0.42, { rx: (i - 2) * 0.24 }); // prettier-ignore
+    return load(0.6);
+  }
+  for (const s of [-1, 1]) {
+    wheel(s * 0.86, 0, 0.6);
+    for (const h of [0.2, 0.44]) box(0.07, 0.18, 2.1, '#a87c4a', s * 0.66, 0.78 + h, -0.1);
+    box(0.08, 0.08, 2.3, dark, s * 0.42, 0.78, 1.9);
+  }
+  box(1.35, 0.1, 2.1, wood, 0, 0.78, -0.1);
+  box(1.35, 0.5, 0.07, '#a87c4a', 0, 1.05, -1.12);
+  k.add(P.cyl(0.05, 0.05, 1.75, 6), dark, { x: 0, y: 0.6, z: 0, rz: Math.PI / 2 });
+  load(0.85);
+}
+
+export { cartParts, SHRINE, TOWER_LAMP, yard, yardWalls };

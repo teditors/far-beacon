@@ -25,6 +25,7 @@ import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
 import { WIND } from './kit.js';
 import { setNight } from './buildings.js';
 import { mateFrame } from './company.js';
+import { followFrame } from './following.js';
 import { homesAt, inWall } from './homestead.js';
 import { animateActors, forgetActors, shiftActors } from './actors.js';
 import { updateSound } from './sound.js';
@@ -464,7 +465,7 @@ function frame() {
 function finishFrame() {
   indoorView(R.areaRec(V.S).kind === 'house');
   treesNear();
-  if (!still) guard('company', () => mateFrame(frameDt)); // who walks with you (commission 13)
+  if (!still) guard('company', () => (mateFrame(frameDt), followFrame(frameDt))); // who walks with you, and behind you (commission 13)
   animateActors(frameDt, P.x, P.z, still);
   guard('the cat', () => catFrame(frameDt, still)); // C9: whiskers, paw prints (catpov.js)
   guard('sound', () => updateSound(frameDt));

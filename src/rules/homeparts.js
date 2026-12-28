@@ -198,8 +198,8 @@ function pick(s, h) {
   const b = ['', 'a basket for the road', 'two baskets for the road'][g.baskets];
   return X().garden.ripe.replace('{what}', listed([g.herbs + ' herbs', b].filter(Boolean), ' and '));
 }
-// The nearest place in the lands about that you have neither been to nor seen: { area, i, kind, d, dir }.
-function unseen(s) {
+// The nearest place in the lands about (of some kinds only, if given) that you have neither been to nor seen: { area, i, kind, d, dir }.
+function unseen(s, kinds) {
   const rec = outdoorRec(s);
   let best = null;
   const done = new Set();
@@ -212,7 +212,7 @@ function unseen(s) {
       if (!m) continue;
       for (const k in m.sites) {
         const st = m.sites[k];
-        if (st.seen || st.visited || m.seen[k] || !X().tower.what[st.kind]) continue;
+        if (st.seen || st.visited || m.seen[k] || !X().tower.what[st.kind] || (kinds && !kinds.includes(st.kind))) continue;
         const p = localPos(s, id, k % W, Math.floor(k / W)),
           d = Math.hypot(p.x - s.player.x, p.y - s.player.y);
         if (d > 3 && (!best || d < best.d)) best = { area: id, i: +k, kind: st.kind, st, m, d, dir: dirFrom(s.player, p.x, p.y) };

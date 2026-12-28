@@ -4,6 +4,7 @@
    Written beside the texts they stand for (`pairs`, as in felineperils.js). */
 import H from './home.js';
 import K from './company.js';
+import M from './mule.js';
 
 const exact = {},
   lines = [];
@@ -20,6 +21,7 @@ const pairs = (text, cat) => {
 };
 const h = H.home,
   k = K.company,
+  u = M.mule,
   step = (id) => h.steps.find((q) => q.id === id);
 
 /* ---------- the box ---------- */
@@ -110,6 +112,7 @@ const AWAY = {
   slept: 'Some cat has napped here, and tidied, and left more scratching posts than it scratched.',
   owl: 'There is an OWL under the lid now. It moves over a little. You both pretend not to have noticed.',
   green: 'Something green and dangly has come in at the window, and got as far as the table. You bat it. It is yours.',
+  hay: 'There is a hollow in the kennel blanket, still warm, the size of nothing you know.',
   shelf: 'The {thing} is still up on the high place. It looks at you. It knows.',
 };
 for (const q of h.away) {
@@ -279,18 +282,24 @@ const DOES = {
   stone: 'get into an old carton in half the time, and can tell which scratches mean something',
   beasts: 'know what is behind the sofa before it knows you are',
   water: 'can tell a good bowl from a bad one by looking at it',
+  mend: 'can hear a sniffle coming a caturday off, and know what to put on an ouch',
+  song: 'purr on the bad nights, and always have a nightlight',
 };
 const FIRST = {
   way: '"Left of the big pebble, then down. There is always a down."',
   stone: '"I have put up scratching posts all my life. It will be good to see some that were properly scratched."',
   beasts: '"Put your paws where I put mine. No. Where I put mine."',
   water: '"I have only ever watched the fishbowl. Well, then."',
+  mend: '"Let me see your paws. Hm. And you nap in that collar? Well, we shall see what can be done."',
+  song: '"I have brought forty nightlights and one long purr. We shall run out of the nightlights first."',
 };
 const MIND = {
   way: '"I cannot see the birds in here. I do not like a place where I cannot see the birds."',
   stone: '"We could do this in a sunbeam. Everybody else does."',
   beasts: '"Too many cat flaps. Let us not be long."',
   water: '"Milk has the sense to go round these."',
+  mend: '"Night air. I have washed the blankets of cats who liked night air."',
+  song: '"I have no breath for purring up here. Nor for this."',
 };
 const said = (t, c) => (pairs(t, c), pairs('{name}: ' + t, '{name}: ' + c));
 for (const q of k.callings) {
@@ -348,10 +357,219 @@ pairs(k.talk.partNote, 'They go back to {town}.');
 pairs(k.talk.stays, '"{days} more, then. My lap was free."');
 pairs(k.talk.left[0], 'They will come as far as tomorrow.');
 exact[k.talk.left[0]] = 'They will come as far as the next breakfast.';
+/* ---------- what the human makes of you ---------- */
+pairs(k.thinks.warned, '"One more like that," says {name}, "and I am going home, and taking the tins."');
+pairs(
+  k.thinks.left,
+  '{name} has stopped walking. "No. Bad cat." You watch until the catwalk bends. You were not sorry. You were washing.',
+);
+const DEEDS = {
+  kill: '"That is dealt with, then." {name} does not look at what you have brought them.',
+  game: '{name} looks at it lying there. "It was only sitting on the lawn. Oh, cat."',
+  spared: '"That was well done," says {name}. "Nobody will believe me."',
+  saved: '{name} says nothing for a mile, and then: "I shall tell them at home what a good cat you are."',
+  left: '"We could have gone," says {name}. That is all. It is said several times that caturday, by not opening a tin.',
+  theft: '{name} has seen what you knocked into your saddlebag, and whose it was, and looks at the catwalk.',
+  dry: '"The bowl is empty? All of it?" {name} shakes the pouch beside one ear, to be sure.',
+};
+for (const i in DEEDS) pairs(k.thinks.deeds[i].text, DEEDS[i]);
+const MINE = {
+  way: { game: '"It was only eating the houseplant." {name} walks behind you for an hour after that.' },
+  stone: {
+    theft: '"I have worked in that house. I know what was on that shelf, and now I know what is not."',
+    signs: '"So that is what it says. My grandmother’s cat used to rub her cheek on that one."',
+  },
+  beasts: {
+    kill: '"Clean. Eat it, or it was for nothing."',
+    game: '"One is supper. Two would be a habit. You have the habit."',
+    spared: '"You let it go. On purpose? Good cat."',
+  },
+  water: { dry: '"You walk away from a bowl as if there would always be another bowl."' },
+  mend: { left: '"I would have gone. You might have asked me. You only stared."' },
+};
+for (const q of k.callings) for (const i in q.thinks || {}) pairs(q.thinks[i].text, MINE[q.id][i]);
+pairs(k.hurt.took, '{name} is between you and it, and takes the worst of the claws.');
+pairs(
+  k.hurt.after,
+  '{name} sits down, a little too carefully. "It is only a scratch." It wants a plaster. They would not stand another like it.',
+);
+pairs(k.hurt.see.label, 'Lick it better');
+pairs(k.hurt.see.herb, '1 catnip, 20 min');
+pairs(k.hurt.see.none, '4 h, by a radiator');
+pairs(k.hurt.seen, '"It is only a scratch." You know about scratches. You sit on it until it is better.');
+pairs(k.hurt.well, '{name} has thrown the plaster away. You fetch it back. "There. That is that."');
+pairs(k.hurt.worse.text, '{name} has stopped saying that it is only a scratch.');
+pairs(
+  k.hurt.goes.text,
+  'In the morning {name} cannot go on with you. "It is not far, the other way. I will be slow, but I will be there. Be good."',
+);
+pairs(k.hurt.note, 'They are scratched, and would not stand another.');
+pairs(k.hurt.bound, 'They are scratched, and mending.');
+pairs(
+  k.hurt.dies,
+  '{name} lies down, and does not get up. You sit with them, and are warm, for as long as it takes. Then you bring pebbles, one at a time.',
+);
+pairs(
+  k.hurt.yours,
+  '"Your ear," says {name}. "Sit. When did you last look at yourself?" You are put in a towel. It is an outrage. You feel better before prowl-time.',
+);
+pairs(k.astray.gone, '"{name}?" There is nobody there. You meow until your voice goes, and then you sit and listen.');
+pairs(
+  k.astray.note,
+  'You have lost your human. A radiator would show them the way; they will be going about rattling the treats.',
+);
+pairs(
+  k.astray.fire,
+  'Somebody comes in out of the nap-dark, and holds both hands to the radiator. It is {name}. "I saw it from the cushions. I thought: that will be my cat."',
+);
+pairs(k.astray.back, 'Somebody is sitting on a pebble ahead of you, rattling the treats. It is {name}. "You took your time."');
+pairs(
+  k.owes.text,
+  'Before you go, one of them comes after you: {name}, {role} from {town}, who was helping. "You did not have to. I have a few caturdays. I do not like to owe a cat."',
+);
+pairs(k.owes.label, 'Let {name} come with you');
+exact[k.owes.hint] = 'they owe you some treats';
+pairs(k.owes.title, '{name} would come with you, carrying the treats');
+pairs(k.owes.no.label, 'Look the other way');
+exact[k.owes.no.go] = 'Blink';
+pairs(k.owes.no.done, '{name} thinks about that. "Then I will owe it to some other cat," they say, and go home to {town}.');
+const LIVE = k.lives;
+pairs(LIVE.ask.label, 'Stare until they move in');
+exact[LIVE.ask.go] = 'Stare';
+pairs(LIVE.ask.no, '"Here? In a box? Ask me when I know you better."');
+pairs(
+  LIVE.yes,
+  '{name} looks at the lid for a while, and at the bowl, and at the cushion. "There would be room for one more," they say, as if it had been their idea.',
+);
+pairs(LIVE.moves, '{name} has come over with a bundle and a tin opener. You supervise the tin opener.');
+pairs(LIVE.page, 'Your humans');
+pairs(LIVE.title, 'In the Box');
+pairs(LIVE.along.label, 'Lead {name} out by the shoelace');
+exact[LIVE.along.go] = 'Lead on';
+pairs(LIVE.along.yes, '{name} has the bag packed already. You had been sitting in it.');
+pairs(LIVE.back, 'You are back in the Box, and so is {name}.');
+pairs(LIVE.heir, '{name} is at the flap before you are. "You will be the next one. Come in, it is open. It was always open."');
+const THERE = {
+  way: 'Keeps other animals. You have forgiven it.',
+  stone: 'Cannot see a scratch in the wall without mending it. You make more.',
+  beasts: 'Goes out before light, and comes back smelling of things you want to know about.',
+  water: 'Knows where all the bowls are, and will tell you about some of them.',
+  mend: 'Has moved everything on the high place that you had just got to the edge.',
+  song: 'Never lets the nightlight go out.',
+};
+for (const i in THERE) {
+  exact[LIVE.does[i]] = THERE[i];
+  lines.push([
+    '^(.+?), (.+?), since day (\\d+)\\. ' + LIVE.does[i].replace(/\./g, '\\.') + '$',
+    '$1, $2, since caturday $3. ' + THERE[i],
+  ]);
+}
+pairs(LIVE.since, '{name}, {role}, since caturday {day}. {does}');
+pairs(
+  LIVE.by.way.text,
+  'There is a CHEESE on the table, wrapped in a cloth. {name} says that it is for the catwalk. You are already in the cloth.',
+);
+pairs(LIVE.by.stone.text, '{name} has been improving the Box while you were out: {what}. "It wanted doing."');
+pairs(LIVE.by.stone.none, '{name} has filled in every scratch you ever made, and has begun on the ones you have not.');
+pairs(LIVE.by.beasts.text, '{name} has {n} good blankets put by for you. You sit on all of them.');
+pairs(LIVE.by.water.text, '{name} has found a bowl you do not know of, to the {dir}, and puts it on your catmap.');
+pairs(LIVE.by.water.none, '{name} says that you know all the bowls there are near here, and seems to hold it against you.');
+pairs(
+  LIVE.by.mend.text,
+  '{name} has hung dangly things from every beam, and gives you a small pot. "That is for when you do something stupid."',
+);
+pairs(LIVE.by.song.text, 'You heard {name} before you saw the Box. The nightlight has not been out once.');
+pairs(k.lost.stone, 'There are pebbles here that you piled yourself. {name}, of {town}.');
+pairs(k.lost.tell.label, 'Sit with them about {name}');
+exact[k.lost.tell.go] = 'Sit';
+exact[k.lost.tell.note] = 'they have left the tin out for them';
+pairs(
+  k.lost.told,
+  '"I knew it when I saw you come in alone." Then nobody says anything. You stay in the lap a long time. "Thank you for coming yourself. Some cats would not have."',
+);
+pairs(k.lost.note, '{name} of {town} did not come back, on caturday {day}, from the catwalk with you.');
+pairs(k.lost.untold, ' No human at home knows it yet.');
+pairs(k.says.beast, '"{what}, to the {dir}. {doing}"');
+pairs(
+  k.says.song[0],
+  '{name} hums something with too many verses, and somewhere in the ninth you nap. You wake warmer than you lay down.',
+);
+pairs(k.says.song[1], 'It is a bad night, and {name} has a hum for it, and a lap. It helps.');
+
+/* ---------- the obliging dog, and what it pulls ---------- */
+pairs(u.met, 'They say that its name is {name}, and that it knows. It is a dog. You will be civil.');
+const MOOD = {
+  steady: ['{name} walks with its nose low, thinking of nothing at all. It is a dog.'],
+  glad: [
+    '{name} is in a good temper. It is a dog. It is always in a good temper.',
+    '{name} trots a few steps after its own tail, and looks round to see who did that.',
+  ],
+  set: [
+    '{name} has found a smell in the middle of the catwalk, and considers it. You wait. There is nothing else to be done.',
+    '{name} has decided that this is far enough, and then, after some time, that it is not.',
+  ],
+  proud: ['{name} will not look at you today. You go over what you may have hissed.'],
+  hungry: ['{name} has eaten something that was in your bowl. It may have been the bowl.'],
+};
+for (const q of u.moods) q.says.forEach((t, i) => pairs(t, MOOD[q.id][i]));
+pairs(u.dry.asked, '{name} has put its nose against the pouch, and leaves it there. It is a wet nose.');
+pairs(u.dry.sulky, '{name} will go no faster than this until somebody fills its bowl.');
+pairs(u.dry.button.label, 'Let {name} drink');
+exact[u.dry.button.hint] = '1.5 of your bowl';
+pairs(u.dry.said, '{name} drinks out of YOUR bowl, all of it, and breathes on you.');
+pairs(u.dry.drinks, '{name} drinks for a long time, noisily, and gets it on the carpet.');
+pairs(u.feels.ground, '{name} has stopped, and will not put a paw to the {dir}. There is something wrong with the carpet there.');
+pairs(u.feels.about, '{name} has both ears to the {dir}, and has stopped wagging.');
+pairs(u.down, '{name} looks at the basement stairs, and at you, and lies down on the doormat.');
+pairs(u.up, '{name} is where you left it, and wags all over. You pretend not to have noticed.');
+pairs(u.storm, '{name} turns its back to the hoover and lets it get on with it.');
+pairs(u.note, '{name} walks behind you and carries 10 for you. It is glad to.');
+pairs(u.thirsty, ' Its bowl has been empty for a good while.');
+pairs(u.rested.note, ' It has slept in its own basket, and steps out like a puppy.');
+const RIDES = {
+  cart: [
+    'Toy Wagon',
+    'Carry 14 more. Good on catwalks and on the flat, slow anywhere else. It wants a dog.',
+    'The wagon comes along behind, and squeaks. You attack the squeak.',
+  ],
+  sledge: [
+    'Tea Tray',
+    'Carry 9 more, and quicker over flat fluff. Where there is no fluff it is a tray.',
+    'The tray runs over the fluff with a sound like a long purr.',
+  ],
+  sailcart: [
+    'Skateboard with a Blanket',
+    'Wheels, and a blanket to catch the draught. Carry 6 more, and fly over open flat floor in the light. Everywhere else you pull it, and the dog watches.',
+    'The draught takes hold of the blanket, and the floor begins to go by. {mule}',
+  ],
+};
+for (const q of u.rides) {
+  const [name, text, does] = RIDES[q.id];
+  exact[q.name] = name;
+  exact[q.text] = text;
+  pairs(q.does, does);
+  if (q.mule2) pairs(q.mule2, '{name} runs behind, barking.');
+}
+pairs(u.one, 'You have one thing on wheels already, and only so many paws.');
+pairs(u.noMule, 'You put your paw to it, and it does not move. It wants a dog.');
+pairs(
+  u.stable.pet,
+  '{what} goes in at the kennel door as if it had been built for it, turns round twice, and lies down. It seems to live here now. You were not asked.',
+);
+pairs(u.stable.petHome, '{what} comes out of the kennel to see who it is. It is you, and that will do.');
+pairs(u.stable.hears, '{what} has come out with you this morning. It stops, and looks {dir}: {n}.');
+pairs(u.stable.note, 'In the kennel: {names}.');
+{
+  const q = h.more.find((x) => x.id === 'stable');
+  pairs(q.name, 'A kennel');
+  pairs(q.name.toLowerCase() + ': you can', 'a kennel: you may');
+  pairs(q.gives, 'An animal that has slept in it trots faster for a caturday; and one that follows you may move in.');
+  pairs(q.done, 'You hang the flap, and it is looked at, and sniffed, and leaned on until it creaks. It is accepted.');
+}
 const phrases = {
   'this is home now': 'this spot is yours now',
   'other countries': 'other rooms',
   'other country': 'other room',
 };
-const words = { roof: 'lid' };
+const words = { roof: 'lid', stable: 'kennel' };
 export default { exact, lines, phrases, words };
