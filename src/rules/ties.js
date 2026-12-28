@@ -195,7 +195,7 @@ const headOf = (s, town, b) =>
 const allTies = (s) => allTowns(s).flatMap((t) => tiesIn(s, keyOf(t)));
 
 /* ---------- what is cut because of them ---------- */
-const nameWords = (s, t) => t.name.map((w) => wordOf(s, w)).join(' ');
+const nameWords = (s, t) => t.name.map((w) => wordOf(s, w).replace(/^./, (c) => c.toUpperCase())).join(' ');
 const ruinWord = (s) => wordOf(s, 'building');
 MARKERS.town = (s, rec, m, out) => {
   for (const t of tiesIn(s, rec.id)) {

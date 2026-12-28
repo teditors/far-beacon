@@ -371,7 +371,8 @@ function maintain(s, stats) {
   if (R.weight(s) > R.carryCap(s)) p.water = Math.max(0, p.water - (R.weight(s) - R.carryCap(s)) - 0.1);
 }
 // READ=1: a bot that also reads. It looks at the carvings near its way, works out what it can from them, opens the doors it
-// can read and uses what is written about guardians. It never goes far for any of it.
+// can read and uses what is written about guardians. It never goes far for any of it. KNOW=1: it can read from the start,
+// to see what reading is worth when learning costs nothing.
 const READ = process.env.READ ? require('./reader') : null;
 function fight(s, stats) {
   let g = 0;
@@ -610,6 +611,11 @@ function play(seed) {
   trail = [];
   const s = R.newGame(seed, NO, SET);
   if (THEME) R.setTheme(s, THEME);
+  if (READ && process.env.KNOW)
+    R.tellSigns(
+      s,
+      R.C.script.words.map((w) => w.id),
+    );
   let seenLog = 0;
   const stats = { seed, searches: 0, flees: 0, fights: 0, town: null, deaths: [], dungeon: null, stuck: false };
   let guard = 0,
@@ -829,7 +835,8 @@ function play(seed) {
       p.stamina > 30
     ) {
       if (READ.here(s, stats)) continue;
-      t = READ.detour(s, stats, +process.env.READ > 1 ? +process.env.READ : 4) || t;
+      const off = READ.detour(s, stats, +process.env.READ > 1 ? +process.env.READ : 4);
+      if (off && bfsStep(s, off.x, off.y)) continue;
     }
     // near the walled town a greedy walk gets caught on the wall, so there the bot plans its way round
     const tr = R.townInRegion(s, s.area),
@@ -848,6 +855,7 @@ function play(seed) {
     lastD = dd;
   }
   stats.won = !!(s.over && s.over.won);
+  stats.sure = Object.keys(R.notebook(s).k).length;
   stats.days = R.clock(s).day;
   stats.travellers = s.travellers;
   stats.shape = s.quest.key + '/' + s.quest.vault.id + '/' + s.quest.dest;
@@ -933,6 +941,8 @@ if (READ) {
   console.log(
     'read: copied',
     sum('copied'),
+    ' signs sure',
+    sum('sure'),
     ' stones lifted',
     sum('slabs'),
     ' doors opened',

@@ -203,12 +203,45 @@ FELINE_SHOTS = [
     ('feline-inn', 222, {}, HOUSE % (1, 'S.time = 21 * 60 - 360;')),
 ]
 if SET == 'feline': SHOTS = FELINE_SHOTS
+# commission 11 (python3 tools/look.py c11 medium): the script, and the towns with people at home. Pictures with /*ui*/ keep
+# the panels and windows; CARD turns Super Feline Mode on for one picture.
+STAND = """const at = (k) => [k % 36, Math.floor(k / 36)], go = (m, back, side, yaw0, pitch) => { [S.player.x, S.player.y] = at(m.k); g.refresh(); g.buildStatic(); g.refresh();
+    const ts = 28, cx = (S.player.x + 0.5) * ts - 504, cz = (S.player.y + 0.5) * ts - 504; g.P.x = cx + side; g.P.z = cz + back; g.P.yaw = yaw0; g.P.pitch = pitch; };
+  const read = (n) => { const ms = Rules.marksIn(S, 'overworld').filter((m) => m.kind !== 'slab'), d = (m) => Math.hypot(at(m.k)[0] - S.start.x, at(m.k)[1] - S.start.y);
+    ms.sort((a, b) => d(a) - d(b)).slice(0, n).forEach((m) => { [S.player.x, S.player.y] = at(m.k); Rules.readMarks(S); }); }; """
+FACE = """const face = (x, z, d, a, pitch) => { g.P.x = x + Math.sin(a) * d; g.P.z = z + Math.cos(a) * d; g.P.yaw = a; g.P.pitch = pitch; }; """
+LINTEL = """Rules.jumpTo(S, 'town:town'); S.time = 10 * 60 - 360; g.refresh(); const m = Rules.marksIn(S, 'town').find((m) => m.kind === 'lintel'); if (!m) return false;
+  [S.player.x, S.player.y] = at(m.k); g.refresh(); g.buildStatic(); g.refresh(); await wait(400); const x0 = g.P.x, z0 = g.P.z, a = { s: 0, n: Math.PI, e: Math.PI / 2, w: -Math.PI / 2 }[m.side]; """
+SUPPER = """let best = null; for (const b of Rules.buildingsOf(S, 'town')) for (let t = 18.4; t < 20.2; t += 0.2) { S.time = t * 60 - 360;
+    const e = Rules.peopleIn(S, b.id).filter((e) => e.w.pose === 'eat'); if (!best || e.length > best.n) best = { n: e.length, b, t }; }
+  if (!best || best.n < 2) return false; const b = best.b; Rules.jumpTo(S, 'town:town'); S.time = best.t * 60 - 360; S.player.x = b.door.ox; S.player.y = b.door.oy; g.refresh();
+  Rules.enterArea(S, b.id, { kind: 'house', indoor: true, town: 'town', b, name: 'a house' }); { const e = Rules.peopleIn(S, b.id).find((e) => e.w.pose === 'eat'); S.player.x = e.w.x; S.player.y = e.w.y; } g.refresh(); await wait(600);
+  const ts = 5 * 28 / 36 / 3, h = 18 * ts, P = Rules.peopleIn(S, b.id).filter((e) => e.w.pose === 'eat').map((e) => [(e.w.x + 0.5) * ts - h, (e.w.y + 0.5) * ts - h]);
+  const L = Rules.houseOf(S, S.area), cell = (x, z) => { const i = Math.floor((x + h) / ts), j = Math.floor((z + h) / ts); return i < 0 || j < 0 || i > 35 || j > 35 ? -1 : L.cells[j * 36 + i]; };
+  const mx = P.reduce((q, p) => q + p[0], 0) / P.length, mz = P.reduce((q, p) => q + p[1], 0) / P.length, big = L.things.filter((t) => Rules.thingKind(t.k).fixed).map((t) => [(t.x + 0.5) * ts - h, (t.y + 0.5) * ts - h]);
+  let c = null; for (let i = 0; i < 48; i++) for (const d of [1.7, 2, 2.4, 2.8, 3.4]) { const a = (i / 48) * Math.PI * 2, x = mx + Math.sin(a) * d, z = mz + Math.cos(a) * d, r = cell(x, z); if (r < 0) continue;
+    let clear = true; for (let q = 0; q < d; q += 0.3) if (cell(mx + Math.sin(a) * q, mz + Math.cos(a) * q) !== r) clear = false;
+    const v = (clear ? 20 : 0) + d - big.filter((f) => Math.hypot(f[0] - x, f[1] - z) < 1).length * 3 - P.filter((p) => Math.hypot(p[0] - x, p[1] - z) < 1).length * 4; if (!c || v > c.v) c = { v, x, z, a }; }
+  g.P.x = c.x; g.P.z = c.z; g.P.yaw = c.a; g.P.pitch = -0.28; await wait(1200); """
+OPEN = "/*ui*/ g.refresh(); await wait(300); document.getElementById('btn-notes').click(); await wait(500); "
+C11_SHOTS = [
+    ('inscription', 15, {}, STAND + "const m = Rules.marksIn(S, 'overworld').find((m) => m.kind === 'picture' && m.lines[0].t.join() === 'person,fear,fire'); if (!m) return false; " + DAY + " const ry = ((m.k * 37) % 60) / 100 - 0.3; go(m, Math.cos(ry) * 3.6, Math.sin(ry) * 3.6, ry, -0.2); await wait(1200);"),
+    ('notebook', 15, {}, STAND + 'read(18); ' + OPEN),
+    ('sign', 15, {}, STAND + 'read(18); ' + OPEN + "const q = [...document.querySelectorAll('#modal button')].filter((b) => b.querySelector('svg')); if (q[4]) q[4].click(); await wait(400); "),
+    ('supper', 2, {}, SUPPER),
+    ('town-night', 222, {}, """Rules.jumpTo(S, 'town:town'); S.time = 22.2 * 60 - 360; g.refresh(); g.buildStatic(); g.refresh(); await wait(800); const w = Rules.peopleIn(S, 'town')[0]; if (!w) return false;
+      S.player.x = w.w.x; S.player.y = w.w.y; g.refresh(); await wait(300); const x = g.P.x, z = g.P.z, T = Rules.mapOf(S, 'town').terrain; let c = null;
+      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; let free = 0; for (let d = 1; d < 9; d++) { const i2 = Math.floor((x + Math.sin(a) * d + 70) / (35 / 9)), j2 = Math.floor((z + Math.cos(a) * d + 70) / (35 / 9)); if (Rules.passable(S, i2, j2)) free++; else break; } if (!c || free > c.free) c = { free, a }; }
+      const d = Math.min(3.5, c.free - 0.5); g.P.x = x + Math.sin(c.a) * d; g.P.z = z + Math.cos(c.a) * d; g.P.yaw = c.a; g.P.pitch = 0.04; await wait(500); """),
+    ('over-the-door', 22, {}, STAND + LINTEL + FACE + 'face(x0, z0, 1.7, a, 0.12); await wait(1500); '),
+]
+if SET == 'c11': SHOTS = C11_SHOTS
 async def main():
     os.makedirs(OUT, exist_ok=True)
     only = [a for a in sys.argv[3:]]
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], **({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-        pg = await b.new_page(viewport={'width': W, 'height': H}, device_scale_factor=1)
+        pg = await b.new_page(viewport={'width': W, 'height': H}, device_scale_factor=2 if SET == 'c11' else 1)
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.route('**/three.min.js', lambda r: r.fulfill(path=THREE))
@@ -228,9 +261,11 @@ async def main():
               if (feline) { Rules.setTheme(S, 'feline'); g.refresh(); await wait(300); const c = document.getElementById('catsplash'); if (c) c.remove(); }
               S.creatures.forEach((c) => (c.cool = 999));
               const r = await (new Function('g', 'S', 'wait', 'return (async () => {' + js + '})()'))(g, S, wait);
-              document.getElementById('modal').hidden = true;
+              const ui = js.includes('/*ui*/');
+              if (!ui) document.getElementById('modal').hidden = true;
               // the picture only: hide the panels and buttons
-              for (const e of document.body.children) if (!e.querySelector('canvas') && e.tagName !== 'CANVAS') e.style.visibility = 'hidden';
+              for (const e of document.body.children) e.style.visibility = e.style.opacity = '';
+              if (!ui) for (const e of document.body.children) if (!e.querySelector('canvas') && e.tagName !== 'CANVAS') { e.style.visibility = 'hidden'; e.style.opacity = 0; }
               return r !== false;
             }""", [seed, setting, js, SET == 'feline'])
             if not ok: print('  skipped', name); continue
@@ -238,7 +273,9 @@ async def main():
             path = os.path.join(OUT, name + '.jpg')
             await pg.screenshot(path=path, type='jpeg', quality=90)
             # small enough for the repository: 288 x 512, quality 45 (a few hundred KB for the whole set)
-            im = Image.open(path); im.load(); im.resize((288, 512), Image.LANCZOS).save(path, quality=45, optimize=True)
+            im = Image.open(path); im.load()
+            if SET == 'c11': im.save(path, quality=60, optimize=True)  # with writing in them, so kept at full size
+            else: im.resize((288, 512), Image.LANCZOS).save(path, quality=45, optimize=True)
             total += os.path.getsize(path)
             lk = await pg.evaluate("() => window.__g.look ? window.__g.look() : null")
             print('  %-14s %3d KB  %s' % (name, os.path.getsize(path) // 1024, lk and ', '.join(lk['names']) + ' ' + lk['zenith'] + ' ' + lk['horizon'] or ''))

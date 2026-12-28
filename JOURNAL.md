@@ -3,20 +3,108 @@
 The brief (COMMISSION.md): depth, not breadth. A script of the lost people that the player learns to read by evidence,
 people at home in the towns with days of their own, and the two meeting. Pieces, newest first.
 
-## Where this stands, and what comes next
+## The whole of it
 
-Done: signs (C11.1), people (C11.2), theft (C11.3), more to read (C11.4) and where the signs and the people meet (C11.5).
-Everything is in the game together and pushed. Next:
+| | Piece | Switch | Commit |
+| --- | --- | --- | --- |
+| C11.1 | The signs of the lost people | `script` | `db1de38` |
+| C11.2 | People at home | `residents` | `af64a54` |
+| C11.3 | Theft that can go unseen | `crime` | `a495a5c` |
+| C11.4 | More to read: sealed doors, guardians, the way below | `script` | `f5082dc` |
+| C11.5 | Where the signs and the people meet | `ties` | `38710b3` |
 
-1. **To finish**: a bot that reads (does it pay?); `tools/look.py` pictures for `docs/look/`; the summary the brief asks for,
-   with one world's script worked out step by step; a CHANGELOG row.
+**The three best**
+1. The mark of the house: a walk across the country to tell one family where they came from.
+2. Sealed doors: a line you read in your head, with something behind it.
+3. A town at supper time. Everybody is where they would be, and you can watch them for a reason.
 
-Measured so far, against v0.21 on the same machine:
+**Before and after** (v0.21 and now)
 
-- Streets, rooms and open land draw as fast as before (land has about 1% more triangles).
-- The bot's wins of 150 worlds, v0.21 and then now: 30 and 31 (`OFF=5`), 23 and 15 (`OFF=1005`), 18 and 16 (`OFF=5005`). All
-  over 8%. The middle set is lower: with `NO=residents` it won 25, but making the bot wait for a shut shop changed nothing,
-  and a fourth set (`OFF=9005`, before theft) was 26 and 26. Probably chance; measure it again after the next piece.
+| | v0.21 | now |
+| --- | --- | --- |
+| A frame, open land, Low | 157.3 ms | 151.7 ms |
+| A frame, a street, Low | 159.9 ms | 154.6 ms |
+| A frame, a house, Low | 75.1 ms | 68.9 ms |
+| A frame, open land, Medium | 178.4 ms | 161.5 ms |
+| A frame, a street, Medium | 174.6 ms | 167.6 ms |
+| A frame, a house, Medium | 83.3 ms | 80.5 ms |
+| The bot's wins of 150: `OFF=5`, `1005`, `5005` | 30, 23, 18 | 31, 15, 15 |
+| and `OFF=9005`, `15005`, `22005` | 26, 20\*, 22\* | 21, 20, 19 |
+
+\* measured as today's game with all four switches off.
+
+- Every set is at 10% or more; the floor was 8%. In all, 139 of 900 before and 121 now. That gap is small enough to be
+  chance, but it leans one way, and most of it goes when the people are switched off (20 and 19 in the two low sets). If it
+  is real, the likely cause is shops that keep hours.
+- **Does reading pay?** Two more bots, on the two low sets. One reads what is near its way and works it out as a player would
+  (`READ=1`): 13 and 18. One can read from the start (`KNOW=1`): 18 and 18. So for a bot in a hurry it neither helps nor
+  hurts. It never stays long enough to read a whole line: about 5 or 6 signs a world. What reading gives a player is places,
+  finds and people more than wins.
+- Frames are timed on a software renderer, so only the comparison means anything: no slower anywhere. Triangles are up by 6%
+  at most (open land on Medium). Fallback was not timed
+  again. It draws the carved stones as well (two draw calls, small textures), because they are part of the game, not the look.
+- The script can be worked out in all of 200 worlds; the first useful line needs about four places within ten squares.
+
+**What is still weak**
+- A bot cannot say whether any of this is fun. That needs somebody playing it.
+- Reading is slow to pay if you only pass through. The first stones give numbers and directions, not finds.
+- The stone in two tongues is easy with 25 coin. It may be too cheap.
+- People talk about each other very little, apart from the few in C11.5.
+- What a guardian fears is hardly used by the bots (one time in 300 worlds), so its strength in a fight has only been
+  checked by the tests, not by play.
+
+**What I would do next**
+- Let a family's story go on: visit the ruin with them, or have somebody move house because of what you read.
+- A second hand of the script, older or in another world, that shares half its signs.
+- Play five worlds by hand and set the prices and rewards from that.
+
+**Row for `CHANGELOG.md` when this is merged**
+
+> | v0.22 | Commission 11: something to read, and somebody to tell. The lost people left a script of 36 signs, different in every world, cut on springs, ruins and stones; you work it out from where the signs stand, in a Notebook, and what you read is true: hidden water and shelter, sealed doors, what a guardian fears, the way below. Everybody in a town has a name, a home, a trade and a day: they sleep, work, eat together and remember you, and some can teach you a sign. Taking things from a house is theft only if somebody could see, and a town remembers it. And the two meet: an old song that opens a door, a family that does not know whose grave has their mark, a stone in two tongues behind a shutter. Pictures in `docs/look/c11/`. See `JOURNAL.md` |
+
+## One world's script, from beginning to end
+
+World 15, as it really plays (type 15 as the seed). A cold land in a lean year. Squares are counted
+from the camp. The signs are written here as `[words]`; the player sees only shapes. `docs/look/c11/notebook.jpg` is this
+world's notebook part of the way through.
+
+1. **The camp's well.** One sign cut in the kerb. The same sign is over the next spring, and the next. *That is **water**.*
+2. **A standing stone, 3 east.** Three signs: `[water] [?] [three strokes]`. The strokes count themselves. There is a spring
+   three squares north of the stone, so the middle one is **north**. Three right guesses together, and the notebook says "It
+   all fits".
+3. **Two more stones**, south and east, work the same way: **south**, **west**, and the numbers. One north of the camp shows
+   the sign for **five**, which is not strokes.
+4. **Pictures.** A figure with its hands up before a flame: three signs, and no telling yet which is which. A child with a
+   sheaf: two signs. A hill with a bear under it. A long road to a house, and under that picture a longer line. Copy it and
+   go on.
+5. **A ruin, 14 north.** A tree with a pool in its roots: `[water] [?] [?]`. A sun over a hill: `[?] [?] [?]`. The sign in the
+   middle of the first was in the bear's picture too, and both are of something **under** something. So the pool's other sign
+   is **tree**, and the bear's hill is **hill**. Three jars cut in a row, and a sign with the three: the child's sheaf,
+   **grain**.
+6. The same ruin has **a shut stone door** with eight pictures round it, and over it `[?] [?] [grain] [?] [?]`. One of the three
+   to press, then. Not enough yet.
+7. **A picture 11 east, 9 south:** a road over a hill. Known: hill. The first ruin's sun over a hill has the same sign in the
+   middle, so that is **over**, and the others are **sun** and **road**. The long road to a house gives **house**.
+8. **A ruin 12 south:** a pot under a flat stone, somebody lying under a flat stone. **Stone**, **the dead**, **gift**. And at last
+   a line that can be read whole: `[water] [under] [stone] [south] [three]`. *"Water lies under a stone, three south of here."*
+   It is on the map. Lift the stone and it is there.
+9. **Marrowholt, of an evening.** Somebody says old Maud sings something about touching this and then that. Ask her after
+   dark: *"First touch the beard that grows in fields; then touch the plate that is eaten and grows back; and last of all the
+   loaf nobody can cut."* Grain, moon, stone. The door says `[?] [?] [grain] [?] [stone]`: it agrees, and the gap is the
+   **moon**. Fourteen north again, press the sheaf, the crescent, the flat stone, and the door swings in: coin, a staff of
+   theirs, and an inner wall to read.
+10. **Lorien the hunter's house** has two signs on everything. *"It is just our mark. Nobody else has that one."* The two signs
+    are **tree** and **child**. An uncle saw them on a stone out in the country. It is the stone with the road and the house.
+11. **Back to the longer line under that picture:** `[dead] [tree] [child] [?] [the ruin's sign] [?] [five] [one] [north] [five]
+    [five]`. The first gap is made of *person* and *road* joined: **go**. The second is *sun* and *over* joined, the quarter
+    where the sun comes up: **east**. *"Here lie the people of Tree Child. They came from the cistern, six east and ten north of
+    here."* There is a ruin exactly there.
+12. **Go and tell Lorien.** They ask you to say it again, then call the rest of the house in. By evening the whole town knows
+    where that family is from and who read it to them. Prices are kinder, the household are friends, and something was left
+    at the ruin.
+
+Reading all of it took fifteen places. After step 8 two more lines come by themselves: a cache under a tree, and shelter for
+the night.
 
 ## C11.5 Where the signs and the people meet
 
@@ -47,7 +135,7 @@ learnt can matter to them. A world's first town has two of these, other towns on
 song opens its door, the grave's way leads to a ruin, one half is never enough, nobody is told what has not been read, the
 stone is copied only while its owners sleep.
 
-**Switch.** `ties`. It needs `script` and `residents`. Off, the towns are as they were.
+**Commit** `38710b3`. **Switch.** `ties`. It needs `script` and `residents`. Off, the towns are as they were.
 
 **Where.** `content/ties.js`, `rules/ties.js`; the board over a door, the stone and its shutter in `view/script.js`.
 

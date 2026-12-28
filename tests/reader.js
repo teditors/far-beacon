@@ -77,7 +77,7 @@ function detour(s, stats, far) {
     const x = k % 36,
       y = Math.floor(k / 36),
       d = Math.abs(x - p.x) + Math.abs(y - p.y);
-    if (d <= reach && (tried[s.area + k] || 0) < 15) out.push({ x, y, k, d });
+    if (d && d <= reach && (tried[s.area + k] || 0) < 15) out.push({ x, y, k, d });
   };
   for (const m of R.marksIn(s, s.area)) {
     const st = s.sites[m.k];
@@ -96,13 +96,18 @@ function here(s, stats) {
   const ids = R.actions(s).map((a) => a.id),
     k = s.player.y * 36 + s.player.x,
     mk = R.marksIn(s, s.area).find((m) => m.k === k && m.kind !== 'slab'),
-    count = (what) => (stats[what] = (stats[what] || 0) + 1);
+    count = (what) => (stats[what] = (stats[what] || 0) + 1),
+    notes = Object.keys(R.notebook(s).n).length;
+  // (a single sign is copied by itself as one comes up to it)
+  if (notes !== stats.copied) {
+    stats.copied = notes;
+    think(s);
+  }
   if (ids.includes('liftSlab')) return count('slabs'), R.liftSlab(s);
   if (!mk || !ids.includes('readMarks')) return false;
   if (!R.notebook(s).n[mk.id]) {
     R.readMarks(s);
-    if (!s.over) think(s);
-    return !!count('copied');
+    return true;
   }
   if (mk.door && canOpen(s, mk.door)) return count('doors'), R.trySeal(s, mk.door.answer);
   return false;

@@ -39,7 +39,7 @@ function traitText(axis, id) {
         e.favors
           .map((f) => {
             const n = byId(C.bases, f).name.toLowerCase();
-            return n + (n.endsWith('s') ? 'es' : 's');
+            return /[^s]s$/.test(n) ? n : n + (n.endsWith('s') ? 'es' : 's');
           })
           .join(', ') +
         '.',
