@@ -33,7 +33,7 @@ import {
 } from './beasts.js';
 import { gameHere, spOf, startCombat } from './combat.js';
 import { pointOut, treatOf } from './encounters.js';
-import { ACTIONS, SWITCHES } from './hooks.js';
+import { ACTIONS } from './hooks.js';
 import { addMats } from './crafting.js';
 import { dirTo, passable } from './map.js';
 import { waterCap } from './stats.js';
@@ -219,8 +219,7 @@ TAMELY.friend = (s, c, d) => {
 };
 // While you rest, one that has followed you may see to its own supper.
 on('did', (s, d) => {
-  if (s.off.wildlife || s.off.beasts || s.over || s.combat || !['rest', 'sleep', 'camp'].includes(d.id) || !inOverworld(s))
-    return;
+  if (s.over || s.combat || !['rest', 'sleep', 'camp'].includes(d.id) || !inOverworld(s)) return;
   const c = gameHere(s).find((q) => q.on && q.on.m === 'curious' && isKind(s, q, 'fox') && cheb(q, s.player) <= 1);
   if (c && srand(s) < 0.4 && TAMELY.pilfer(s, c)) {
     say(s, 'There are small neat prints all round where you lay.');
@@ -258,9 +257,9 @@ const herdHere = (s) => near(s, (K, c) => K.gift === 'herd' && c.fed && !lying(s
 const hillHere = (s) => near(s, (K, c) => K.deaf && cheb(c, s.player) === 0);
 const leavings = (s) =>
   gameHere(s).find((c) => c.feed && c.feed.x === s.player.x && c.feed.y === s.player.y && c.feed.day === clock(s).day) || null;
-const free = (s) => !s.over && !s.combat && !s.off.beasts && !s.off.wildlife && inOverworld(s) && !s.player.aloft;
+const free = (s) => !s.over && !s.combat && inOverworld(s) && !s.player.aloft;
 function approach(s) {
-  const c = free(s) && !s.off.encounters && toMeet(s);
+  const c = free(s) && toMeet(s);
   if (!c) return false;
   startCombat(s, c, 'calm');
   return true;
@@ -321,7 +320,7 @@ function takeLeavings(s) {
 ACTIONS.push((s, st, a) => {
   if (!free(s)) return;
   const c = toMeet(s);
-  if (c && !s.off.encounters)
+  if (c)
     a.push({
       id: 'approach',
       label: 'Go up to ' + the(s, c),
@@ -340,7 +339,6 @@ on('killed', (s, d) => {
   s.areas[s.area].game = gameHere(s).concat(left); // (the one that fell is taken out by the fight itself)
   flee(s, left, 120);
 });
-SWITCHES.push(['wildlife', 'Herds, birds and other game, that can be watched, followed, fed or come up to']);
 
 // What you know of the game you have met, for the journal.
 const gameMet = (s) => {

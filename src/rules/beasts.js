@@ -16,7 +16,7 @@ import { C, H, W, WALL, biomeOf, clock, idx, on, say, srand, stream } from './co
 import { aOrAn } from './core.js';
 import { areaRec, inOverworld, mapOf, nearIds, townInRegion, TOWN_R } from './areas.js';
 import { formOf, spOf, startCombat } from './combat.js';
-import { ACTIONS, NOTES, STEPPERS, SWITCHES } from './hooks.js';
+import { ACTIONS, NOTES, STEPPERS } from './hooks.js';
 import { DIRS, dirTo, groundHere, inShelter, siteHere, terrainInfo } from './map.js';
 import { specialOf } from './specials.js';
 import { carryCap, stat } from './stats.js';
@@ -34,17 +34,17 @@ const peekWild = (s) => s.wild || { know: {}, marks: [], told: {} };
 /* ---------- who lives this way ---------- */
 // The great beasts, guardians and a trouble's foes keep to their posts (they get their own piece).
 function kindOf(s, c) {
-  if (c.game) return s.off.wildlife ? null : C.kinds[c.sp.split('|')[1]] || null;
+  if (c.game) return C.kinds[c.sp.split('|')[1]] || null;
   const sp = s.species[c.sp];
   if (!sp || sp.named || sp.unique || sp.rare === 'docile' || c.key || c.lair || c.plot || c.warden || c.bound) return null;
   return C.kinds[sp.form] || null;
 }
 const kindFor = (s, c) => C.kinds[spOf(s, c).form]; // of one that is known to live this way
-const livesWild = (s, c) => !s.off.beasts && !!kindOf(s, c);
+const livesWild = (s, c) => !!kindOf(s, c);
 // Everything that lives in a region: the creatures it has always had, and its game (wildlife.js).
 const livingIn = (s, id) => {
   const m = id === s.area ? s : s.areas[id].map,
-    g = !s.off.wildlife && s.areas[id].game;
+    g = s.areas[id].game;
   return g ? m.creatures.concat(g) : m.creatures;
 };
 const living = (s) => livingIn(s, s.area);
@@ -291,14 +291,14 @@ function onDay(s, area, c, d, t, pace, at, since, den) {
 }
 // Put every beast of the region you are in, and of those in view, where it now is.
 function placeBeasts(s, ids) {
-  if (s.off.beasts || !s.areas) return;
+  if (!s.areas) return;
   for (const id of ids || nearIds(s)) {
     if (!s.areas[id] || s.areas[id].kind !== 'region') continue;
     const here = id === s.area,
       m = here ? s : s.areas[id].map;
     if (!m || !m.creatures || (!here && !Array.isArray(m.terrain))) continue;
     if ((s.areas[id].realm || null) !== (s.realm || null)) continue;
-    if (TAMELY.populate && !s.off.wildlife && !s.areas[id].game) TAMELY.populate(s, id, m);
+    if (TAMELY.populate && !s.areas[id].game) TAMELY.populate(s, id, m);
     for (const c of livingIn(s, id)) {
       if (!kindOf(s, c)) continue;
       if (!c.den) settle(s, id, c);
@@ -412,7 +412,7 @@ const seenKind = (s, c) => {
   return (kn[n] = kn[n] || {});
 };
 function noticeAll(s) {
-  if (s.off.beasts || s.over || s.combat || !inOverworld(s)) return;
+  if (s.over || s.combat || !inOverworld(s)) return;
   placeBeasts(s);
   if (s.godMode || s.player.aloft) return;
   const p = s.player,
@@ -617,7 +617,7 @@ function tracksOf(s, c) {
 const wayOf = (dx, dy) => ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
 /* The prints on a tile of this region, newest first: { c, t (when), age (hours), dir, doing }. */
 function signsAt(s, x, y) {
-  if (s.off.beasts || !inOverworld(s)) return [];
+  if (!inOverworld(s)) return [];
   const i = idx(x, y),
     keep = holdsPrint(s, i),
     out = [];
@@ -643,7 +643,7 @@ const signText = (s, g) =>
   '.';
 // What the land tells you as you come to a tile: at most one thing, the one that matters most.
 function tellSigns(s) {
-  if (s.off.beasts || s.over || s.combat || !inOverworld(s) || s.player.aloft) return;
+  if (s.over || s.combat || !inOverworld(s) || s.player.aloft) return;
   const p = s.player;
   for (const c of living(s))
     if (livesWild(s, c) && c.den && c.den[0] === p.x && c.den[1] === p.y && !told(s, 'den:' + s.area + c.id, 1e6)) {
@@ -707,14 +707,14 @@ SYSTEMS.push({
 on('did', (s, d) => {
   const from = began;
   began = null;
-  if (!s.off.beasts && !s.over) {
+  if (!s.over) {
     // where you were before this step, for going back from a meeting
     const w = wild(s),
       p = s.player;
     if (w.at && w.at[0] !== s.area && s.areas[w.at[0]]) leaveBehind(s, w.at[0]);
     if (!w.at || w.at[0] !== s.area || w.at[1] !== p.x || w.at[2] !== p.y) (w.from = w.at), (w.at = [s.area, p.x, p.y]);
   }
-  if (s.off.beasts || s.over || s.combat || (from === null && d.id !== 'move')) return;
+  if (s.over || s.combat || (from === null && d.id !== 'move')) return;
   if (!inOverworld(s)) return placeBeasts(s);
   noticeAll(s);
   if (s.combat || s.over) return;
@@ -724,7 +724,6 @@ on('did', (s, d) => {
 // A new traveller sets out with none close by: one whose day would bring it there stays in its den for the morning.
 on('worldBorn', (s) => {
   placeBeasts(s, [s.area]);
-  if (s.off.beasts) return;
   for (const c of living(s))
     if (livesWild(s, c) && !kindFor(s, c).tame && !kindFor(s, c).flies && cheb(c, s.player) < 8) {
       c.ep = [{ tr: [[s.time, c.den[0], c.den[1]]], low: s.time + 180 }];
@@ -806,7 +805,7 @@ function readPrints(s) {
   return true;
 }
 ACTIONS.push((s, st, a) => {
-  if (s.combat || s.off.beasts || !inOverworld(s) || s.player.aloft) return;
+  if (s.combat || !inOverworld(s) || s.player.aloft) return;
   const c = inView(s);
   if (c) a.push({ id: 'watchBeast', label: 'Watch ' + theBeast(s, c), hint: X().moods[moodOf(s, c)].word + ', 10 min' });
   const p = s.player,
@@ -830,7 +829,6 @@ NOTES.push((s) => {
         .join(' '),
     }));
 });
-SWITCHES.push(['beasts', 'Creatures with days of their own, that leave prints and notice you']);
 
 export {
   TAMELY,

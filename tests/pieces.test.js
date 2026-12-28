@@ -16,10 +16,10 @@ const findSeed = (fn, from = 1) => {
 // are the ones listed: Super Feline Mode's, and those of the pieces on trial (commission 12).
 {
   need(
-    R.SWITCHES.map(([id]) => id).sort().join() === 'beasts,encounters,felineroll,wildlife',
+    R.SWITCHES.map(([id]) => id).sort().join() === 'felineroll',
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
-  const all = { year: true, plots: true, thirst: true, script: true, residents: true, crime: true, ties: true, felineroll: true },
+  const all = { year: true, plots: true, thirst: true, script: true, residents: true, crime: true, ties: true, beasts: true, encounters: true, wildlife: true, felineroll: true },
     s = R.newGame(5, all);
   need(Object.keys(s.off).join() === 'felineroll' && s.year && s.plots && R.peopleOf(s, 'town').length, 'a retired switch still switches something off');
   s.off = Object.assign({}, all);

@@ -1,5 +1,5 @@
 // Meetings by the thousand (commission 12): ordinary travellers put before ordinary creatures, all over the land, at every
-// hour. Two of them: one always attacks, the other presses the best of the buttons it is shown (and `old` always attacks in the old fight). Prints who dies of it,
+// hour. Two of them: one always attacks, the other presses the best of the buttons it is shown. Prints who dies of it,
 // which answers are used and how they turn out, by the creature's mood and by the ground, and whether the odds told in
 // words are the odds. Usage: node tests/meets.js [meetings]. `--check` fails if what must hold does not.
 const { Rules: R } = require('./lib');
@@ -115,14 +115,12 @@ function play(s, bot) {
   return { turns, lines };
 }
 const res = {
-  old: { n: 0, dead: 0, turns: 0, hurt: 0, wounds: 0 },
   brawl: { n: 0, dead: 0, turns: 0, hurt: 0, wounds: 0 },
   think: { n: 0, dead: 0, turns: 0, hurt: 0, wounds: 0 },
 };
 const kinds = {}; // by kind of creature: meetings, dead when always striking, dead when thinking, health lost thinking
 const by = {}; // the thoughtful one, by the mood it met
 const whole = {
-  old: [0, 0],
   brawl: [0, 0],
   think: [0, 0],
 };
@@ -132,17 +130,15 @@ for (let k = 0; k < N; k++) {
   const text = keep(m.s),
     cid = m.c.id,
     s = m.s;
-  for (const bot of ['old', 'brawl', 'think']) {
+  for (const bot of ['brawl', 'think']) {
     putBack(s, text);
-    s.off.encounters = bot === 'old';
     const c = R.living(s).find((q) => q.id === cid);
     c.x = s.player.x;
     c.y = s.player.y;
     const hp = s.player.hp,
       well = hp >= s.player.hpMax * 0.9;
     R.startMeeting(s, c);
-    // (in the old fight a ranger's first shot may be the end of it)
-    if (bot === 'old' ? s.combat && s.combat.enc : !s.combat || !s.combat.enc) throw new Error('no meeting began');
+    if (!s.combat || !s.combat.enc) throw new Error('no meeting began');
     current = bot === 'think' ? 1 : null;
     const m0 = s.combat && s.combat.m;
     const g = play(s, bot),
@@ -150,7 +146,7 @@ for (let k = 0; k < N; k++) {
     r.n++;
     r.turns += g.turns;
     r.dead += s.over ? 1 : 0;
-    if (bot !== 'old') {
+    {
       const q = (kinds[R.spOf(s, c).form] = kinds[R.spOf(s, c).form] || [0, 0, 0, 0, 0]);
       if (bot === 'think')
         q[0]++, (q[2] += s.over ? 1 : 0), (q[3] += Math.max(0, hp - s.player.hp) / s.player.hpMax), (q[4] += g.turns);

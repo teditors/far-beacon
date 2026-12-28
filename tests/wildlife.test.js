@@ -30,11 +30,7 @@ for (let seed = 1; seed <= 40; seed++) worlds.push(R.newGame(seed));
 {
   const count = {};
   for (const s of worlds) {
-    const off = R.newGame(s.seed, { wildlife: true });
-    need(!game(off).length && R.living(off).length === off.creatures.length, 'switched off, there is game in the land');
-    for (const k of ['terrain', 'sites', 'species', 'quest'])
-      need(JSON.stringify(s[k]) === JSON.stringify(off[k]), 'seed ' + s.seed + ': ' + k + ' differs with the game there');
-    need(s.creatures.length === off.creatures.length && !s.creatures.some((c) => c.game), 'the game is among the creatures');
+    need(!s.creatures.some((c) => c.game), 'the game is among the creatures');
     need(
       JSON.stringify(game(s)) === JSON.stringify(game(R.newGame(s.seed))),
       'seed ' + s.seed + ': the game is not the same twice',

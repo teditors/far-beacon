@@ -97,7 +97,7 @@ const spOf = (s, c) => (c.game ? gameSpecies(c.sp) : s.species[c.sp]),
 const gone = (s, c) => {
   const rec = s.areas && s.areas[s.area],
     day = Math.floor((s.time + 360) / 1440);
-  if (rec && c.den && !s.off.wildlife)
+  if (rec && c.den)
     rec.past = (rec.past || [])
       .filter((o) => o.gone > day - 4)
       .concat({ id: c.id, sp: c.sp, game: c.game, den: c.den, x: c.x, y: c.y, gone: day });

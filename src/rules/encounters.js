@@ -31,7 +31,7 @@ import {
 } from './beasts.js';
 import { clog, foe, formOf, spOf, strike, strikeBack } from './combat.js';
 import { depotHere } from './actions.js';
-import { MEETINGS, NOTES, SWITCHES } from './hooks.js';
+import { MEETINGS, NOTES } from './hooks.js';
 import { scores } from './character.js';
 import { groundHere, isShelter, passable, reveal } from './map.js';
 import { itemName } from './items.js';
@@ -42,7 +42,7 @@ import { SYSTEMS, advance } from './systems.js';
 import { weakOf } from './carvings.js';
 
 const X = () => C.encounters;
-const plays = (s, c) => !s.off.encounters && inOverworld(s) && !!kindOf(s, c) && !!kindFor(s, c).meets;
+const plays = (s, c) => inOverworld(s) && !!kindOf(s, c) && !!kindFor(s, c).meets;
 
 /* ---------- what goes for one kind only ---------- */
 const actOf = (s, id) => kindFor(s, foe(s)).acts[id] || X().acts[id];
@@ -418,7 +418,7 @@ function finish(s, how) {
     engage(s, c, 'afraid');
     away(s, c);
   }
-  if (kindOf(s, c) && !s.off.beasts && (!calm || how === 'bolted')) letGo(s, c, E.low);
+  if (kindOf(s, c) && (!calm || how === 'bolted')) letGo(s, c, E.low);
   if (s.over) return;
   const words = (kindOf(s, c) && kindFor(s, c).ends && kindFor(s, c).ends[how]) || E.text;
   say(s, words.replace('{it}', it(s, c)).replace('{time}', time), E.tone);
@@ -683,6 +683,5 @@ NOTES.push((s) =>
   })),
 );
 const woundWords = (s) => woundsOf(s).map((w) => X().wounds[w.id].name);
-SWITCHES.push(['encounters', 'Meetings with creatures: read what they are about to do, and answer it']);
 
 export { pointOut, treatOf, actOf, answer, answersTo, meetActions, meetView, woundWords, cheb };

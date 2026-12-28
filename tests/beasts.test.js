@@ -1,13 +1,12 @@
 // Commission 12: living creatures and meetings with them. What the land shows is true (every print is where a creature
 // really was, and points the way it went), no creature jumps, what a creature shows is what it does, an answer that works
 // stops it, nobody whole dies of one blow, nobody is without a way out, the first four buttons say their odds in words
-// that fit, saves keep a meeting, an old fight goes on as an old fight, and with the switches off nothing of it is there.
+// that fit, saves keep a meeting, an old fight goes on as an old fight.
 const { Rules: R } = require('./lib');
 const errs = [],
   done = [];
 const need = (c, m) => c || (errs.length < 25 && errs.push(m));
-const OFF = { beasts: true, encounters: true, wildlife: true },
-  W = R.W;
+const W = R.W;
 const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 let a0 = 4242;
 const rnd = () => ((a0 = (a0 * 16807) % 2147483647) - 1) / 2147483646;
@@ -18,17 +17,10 @@ for (let seed = 1; worlds.length < 14; seed++) {
   if (wildIn(s).length) worlds.push([seed, s]);
 }
 
-// the land is the same with the pieces on and off, and nobody starts beside a hound
-for (const [seed, s] of worlds) {
-  const b = R.newGame(seed, OFF);
-  for (const k of ['terrain', 'elev', 'road', 'town', 'quest', 'species'])
-    need(JSON.stringify(s[k]) === JSON.stringify(b[k]), 'seed ' + seed + ': ' + k + ' differs with the pieces on');
-  need(JSON.stringify(s.sites) === JSON.stringify(b.sites), 'seed ' + seed + ': the sites differ with the pieces on');
-  need(s.creatures.length === b.creatures.length, 'seed ' + seed + ': another number of creatures');
-  need(!b.wild && b.creatures.every((c) => !c.den), 'seed ' + seed + ': switched off, a creature has a den');
+// nobody starts beside a hound (that the land itself has not changed is the state test's snapshot to say)
+for (const [seed, s] of worlds)
   for (const c of s.creatures) need(c.key || cheb(c, s.player) >= 7, 'seed ' + seed + ': a creature starts too close');
-}
-done.push('the same land');
+done.push('a start with nothing near');
 
 // no creature jumps, or stands where nothing can; every print is true
 let prints = 0,
@@ -193,13 +185,11 @@ done.push(
 // a fight begun in the old way (an old save, in the middle of a fight) goes on in the old way to its end
 {
   const [seed] = worlds[1],
-    s = R.newGame(seed, OFF),
+    s = R.newGame(seed),
     c = s.creatures.find((q) => !q.key && !q.bound);
   s.player.x = c.x;
   s.player.y = c.y;
-  R.startMeeting(s, c);
-  need(s.combat && !s.combat.enc, 'switched off, a fight is a meeting');
-  s.off = {};
+  s.combat = { cid: c.id, lines: [], round: 0 };
   const t = R.deserialize(R.serialize(s)).state;
   need(t && t.combat && !t.combat.enc && !R.meetView(t), 'an old fight became a meeting on loading');
   for (let i = 0; i < 80 && t.combat && !t.over; i++) {

@@ -244,12 +244,12 @@ chance. The rules only say which theme a world wears and turn text into it; the 
 
 ## Living creatures, and meetings with them (commission 12)
 
-Three pieces, each on trial with its switch. **A kind is one file in `content/kinds/`** (its fields are listed in `index.js` there):
+Three pieces. **A kind is one file in `content/kinds/`** (its fields are listed in `index.js` there):
 its days and senses, its moods and reasons in its own words, what it does in a meeting, how the common answers fare against
 it, its own answers, and how it ends. Great beasts, guardians and a trouble's foes still wait where they were put and are
 fought in the old way (`kindOf`).
 
-**Creatures** (`content/beasts.js`, `rules/beasts.js`, switch `beasts`)
+**Creatures** (`content/beasts.js`, `rules/beasts.js`)
 - *Nothing runs while you are away.* `whereBeast(s, area, c, t)` works out where a creature is at any time from the seed, the
   clock and what you have done to it: its habit gives a day's stops (den, water, hunt), and it walks the shortest way
   between them. `placeBeasts` puts those near you there after each thing you do.
@@ -259,7 +259,7 @@ fought in the old way (`kindOf`).
   From then on where it goes is written down in `c.ep`, so the same function still answers for its past.
 - What you have learned of a kind is in `s.wild.know`, by the species' name; prints you have read are in `s.wild.marks`.
 
-**Meetings** (`content/encounters.js`, `rules/encounters.js`, switch `encounters`)
+**Meetings** (`content/encounters.js`, `rules/encounters.js`)
 - A meeting is `s.combat` with `enc` set, so everything that asks whether there is a fight still gets its answer. `combat.js`
   asks each of `MEETINGS` (hooks.js) whether it takes a fight on; none does, and it is the old fight.
 - **The one rule:** the creature shows what it is about to do (`act`). If your answer works, that does not happen. A blow
@@ -271,7 +271,7 @@ fought in the old way (`kindOf`).
 - *Going up to one that means no harm* is a meeting too, with `calm` set: another list of answers, and what must not happen
   is that it runs.
 
-**The game of the land** (`content/wildlife.js`, `rules/wildlife.js`, switch `wildlife`)
+**The game of the land** (`content/wildlife.js`, `rules/wildlife.js`)
 - Herds, birds, scroungers, boars and the impossible beasts are kept in their region's record, `s.areas[id].game`, made by
   `TAMELY.populate` the first time you are near (so old saves get them). They are **not** in `s.creatures`, and their species
   is spelled out in `c.sp` and not in `s.species`, so nothing that picks a creature for a task or a story picks a deer.

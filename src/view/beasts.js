@@ -297,7 +297,7 @@ function parts(id) {
 /* The prints near you, one instanced mesh for each shape of print: from the middle of each tile it crossed to the middle of the next. Fresh ones
    are dark and whole; old ones fade into the ground. at(i): the middle of a tile in the scene; ground(x, z): its height. */
 function printsMesh(s, at, ground) {
-  if (Q.label === 'Fallback' || s.off.beasts || !R.inOverworld(s)) return null;
+  if (Q.label === 'Fallback' || !R.inOverworld(s)) return null;
   const M = new THREE.Matrix4(),
     QU = new THREE.Quaternion(),
     E = new THREE.Euler(),

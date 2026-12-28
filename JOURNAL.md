@@ -1,5 +1,11 @@
 # Commission 12
 
+**On merging the first part (v0.23):** Andrew merged what was finished: C12.1 to C12.3. The three switches (`beasts`,
+`encounters`, `wildlife`) went, with every check of them; sixty worlds played at random are the same, step for step. The old
+fight stays, for great beasts, guardians, a trouble's foes and everything below ground, until they get their own piece. An
+old save with one switched off has it on again. The rest of the brief is still to do, and the brief itself is on the branch
+`commission/12` (`COMMISSION.md`), so that branch should be kept until it is finished.
+
 The brief (COMMISSION.md): the wild answers back. Danger with depth: creatures with days, signs and moods; meetings that are
 decisions; a journey that changes. Under way, one piece at a time; pieces, newest first. The summary comes when it is finished.
 
@@ -9,7 +15,7 @@ decisions; a journey that changes. Under way, one piece at a time; pieces, newes
 
 ## C12.3 The game of the land: herds, birds, a scrounger, and something impossible
 
-Commit: `4c4d8bb`. Pictures: `docs/look/c12/`. Switch: `wildlife`. Its menus: "The game of the land" in the Almanac.
+Commit: `4c4d8bb`. Pictures: `docs/look/c12/`. Its menus: "The game of the land" in the Almanac.
 
 **What it changes in play**
 - **Herds** (oryx, rams, deer, shaggy oxen, by the land). They graze, drink and sleep, some with their heads up while the
@@ -54,7 +60,7 @@ Commit: `4c4d8bb`. Pictures: `docs/look/c12/`. Switch: `wildlife`. Its menus: "T
 
 ## C12.2 The brute, the serpent and the wight
 
-Commit: `4c4d8bb`. Switches: `beasts` and `encounters`, as the hound.
+Commit: `4c4d8bb`.
 
 **What it changes in play**: each of the old four minds different things, so the hound's answers do not carry over.
 - *The brute* is slow and not clever. Run; ask it a riddle; throw a stone past it; throw it coins; duck under its arm. Climbing is
@@ -76,8 +82,8 @@ and backing off from a brute, speaking to a wight, backing from a serpent and a 
 
 ## C12.1 The hound: a thin slice
 
-Commit: `2e67e93`. Pictures: `docs/look/c12/`. Switches: `beasts` (days, prints, senses) and `encounters` (meetings); each works
-without the other, and with both off the game is as it was. Only hounds so far, in every country that has them.
+Commit: `2e67e93`. Pictures: `docs/look/c12/`. Two halves: creatures (days, prints, senses) and meetings.
+Only hounds so far, in every country that has them.
 
 **What it changes in play**
 - A hound has a day: some sleep till dusk, some hunt at first and last light, all of them go to water. Where one is at

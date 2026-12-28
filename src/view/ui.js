@@ -95,10 +95,7 @@ function render() {
       .map((w) => ' · ' + w)
       .join('');
   $('place').classList.toggle('bad', !!R.woundWords(V.S).length);
-  V.wind =
-    R.inOverworld(V.S) && !V.S.off.beasts
-      ? ' · ' + R.windWord(V.S).replace(/north-?|south-?|east|west/g, (w) => w[0].toUpperCase())
-      : ''; // which way your smell goes (C12)
+  V.wind = R.inOverworld(V.S) ? ' · ' + R.windWord(V.S).replace(/north-?|south-?|east|west/g, (w) => w[0].toUpperCase()) : ''; // which way your smell goes (C12)
   const box = $('actions');
   box.textContent = '';
   const all = R.actions(V.S),

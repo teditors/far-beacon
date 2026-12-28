@@ -1122,7 +1122,7 @@
       if (!window.THREE)
         document.getElementById('log').innerHTML =
           '<li class="bad new">The 3D library did not load. Check your connection and reload the page.</li>';
-      var GAME_VERSION = 'v0.22';
+      var GAME_VERSION = 'v0.23';
       var INTRO_EXTRA = 'Your goal is on the top panel. Stores are in Pack; controls and past messages are in Menu.';
     </script>
     <script>
@@ -13171,7 +13171,7 @@
   };
   var gone = (s, c) => {
     const rec = s.areas && s.areas[s.area], day = Math.floor((s.time + 360) / 1440);
-    if (rec && c.den && !s.off.wildlife)
+    if (rec && c.den)
       rec.past = (rec.past || []).filter((o) => o.gone > day - 4).concat({ id: c.id, sp: c.sp, game: c.game, den: c.den, x: c.x, y: c.y, gone: day });
     if (c.game) s.areas[s.area].game = gameHere(s).filter((x) => x !== c);
     else s.creatures = s.creatures.filter((x) => x.id !== c.id);
@@ -23791,15 +23791,15 @@
   var wild = (s) => s.wild = s.wild || { know: {}, marks: [], told: {} };
   var peekWild = (s) => s.wild || { know: {}, marks: [], told: {} };
   function kindOf6(s, c) {
-    if (c.game) return s.off.wildlife ? null : C.kinds[c.sp.split("|")[1]] || null;
+    if (c.game) return C.kinds[c.sp.split("|")[1]] || null;
     const sp = s.species[c.sp];
     if (!sp || sp.named || sp.unique || sp.rare === "docile" || c.key || c.lair || c.plot || c.warden || c.bound) return null;
     return C.kinds[sp.form] || null;
   }
   var kindFor = (s, c) => C.kinds[spOf(s, c).form];
-  var livesWild = (s, c) => !s.off.beasts && !!kindOf6(s, c);
+  var livesWild = (s, c) => !!kindOf6(s, c);
   var livingIn = (s, id) => {
-    const m = id === s.area ? s : s.areas[id].map, g = !s.off.wildlife && s.areas[id].game;
+    const m = id === s.area ? s : s.areas[id].map, g = s.areas[id].game;
     return g ? m.creatures.concat(g) : m.creatures;
   };
   var living = (s) => livingIn(s, s.area);
@@ -23992,13 +23992,13 @@
     return along(d, now2[3], now2[1], t2 - now2[0], pace, now2[2], at2);
   }
   function placeBeasts(s, ids) {
-    if (s.off.beasts || !s.areas) return;
+    if (!s.areas) return;
     for (const id of ids || nearIds(s)) {
       if (!s.areas[id] || s.areas[id].kind !== "region") continue;
       const here2 = id === s.area, m = here2 ? s : s.areas[id].map;
       if (!m || !m.creatures || !here2 && !Array.isArray(m.terrain)) continue;
       if ((s.areas[id].realm || null) !== (s.realm || null)) continue;
-      if (TAMELY.populate && !s.off.wildlife && !s.areas[id].game) TAMELY.populate(s, id, m);
+      if (TAMELY.populate && !s.areas[id].game) TAMELY.populate(s, id, m);
       for (const c of livingIn(s, id)) {
         if (!kindOf6(s, c)) continue;
         if (!c.den) settle(s, id, c);
@@ -24084,7 +24084,7 @@
     return kn[n] = kn[n] || {};
   };
   function noticeAll(s) {
-    if (s.off.beasts || s.over || s.combat || !inOverworld(s)) return;
+    if (s.over || s.combat || !inOverworld(s)) return;
     placeBeasts(s);
     if (s.godMode || s.player.aloft) return;
     const p = s.player, st = siteHere(s), safe = inShelter(s) || st && st.kind === "hamlet";
@@ -24241,7 +24241,7 @@
   }
   var wayOf = (dx, dy) => (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8 + 8) % 8;
   function signsAt(s, x, y) {
-    if (s.off.beasts || !inOverworld(s)) return [];
+    if (!inOverworld(s)) return [];
     const i = idx(x, y), keep = holdsPrint(s, i), out = [];
     if (!keep) return out;
     for (const c of living(s)) {
@@ -24255,7 +24255,7 @@
   var ageWord = (h) => X15().ages.find((a) => h <= a[0])[1];
   var signText = (s, g) => kindFor(s, g.c).track + ": " + howMany(s, g.c) + ", " + ageWord(g.age) + (g.dir >= 0 ? ", going " + DIRS[g.dir] : "") + (g.doing === "drink" ? ((g.c.n || 1) > 1 ? ". They" : ". It") + " came to drink" : "") + ".";
   function tellSigns2(s) {
-    if (s.off.beasts || s.over || s.combat || !inOverworld(s) || s.player.aloft) return;
+    if (s.over || s.combat || !inOverworld(s) || s.player.aloft) return;
     const p = s.player;
     for (const c of living(s))
       if (livesWild(s, c) && c.den && c.den[0] === p.x && c.den[1] === p.y && !told(s, "den:" + s.area + c.id, 1e6)) {
@@ -24307,12 +24307,12 @@
   on("did", (s, d) => {
     const from = began;
     began = null;
-    if (!s.off.beasts && !s.over) {
+    if (!s.over) {
       const w = wild(s), p = s.player;
       if (w.at && w.at[0] !== s.area && s.areas[w.at[0]]) leaveBehind(s, w.at[0]);
       if (!w.at || w.at[0] !== s.area || w.at[1] !== p.x || w.at[2] !== p.y) w.from = w.at, w.at = [s.area, p.x, p.y];
     }
-    if (s.off.beasts || s.over || s.combat || from === null && d.id !== "move") return;
+    if (s.over || s.combat || from === null && d.id !== "move") return;
     if (!inOverworld(s)) return placeBeasts(s);
     noticeAll(s);
     if (s.combat || s.over) return;
@@ -24321,7 +24321,6 @@
   });
   on("worldBorn", (s) => {
     placeBeasts(s, [s.area]);
-    if (s.off.beasts) return;
     for (const c of living(s))
       if (livesWild(s, c) && !kindFor(s, c).tame && !kindFor(s, c).flies && cheb(c, s.player) < 8) {
         c.ep = [{ tr: [[s.time, c.den[0], c.den[1]]], low: s.time + 180 }];
@@ -24371,7 +24370,7 @@
     return true;
   }
   ACTIONS.push((s, st, a) => {
-    if (s.combat || s.off.beasts || !inOverworld(s) || s.player.aloft) return;
+    if (s.combat || !inOverworld(s) || s.player.aloft) return;
     const c = inView(s);
     if (c) a.push({ id: "watchBeast", label: "Watch " + theBeast(s, c), hint: X15().moods[moodOf(s, c)].word + ", 10 min" });
     const p = s.player, g = signsAt(s, p.x, p.y)[0];
@@ -24390,11 +24389,10 @@
       ].filter(Boolean).join(" ")
     }));
   });
-  SWITCHES.push(["beasts", "Creatures with days of their own, that leave prints and notice you"]);
 
   // src/rules/encounters.js
   var X16 = () => C.encounters;
-  var plays = (s, c) => !s.off.encounters && inOverworld(s) && !!kindOf6(s, c) && !!kindFor(s, c).meets;
+  var plays = (s, c) => inOverworld(s) && !!kindOf6(s, c) && !!kindFor(s, c).meets;
   var actOf = (s, id) => kindFor(s, foe(s)).acts[id] || X16().acts[id];
   var LISTS = {};
   var listOf = (s) => s.combat.calm ? X16().calm : answersTo(spOf(s, foe(s)).form);
@@ -24668,7 +24666,7 @@
       engage(s, c, "afraid");
       away(s, c);
     }
-    if (kindOf6(s, c) && !s.off.beasts && (!calm || how === "bolted")) letGo(s, c, E3.low);
+    if (kindOf6(s, c) && (!calm || how === "bolted")) letGo(s, c, E3.low);
     if (s.over) return;
     const words = kindOf6(s, c) && kindFor(s, c).ends && kindFor(s, c).ends[how] || E3.text;
     say(s, words.replace("{it}", it(s, c)).replace("{time}", time), E3.tone);
@@ -24899,7 +24897,6 @@
     }))
   );
   var woundWords = (s) => woundsOf(s).map((w) => X16().wounds[w.id].name);
-  SWITCHES.push(["encounters", "Meetings with creatures: read what they are about to do, and answer it"]);
 
   // src/rules/wildlife.js
   var X17 = () => C.wildlife;
@@ -25053,8 +25050,7 @@
     }
   };
   on("did", (s, d) => {
-    if (s.off.wildlife || s.off.beasts || s.over || s.combat || !["rest", "sleep", "camp"].includes(d.id) || !inOverworld(s))
-      return;
+    if (s.over || s.combat || !["rest", "sleep", "camp"].includes(d.id) || !inOverworld(s)) return;
     const c = gameHere(s).find((q) => q.on && q.on.m === "curious" && isKind(s, q, "fox") && cheb(q, s.player) <= 1);
     if (c && srand(s) < 0.4 && TAMELY.pilfer(s, c)) {
       say(s, "There are small neat prints all round where you lay.");
@@ -25084,9 +25080,9 @@
   var herdHere = (s) => near2(s, (K2, c) => K2.gift === "herd" && c.fed && !lying(s, c));
   var hillHere = (s) => near2(s, (K2, c) => K2.deaf && cheb(c, s.player) === 0);
   var leavings = (s) => gameHere(s).find((c) => c.feed && c.feed.x === s.player.x && c.feed.y === s.player.y && c.feed.day === clock(s).day) || null;
-  var free = (s) => !s.over && !s.combat && !s.off.beasts && !s.off.wildlife && inOverworld(s) && !s.player.aloft;
+  var free = (s) => !s.over && !s.combat && inOverworld(s) && !s.player.aloft;
   function approach(s) {
-    const c = free(s) && !s.off.encounters && toMeet(s);
+    const c = free(s) && toMeet(s);
     if (!c) return false;
     startCombat(s, c, "calm");
     return true;
@@ -25139,7 +25135,7 @@
   ACTIONS.push((s, st, a) => {
     if (!free(s)) return;
     const c = toMeet(s);
-    if (c && !s.off.encounters)
+    if (c)
       a.push({
         id: "approach",
         label: "Go up to " + the(s, c),
@@ -25157,7 +25153,6 @@
     s.areas[s.area].game = gameHere(s).concat(left);
     flee3(s, left, 120);
   });
-  SWITCHES.push(["wildlife", "Herds, birds and other game, that can be watched, followed, fed or come up to"]);
   var gameMet = (s) => {
     const know2 = peekWild(s).know, out = {};
     for (const id in s.areas)
@@ -27063,7 +27058,7 @@
     return PARTS[id] = { geo, mat };
   }
   function printsMesh(s, at2, ground) {
-    if (Q.label === "Fallback" || s.off.beasts || !R.inOverworld(s)) return null;
+    if (Q.label === "Fallback" || !R.inOverworld(s)) return null;
     const M4 = new THREE.Matrix4(), QU = new THREE.Quaternion(), E3 = new THREE.Euler(), S5 = new THREE.Vector3(), T7 = new THREE.Vector3(), C5 = new THREE.Color(), N3 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), TILT = new THREE.Quaternion();
     const p = s.player, by = {};
     let now2 = null, shape = null;
@@ -52406,7 +52401,7 @@ void main() {
     const st = R.siteHere(V.S);
     $("place").textContent = (st ? "At " + R.aOrAn(R.siteName(V.S, st)) : ((n) => n.charAt(0).toUpperCase() + n.slice(1))(R.groundHere(V.S).name)) + (R.atCamp(V.S) ? " (camp)" : "") + R.woundWords(V.S).map((w) => " \xB7 " + w).join("");
     $("place").classList.toggle("bad", !!R.woundWords(V.S).length);
-    V.wind = R.inOverworld(V.S) && !V.S.off.beasts ? " \xB7 " + R.windWord(V.S).replace(/north-?|south-?|east|west/g, (w) => w[0].toUpperCase()) : "";
+    V.wind = R.inOverworld(V.S) ? " \xB7 " + R.windWord(V.S).replace(/north-?|south-?|east|west/g, (w) => w[0].toUpperCase()) : "";
     const box4 = $("actions");
     box4.textContent = "";
     const all = R.actions(V.S), turn6 = mv ? V.S.combat.cid + ":" + V.S.combat.round + ":" + V.S.time : "";
