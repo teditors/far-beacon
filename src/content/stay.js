@@ -1,5 +1,5 @@
 /* Reasons to stay (commission 13): who comes to your door, the troubles a house has, neighbours, and a living. Rules:
-   rules/callers.js (all but the last), rules/living.js. Switch: `stay`.
+   rules/callers.js (all but the last), rules/living.js.
    call      when somebody may be there as you come home: days you must have been away, and how likely
    names     for those who come from nowhere in particular
    callers   who. w: how often, against the others; `once`; `trips`: not before you have come home so often; `needs`: tests by name

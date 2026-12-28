@@ -387,8 +387,6 @@ for (const { id: call } of CALLS)
     well(q);
     R.survey(q);
     ok(said(q, new RegExp(who.name + ' is at the door')), tag + ': no word for who comes next');
-    q.off.company = true;
-    ok(R.nowAt(q, R.personById(q, 'town', who.id)).doing !== undefined, tag);
     n('lived');
   }
 
@@ -419,10 +417,11 @@ for (let w = 0; w < 30; w++) {
   }
   // off the road a cart is slow, on it not
   const st = (g) => R.stat(s, 'moveTime.' + g, 1),
-    slow = st('mountain');
-  s.off.company = true;
+    slow = st('mountain'),
+    all = p.items;
+  p.items = all.filter((i) => i.base !== 'cart');
   ok(slow > st('mountain'), tag + ': the cart flies up a mountain');
-  delete s.off.company;
+  p.items = all;
   // down and up again: it waits
   const deep = R.places(s).find((q) => /Dungeon|Vault|Below|Deep/i.test(q.group));
   if (deep) {

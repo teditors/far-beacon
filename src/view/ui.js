@@ -833,23 +833,8 @@ function showEnd() {
       ? 'No one is left to send. The world goes on without you, as it did before.'
       : 'No one is left to send, and this world is lost.';
   // the last page of it, and the ways on (commission 13)
-  const stay = !(V.S.off && V.S.off.stay),
-    page = stay ? pageBody(btn, R.lastPage(V.S)) : [];
-  if (stay) keepPage(V.S);
-  const world = el('p', {
-    cls: 'note',
-    text:
-      'This world: ' +
-      R.biomeOf(V.S).name +
-      ', shrine of ' +
-      R.godOf(V.S).name +
-      '. Its people were ' +
-      R.civOf(V.S).name +
-      '. Seed ' +
-      V.S.seed +
-      '.' +
-      (V.S.cheated ? ' Walked in god mode: this ' + (won ? 'win' : 'run') + ' does not count.' : ''),
-  });
+  const page = pageBody(btn, R.lastPage(V.S));
+  keepPage(V.S);
   const ways = el('div', { cls: 'row' }, [
     btn('New world', () => openNewWorld(), 'primary'),
     R.canStay(V.S) ? btn('Stay in this world', stayHere, 'primary') : null,
@@ -862,8 +847,6 @@ function showEnd() {
         el('p', {
           text: V.S.over.ending || who + ' carried it to the ' + V.S.quest.dest + '.',
         }),
-        stay ? null : el('p', { text: who + ', on day ' + c.day + ', traveller ' + V.S.travellers + ' of this world.' }),
-        stay ? null : world,
         ways,
         R.canStay(V.S) ? el('p', { cls: 'note', text: 'Stay, and the world goes on, and knows what you did in it.' }) : null,
         ...page,
@@ -895,7 +878,6 @@ function showEnd() {
   else
     openModal(V.S.after ? 'The last of them' : 'The beacon goes dark', [
       el('p', { text: who + ' died on day ' + c.day + dist + '. ' + lostTo }),
-      stay ? null : world,
       el('div', { cls: 'row' }, [btn('New world', () => openNewWorld(), 'primary')]),
       ...page,
     ]);
@@ -1562,7 +1544,6 @@ function openMenu() {
     })(),
     ...(() => {
       // what is left to do when it is over, and the page of this world so far (commission 13)
-      if (V.S.off && V.S.off.stay) return [];
       const l = R.aims(V.S);
       return [
         V.S.after ? el('h3', { text: R.C.after.title }) : null,

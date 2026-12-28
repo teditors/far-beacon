@@ -379,7 +379,7 @@ fought in the old way (`kindOf`).
 - `view/following.js` keeps your last steps and puts the mule, the cart and the pet so many metres back along them, so they are never where you could not have been.
   It also draws who lives at a home, by the hour, and the stones of those who died.
 
-**Reasons to stay** (switch `stay`; `rules/book.js`, `after.js`, `callers.js`, `living.js`, `content/stay.js`, `content/after.js`, `view/neighbours.js`, `view/page.js`)
+**Reasons to stay** (commission 13; `rules/book.js`, `after.js`, `callers.js`, `living.js`, `content/stay.js`, `content/after.js`, `view/neighbours.js`, `view/page.js`)
 - These modules come **last** in `rules/index.js` and hang themselves on the lists of the others, as `homeparts.js` does.
 - `callers.js` runs once, as you come in at the door (`COMING`), from the seed and how often you have come home; nothing goes on while you are away. A
   caller is an entry in `C.stay.callers`: tests in `needs`, `options` with a `cost`, what each `does` (a word in `effect`), and who comes `later`. Who is there is `s.caller`, who will come `s.due`, a

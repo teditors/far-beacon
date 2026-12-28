@@ -1,4 +1,4 @@
-/* The mule, what it pulls, and the beast that lives in your stable (commission 13). Content: content/mule.js. Switch: `company`.
+/* The mule, what it pulls, and the beast that lives in your stable (commission 13). Content: content/mule.js.
 
    The mule is still the thing it always was in the pack (townlife.js: carry 10 more), so it is bought, sold and left behind as
    before, and an old save's mule is this one. What is new is that it is somebody. Like company it has no place in the rules:
@@ -23,7 +23,6 @@ import { SOURCES } from './stats.js';
 import { friendOf } from './wildlife.js';
 
 const X = () => C.mule;
-const off = (s) => !!(s.off && s.off.company);
 for (const q of X().rides) {
   C.bases.push({ id: q.id, name: q.name, wt: 0, w: 0, plain: true, mods: [], about: q.text });
   C.value[q.id] = q.price || 20;
@@ -32,7 +31,7 @@ for (const q of X().rides) {
 const item = (s) => s.player && s.player.items.find((i) => i.base === 'mule');
 const outside = (s) => !s.realm && !s.player.aloft && ['region', 'town'].includes(areaRec(s).kind);
 // Your mule, if you have one: { name, ... }, whether it is by you or waits outside (`waits`).
-const muleOf = (s) => (!off(s) && s.mule && item(s) ? s.mule : null);
+const muleOf = (s) => (s.mule && item(s) ? s.mule : null);
 const dryFor = (s, m) => (s.time - m.drank) / 60;
 const fill = (m, t, more) => {
   const q = Object.assign({ name: m ? m.name : 'the mule' }, more);
@@ -47,7 +46,7 @@ function moodOf(s, m) {
 }
 // What goes with you on wheels or runners: { q (its content), pulls: whether anything pulls it }, or null.
 function rideOf(s) {
-  const it = !off(s) && s.player.items.find((i) => X().rides.some((q) => q.id === i.base)),
+  const it = s.player.items.find((i) => X().rides.some((q) => q.id === i.base)),
     q = it && byId(X().rides, it.base);
   return q ? { q, pulls: !q.mule || !!item(s) } : null;
 }
@@ -98,7 +97,7 @@ function tell(s, m, what, text, more, tone) {
   return true;
 }
 on('did', (s, d) => {
-  if (off(s) || !s.char || !s.player) return;
+  if (!s.char || !s.player) return;
   if (d.id === 'nextTraveller') return void (delete s.mule, delete s.pet);
   const it = item(s);
   if (!it) return void delete s.mule;
@@ -172,7 +171,7 @@ on('did', (s, d) => {
 });
 // Without a mule, a thing that wants one stays where it is.
 on('did', (s, d) => {
-  if (d.id !== 'move' || s.over || off(s) || !s.player) return;
+  if (d.id !== 'move' || s.over || !s.player) return;
   const r = rideOf(s);
   if (r && !r.pulls && s.lone !== clock(s).day) (s.lone = clock(s).day), say(s, X().noMule, 'bad');
 });
@@ -206,7 +205,7 @@ NOTES.push((s) => {
 SERVICES.push({
   options(s, st, opt) {
     const q = X().rides.find((k) => k.price);
-    if (st.kind === 'stable' && !off(s) && item(s) && !rideOf(s))
+    if (st.kind === 'stable' && item(s) && !rideOf(s))
       opt.push({ id: 'ride', arg: q.id, label: 'Buy a ' + q.name.toLowerCase(), price: q.price, note: q.text });
   },
   use(s, id, arg) {
@@ -218,13 +217,13 @@ SERVICES.push({
 });
 
 /* ---------- the stable at home, and who lives in it ---------- */
-ASKS.beast = (s) => !off(s) && (!!item(s) || !!friendOf(s));
+ASKS.beast = (s) => !!item(s) || !!friendOf(s);
 const petNow = (s) => {
   const h = homeOf(s);
-  return !off(s) && h && h.pet && s.pet && s.pet.until > s.time ? h.pet : null;
+  return h && h.pet && s.pet && s.pet.until > s.time ? h.pet : null;
 };
 on('did', (s, d) => {
-  if (off(s) || s.over || !s.char || !s.homes || !s.homes.length) return;
+  if (s.over || !s.char || !s.homes || !s.homes.length) return;
   const h = homeOf(s),
     at = homeHere(s),
     S = X().stable;
@@ -263,10 +262,10 @@ on('did', (s, d) => {
   );
 });
 COMING.push((s, h, days, out) => {
-  if (!off(s) && h.pet && livesIn(s, h) && days >= 1 && h.trips % 3 === 1) out.push(X().stable.petHome.replace('{what}', 'The ' + h.pet.name)); // prettier-ignore
+  if (h.pet && livesIn(s, h) && days >= 1 && h.trips % 3 === 1) out.push(X().stable.petHome.replace('{what}', 'The ' + h.pet.name)); // prettier-ignore
 });
 MORE.push((s, h, opt, text) => {
-  if (off(s) || !homeHas(h, 'stable') || !livesIn(s, h)) return;
+  if (!homeHas(h, 'stable') || !livesIn(s, h)) return;
   const n = [muleOf(s) && muleOf(s).name, h.pet && 'the ' + h.pet.name].filter(Boolean);
   if (n.length) text.push(cap(X().stable.note.replace('{names}', listed(n, ' and '))));
 });

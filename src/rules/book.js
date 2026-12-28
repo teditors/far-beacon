@@ -1,5 +1,5 @@
 /* The book of a world (commission 13): what is remembered of who was here and what they did, and the last page made of it when
-   the world is finished or left. Content: content/after.js (book). Switch: `stay`.
+   the world is finished or left. Content: content/after.js (book).
 
    Most of the page is read off the world as it stands (homes, shelves, signs, countries). What nothing else keeps is in
    s.book, which is optional and begins the first time anything is done in a world:
@@ -11,25 +11,22 @@ import { outdoorRec } from './areas.js';
 import { charTitle } from './character.js';
 import { spOf } from './combat.js';
 import { folkOf } from './companions.js';
-import { companyOff, mateOf } from './company.js';
+import { mateOf } from './company.js';
 import { deepById } from './deeps.js';
 import { cap, homeHas, homeOf, listed, placesOf, homeSteps } from './home.js';
 import { itemName } from './items.js';
-import { SWITCHES } from './hooks.js';
 import { mainPlot, plotsOf } from './plots.js';
 import { muleOf } from './mule.js';
 import { regionName } from './regionrares.js';
 import { lexicon, peek as notebook } from './script.js';
 
-SWITCHES.push(['stay', 'Reasons to stay']);
 const X = () => C.book;
-const stayOff = (s) => !!(s.off && s.off.stay);
 const bookOf = (s) => (s.book = s.book || { who: [], met: 0, kills: 0, saved: 0, tamed: [], great: [], mates: [] });
 const once = (list, name) => list.includes(name) || list.push(name);
 
 /* ---------- what is written down as it happens ---------- */
 on('did', (s) => {
-  if (!s.char || !s.player || stayOff(s)) return;
+  if (!s.char || !s.player) return;
   const b = bookOf(s),
     n = s.travellers || 1;
   let w = b.who[b.who.length - 1];
@@ -47,23 +44,23 @@ on('did', (s) => {
   if (c) once(b.mates, c.name);
 });
 on('killed', (s, d) => {
-  if (stayOff(s) || !s.char) return;
+  if (!s.char) return;
   const b = bookOf(s);
   b.kills++;
   b.met++;
 });
 on('metEnd', (s, d) => {
-  if (stayOff(s) || !s.char) return;
+  if (!s.char) return;
   const b = bookOf(s);
   b.met++;
   if (d.how === 'tamed' && d.c) once(b.tamed, theName(spOf(s, d.c).name));
 });
-on('quit', (s, d) => !stayOff(s) && s.char && once(bookOf(s).great, theName(spOf(s, d.c).name)));
+on('quit', (s, d) => s.char && once(bookOf(s).great, theName(spOf(s, d.c).name)));
 on('momentEnd', (s, d) => {
-  if (!stayOff(s) && d.over === 'saved' && s.char) bookOf(s).saved++;
+  if (d.over === 'saved' && s.char) bookOf(s).saved++;
 });
 on('levelEntered', (s, d) => {
-  if (stayOff(s) || !d.deep || !s.char) return;
+  if (!d.deep || !s.char) return;
   const b = bookOf(s),
     q = deepById(s, d.deep);
   if (q && (!b.deep || d.level > b.deep.level)) b.deep = { name: q.name, level: d.level };
@@ -121,7 +118,7 @@ function lastPage(s) {
   if (sides) add(count(T.sides, sides));
   // the house
   const h = homeOf(s),
-    folk = h && !companyOff(s) ? folkOf(h) : [];
+    folk = h ? folkOf(h) : [];
   if (h) {
     const parts = homeSteps()
         .concat(C.home.more)
@@ -136,7 +133,7 @@ function lastPage(s) {
     if (shelf.length) add(fill(T.shelf, { things: some(shelf, 3) }));
   }
   // who was with them
-  const lost = companyOff(s) ? [] : (s.lost || []).map((q) => q.name),
+  const lost = (s.lost || []).map((q) => q.name),
     went = b.mates.filter((q) => !lost.includes(q) && !folk.some((f) => f.name === q));
   if (went.length) add(fill(T.with, { names: some(went, 3) }));
   if (folk.length) add(count(T.folk, folk.length, { names: some(folk.map((q) => q.name), 3) })); // prettier-ignore
@@ -166,4 +163,4 @@ function lastPage(s) {
   return { title: T.title, lines: out, sign, text: out.join('\n') + '\n' + sign };
 }
 
-export { PAGE_LINES, bookOf, landsOf, landsSeen, lastPage, signsSeen, stayOff };
+export { PAGE_LINES, bookOf, landsOf, landsSeen, lastPage, signsSeen };

@@ -18,8 +18,7 @@ const W = 5.2,
   D = 4.4,
   WALL = 2.7;
 const WORK = { smith: 'anvil', weaver: 'clothline', baker: 'barrel', herbwife: 'planter', tanner: 'crates', sawyer: 'woodpile' };
-const off = (S) => !!(S.off && S.off.stay);
-const list = (S, at) => (off(S) || !at.h.near ? [] : at.h.near);
+const list = (S, at) => at.h.near || [];
 
 // The first good places round the house, going outward: dry, free of roads and of anything that stands on the land, and not on
 // top of what the home has round it itself. Always the same ones, so a family stays where it has built.
@@ -82,9 +81,8 @@ function nearWall(S, at, a, b) {
   }
   return false;
 }
-const stonesUp = (S, at) => at.lived && S.woe && S.woe.id === 'stones' && !S.woe.done && S.woe.home === at.h.id && !off(S);
-const nearKey = (S, at) =>
-  off(S) ? '' : (at.h.near || []).map((q) => q.id).join() + (at.h.bowl ? 'b' : '') + (stonesUp(S, at) ? 's' : '');
+const stonesUp = (S, at) => at.lived && S.woe && S.woe.id === 'stones' && !S.woe.done && S.woe.home === at.h.id;
+const nearKey = (S, at) => (at.h.near || []).map((q) => q.id).join() + (at.h.bowl ? 'b' : '') + (stonesUp(S, at) ? 's' : '');
 
 function cottage(S, at, n, i) {
   const biome = R.byId(R.C.biomes, S.areas[at.h.area].biome),
@@ -128,7 +126,7 @@ function nearGroup(S, at, lift) {
     g.add(c);
   });
   let any = false;
-  if (at.h.bowl && !off(S)) {
+  if (at.h.bowl) {
     // a flat stone, a bowl and a cup, by the path to the water
     const x = -3.2,
       z = 6.6,

@@ -1,5 +1,5 @@
 /* Company on the road (commission 13): one of a town's own people comes with you for some days. Content:
-   content/company.js. Switch: `company`.
+   content/company.js.
 
    They have no place of their own in the rules: they are wherever you are out of doors and in towns, so they are never
    lost, stuck, or in your way (where they are seen to walk is view/company.js). Below ground, above the land and in other
@@ -19,7 +19,7 @@
 import { C, TERR, W, byId, clock, idx, on, say } from './core.js';
 import { HOME, areaRec, inOverworld, inTown, townById } from './areas.js';
 import { feel, hashOf, levelOf, personById } from './residents.js';
-import { ABSENT, ACTIONS, GUIDES, NOTES, SWITCHES, TALK_MORE } from './hooks.js';
+import { ABSENT, ACTIONS, GUIDES, NOTES, TALK_MORE } from './hooks.js';
 import { dirTo, here, inShelter } from './map.js';
 import { canSettle, homeHere, homeOf, homeSenses } from './home.js';
 import { livesWild, living, whereBeast } from './beasts.js';
@@ -30,10 +30,8 @@ import { SOURCES } from './stats.js';
 import { rumour } from './townlife.js';
 import { spOf } from './combat.js';
 
-SWITCHES.push(['company', 'Company on the road']);
 const X = () => C.company;
-const off = (s) => !!(s.off && s.off.company);
-const mateOf = (s) => (!off(s) && s.company && s.company[0]) || null;
+const mateOf = (s) => (s.company && s.company[0]) || null;
 const callOf = (c) => byId(X().callings, c.call);
 // Do they come where you are now?
 const goes = (s) => !(mateOf(s) || {}).astray && dry(s);
@@ -75,7 +73,7 @@ const wishFor = (s, p, q) => pickOne(q.wishes, p.seed, 'wish');
 let ASKED = null; // whom you have just asked (only while their window is open)
 TALK_MORE.push({
   options(s, p, lv) {
-    const q = off(s) ? null : callingFor(p);
+    const q = callingFor(p);
     if (!q || lv < 2) return [];
     const pay = wageFor(lv);
     if (ASKED === p.town + '|' + p.id && !mateOf(s))
@@ -93,7 +91,7 @@ TALK_MORE.push({
   },
   use(s, p, id, arg, lv) {
     const q = callingFor(p);
-    if (id !== 'company' || !q || off(s)) return null;
+    if (id !== 'company' || !q) return null;
     if (mateOf(s)) return X().ask.busy;
     const pay = wageFor(lv),
       wish = wishFor(s, p, q);
@@ -227,7 +225,7 @@ const minds = (s, what) =>
       ? areaRec(s).kind === 'town' && s.area !== mateOf(s).town
       : inOverworld(s) && TERR[s.terrain[here(s)]] === what;
 on('did', (s, d) => {
-  if (!s.company || !s.company.length || !s.char || !s.player || off(s)) return;
+  if (!s.company || !s.company.length || !s.char || !s.player) return;
   const c = mateOf(s);
   if (d.id === 'nextTraveller') return void partWith(s, X().says.told);
   if (s.over || s.combat || s.moment) return;
@@ -405,6 +403,5 @@ export {
   join as companyJoin,
   mateHere,
   mateOf,
-  off as companyOff,
   partWith,
 };

@@ -18,7 +18,7 @@ const findSeed = (fn, from = 1) => {
   need(
     R.SWITCHES.map(([id]) => id)
       .sort()
-      .join() === 'company,felineroll,home,stay', // home, company and the reasons to stay are on trial (commission 13)
+      .join() === 'felineroll',
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
   const all = {
@@ -40,6 +40,9 @@ const findSeed = (fn, from = 1) => {
       astray: true,
       plans: true,
       roadlore: true,
+      home: true,
+      company: true,
+      stay: true,
       felineroll: true,
     },
     s = R.newGame(5, all);

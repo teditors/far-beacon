@@ -1,4 +1,4 @@
-/* Who comes to your door, the troubles a house has, and neighbours (commission 13). Content: content/stay.js. Switch: `stay`.
+/* Who comes to your door, the troubles a house has, and neighbours (commission 13). Content: content/stay.js.
 
    Nothing here runs while you are away. Who is there is settled as you come in at the door (COMING, home.js), from the seed and
    how often you have come home, so it cannot be had by waiting: somebody comes because you have been somewhere. Nobody has to be
@@ -14,9 +14,8 @@
      bowl  1 with a bowl by the water   chill  the return on which the frost had been in */
 import { C, byId, clock, emit, on, say, stream } from './core.js';
 import { allTowns, ensureRegion, homePos, mapOf, townArea, townById, townId, townInRegion, worldPos } from './areas.js';
-import { PAGE_LINES, landsOf, landsSeen, signsSeen, stayOff } from './book.js';
+import { PAGE_LINES, landsOf, landsSeen, signsSeen } from './book.js';
 import { folkOf } from './companions.js';
-import { companyOff } from './company.js';
 import { COMING, FAR, MORE, PAGES, USES, cap, homeHas, homeHere, homeOf, homeSenses, homeSpot, listed, livesIn, openTo } from './home.js'; // prettier-ignore
 import { ACTIONS } from './hooks.js';
 import { genItem, itemName, makeItem } from './items.js';
@@ -31,10 +30,10 @@ import { goodOf } from './trade.js';
 import { nearestUnknown } from './wayfarers.js';
 
 const X = () => C.stay;
-const callerOf = (s) => (s.caller && !stayOff(s) ? s.caller : null);
+const callerOf = (s) => s.caller || null;
 const entry = (id) => byId(X().callers, id);
-const lost = (s) => (companyOff(s) ? [] : (s.lost || []).filter((q) => !q.told));
-const people = (s, h) => (companyOff(s) ? [] : folkOf(h)).concat(h.near || []);
+const lost = (s) => (s.lost || []).filter((q) => !q.told);
+const people = (s, h) => folkOf(h).concat(h.near || []);
 const pickOf = (r, l) => l[Math.floor(r() * l.length) % l.length];
 
 /* ---------- words ---------- */
@@ -138,7 +137,7 @@ function sendOn(s, c, L) {
   (s.due = s.due || []).push(n);
 }
 COMING.push((s, h, days, out) => {
-  if (stayOff(s) || !livesIn(s, h)) return;
+  if (!livesIn(s, h)) return;
   const N = X().near;
   if (h.owner !== (s.travellers || 1)) {
     // whoever was coming was coming to see somebody else
@@ -364,7 +363,7 @@ ACTIONS.push((s, st, a) => {
 });
 
 /* ---------- a trouble of the house ---------- */
-const woeOf = (s, h) => (s.woe && !stayOff(s) && h && s.woe.home === h.id ? s.woe : null);
+const woeOf = (s, h) => (s.woe && h && s.woe.home === h.id ? s.woe : null);
 // Is it over? Then it is seen how it went.
 function woeOver(s, h, tell) {
   const w = woeOf(s, h);
@@ -376,7 +375,7 @@ function woeOver(s, h, tell) {
   return true;
 }
 MORE.push((s, h, opt, text) => {
-  if (stayOff(s) || !livesIn(s, h)) return;
+  if (!livesIn(s, h)) return;
   const w = woeOf(s, h);
   if (w && !w.done) {
     text.push(fill(s, w, byId(X().woes, w.id).note));
@@ -397,7 +396,6 @@ USES.woe = (s, id, h) => {
 
 /* ---------- a bowl by the water, and the neighbours ---------- */
 const mayBowl = (s, h) =>
-  !stayOff(s) &&
   !h.bowl &&
   homeHas(h, 'bed') &&
   (h.site === 'spring' || homeHas(h, 'well')) &&
@@ -413,7 +411,7 @@ const sold = (k) => k.sells.item || k.sells.goods || k.sells.mats;
 const soldName = (k) => (k.sells.item ? byId(C.bases, k.sells.item) : k.sells.goods ? goodOf(k.sells.goods) : byId(C.crafting.mats, k.sells.mats)).name.toLowerCase(); // prettier-ignore
 PAGES.near = (s, h) => {
   const N = X().near,
-    l = stayOff(s) ? [] : h.near || [];
+    l = h.near || [];
   if (!l.length) return null;
   const has = (q) => q.trip !== h.trips,
     w = (q, t) => fill(s, q, t.replace('{role}', craftOf(q).role).replace('{day}', q.day).replace('{say}', craftOf(q).say).replace('{what}', soldName(craftOf(q)))); // prettier-ignore
@@ -432,7 +430,7 @@ USES.nearBuy = (s, id, h) => {
   const q = (h.near || []).find((k) => k.id === id && k.trip !== h.trips),
     p = s.player,
     k = q && craftOf(q);
-  if (!q || stayOff(s)) return false;
+  if (!q) return false;
   if (p.coin < k.price) return say(s, 'You cannot afford that.'), false;
   p.coin -= k.price;
   q.trip = h.trips;
@@ -444,10 +442,10 @@ USES.nearBuy = (s, id, h) => {
   say(s, fill(s, q, X().near.got), 'good');
   return true;
 };
-FAR.push((s, h) => (stayOff(s) ? 0 : (h.near || []).length * X().near.far));
+FAR.push((s, h) => (h.near || []).length * X().near.far);
 
 on('did', (s, d) => {
-  if (stayOff(s) || !s.char || !s.player || s.over || !(s.caller || s.woe || s.homes)) return;
+  if (!s.char || !s.player || s.over || !(s.caller || s.woe || s.homes)) return;
   const h = homeOf(s),
     at = h && homeHere(s) === h;
   if (s.caller && (!h || s.time > s.caller.t + X().call.hours * 60)) {

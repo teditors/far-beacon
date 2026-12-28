@@ -128,7 +128,10 @@ async def main():
                         dts.shift(); dts.sort((a, b) => a - b);
                         return { calls, tris, frame: dts[dts.length >> 1] };
                       };
-                      out.on = await run(); S.off.stay = true; out.alone = await run(); S.off.stay = false; S.off.home = S.off.company = true; out.off = await run(); S.off.home = S.off.company = false; out.on2 = await run();
+                      const h = S.homes[0], near = h.near, homes = S.homes, mates = S.company, items = p.items;
+                      out.on = await run(); h.near = []; out.alone = await run(); h.near = near;
+                      S.homes = []; S.company = []; p.items = items.filter((i) => !['mule', 'cart'].includes(i.base)); out.off = await run();
+                      S.homes = homes; S.company = mates; p.items = items; out.on2 = await run();
                       return out;
                     }""", [q, seed]))
                 avg = lambda f: sum(f(r) for r in rows) / len(rows)

@@ -102,7 +102,12 @@ for (let w = 0; w < N; w++) {
   const b = again(s, tag);
   ok(b.after && b.after.day === s.after.day, tag + ': a save forgets that it ended');
   pageOk(s, tag + ' after');
-  if (w % 3) s.off = Object.assign(s.off || {}, w % 3 === 1 ? { home: true } : { home: true, company: true }); // (to see what comes after those)
+  if (w % 3) {
+    // (to see what comes after those: the house is finished, and then somebody lives in it)
+    const all = Object.fromEntries(R.C.home.steps.concat(R.C.home.more).map((q) => [q.id, { t: 0, mat: {} }]));
+    s.homes = [{ id: 'h', area: s.area, i: s.player.y * W + s.player.x, name: 'the house', high: 0, site: '', since: 1, by: 'x', owner: s.travellers || 1, parts: all, laid: {}, shelf: [], been: {}, trips: 1, left: 0 }]; // prettier-ignore
+    if (w % 3 === 2) s.homes[0].folk = [{ town: 'town', id: 'x', name: 'Una', role: 'weaver', seed: 1, climate: 'temperate', call: 'water', day: 1 }]; // prettier-ignore
+  }
   for (const a of s.world && w % 2 ? Object.values(s.areas) : []) if (a.kind === 'region') a.visited = true;
   // something quiet to do, which says what it is and where
   const l = R.aims(s);
@@ -241,15 +246,6 @@ for (let w = 0; w < N; w++) {
   if ((h.near || []).length === X.near.most) ok(h.place && h.name === h.place, tag + ': three neighbours and no name');
   pageOk(s, tag);
 }
-// the switch: nobody comes, and there is nothing to stay for
-{
-  const s = settled(900);
-  s.off = Object.assign(s.off || {}, { stay: true });
-  delete s.book;
-  for (let k = 0; k < 20; k++) away(s, 1.5);
-  ok(!s.caller && !s.due && !s.woe && !s.book, 'somebody comes with the piece off');
-}
-
 /* ---------- what the towns lack ---------- */
 let wants = 0,
   crafts = 0;

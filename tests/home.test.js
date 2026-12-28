@@ -208,9 +208,6 @@ for (let w = 0; w < N; w++) {
       tag + ': the next traveller has no use of it',
     );
   } else ok(false, tag + ': no next traveller');
-  // switched off, it is as if there were none, and nothing is thrown away
-  q.off.home = true;
-  ok(!R.homeOf(q) && !R.actions(q).some((a) => a.section === 'home') && kept(q) === was, tag + ': not off when off');
 }
 
 /* ---------- company ---------- */
@@ -350,8 +347,6 @@ for (const { id: call } of R.C.company.callings) {
     s.company = [{ town: 'town', id: who.id, name: who.name, role: who.role, seed: who.seed, call, since: s.time, until: s.time + 999, wish: 'ruin', said: {}, told: [], lands: [], last: 0 }]; // prettier-ignore
     s.over = { won: false, text: '' };
     if (R.nextTraveller(s, R.makeChar(rnd, s))) ok(!R.mateOf(s), tag + ': the dead have company');
-    s.off.company = true;
-    ok(!R.mateOf(s), tag + ': not off when off');
   }
   ok(done >= 3, 'hardly ever a ' + call + ' to ask: ' + done);
 }

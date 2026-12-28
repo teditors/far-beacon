@@ -1,7 +1,11 @@
 # Commission 13
 
-The brief (COMMISSION.md): a place to come back to. A home, company on the road, and reasons to stay. On the branch
-`commission/13`; finished, and not merged. Pieces, newest first.
+**On merging (v0.25):** Andrew merged all of it. The three switches (`home`, `company`, `stay`) went, with every check of them and the
+tests of them off; 50 worlds played at random, with homes, company and callers, are the same, step for step. An old save with one switched off has it on
+again. The brief itself (`COMMISSION.md`) can be had from the commit `44cdbd8`.
+
+The brief (COMMISSION.md): a place to come back to. A home, company on the road, and reasons to stay. Finished
+and merged. Pieces, newest first.
 
 ## Summary
 
@@ -12,12 +16,12 @@ a house in a town, stranger places to live (a wreck, an island), and an inn.
 
 | Piece | Switch | Commit |
 | --- | --- | --- |
-| C13.1 A home: a hearth, a roof and a bed | `home` | `0a18bd1` |
-| C13.2 Company: somebody from a town for a few days | `company` | `0a18bd1` |
-| C13.3 The home grows: six things to add, moving, what is in the ground, graves | `home` | `284f493` |
-| C13.4 Company widened: opinions, being hurt, dying, losing each other, debts, living with you | `company` | `84cfc6c` |
-| C13.5 A mule with a name, a cart, a sledge, a cart with a sail, a stable | `company` | `84cfc6c` |
-| C13.6 Callers, neighbours, troubles of a house, a living, life after the ending, the last page | `stay` | `bf5888b` |
+| C13.1 A home: a hearth, a roof and a bed | `home`, merged in v0.25 | `0a18bd1` |
+| C13.2 Company: somebody from a town for a few days | `company`, merged in v0.25 | `0a18bd1` |
+| C13.3 The home grows: six things to add, moving, what is in the ground, graves | `home`, merged in v0.25 | `284f493` |
+| C13.4 Company widened: opinions, being hurt, dying, losing each other, debts, living with you | `company`, merged in v0.25 | `84cfc6c` |
+| C13.5 A mule with a name, a cart, a sledge, a cart with a sail, a stable | `company`, merged in v0.25 | `84cfc6c` |
+| C13.6 Callers, neighbours, troubles of a house, a living, life after the ending, the last page | `stay`, merged in v0.25 | `bf5888b` |
 
 **Before and after**
 
@@ -81,10 +85,6 @@ As the game writes it, from world 1434 (the same bot):
 > Far Beacon, seed 1434
 
 (Morag never got further than a ring of stones. Hazel found it: "Somebody meant to live here: Morag. They got as far as this.")
-
-**CHANGELOG row for the merge into `main`** (ready to paste, with the version that merge gets):
-
-| v0.25 | Commission 13: a place to come back to. Make a home on any sensible ground, a piece at a time, from what you bring back; its window shows from far off in the dark, a night in it makes the next day easier, and it can grow, be moved, and be found by whoever comes after you. Ask somebody from a town to walk with you: they know things, have opinions, can be hurt, and may come to live with you. The mule has a name and pulls a cart, a sledge or a cart with a sail. People come to your door, families build beside you, a house has troubles of its own, and every town lacks something it would pay for. When the world is won you may stay in it, and every world leaves a last page. All of it in Super Feline Mode too. Pictures in `docs/look/c13/`. See `JOURNAL.md` |
 
 ## C13.6 Reasons to stay (switch `stay`)
 

@@ -1,4 +1,4 @@
-/* A home (commission 13): a place on the land made your own, step by step. Content: content/home.js. Switch: `home`.
+/* A home (commission 13): a place on the land made your own, step by step. Content: content/home.js.
 
    A home lies over a tile and changes nothing on it: a spring is still a spring, a cave can still be searched, and
    nobody is ever stopped by it. It earns nothing while you stand in it. What it gives, it gives on the way: a night in it
@@ -25,7 +25,7 @@
 import { C, H, TERR, W, biomeOf, byId, clock, on, say, stream } from './core.js';
 import { homePos, inOverworld, localPos, outdoorRec, townInRegion, inTownBlock, worldPos } from './areas.js';
 import { itemName } from './items.js';
-import { ACTIONS, GUIDES, HEARTHS, LAST_ACTIONS, NOTES, SHELTERS, SWITCHES } from './hooks.js';
+import { ACTIONS, GUIDES, HEARTHS, LAST_ACTIONS, NOTES, SHELTERS } from './hooks.js';
 import { dirFrom, here, terrainInfo } from './map.js';
 import { blindBy } from './astray.js';
 import { climate } from './perils.js';
@@ -35,11 +35,9 @@ import { SOURCES } from './stats.js';
 import { advance } from './systems.js';
 import { rumour } from './townlife.js';
 
-SWITCHES.push(['home', 'A home']);
 const X = () => C.home;
-const off = (s) => !!(s.off && s.off.home);
-const homeOf = (s) => (!off(s) && s.homes && s.homes[0]) || null;
-const placesOf = (s) => (off(s) ? [] : s.homes || []);
+const homeOf = (s) => (s.homes && s.homes[0]) || null;
+const placesOf = (s) => s.homes || [];
 // The place of yours you stand in, whether you live there now or not.
 const homeHere = (s) => placesOf(s).find((h) => h.area === s.area && h.i === here(s)) || null;
 const livesIn = (s, h) => !!h && h === homeOf(s);
@@ -59,8 +57,7 @@ const walled = (s, i) => {
 /* ---------- where ---------- */
 // May a home stand here? Never on a road, in a town's block, in the water, or on a place the story needs.
 function canSettle(s) {
-  if (off(s) || placesOf(s).length >= X().move.most || !inOverworld(s) || s.realm || s.player.aloft || s.combat || s.moment)
-    return false;
+  if (placesOf(s).length >= X().move.most || !inOverworld(s) || s.realm || s.player.aloft || s.combat || s.moment) return false;
   const p = s.player,
     i = here(s),
     st = s.sites[i];
@@ -396,7 +393,7 @@ function homeUse(s, id, arg) {
   return h && USES[id] ? USES[id](s, arg, h) : false;
 }
 ACTIONS.push((s, st, a) => {
-  if (s.combat || s.moment || off(s) || !s.char) return;
+  if (s.combat || s.moment || !s.char) return;
   const h = homeHere(s);
   if (h) {
     const l = openTo(s, h),
@@ -424,7 +421,7 @@ SOURCES.push({
   id: 'homefresh',
   fn(s, out) {
     const h = homeOf(s);
-    if (s.fresh && s.fresh.until > s.time && !off(s)) {
+    if (s.fresh && s.fresh.until > s.time) {
       for (const m of X().fresh.hearth) out.push(m);
       if (s.fresh.bed) for (const m of X().fresh.bed) out.push(m);
     }
@@ -507,7 +504,7 @@ function comeIn(s, h) {
 }
 const STOPS = ['rest', 'sleep', 'survey', 'makeCamp'];
 on('did', (s, d) => {
-  if (off(s) || !s.char || !s.player) return;
+  if (!s.char || !s.player) return;
   if (d.id === 'nextTraveller') {
     delete s.fresh;
     delete s.stopped;

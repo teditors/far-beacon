@@ -1,5 +1,5 @@
 /* A living from the land (commission 13): every town lacks something, and would pay well to have it brought. Content:
-   content/stay.js (living). Switch: `stay`.
+   content/stay.js (living).
 
    What it lacks follows from the land and the seed (wantOf) and is never stored: a good that is really made in another town,
    or a thing that somebody with a bench could make. Each time you bring it the price goes up a little, and after the third their own
@@ -7,7 +7,7 @@
    Kept on a town's record, optional: asks { c: times brought, day: not before, told: 1, route: the time you were last paid } */
 import { C, clock, say, stream } from './core.js';
 import { allTowns, areaRec, curTown, homePos, inTown, townArea, townId } from './areas.js';
-import { PAGE_LINES, stayOff } from './book.js';
+import { PAGE_LINES } from './book.js';
 import { ACTIONS, NOTES } from './hooks.js';
 import { dirFrom, siteHere } from './map.js';
 import { doorNow } from './residents.js';
@@ -48,7 +48,7 @@ const mine = (s, w) =>
 const inStock = (t, w) => w.kind === 'item' && (t.stock || []).some((i) => i.base === w.id);
 // At the shop, over the counter or at its door, while it is open.
 function atShop(s) {
-  if (stayOff(s) || s.realm || s.combat || !s.char) return null;
+  if (s.realm || s.combat || !s.char) return null;
   const rec = areaRec(s),
     shop = rec.kind === 'house' ? rec.b.kind === 'shop' : inTown(s) && (siteHere(s) || {}).kind === 'shop';
   return shop && !curTown(s).realm && doorNow(s, rec.kind === 'house' ? rec.town : s.area, 'shop') !== 'shut' ? curTown(s) : null;
@@ -120,10 +120,10 @@ ACTIONS.push((s, st, a) => {
   const t = atShop(s);
   if (t) a.push({ id: 'townAsk', section: 'want', label: fill(X().label, { town: t.name }), hint: X().hint });
 });
-const routes = (s) => (stayOff(s) ? [] : allTowns(s).filter((t) => asksOf(t).route !== undefined));
+const routes = (s) => allTowns(s).filter((t) => asksOf(t).route !== undefined);
 NOTES.push((s) => {
   const N = X().note;
-  if (stayOff(s) || s.realm) return [];
+  if (s.realm) return [];
   return allTowns(s)
     .filter((t) => asksOf(t).told)
     .map((t) => {

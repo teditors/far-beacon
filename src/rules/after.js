@@ -1,5 +1,5 @@
 /* Life after the ending (commission 13): when the great trouble is over you may go on living in that world. Content:
-   content/after.js (after). Switch: `stay`.
+   content/after.js (after).
 
    The world shows what was done: a stone by the gate of the town that asked, and what its people say. The goal line, which has
    nothing left to ask, offers quieter things made from the world itself (the aims); they are counted, never stored.
@@ -18,10 +18,9 @@ import {
   townId,
   wrapDelta,
 } from './areas.js';
-import { PAGE_LINES, landsOf, landsSeen, signsSeen, stayOff } from './book.js';
+import { PAGE_LINES, landsOf, landsSeen, signsSeen } from './book.js';
 import { charTitle } from './character.js';
 import { folkOf } from './companions.js';
-import { companyOff } from './company.js';
 import { deepsOf } from './deeps.js';
 import { doorsOf } from './realms.js';
 import { homeHas, homeOf, homeSteps, openTo } from './home.js';
@@ -36,10 +35,10 @@ import { skiesOf } from './sky.js';
 import { nearestUnknown } from './wayfarers.js';
 
 const X = () => C.after;
-const over = (s) => (s.after && !stayOff(s) ? s.after : null);
+const over = (s) => s.after || null;
 
 /* ---------- staying ---------- */
-const canStay = (s) => !!(s.over && s.over.won && !stayOff(s));
+const canStay = (s) => !!(s.over && s.over.won);
 function stayOn(s) {
   if (!canStay(s)) return false;
   const p = mainPlot(s),
@@ -81,12 +80,11 @@ const townAt = (s, id) => {
 };
 const COUNT = {
   tell(s) {
-    const l = companyOff(s) ? [] : s.lost || [],
+    const l = s.lost || [],
       q = l.find((k) => !k.told);
     return l.length ? { n: l.length - l.filter((k) => !k.told).length, of: l.length, at: q && townAt(s, q.town) } : null;
   },
   home(s) {
-    if (s.off && s.off.home) return null;
     const h = homeOf(s),
       n = h ? homeSteps().concat(C.home.more).filter((q) => homeHas(h, q.id)).length : 0; // prettier-ignore
     // (what is only open to somebody with a beast is not missing until there is one)
@@ -99,7 +97,6 @@ const COUNT = {
     return { n, of: n + left, at: homeAt(s), text: h ? null : X().aims.find((a) => a.id === 'home').none };
   },
   folk(s) {
-    if (companyOff(s) || (s.off && s.off.home)) return null;
     const h = homeOf(s);
     return { n: h && folkOf(h).length ? 1 : 0, of: 1, at: h && !folkOf(h).length ? null : homeAt(s) };
   },

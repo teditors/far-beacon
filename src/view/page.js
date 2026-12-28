@@ -13,7 +13,7 @@ function pages() {
 }
 // Keeps the page of world s as it is now, in the place of an earlier one of the same world. A world nothing happened in has none.
 function keepPage(s) {
-  if (!s || !s.char || (s.off && s.off.stay) || !s.book || (R.clock(s).day < 3 && !s.over)) return;
+  if (!s || !s.char || !s.book || (R.clock(s).day < 3 && !s.over)) return;
   const id = s.seed + ':' + ((s.book.who[0] || {}).name || '');
   try {
     const l = pages().filter((q) => q.id !== id);

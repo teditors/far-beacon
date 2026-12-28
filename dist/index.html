@@ -1137,7 +1137,7 @@
       if (!window.THREE)
         document.getElementById('log').innerHTML =
           '<li class="bad new">The 3D library did not load. Check your connection and reload the page.</li>';
-      var GAME_VERSION = 'v0.24';
+      var GAME_VERSION = 'v0.25';
       var INTRO_EXTRA = 'Your goal is on the top panel. Stores are in Pack; controls and past messages are in Menu.';
     </script>
     <script>
@@ -19581,9 +19581,9 @@
   var MOMENTS = {};
   var SKY_WORDS = [];
   var SWITCHES = [];
-  var liveOff = (off5) => {
+  var liveOff = (off) => {
     const o = {};
-    for (const [id] of SWITCHES) if (off5 && off5[id]) o[id] = true;
+    for (const [id] of SWITCHES) if (off && off[id]) o[id] = true;
     return o;
   };
   var worldNotes = (s2) => NOTES.flatMap((fn) => fn(s2) || []);
@@ -21963,7 +21963,7 @@
   var Y = () => C.year;
   var yearOf = (s2) => s2.year ? byId(Y().common, s2.year) || byId(Y().rare, s2.year) : null;
   var isRareYear = (y) => !!y && Y().rare.includes(y);
-  function rollYear(seed2, off5) {
+  function rollYear(seed2, off) {
     const r = stream(seed2, "year"), pickW3 = (list3) => {
       let t2 = list3.reduce((a2, e) => a2 + (e.w || 1), 0) * r();
       for (const e of list3) if ((t2 -= e.w || 1) < 0) return e;
@@ -22236,11 +22236,11 @@
     });
     return map;
   };
-  function newGame(seed2, off5, set) {
+  function newGame(seed2, off, set) {
     seed2 = seed2 >>> 0 || 1;
-    off5 = liveOff(off5);
+    off = liveOff(off);
     set = settings(set);
-    const year = rollYear(seed2, off5), tun = yearTuning(JSON.parse(JSON.stringify(C.tun)), year);
+    const year = rollYear(seed2, off), tun = yearTuning(JSON.parse(JSON.stringify(C.tun)), year);
     const rnd2 = (name) => stream(seed2, name), rT = rnd2("terrain"), rL = rnd2("layout"), rV = rnd2("vault"), rS = rnd2("sites"), rR = rnd2("roads"), rRun = rnd2("run"), rW = rnd2("weather"), rO = rnd2("offer"), pickWith = (rng) => (a2) => a2[Math.floor(rng() * a2.length)];
     let biome = pickWith(rnd2("biome"))(C.biomes.filter((b2) => !b2.gen && !b2.sea)), god = pickWith(rnd2("god"))(C.gods), civ = {};
     const pick2 = pickWith(rnd2("people"));
@@ -22248,10 +22248,10 @@
     const st = byId(C.civ.style, civ.style);
     civ.name = pick2(st.a) + pick2(st.b) + pick2(st.c);
     const habit = byId(C.civ.habit, civ.habit), age = byId(C.civ.age, civ.age), doom = byId(C.civ.doom, civ.doom);
-    for (const f2 of TUNERS) f2(seed2, tun, off5, year, set);
+    for (const f2 of TUNERS) f2(seed2, tun, off, year, set);
     const world2 = makeSketch(seed2, tun.world.cols, tun.world.rows, biome.id);
     if (tun.world.shape) world2.shape = tun.world.shape;
-    for (const f2 of SKETCHERS) f2(seed2, world2, off5, set);
+    for (const f2 of SKETCHERS) f2(seed2, world2, off, set);
     biome = byId(C.biomes, world2.sketch[world2.home.cy * world2.cols + world2.home.cx].biome);
     const { terrain, elev } = genTerrain(seed2, world2, world2.home.cx, world2.home.cy, biome, rT);
     const sx = 17 + Math.floor(rL() * 3), sy = 17 + Math.floor(rL() * 3), a0 = rL() * 6.283;
@@ -22338,7 +22338,7 @@
       cause: null,
       nextId: 1,
       tun,
-      off: off5,
+      off,
       stats: { moves: 0, trips: 0 }
     };
     if (year) s2.year = year.id;
@@ -22382,7 +22382,7 @@
       "Somewhere to the " + dirTo(s2, townP.x, townP.y) + " there is a town. Find it: its people know what this land is waiting for."
     );
     say(s2, "Your camp has a well. A cloak, a lantern and fuel are stored here: open Pack to take them.");
-    emit(s2, "worldBorn", { rnd: rnd2, off: off5, set });
+    emit(s2, "worldBorn", { rnd: rnd2, off, set });
     if (typeof INTRO_EXTRA === "string") say(s2, INTRO_EXTRA);
     ensureTown(s2);
     ensureAround(s2);
@@ -23042,7 +23042,7 @@
       C.creature.prefix[id] = b2.prefix;
     }
   }
-  SKETCHERS.push((seed2, world2, off5) => {
+  SKETCHERS.push((seed2, world2, off) => {
     ensureBiomes(seed2);
     const r = stream(seed2, "biomegen:sketch"), X34 = G();
     for (let cy = 0; cy < world2.rows; cy++)
@@ -23727,15 +23727,15 @@
       }
       if (kindOf2(k2).top) surf.push(t2);
       if (k2 === "longtable") {
-        const [, dd] = sizeOf(k2), off5 = (dd / 2 + 0.3) / ts;
-        for (const sg of [-1, 1]) put5("bench", tile, ax + (ry ? sg * off5 : 0), ay + (ry ? 0 : sg * off5), 0, ry);
+        const [, dd] = sizeOf(k2), off = (dd / 2 + 0.3) / ts;
+        for (const sg of [-1, 1]) put5("bench", tile, ax + (ry ? sg * off : 0), ay + (ry ? 0 : sg * off), 0, ry);
       } else if (k2 === "table") {
         const seat = o.grade >= 1 ? "chair" : "stool", across = ry === 0 ? [0, 1] : [1, 0];
         for (const sg of [-1, 1]) {
           const nx = t2.x + across[0] * sg, ny = t2.y + across[1] * sg, nk = idx(nx, ny), near4 = nx >= 0 && ny >= 0 && nx < W && ny < H2 && room2.tiles.includes(nk) && !used.has(nk) && !room2.wallSide(nk);
           if (near4) used.add(nk);
-          const off5 = near4 ? -(1 - (0.375 + 0.3) / ts) * sg : (0.375 + 0.25) / ts * sg;
-          put5(seat, near4 ? nk : tile, across[0] * off5, across[1] * off5, 0, Math.atan2(-across[0] * sg, -across[1] * sg));
+          const off = near4 ? -(1 - (0.375 + 0.3) / ts) * sg : (0.375 + 0.25) / ts * sg;
+          put5(seat, near4 ? nk : tile, across[0] * off, across[1] * off, 0, Math.atan2(-across[0] * sg, -across[1] * sg));
         }
       }
     }
@@ -25238,9 +25238,9 @@
   var marksIn = (s2, area) => theMarks(s2, area).list;
   var hiddenIn = (s2, area) => theMarks(s2, area).hidden;
   function nearness(s2, rec) {
-    const w = s2.world, off5 = (a2, b2, n2) => Math.min((a2 - b2 + n2) % n2, (b2 - a2 + n2) % n2), order = [];
+    const w = s2.world, off = (a2, b2, n2) => Math.min((a2 - b2 + n2) % n2, (b2 - a2 + n2) % n2), order = [];
     for (let y = 0; y < w.rows; y++)
-      for (let x = 0; x < w.cols; x++) order.push([Math.max(off5(x, w.home.cx, w.cols), off5(y, w.home.cy, w.rows)), y * w.cols + x]);
+      for (let x = 0; x < w.cols; x++) order.push([Math.max(off(x, w.home.cx, w.cols), off(y, w.home.cy, w.rows)), y * w.cols + x]);
     order.sort((a2, b2) => a2[0] - b2[0] || a2[1] - b2[1]);
     return order.findIndex((o) => o[1] === rec.cy * w.cols + rec.cx) - 1;
   }
@@ -27042,7 +27042,7 @@
     while (cols * rows > Z().most) cols > rows ? cols-- : rows--;
     return { shape: sh.id, cols, rows };
   }
-  TUNERS.push((seed2, tun, off5, year, set) => {
+  TUNERS.push((seed2, tun, off, year, set) => {
     if (set && set.cols && set.rows) {
       tun.world = { cols: set.cols, rows: set.rows };
       return;
@@ -28483,7 +28483,7 @@
       if ((s2.breatheUntil || 0) > s2.time) out.push({ stat: "breathe", op: "add", value: 1 });
     }
   });
-  SKETCHERS.push((seed2, world2, off5, set) => {
+  SKETCHERS.push((seed2, world2, off, set) => {
     const r = stream(seed2, "sea"), chance = set ? set.sea : S().chance;
     if (!(r() < (chance === void 0 ? 0.4 : chance))) return;
     const at4 = (cx, cy) => world2.sketch[cy * world2.cols + cx], far = [];
@@ -28916,9 +28916,9 @@
     }
     return null;
   }
-  function makeRealm(s2, n2, off5, set) {
+  function makeRealm(s2, n2, off, set) {
     const r = stream(s2.seed, "realm:" + n2), id = "o" + (n2 + 1), seed2 = Math.floor(r() * 4294967295) >>> 0 || 7, [cols, rows] = X10().sizes[Math.floor(r() * X10().sizes.length)], usual = C.biomes.filter((b2) => !b2.gen && !b2.sea), world2 = makeSketch(seed2, cols, rows, usual[Math.floor(r() * usual.length)].id);
-    for (const f2 of SKETCHERS) f2(seed2, world2, off5, set);
+    for (const f2 of SKETCHERS) f2(seed2, world2, off, set);
     if (C.biomeGen) {
       ensureBiomes(seed2);
       for (const e of world2.sketch)
@@ -30752,11 +30752,11 @@
     return text;
   }
   function bestDoor(s2) {
-    const w = s2.world, off5 = (a2, b2, n2) => (a2 - b2 + n2 + Math.floor(n2 / 2)) % n2 - Math.floor(n2 / 2), r = stream(s2.seed, "best"), opts = [];
+    const w = s2.world, off = (a2, b2, n2) => (a2 - b2 + n2 + Math.floor(n2 / 2)) % n2 - Math.floor(n2 / 2), r = stream(s2.seed, "best"), opts = [];
     for (const id of Object.keys(s2.areas).sort()) {
       const rec = s2.areas[id];
       if (rec.kind !== "region" || rec.realm || id === "overworld" || !rec.map) continue;
-      const dx = off5(rec.cx, w.home.cx, w.cols), dy = off5(rec.cy, w.home.cy, w.rows);
+      const dx = off(rec.cx, w.home.cx, w.cols), dy = off(rec.cy, w.home.cy, w.rows);
       if (Math.max(Math.abs(dx), Math.abs(dy)) > 1) continue;
       const mk = marksIn(s2, id).find((m) => m.door && m.door.kind === "room");
       if (mk && !isOpen(s2, mk.door.id)) opts.push({ area: id, k: mk.k, door: mk.door.id, dx, dy });
@@ -34665,11 +34665,9 @@
   });
 
   // src/rules/home.js
-  SWITCHES.push(["home", "A home"]);
   var X25 = () => C.home;
-  var off = (s2) => !!(s2.off && s2.off.home);
-  var homeOf = (s2) => !off(s2) && s2.homes && s2.homes[0] || null;
-  var placesOf2 = (s2) => off(s2) ? [] : s2.homes || [];
+  var homeOf = (s2) => s2.homes && s2.homes[0] || null;
+  var placesOf2 = (s2) => s2.homes || [];
   var homeHere = (s2) => placesOf2(s2).find((h2) => h2.area === s2.area && h2.i === here(s2)) || null;
   var livesIn = (s2, h2) => !!h2 && h2 === homeOf(s2);
   var PAGES = {};
@@ -34685,8 +34683,7 @@
     return !!st && X25().walled.includes(st.kind);
   };
   function canSettle(s2) {
-    if (off(s2) || placesOf2(s2).length >= X25().move.most || !inOverworld(s2) || s2.realm || s2.player.aloft || s2.combat || s2.moment)
-      return false;
+    if (placesOf2(s2).length >= X25().move.most || !inOverworld(s2) || s2.realm || s2.player.aloft || s2.combat || s2.moment) return false;
     const p = s2.player, i = here(s2), st = s2.sites[i];
     if (p.x < 1 || p.y < 1 || p.x > W - 2 || p.y > H2 - 2 || inTownBlock(s2, p.x, p.y)) return false;
     for (const h2 of placesOf2(s2)) {
@@ -34952,7 +34949,7 @@
     return h2 && USES[id] ? USES[id](s2, arg, h2) : false;
   }
   ACTIONS.push((s2, st, a2) => {
-    if (s2.combat || s2.moment || off(s2) || !s2.char) return;
+    if (s2.combat || s2.moment || !s2.char) return;
     const h2 = homeHere(s2);
     if (h2) {
       const l2 = openTo(s2, h2), can = l2.find((k2) => wants(s2, h2, k2).have.length && (k2 === nextStep(h2) || wants(s2, h2, k2).all)), q = can || nextStep(h2);
@@ -34977,7 +34974,7 @@
     id: "homefresh",
     fn(s2, out) {
       const h2 = homeOf(s2);
-      if (s2.fresh && s2.fresh.until > s2.time && !off(s2)) {
+      if (s2.fresh && s2.fresh.until > s2.time) {
         for (const m of X25().fresh.hearth) out.push(m);
         if (s2.fresh.bed) for (const m of X25().fresh.bed) out.push(m);
       }
@@ -35031,7 +35028,7 @@
   }
   var STOPS = ["rest", "sleep", "survey", "makeCamp"];
   on("did", (s2, d) => {
-    if (off(s2) || !s2.char || !s2.player) return;
+    if (!s2.char || !s2.player) return;
     if (d.id === "nextTraveller") {
       delete s2.fresh;
       delete s2.stopped;
@@ -35307,7 +35304,7 @@
     }
   });
   on("did", (s2, d) => {
-    if (s2.off && s2.off.home || !s2.homes || !s2.homes.length || !s2.char || !s2.player) return;
+    if (!s2.homes || !s2.homes.length || !s2.char || !s2.player) return;
     const h2 = homeOf(s2), at4 = homeHere(s2);
     if (d.id === "nextTraveller") {
       if (h2.fell !== void 0 && h2.who) (h2.graves = h2.graves || []).push({ name: h2.who, day: clock(s2).day, how: h2.fell });
@@ -35338,10 +35335,8 @@
   });
 
   // src/rules/company.js
-  SWITCHES.push(["company", "Company on the road"]);
   var X27 = () => C.company;
-  var off2 = (s2) => !!(s2.off && s2.off.company);
-  var mateOf = (s2) => !off2(s2) && s2.company && s2.company[0] || null;
+  var mateOf = (s2) => s2.company && s2.company[0] || null;
   var callOf = (c) => byId(X27().callings, c.call);
   var goes = (s2) => !(mateOf(s2) || {}).astray && dry(s2);
   var dry = (s2) => !s2.realm && !s2.player.aloft && ["region", "town", "house"].includes(areaRec(s2).kind);
@@ -35376,7 +35371,7 @@
   var ASKED = null;
   TALK_MORE.push({
     options(s2, p, lv) {
-      const q = off2(s2) ? null : callingFor(p);
+      const q = callingFor(p);
       if (!q || lv < 2) return [];
       const pay3 = wageFor(lv);
       if (ASKED === p.town + "|" + p.id && !mateOf(s2))
@@ -35394,7 +35389,7 @@
     },
     use(s2, p, id, arg, lv) {
       const q = callingFor(p);
-      if (id !== "company" || !q || off2(s2)) return null;
+      if (id !== "company" || !q) return null;
       if (mateOf(s2)) return X27().ask.busy;
       const pay3 = wageFor(lv), wish = wishFor(s2, p, q);
       if (arg === "ask") {
@@ -35512,7 +35507,7 @@
   };
   var minds = (s2, what) => what === "night" ? !clock(s2).isDay && inOverworld(s2) : what === "town" ? areaRec(s2).kind === "town" && s2.area !== mateOf(s2).town : inOverworld(s2) && TERR[s2.terrain[here(s2)]] === what;
   on("did", (s2, d) => {
-    if (!s2.company || !s2.company.length || !s2.char || !s2.player || off2(s2)) return;
+    if (!s2.company || !s2.company.length || !s2.char || !s2.player) return;
     const c = mateOf(s2);
     if (d.id === "nextTraveller") return void partWith(s2, X27().says.told);
     if (s2.over || s2.combat || s2.moment) return;
@@ -35787,7 +35782,7 @@
     return true;
   });
   function offer2(s2) {
-    if (off2(s2) || mateOf(s2) || s2.over) return;
+    if (mateOf(s2) || s2.over) return;
     const near4 = townInRegion(s2, outdoorRec(s2).id), towns = (near4 ? [near4] : []).concat(allTowns(s2).filter((t2) => t2 !== near4));
     for (const t2 of towns.slice(0, 4)) {
       const id = t2.id || "town", l2 = s2.areas[id] ? peopleOf(s2, id).filter((p2) => callingFor(p2) && !ABSENT.some((f2) => f2(s2, p2))) : [];
@@ -35802,7 +35797,7 @@
   var owed2 = (s2, p, t2) => fill6(s2, { town: p.town, name: p.name }, t2, { role: p.role });
   var owingNow = (s2) => {
     const o = s2.owing;
-    if (!o || off2(s2) || mateOf(s2) || s2.time > o.until || !inOverworld(s2) || s2.player.aloft) return null;
+    if (!o || mateOf(s2) || s2.time > o.until || !inOverworld(s2) || s2.player.aloft) return null;
     const p = personById(s2, o.town, o.id);
     return p && !ABSENT.some((f2) => f2(s2, p)) ? p : null;
   };
@@ -35841,7 +35836,7 @@
   });
   var folkOf = (h2) => h2 && h2.folk || [];
   ABSENT.push(
-    (s2, p) => !off2(s2) && ((s2.lost || []).some((q) => q.town === p.town && q.id === p.id) || placesOf2(s2).some((h2) => folkOf(h2).some((q) => q.town === p.town && q.id === p.id)))
+    (s2, p) => (s2.lost || []).some((q) => q.town === p.town && q.id === p.id) || placesOf2(s2).some((h2) => folkOf(h2).some((q) => q.town === p.town && q.id === p.id))
   );
   TALKS.push((s2, c, opt) => {
     const h2 = homeHere(s2);
@@ -35859,7 +35854,7 @@
     return true;
   };
   MORE.push((s2, h2, opt) => {
-    if (off2(s2) || !folkOf(h2).length) return;
+    if (!folkOf(h2).length) return;
     opt.push({
       id: "page",
       arg: "folk",
@@ -35870,7 +35865,7 @@
     });
   });
   PAGES.folk = (s2, h2) => {
-    const L5 = X28().lives, l2 = off2(s2) ? [] : folkOf(h2);
+    const L5 = X28().lives, l2 = folkOf(h2);
     if (!l2.length) return null;
     return {
       title: L5.title,
@@ -35883,7 +35878,7 @@
   };
   USES.along = (s2, id, h2) => {
     const q = folkOf(h2).find((k2) => k2.id === id);
-    if (!q || mateOf(s2) || off2(s2)) return false;
+    if (!q || mateOf(s2)) return false;
     h2.folk = h2.folk.filter((k2) => k2 !== q);
     join2(s2, q, { owes: 1, like: X28().lives.like, lives: h2.id });
     say(s2, fill6(s2, q, X28().lives.along.yes), "good");
@@ -35921,15 +35916,15 @@
     // (and the lamp is seen from further off: FAR)
   };
   COMING.push((s2, h2, days, out) => {
-    const l2 = off2(s2) || !livesIn(s2, h2) ? [] : folkOf(h2);
+    const l2 = !livesIn(s2, h2) ? [] : folkOf(h2);
     if (!l2.length) return;
     if (h2.owner !== (s2.travellers || 1)) return void out.push(fill6(s2, l2[0], X28().lives.heir));
     const q = l2[(h2.trips || 0) % l2.length], k2 = callOf(q).skill, B = X28().lives.by[k2];
     if (days >= B.days) out.push(fill6(s2, q, DONE[k2](s2, h2, q, B, days)));
   });
-  FAR.push((s2, h2) => !off2(s2) && folkOf(h2).some((q) => q.call === "song") ? 5 : 0);
+  FAR.push((s2, h2) => folkOf(h2).some((q) => q.call === "song") ? 5 : 0);
   BUILT2.push((s2, h2, step3) => {
-    if (step3.id !== "roof" || off2(s2)) return;
+    if (step3.id !== "roof") return;
     for (const o of placesOf2(s2))
       if (o !== h2)
         for (const q of folkOf(o).splice(0)) {
@@ -35945,7 +35940,7 @@
   var kinLost = (s2, p) => (s2.lost || []).find((q) => !q.told && q.town === p.town && (personById(s2, q.town, q.id) || {}).home === p.home);
   TALK_MORE.push({
     options(s2, p) {
-      const q = !off2(s2) && p.age !== "child" && kinLost(s2, p);
+      const q = p.age !== "child" && kinLost(s2, p);
       return q ? [{ id: "tellLost", label: X28().lost.tell.label.replace("{name}", q.name), go: X28().lost.tell.go, note: X28().lost.tell.note }] : [];
     },
     use(s2, p, id) {
@@ -35957,12 +35952,12 @@
     }
   });
   on("did", (s2, d) => {
-    if (d.id !== "move" || !s2.lost || !s2.lost.length || s2.over || off2(s2)) return;
+    if (d.id !== "move" || !s2.lost || !s2.lost.length || s2.over) return;
     const q = s2.lost.find((k2) => k2.area === s2.area && k2.i === here(s2));
     if (q) say(s2, fill6(s2, q, X28().lost.stone));
   });
   NOTES.push(
-    (s2) => off2(s2) ? [] : (s2.lost || []).map((q) => ({
+    (s2) => (s2.lost || []).map((q) => ({
       label: "Lost",
       text: fill6(s2, q, X28().lost.note, { day: q.day }) + (q.told ? "" : X28().lost.untold)
     }))
@@ -35970,7 +35965,6 @@
 
   // src/rules/mule.js
   var X29 = () => C.mule;
-  var off3 = (s2) => !!(s2.off && s2.off.company);
   for (const q of X29().rides) {
     C.bases.push({ id: q.id, name: q.name, wt: 0, w: 0, plain: true, mods: [], about: q.text });
     C.value[q.id] = q.price || 20;
@@ -35978,7 +35972,7 @@
   }
   var item = (s2) => s2.player && s2.player.items.find((i) => i.base === "mule");
   var outside2 = (s2) => !s2.realm && !s2.player.aloft && ["region", "town"].includes(areaRec(s2).kind);
-  var muleOf = (s2) => !off3(s2) && s2.mule && item(s2) ? s2.mule : null;
+  var muleOf = (s2) => s2.mule && item(s2) ? s2.mule : null;
   var dryFor = (s2, m) => (s2.time - m.drank) / 60;
   var fill7 = (m, t2, more) => {
     const q = Object.assign({ name: m ? m.name : "the mule" }, more);
@@ -35991,7 +35985,7 @@
     return l2[0];
   }
   function rideOf(s2) {
-    const it2 = !off3(s2) && s2.player.items.find((i) => X29().rides.some((q2) => q2.id === i.base)), q = it2 && byId(X29().rides, it2.base);
+    const it2 = s2.player.items.find((i) => X29().rides.some((q2) => q2.id === i.base)), q = it2 && byId(X29().rides, it2.base);
     return q ? { q, pulls: !q.mule || !!item(s2) } : null;
   }
   var GROUNDS = ["plain", "hill", "mountain", "forest", "river", "special"];
@@ -36027,7 +36021,7 @@
     return true;
   }
   on("did", (s2, d) => {
-    if (off3(s2) || !s2.char || !s2.player) return;
+    if (!s2.char || !s2.player) return;
     if (d.id === "nextTraveller") return void (delete s2.mule, delete s2.pet);
     const it2 = item(s2);
     if (!it2) return void delete s2.mule;
@@ -36090,7 +36084,7 @@
       tell2(s2, m, "mood", mood.says[clock(s2).day % mood.says.length]);
   });
   on("did", (s2, d) => {
-    if (d.id !== "move" || s2.over || off3(s2) || !s2.player) return;
+    if (d.id !== "move" || s2.over || !s2.player) return;
     const r = rideOf(s2);
     if (r && !r.pulls && s2.lone !== clock(s2).day) s2.lone = clock(s2).day, say(s2, X29().noMule, "bad");
   });
@@ -36119,7 +36113,7 @@
   SERVICES.push({
     options(s2, st, opt) {
       const q = X29().rides.find((k2) => k2.price);
-      if (st.kind === "stable" && !off3(s2) && item(s2) && !rideOf(s2))
+      if (st.kind === "stable" && item(s2) && !rideOf(s2))
         opt.push({ id: "ride", arg: q.id, label: "Buy a " + q.name.toLowerCase(), price: q.price, note: q.text });
     },
     use(s2, id, arg) {
@@ -36129,13 +36123,13 @@
       return true;
     }
   });
-  ASKS.beast = (s2) => !off3(s2) && (!!item(s2) || !!friendOf(s2));
+  ASKS.beast = (s2) => !!item(s2) || !!friendOf(s2);
   var petNow = (s2) => {
     const h2 = homeOf(s2);
-    return !off3(s2) && h2 && h2.pet && s2.pet && s2.pet.until > s2.time ? h2.pet : null;
+    return h2 && h2.pet && s2.pet && s2.pet.until > s2.time ? h2.pet : null;
   };
   on("did", (s2, d) => {
-    if (off3(s2) || s2.over || !s2.char || !s2.homes || !s2.homes.length) return;
+    if (s2.over || !s2.char || !s2.homes || !s2.homes.length) return;
     const h2 = homeOf(s2), at4 = homeHere(s2), S5 = X29().stable;
     if (at4 && livesIn(s2, at4) && d.id === "sleep" && has3(at4, "stable")) {
       if (muleOf(s2)) s2.mule.fresh = s2.time + X29().rested.hours * 60;
@@ -36166,22 +36160,20 @@
     );
   });
   COMING.push((s2, h2, days, out) => {
-    if (!off3(s2) && h2.pet && livesIn(s2, h2) && days >= 1 && h2.trips % 3 === 1) out.push(X29().stable.petHome.replace("{what}", "The " + h2.pet.name));
+    if (h2.pet && livesIn(s2, h2) && days >= 1 && h2.trips % 3 === 1) out.push(X29().stable.petHome.replace("{what}", "The " + h2.pet.name));
   });
   MORE.push((s2, h2, opt, text) => {
-    if (off3(s2) || !has3(h2, "stable") || !livesIn(s2, h2)) return;
+    if (!has3(h2, "stable") || !livesIn(s2, h2)) return;
     const n2 = [muleOf(s2) && muleOf(s2).name, h2.pet && "the " + h2.pet.name].filter(Boolean);
     if (n2.length) text.push(cap3(X29().stable.note.replace("{names}", listed(n2, " and "))));
   });
 
   // src/rules/book.js
-  SWITCHES.push(["stay", "Reasons to stay"]);
   var X30 = () => C.book;
-  var stayOff = (s2) => !!(s2.off && s2.off.stay);
   var bookOf = (s2) => s2.book = s2.book || { who: [], met: 0, kills: 0, saved: 0, tamed: [], great: [], mates: [] };
   var once = (list3, name) => list3.includes(name) || list3.push(name);
   on("did", (s2) => {
-    if (!s2.char || !s2.player || stayOff(s2)) return;
+    if (!s2.char || !s2.player) return;
     const b2 = bookOf(s2), n2 = s2.travellers || 1;
     let w = b2.who[b2.who.length - 1];
     if (!w || w.n !== n2) {
@@ -36197,23 +36189,23 @@
     if (c) once(b2.mates, c.name);
   });
   on("killed", (s2, d) => {
-    if (stayOff(s2) || !s2.char) return;
+    if (!s2.char) return;
     const b2 = bookOf(s2);
     b2.kills++;
     b2.met++;
   });
   on("metEnd", (s2, d) => {
-    if (stayOff(s2) || !s2.char) return;
+    if (!s2.char) return;
     const b2 = bookOf(s2);
     b2.met++;
     if (d.how === "tamed" && d.c) once(b2.tamed, theName(spOf(s2, d.c).name));
   });
-  on("quit", (s2, d) => !stayOff(s2) && s2.char && once(bookOf(s2).great, theName(spOf(s2, d.c).name)));
+  on("quit", (s2, d) => s2.char && once(bookOf(s2).great, theName(spOf(s2, d.c).name)));
   on("momentEnd", (s2, d) => {
-    if (!stayOff(s2) && d.over === "saved" && s2.char) bookOf(s2).saved++;
+    if (d.over === "saved" && s2.char) bookOf(s2).saved++;
   });
   on("levelEntered", (s2, d) => {
-    if (stayOff(s2) || !d.deep || !s2.char) return;
+    if (!d.deep || !s2.char) return;
     const b2 = bookOf(s2), q = deepById(s2, d.deep);
     if (q && (!b2.deep || d.level > b2.deep.level)) b2.deep = { name: q.name, level: d.level };
   });
@@ -36245,7 +36237,7 @@
     else add(T9.unheard);
     const sides = plotsOf(s2).filter((p) => p.done && p !== main).length;
     if (sides) add(count2(T9.sides, sides));
-    const h2 = homeOf(s2), folk = h2 && !off2(s2) ? folkOf(h2) : [];
+    const h2 = homeOf(s2), folk = h2 ? folkOf(h2) : [];
     if (h2) {
       const parts3 = steps().concat(C.home.more).filter((q) => has3(h2, q.id)).map((q) => q.name.replace(/^./, (c) => c.toLowerCase())), places2 = placesOf2(s2).length;
       add(fill8(places2 > 1 ? T9.homes : T9.home, { n: places2, name: h2.name, day: h2.since, parts: some(parts3, 6) }));
@@ -36255,7 +36247,7 @@
       });
       if (shelf.length) add(fill8(T9.shelf, { things: some(shelf, 3) }));
     }
-    const lost2 = off2(s2) ? [] : (s2.lost || []).map((q) => q.name), went = b2.mates.filter((q) => !lost2.includes(q) && !folk.some((f2) => f2.name === q));
+    const lost2 = (s2.lost || []).map((q) => q.name), went = b2.mates.filter((q) => !lost2.includes(q) && !folk.some((f2) => f2.name === q));
     if (went.length) add(fill8(T9.with, { names: some(went, 3) }));
     if (folk.length) add(count2(T9.folk, folk.length, { names: some(folk.map((q) => q.name), 3) }));
     if (lost2.length) add(count2(T9.lost, lost2.length, { names: some(lost2, 3) }));
@@ -36280,8 +36272,8 @@
 
   // src/rules/after.js
   var X31 = () => C.after;
-  var over = (s2) => s2.after && !stayOff(s2) ? s2.after : null;
-  var canStay = (s2) => !!(s2.over && s2.over.won && !stayOff(s2));
+  var over = (s2) => s2.after || null;
+  var canStay = (s2) => !!(s2.over && s2.over.won);
   function stayOn(s2) {
     if (!canStay(s2)) return false;
     const p = mainPlot(s2), relic = !p || p.kind === "relic";
@@ -36318,17 +36310,15 @@
   };
   var COUNT2 = {
     tell(s2) {
-      const l2 = off2(s2) ? [] : s2.lost || [], q = l2.find((k2) => !k2.told);
+      const l2 = s2.lost || [], q = l2.find((k2) => !k2.told);
       return l2.length ? { n: l2.length - l2.filter((k2) => !k2.told).length, of: l2.length, at: q && townAt2(s2, q.town) } : null;
     },
     home(s2) {
-      if (s2.off && s2.off.home) return null;
       const h2 = homeOf(s2), n2 = h2 ? steps().concat(C.home.more).filter((q) => has3(h2, q.id)).length : 0;
       const left = h2 ? openTo(s2, h2).length + steps().filter((q) => !has3(h2, q.id)).slice(1).length : steps().length;
       return { n: n2, of: n2 + left, at: homeAt(s2), text: h2 ? null : X31().aims.find((a2) => a2.id === "home").none };
     },
     folk(s2) {
-      if (off2(s2) || s2.off && s2.off.home) return null;
       const h2 = homeOf(s2);
       return { n: h2 && folkOf(h2).length ? 1 : 0, of: 1, at: h2 && !folkOf(h2).length ? null : homeAt(s2) };
     },
@@ -36466,10 +36456,10 @@
 
   // src/rules/callers.js
   var X32 = () => C.stay;
-  var callerOf = (s2) => s2.caller && !stayOff(s2) ? s2.caller : null;
+  var callerOf = (s2) => s2.caller || null;
   var entry = (id) => byId(X32().callers, id);
-  var lost = (s2) => off2(s2) ? [] : (s2.lost || []).filter((q) => !q.told);
-  var people = (s2, h2) => (off2(s2) ? [] : folkOf(h2)).concat(h2.near || []);
+  var lost = (s2) => (s2.lost || []).filter((q) => !q.told);
+  var people = (s2, h2) => folkOf(h2).concat(h2.near || []);
   var pickOf2 = (r, l2) => l2[Math.floor(r() * l2.length) % l2.length];
   function townOfHome(s2, h2) {
     const at4 = homeSpot(s2, h2);
@@ -36550,7 +36540,7 @@
     (s2.due = s2.due || []).push(n2);
   }
   COMING.push((s2, h2, days, out) => {
-    if (stayOff(s2) || !livesIn(s2, h2)) return;
+    if (!livesIn(s2, h2)) return;
     const N4 = X32().near;
     if (h2.owner !== (s2.travellers || 1)) {
       delete s2.caller;
@@ -36749,7 +36739,7 @@
     if (d)
       a2.push({ id: "townAsk", section: "caller", label: X32().button.replace("{name}", d.c.name), hint: fill9(s2, d.c, entry(d.c.id).role) });
   });
-  var woeOf = (s2, h2) => s2.woe && !stayOff(s2) && h2 && s2.woe.home === h2.id ? s2.woe : null;
+  var woeOf = (s2, h2) => s2.woe && h2 && s2.woe.home === h2.id ? s2.woe : null;
   function woeOver(s2, h2, tell3) {
     const w = woeOf(s2, h2);
     if (!w || clock(s2).day < w.due) return false;
@@ -36760,7 +36750,7 @@
     return true;
   }
   MORE.push((s2, h2, opt, text) => {
-    if (stayOff(s2) || !livesIn(s2, h2)) return;
+    if (!livesIn(s2, h2)) return;
     const w = woeOf(s2, h2);
     if (w && !w.done) {
       text.push(fill9(s2, w, byId(X32().woes, w.id).note));
@@ -36777,7 +36767,7 @@
     if (s2.woe === w) w.done = 1;
     return true;
   };
-  var mayBowl = (s2, h2) => !stayOff(s2) && !h2.bowl && has3(h2, "bed") && (h2.site === "spring" || has3(h2, "well")) && (senses2(s2).road || (h2.near || []).length > 0);
+  var mayBowl = (s2, h2) => !h2.bowl && has3(h2, "bed") && (h2.site === "spring" || has3(h2, "well")) && (senses2(s2).road || (h2.near || []).length > 0);
   USES.bowl = (s2, a2, h2) => {
     if (!mayBowl(s2, h2) || !livesIn(s2, h2)) return false;
     h2.bowl = 1;
@@ -36788,7 +36778,7 @@
   var sold = (k2) => k2.sells.item || k2.sells.goods || k2.sells.mats;
   var soldName = (k2) => (k2.sells.item ? byId(C.bases, k2.sells.item) : k2.sells.goods ? goodOf(k2.sells.goods) : byId(C.crafting.mats, k2.sells.mats)).name.toLowerCase();
   PAGES.near = (s2, h2) => {
-    const N4 = X32().near, l2 = stayOff(s2) ? [] : h2.near || [];
+    const N4 = X32().near, l2 = h2.near || [];
     if (!l2.length) return null;
     const has5 = (q) => q.trip !== h2.trips, w = (q, t2) => fill9(s2, q, t2.replace("{role}", craftOf(q).role).replace("{day}", q.day).replace("{say}", craftOf(q).say).replace("{what}", soldName(craftOf(q))));
     return {
@@ -36801,7 +36791,7 @@
   };
   USES.nearBuy = (s2, id, h2) => {
     const q = (h2.near || []).find((k3) => k3.id === id && k3.trip !== h2.trips), p = s2.player, k2 = q && craftOf(q);
-    if (!q || stayOff(s2)) return false;
+    if (!q) return false;
     if (p.coin < k2.price) return say(s2, "You cannot afford that."), false;
     p.coin -= k2.price;
     q.trip = h2.trips;
@@ -36813,9 +36803,9 @@
     say(s2, fill9(s2, q, X32().near.got), "good");
     return true;
   };
-  FAR.push((s2, h2) => stayOff(s2) ? 0 : (h2.near || []).length * X32().near.far);
+  FAR.push((s2, h2) => (h2.near || []).length * X32().near.far);
   on("did", (s2, d) => {
-    if (stayOff(s2) || !s2.char || !s2.player || s2.over || !(s2.caller || s2.woe || s2.homes)) return;
+    if (!s2.char || !s2.player || s2.over || !(s2.caller || s2.woe || s2.homes)) return;
     const h2 = homeOf(s2), at4 = h2 && homeHere(s2) === h2;
     if (s2.caller && (!h2 || s2.time > s2.caller.t + X32().call.hours * 60)) {
       const c = s2.caller, q2 = entry(c.id);
@@ -36861,7 +36851,7 @@
   var mine = (s2, w) => w.kind === "goods" ? (s2.player.goods || {})[w.id] || 0 : s2.player.items.filter((i) => i.base === w.id && !i.eq && !i.art).length;
   var inStock = (t2, w) => w.kind === "item" && (t2.stock || []).some((i) => i.base === w.id);
   function atShop(s2) {
-    if (stayOff(s2) || s2.realm || s2.combat || !s2.char) return null;
+    if (s2.realm || s2.combat || !s2.char) return null;
     const rec = areaRec(s2), shop = rec.kind === "house" ? rec.b.kind === "shop" : inTown(s2) && (siteHere(s2) || {}).kind === "shop";
     return shop && !curTown(s2).realm && doorNow(s2, rec.kind === "house" ? rec.town : s2.area, "shop") !== "shut" ? curTown(s2) : null;
   }
@@ -36921,10 +36911,10 @@
     const t2 = atShop(s2);
     if (t2) a2.push({ id: "townAsk", section: "want", label: fill10(X33().label, { town: t2.name }), hint: X33().hint });
   });
-  var routes = (s2) => stayOff(s2) ? [] : allTowns(s2).filter((t2) => asksOf(t2).route !== void 0);
+  var routes = (s2) => allTowns(s2).filter((t2) => asksOf(t2).route !== void 0);
   NOTES.push((s2) => {
     const N4 = X33().note;
-    if (stayOff(s2) || s2.realm) return [];
+    if (s2.realm) return [];
     return allTowns(s2).filter((t2) => asksOf(t2).told).map((t2) => {
       const w = wantOf(s2, t2), o = { town: t2.name, What: whatOf(w).replace(/^./, (c) => c.toUpperCase()), pay: payFor(s2, t2, w), day: asksOf(t2).day }, rests = clock(s2).day < (asksOf(t2).day || 0);
       return {
@@ -41729,10 +41719,10 @@ transformed.z += sin(windTime * 0.9 + wph * 1.7) * wk * 0.6;`
     return out;
   }
   var _s2 = [0, 0, 0];
-  function skin(a2, y, off5, wide) {
+  function skin(a2, y, off, wide) {
     section(y, _s2);
     const w = _s2[0] * (wide || 1), mid = (_s2[1] + _s2[2]) / 2, half = (_s2[1] - _s2[2]) / 2, s2 = Math.sin(a2), c = Math.cos(a2), e = 0.93;
-    return [Math.sign(s2) * Math.pow(Math.abs(s2), e) * (w + off5), y, mid + Math.sign(c) * Math.pow(Math.abs(c), e) * (half + off5)];
+    return [Math.sign(s2) * Math.pow(Math.abs(s2), e) * (w + off), y, mid + Math.sign(c) * Math.pow(Math.abs(c), e) * (half + off)];
   }
   var gauss = (x, s2) => Math.exp(-(x * x) / (2 * s2 * s2));
   function headGeo(L5) {
@@ -41803,8 +41793,8 @@ transformed.z += sin(windTime * 0.9 + wph * 1.7) * wk * 0.6;`
     for (let r = 0; r <= rows; r++) {
       const t2 = r / rows, y = y0 + (y1 - y0) * (o.even ? t2 : t2 * t2 * 0.35 + t2 * 0.65);
       for (let c = 0; c < seg2; c++) {
-        const a2 = c / seg2 * Math.PI * 2, k2 = sstep(-4e-3, 0.012, over2(a2 > Math.PI ? a2 - Math.PI * 2 : a2, y)), off5 = k2 > 0 ? thick(a2 > Math.PI ? a2 - Math.PI * 2 : a2, y) * k2 - 4e-3 * (1 - k2) : -6e-3, p = skin(a2, y, off5);
-        if (y > 0.09) p[1] += off5 * sstep(0.08, 0.121, y) * 1.1;
+        const a2 = c / seg2 * Math.PI * 2, k2 = sstep(-4e-3, 0.012, over2(a2 > Math.PI ? a2 - Math.PI * 2 : a2, y)), off = k2 > 0 ? thick(a2 > Math.PI ? a2 - Math.PI * 2 : a2, y) * k2 - 4e-3 * (1 - k2) : -6e-3, p = skin(a2, y, off);
+        if (y > 0.09) p[1] += off * sstep(0.08, 0.121, y) * 1.1;
         pos.push(...p);
       }
     }
@@ -47092,8 +47082,8 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
     for (let i = 0; i < rows; i++) hs.push(1 + (r() - 0.5) * (o.vary || 0)), tot += hs[i];
     for (let i = 0; i < rows; i++) {
       hs[i] *= U3 / tot;
-      const n3 = per, off5 = (i % 2 * 0.5 + (r() - 0.5) * (o.jag || 0)) * (U3 / n3), c = [];
-      for (let j = 0; j < n3; j++) c.push(off5 + (j + (r() - 0.5) * (o.cut || 0)) * U3 / n3);
+      const n3 = per, off = (i % 2 * 0.5 + (r() - 0.5) * (o.jag || 0)) * (U3 / n3), c = [];
+      for (let j = 0; j < n3; j++) c.push(off + (j + (r() - 0.5) * (o.cut || 0)) * U3 / n3);
       cuts.push(c.map((x) => ({ x, tone: r(), light: r(), chip: r() })));
     }
     const n1 = noiseField(B.px, 8, 7 + rows), n2 = noiseField(B.px, 8, 57 + rows), wob = o.wob || 0, gap = o.gap || 1.5, rad = o.rad || 3;
@@ -47350,7 +47340,7 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
       const yy = U3 - y;
       let row = Math.floor(yy / h2), best = null;
       for (const q of [row - 1, row]) {
-        const off5 = (q % 2 + 2) % 2 * 0.5, cx = Math.floor(x / w - off5), fx = (x / w - off5 - cx - 0.5) * w, fy = yy - q * h2, tip = h2 * 1.36, rad = w * 0.5, cy = tip - rad * (0.6 + round2 * 0.4), d = fy < cy ? Math.min(rad - Math.abs(fx), tip) : rad - Math.hypot(fx, (fy - cy) * (rad / (tip - cy)));
+        const off = (q % 2 + 2) % 2 * 0.5, cx = Math.floor(x / w - off), fx = (x / w - off - cx - 0.5) * w, fy = yy - q * h2, tip = h2 * 1.36, rad = w * 0.5, cy = tip - rad * (0.6 + round2 * 0.4), d = fy < cy ? Math.min(rad - Math.abs(fx), tip) : rad - Math.hypot(fx, (fy - cy) * (rad / (tip - cy)));
         if (d > 0 || q === row) {
           best = {
             d,
@@ -51694,7 +51684,7 @@ diffuseColor *= texture2D(map, vec2(pc.x * cos(vTurn) - pc.y * sin(vTurn), -pc.x
       yield;
       const rb = ruled.find((x) => x.x0 === b2.x0 && x.y0 === b2.y0);
       if (rb) {
-        const cx2 = (edge(b2.x0) + edge(b2.x1 + 1)) / 2, cz2 = (edge(b2.y0) + edge(b2.y1 + 1)) / 2, off5 = rb.door.side === "n" || rb.door.side === "s" ? at4(rb.door.x) - cx2 : at4(rb.door.y) - cz2;
+        const cx2 = (edge(b2.x0) + edge(b2.x1 + 1)) / 2, cz2 = (edge(b2.y0) + edge(b2.y1 + 1)) / 2, off = rb.door.side === "n" || rb.door.side === "s" ? at4(rb.door.x) - cx2 : at4(rb.door.y) - cz2;
         building(K2, st, r, {
           cx: cx2,
           cz: cz2,
@@ -51703,7 +51693,7 @@ diffuseColor *= texture2D(map, vec2(pc.x * cos(vTurn) - pc.y * sin(vTurn), -pc.x
           kind: ["elder", "inn", "shop"].includes(rb.kind) ? rb.kind : null,
           sign: rb.kind,
           door: rb.door.side,
-          doorOff: off5,
+          doorOff: off,
           open: true
         });
         continue;
@@ -51869,8 +51859,7 @@ diffuseColor *= texture2D(map, vec2(pc.x * cos(vTurn) - pc.y * sin(vTurn), -pc.x
   var D3 = 4.4;
   var WALL2 = 2.7;
   var WORK = { smith: "anvil", weaver: "clothline", baker: "barrel", herbwife: "planter", tanner: "crates", sawyer: "woodpile" };
-  var off4 = (S5) => !!(S5.off && S5.off.stay);
-  var list = (S5, at4) => off4(S5) || !at4.h.near ? [] : at4.h.near;
+  var list = (S5, at4) => at4.h.near || [];
   var SPOTS2 = /* @__PURE__ */ new Map();
   function nearSpots(S5, at4) {
     const l2 = list(S5, at4);
@@ -51911,8 +51900,8 @@ diffuseColor *= texture2D(map, vec2(pc.x * cos(vTurn) - pc.y * sin(vTurn), -pc.x
     }
     return false;
   }
-  var stonesUp = (S5, at4) => at4.lived && S5.woe && S5.woe.id === "stones" && !S5.woe.done && S5.woe.home === at4.h.id && !off4(S5);
-  var nearKey = (S5, at4) => off4(S5) ? "" : (at4.h.near || []).map((q) => q.id).join() + (at4.h.bowl ? "b" : "") + (stonesUp(S5, at4) ? "s" : "");
+  var stonesUp = (S5, at4) => at4.lived && S5.woe && S5.woe.id === "stones" && !S5.woe.done && S5.woe.home === at4.h.id;
+  var nearKey = (S5, at4) => (at4.h.near || []).map((q) => q.id).join() + (at4.h.bowl ? "b" : "") + (stonesUp(S5, at4) ? "s" : "");
   function cottage(S5, at4, n2, i) {
     const biome = R.byId(R.C.biomes, S5.areas[at4.h.area].biome), st = Object.assign({}, styleOf(S5, null, biome)), K2 = kits(st), r = dice2(n2.q.seed), g = new THREE.Group(), hot2 = st.climate === "hot", wallTex = (st.wallMix || [st.walls])[i % (st.wallMix || [1]).length] || st.walls, wcol = st.wall[(i + 1) % st.wall.length], col = st.roofCol[(i + 1) % st.roofCol.length];
     if (Q2.lite) for (const k2 of ["wood", "stone", "roof", "wall"]) K2[k2].add = (...q) => (K2.plain.add(...q), K2[k2]);
@@ -51945,7 +51934,7 @@ diffuseColor *= texture2D(map, vec2(pc.x * cos(vTurn) - pc.y * sin(vTurn), -pc.x
       g.add(c);
     });
     let any = false;
-    if (at4.h.bowl && !off4(S5)) {
+    if (at4.h.bowl) {
       const x = -3.2, z = 6.6, y = lift(x, z);
       k2.add(P5.box(1.1, 0.6, 0.8), "#8e8a82", { x, y: y + 0.1, z, ry: 0.3 }, { edge: 0.4 });
       k2.add(P5.cyl(0.26, 0.15, 0.16, 10), "#7a5836", { x: x - 0.18, y: y + 0.48, z });
@@ -53602,8 +53591,8 @@ diffuseColor *= texture2D(map, vec2(pc.x * cos(vTurn) - pc.y * sin(vTurn), -pc.x
           const far = 28 * (g.dir % 2 ? Math.SQRT2 : 1);
           for (let k2 = 0; k2 * STEP2 < far; k2++) {
             if (pool && k2 * STEP2 < pool) continue;
-            const off5 = lane + (k2 % 2 ? shape.apart : -shape.apart);
-            lay(x0 + ux * k2 * STEP2 - uz * off5, z0 + uz * k2 * STEP2 + ux * off5, Math.atan2(-ux, -uz), fade);
+            const off = lane + (k2 % 2 ? shape.apart : -shape.apart);
+            lay(x0 + ux * k2 * STEP2 - uz * off, z0 + uz * k2 * STEP2 + ux * off, Math.atan2(-ux, -uz), fade);
           }
         }
       }
@@ -57705,8 +57694,8 @@ void main(){
         TH4,
         solid,
         (u2, v, d) => {
-          const y = v - 1, a2 = Math.max(0, y) / 5.2, bump = rough ? (hash4(Math.round(u2 * 9), Math.round(v * 9), me + d) - 0.5) * 2 * rough : 0, off5 = d * (o.t || TH4) / 2 - (d > 0 ? lean * a2 : 0) + bump;
-          return [x0 + ux * u2 - uz * off5, y, z0 + uz * u2 + ux * off5];
+          const y = v - 1, a2 = Math.max(0, y) / 5.2, bump = rough ? (hash4(Math.round(u2 * 9), Math.round(v * 9), me + d) - 0.5) * 2 * rough : 0, off = d * (o.t || TH4) / 2 - (d > 0 ? lean * a2 : 0) + bump;
+          return [x0 + ux * u2 - uz * off, y, z0 + uz * u2 + ux * off];
         },
         (v, up, back3) => {
           const y = v - 1, h2 = stoneAt3(y, up, back3);
@@ -59051,7 +59040,7 @@ void main(){
           R.sealOpen(S5, m.door.id) && m.kind !== "gate"
         );
       if (m.kind === "gate") continue;
-      const wayside = m.kind === "stone" || m.kind === "picture", off5 = m.kind === "ruin" ? [9.5, 9.5] : m.kind === "spring" ? [6.4, 4.2] : m.kind === "well" ? [4.4, 3.2] : m.kind === "cave" ? [5.2, 9] : wayside ? [0, 0] : [3.4, 1.4], [x, y, z] = at4(m.k, off5[0], off5[1]), main = m.kind === "ruin" ? [m.lines[0].t, (m.lines.find((l2) => l2.claim || l2.axis) || m.lines[1]).t] : [m.lines[0].t], rows = m.kind === "stone" ? m.lines[0].t.map((w) => [w]) : main.flatMap(rowsOf), wide = Math.max(...rows.map((r) => r.length)), cell = m.kind === "stone" ? 0.72 : wide > 2 ? 0.62 : wide > 1 ? 0.7 : 1;
+      const wayside = m.kind === "stone" || m.kind === "picture", off = m.kind === "ruin" ? [9.5, 9.5] : m.kind === "spring" ? [6.4, 4.2] : m.kind === "well" ? [4.4, 3.2] : m.kind === "cave" ? [5.2, 9] : wayside ? [0, 0] : [3.4, 1.4], [x, y, z] = at4(m.k, off[0], off[1]), main = m.kind === "ruin" ? [m.lines[0].t, (m.lines.find((l2) => l2.claim || l2.axis) || m.lines[1]).t] : [m.lines[0].t], rows = m.kind === "stone" ? m.lines[0].t.map((w) => [w]) : main.flatMap(rowsOf), wide = Math.max(...rows.map((r) => r.length)), cell = m.kind === "stone" ? 0.72 : wide > 2 ? 0.62 : wide > 1 ? 0.7 : 1;
       stoneAt2(K2, cuts, rows, {
         x,
         y,
@@ -60663,24 +60652,24 @@ void main() {
     const at0 = [0];
     for (let i = 1; i < pts.length; i++) at0.push(at0[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
     const L5 = at0[at0.length - 1], o = pts[pts.length >> 1], r = dice(Math.round(o.x * 3 + o.z * 7)), pick2 = (a2) => a2[Math.floor(r() * a2.length)];
-    const at4 = (s2, off5) => {
+    const at4 = (s2, off) => {
       s2 = Math.max(0, Math.min(L5, s2));
       let i = 1;
       while (i < pts.length - 1 && at0[i] < s2) i++;
       const a2 = pts[i - 1], b2 = pts[i], l2 = at0[i] - at0[i - 1] || 1, t2 = (s2 - at0[i - 1]) / l2, dx = (b2.x - a2.x) / l2, dz = (b2.z - a2.z) / l2;
       return {
-        x: a2.x + (b2.x - a2.x) * t2 - dz * (off5 || 0) - o.x,
-        z: a2.z + (b2.z - a2.z) * t2 + dx * (off5 || 0) - o.z,
+        x: a2.x + (b2.x - a2.x) * t2 - dz * (off || 0) - o.x,
+        z: a2.z + (b2.z - a2.z) * t2 + dx * (off || 0) - o.z,
         y: a2.y + (b2.y - a2.y) * t2 - o.y,
         ry: Math.atan2(dx, dz),
         rx: -Math.atan2(b2.y - a2.y, l2)
       };
     };
-    const k2 = kit(), T9 = tools(k2), put5 = (s2, off5, up, more) => {
-      const q = at4(s2, off5);
+    const k2 = kit(), T9 = tools(k2), put5 = (s2, off, up, more) => {
+      const q = at4(s2, off);
       return Object.assign(q, { y: q.y + up }, more);
-    }, floor2 = (s2, off5) => {
-      const q = at4(s2, off5);
+    }, floor2 = (s2, off) => {
+      const q = at4(s2, off);
       return Math.max(q.y - 9, bed2(q.x + o.x, q.z + o.z) - o.y - 0.6);
     }, both2 = (f2) => (f2(-1), f2(1));
     if (!stone) {
@@ -62991,8 +62980,8 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
       if (st.kind !== "beacon") g.rotation.y = site.k % 7 * 0.9;
       return g;
     }
-    const far = [], kind2 = R.areaRec(S5).kind, inTown2 = kind2 === "town" || kind2 === "house", me = timed && (inTown2 ? towns.find((t2) => t2.here) : { x: centre(S5.player.x), z: centre(S5.player.y) }), off5 = (q2) => me ? Math.hypot(centre(q2.x) - me.x, centre(q2.y) - me.z) : 0;
-    for (const site of land3.sites.slice().sort((a2, b2) => off5(a2) - off5(b2))) {
+    const far = [], kind2 = R.areaRec(S5).kind, inTown2 = kind2 === "town" || kind2 === "house", me = timed && (inTown2 ? towns.find((t2) => t2.here) : { x: centre(S5.player.x), z: centre(S5.player.y) }), off = (q2) => me ? Math.hypot(centre(q2.x) - me.x, centre(q2.y) - me.z) : 0;
+    for (const site of land3.sites.slice().sort((a2, b2) => off(a2) - off(b2))) {
       if (site.st.kind !== "spring") yield;
       const st = site.st, x = centre(site.x), z = centre(site.y);
       if (st.kind === "spring") {
@@ -63005,7 +62994,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
         group2.add(w);
         continue;
       }
-      if (off5(site) > LATER) {
+      if (off(site) > LATER) {
         far.push(() => placeG(site, x, z));
         continue;
       }
@@ -63161,7 +63150,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
     }
   }
   function drawArea(id, kind2, nb, L5) {
-    const map = R.mapOf(V.S, id), current = id === V.S.area, indoor = kind2 !== "region", ts = kind2 === "town" ? TOWN_TS : kind2 === "house" ? HT : kind2 === "vault" ? G3.ts : TS2, half = R.W * ts / 2, off5 = indoor ? ts / 28 : 1;
+    const map = R.mapOf(V.S, id), current = id === V.S.area, indoor = kind2 !== "region", ts = kind2 === "town" ? TOWN_TS : kind2 === "house" ? HT : kind2 === "vault" ? G3.ts : TS2, half = R.W * ts / 2, off = indoor ? ts / 28 : 1;
     const at4 = (k2, dx, dz) => {
       let x = (k2 % R.W + 0.5) * ts - half + (dx || 0) + (nb ? nb.x : 0), z = (Math.floor(k2 / R.W) + 0.5) * ts - half + (dz || 0) + (nb ? nb.z : 0), y = 0;
       if (kind2 === "town") {
@@ -63234,7 +63223,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
       if (+k2 === camp) continue;
       const d = map.depots[k2];
       if (d.items.length && d.items.every((i) => i.thing) && !(d.water > 0) && !(d.fuel > 0)) continue;
-      const relic = d.items.some((i) => i.base === "relic"), [x, y, z] = at4(+k2, 3.5 * off5, 2.5 * off5);
+      const relic = d.items.some((i) => i.base === "relic"), [x, y, z] = at4(+k2, 3.5 * off, 2.5 * off);
       if (relic) {
         dynGroup.add(box2(1.2, 1, 1.2, std(7827818), x, y + 0.5, z));
         const r = new THREE.Mesh(new THREE.OctahedronGeometry(0.35), glow(16765562, 1));
@@ -63278,7 +63267,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
         y = footing(x, z);
         g.rotation.y = P4.yaw;
       } else {
-        [x, y, z] = at4(c.y * R.W + c.x, -4 * off5, -5 * off5);
+        [x, y, z] = at4(c.y * R.W + c.x, -4 * off, -5 * off);
         g.rotation.y = Math.atan2(P4.x - x, P4.z - z);
       }
       if (!indoor)
@@ -63844,7 +63833,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
     }
   }
   function keepPage(s2) {
-    if (!s2 || !s2.char || s2.off && s2.off.stay || !s2.book || R.clock(s2).day < 3 && !s2.over) return;
+    if (!s2 || !s2.char || !s2.book || R.clock(s2).day < 3 && !s2.over) return;
     const id = s2.seed + ":" + ((s2.book.who[0] || {}).name || "");
     try {
       const l2 = pages().filter((q) => q.id !== id);
@@ -65819,12 +65808,8 @@ void main() {
     if (V.S.over && V.S.over.won && R.themeOf(V.S) === "feline")
       setTimeout(() => catSplash({ title: "PURRFECT VICTORY", sub: "The cats are pleased. Briefly.", ms: 5e3 }), 300);
     const c = R.clock(V.S), won = V.S.over.won, left = R.livesLeft(V.S), who2 = R.charTitle(V.S.char), dist = V.S.after ? "" : ", with this still undone: " + R.objective(V.S).text.toLowerCase(), lostTo = V.S.after ? "No one is left to send. The world goes on without you, as it did before." : "No one is left to send, and this world is lost.";
-    const stay = !(V.S.off && V.S.off.stay), page2 = stay ? pageBody(btn2, R.lastPage(V.S)) : [];
-    if (stay) keepPage(V.S);
-    const world2 = el("p", {
-      cls: "note",
-      text: "This world: " + R.biomeOf(V.S).name + ", shrine of " + R.godOf(V.S).name + ". Its people were " + R.civOf(V.S).name + ". Seed " + V.S.seed + "." + (V.S.cheated ? " Walked in god mode: this " + (won ? "win" : "run") + " does not count." : "")
-    });
+    const page2 = pageBody(btn2, R.lastPage(V.S));
+    keepPage(V.S);
     const ways = el("div", { cls: "row" }, [
       btn2("New world", () => openNewWorld(), "primary"),
       R.canStay(V.S) ? btn2("Stay in this world", stayHere, "primary") : null,
@@ -65837,8 +65822,6 @@ void main() {
           el("p", {
             text: V.S.over.ending || who2 + " carried it to the " + V.S.quest.dest + "."
           }),
-          stay ? null : el("p", { text: who2 + ", on day " + c.day + ", traveller " + V.S.travellers + " of this world." }),
-          stay ? null : world2,
           ways,
           R.canStay(V.S) ? el("p", { cls: "note", text: "Stay, and the world goes on, and knows what you did in it." }) : null,
           ...page2
@@ -65861,7 +65844,6 @@ void main() {
     else
       openModal(V.S.after ? "The last of them" : "The beacon goes dark", [
         el("p", { text: who2 + " died on day " + c.day + dist + ". " + lostTo }),
-        stay ? null : world2,
         el("div", { cls: "row" }, [btn2("New world", () => openNewWorld(), "primary")]),
         ...page2
       ]);
@@ -66436,7 +66418,6 @@ void main() {
         ];
       })(),
       ...(() => {
-        if (V.S.off && V.S.off.stay) return [];
         const l2 = R.aims(V.S);
         return [
           V.S.after ? el("h3", { text: R.C.after.title }) : null,

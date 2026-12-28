@@ -1,5 +1,5 @@
 /* More of company (commission 13): what they think of what you do, being hurt, losing each other in bad weather, somebody
-   who owes you, and coming to live at your home. Content: content/company.js. Switch: `company`.
+   who owes you, and coming to live at your home. Content: content/company.js.
 
    Kept on whoever is with you (s.company[0], company.js):
      like     what they think of you by now      day    { deed: the day they last had something to say about it }
@@ -23,7 +23,6 @@ import {
   callingFor,
   companyFill,
   companyJoin,
-  companyOff,
   mateHere,
   mateOf,
   partWith,
@@ -214,7 +213,7 @@ ON_WAY.unshift((s, c, d) => {
 
 /* ---------- somebody who owes you ---------- */
 function offer(s) {
-  if (companyOff(s) || mateOf(s) || s.over) return;
+  if (mateOf(s) || s.over) return;
   const near = townInRegion(s, outdoorRec(s).id),
     towns = (near ? [near] : []).concat(allTowns(s).filter((t) => t !== near));
   for (const t of towns.slice(0, 4)) {
@@ -231,7 +230,7 @@ function offer(s) {
 const owed = (s, p, t) => companyFill(s, { town: p.town, name: p.name }, t, { role: p.role });
 const owingNow = (s) => {
   const o = s.owing;
-  if (!o || companyOff(s) || mateOf(s) || s.time > o.until || !inOverworld(s) || s.player.aloft) return null;
+  if (!o || mateOf(s) || s.time > o.until || !inOverworld(s) || s.player.aloft) return null;
   const p = personById(s, o.town, o.id);
   return p && !ABSENT.some((f) => f(s, p)) ? p : null;
 };
@@ -274,9 +273,8 @@ ACTIONS.push((s, st, a) => {
 const folkOf = (h) => (h && h.folk) || [];
 ABSENT.push(
   (s, p) =>
-    !companyOff(s) &&
-    ((s.lost || []).some((q) => q.town === p.town && q.id === p.id) ||
-      placesOf(s).some((h) => folkOf(h).some((q) => q.town === p.town && q.id === p.id))),
+    (s.lost || []).some((q) => q.town === p.town && q.id === p.id) ||
+    placesOf(s).some((h) => folkOf(h).some((q) => q.town === p.town && q.id === p.id)),
 );
 TALKS.push((s, c, opt) => {
   const h = homeHere(s);
@@ -296,7 +294,7 @@ TALK_USES.settle = (s, c, tell) => {
   return true;
 };
 MORE.push((s, h, opt) => {
-  if (companyOff(s) || !folkOf(h).length) return;
+  if (!folkOf(h).length) return;
   opt.push({
     id: 'page',
     arg: 'folk',
@@ -307,7 +305,7 @@ MORE.push((s, h, opt) => {
 });
 PAGES.folk = (s, h) => {
   const L = X().lives,
-    l = companyOff(s) ? [] : folkOf(h);
+    l = folkOf(h);
   if (!l.length) return null;
   return {
     title: L.title,
@@ -320,7 +318,7 @@ PAGES.folk = (s, h) => {
 };
 USES.along = (s, id, h) => {
   const q = folkOf(h).find((k) => k.id === id);
-  if (!q || mateOf(s) || companyOff(s)) return false;
+  if (!q || mateOf(s)) return false;
   h.folk = h.folk.filter((k) => k !== q);
   companyJoin(s, q, { owes: 1, like: X().lives.like, lives: h.id });
   say(s, companyFill(s, q, X().lives.along.yes), 'good');
@@ -361,7 +359,7 @@ const DONE = {
   song: (s, h, q, B) => B.text, // (and the lamp is seen from further off: FAR)
 };
 COMING.push((s, h, days, out) => {
-  const l = companyOff(s) || !livesIn(s, h) ? [] : folkOf(h);
+  const l = !livesIn(s, h) ? [] : folkOf(h);
   if (!l.length) return;
   if (h.owner !== (s.travellers || 1)) return void out.push(companyFill(s, l[0], X().lives.heir));
   // one of them has something to show for it, by turns; nothing for a walk round the house
@@ -370,10 +368,10 @@ COMING.push((s, h, days, out) => {
     B = X().lives.by[k];
   if (days >= B.days) out.push(companyFill(s, q, DONE[k](s, h, q, B, days)));
 });
-FAR.push((s, h) => (!companyOff(s) && folkOf(h).some((q) => q.call === 'song') ? 5 : 0));
+FAR.push((s, h) => (folkOf(h).some((q) => q.call === 'song') ? 5 : 0));
 // They come over when you move, once there is a roof to come to.
 BUILT.push((s, h, step) => {
-  if (step.id !== 'roof' || companyOff(s)) return;
+  if (step.id !== 'roof') return;
   for (const o of placesOf(s))
     if (o !== h)
       for (const q of folkOf(o).splice(0)) {
@@ -392,7 +390,7 @@ ON_PART.push((s, c) => {
 const kinLost = (s, p) => (s.lost || []).find((q) => !q.told && q.town === p.town && (personById(s, q.town, q.id) || {}).home === p.home); // prettier-ignore
 TALK_MORE.push({
   options(s, p) {
-    const q = !companyOff(s) && p.age !== 'child' && kinLost(s, p);
+    const q = p.age !== 'child' && kinLost(s, p);
     return q ? [{ id: 'tellLost', label: X().lost.tell.label.replace('{name}', q.name), go: X().lost.tell.go, note: X().lost.tell.note }] : []; // prettier-ignore
   },
   use(s, p, id) {
@@ -404,17 +402,15 @@ TALK_MORE.push({
   },
 });
 on('did', (s, d) => {
-  if (d.id !== 'move' || !s.lost || !s.lost.length || s.over || companyOff(s)) return;
+  if (d.id !== 'move' || !s.lost || !s.lost.length || s.over) return;
   const q = s.lost.find((k) => k.area === s.area && k.i === here(s));
   if (q) say(s, companyFill(s, q, X().lost.stone));
 });
 NOTES.push((s) =>
-  companyOff(s)
-    ? []
-    : (s.lost || []).map((q) => ({
-        label: 'Lost',
-        text: companyFill(s, q, X().lost.note, { day: q.day }) + (q.told ? '' : X().lost.untold),
-      })),
+  (s.lost || []).map((q) => ({
+    label: 'Lost',
+    text: companyFill(s, q, X().lost.note, { day: q.day }) + (q.told ? '' : X().lost.untold),
+  })),
 );
 
 export { folkOf };

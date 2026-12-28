@@ -1,5 +1,5 @@
 /* A home that grows (commission 13): what is added to it once there is a bed, what was in its ground, moving to another
-   place, and the stones of those who lived there. Content: content/home.js (`more` and what follows it). Switch: `home`.
+   place, and the stones of those who lived there. Content: content/home.js (`more` and what follows it).
 
    Each addition does one thing, for the next journey, and none of them earns anything while you stand there: the garden
    grows by the days you were away, the tower shows one new place for each time you come home, the shrine mends what you
@@ -298,7 +298,7 @@ COMING.push((s, h, days, out) => {
   }
 });
 on('did', (s, d) => {
-  if ((s.off && s.off.home) || !s.homes || !s.homes.length || !s.char || !s.player) return;
+  if (!s.homes || !s.homes.length || !s.char || !s.player) return;
   const h = homeOf(s),
     at = homeHere(s);
   if (d.id === 'nextTraveller') {
