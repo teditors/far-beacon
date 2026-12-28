@@ -62,6 +62,9 @@ const STEPPERS = [];
 // MEETINGS: { start(s, c, first), attack(s), flee(s), turn(s) } for a piece that plays a meeting with a creature its own way
 // (commission 12: encounters.js): the first whose start returns true has it, and s.combat.enc is set while it lasts.
 const MEETINGS = [];
+// ANSWERS: functions (s, form, calm) => more answers for a meeting with that kind of creature, in the form of
+// content/encounters.js (commission 12: callings.js).
+const ANSWERS = [];
 const SWITCHES = [];
 // Keep only the switches there still are: a piece merged for good is always on, whatever an old save had chosen.
 const liveOff = (off) => {
@@ -73,6 +76,7 @@ const worldNotes = (s) => NOTES.flatMap((fn) => fn(s) || []);
 export {
   STEPPERS,
   MEETINGS,
+  ANSWERS,
   AFTER_LOAD,
   ENTRANCES,
   OBJECTIVES,

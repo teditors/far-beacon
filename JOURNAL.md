@@ -10,8 +10,50 @@ The brief (COMMISSION.md): the wild answers back. Danger with depth: creatures w
 decisions; a journey that changes. Under way, one piece at a time; pieces, newest first. The summary comes when it is finished.
 
 **Still to do, in the brief's order**
-1. An answer for each class that is not a blow; packs that split and circle; the warning made harder to walk away from.
+1. Packs that split and circle; the warning made harder to walk away from. (An answer for each class: done, C12.4.)
 2. The great beasts and human foes. 3. The perils of the journey. 4. Sounds and poses gone over, and the final summary.
+
+## C12.4 Callings: a way of its own for every class
+
+Commit: `COMMIT`. Switch: `callings`. Pictures: `a-lullaby.jpg`, `lay-it-to-rest.jpg`, `its-own-tongue.jpg` in `docs/look/c12/`. Its
+menus: "What each calling can do in a meeting" in the Almanac.
+
+**What it changes in play**
+- All 25 classes have something to do in a meeting that is not a blow and that nobody else can do. The *wizard* sends their
+  likeness off the other way. The *bard* sings a troll to sleep. The *merchant* sells it a pebble, and is paid. The *delver* strings a
+  rope across its way. The *herbalist* sees to one that is sick. The *lamplighter* lights the old dead home, and the *gravedigger*
+  lays them to rest. The *nomad* and the *pilgrim* simply go on their way, where anybody else must back off.
+- The *hunter* reads how a creature stands and learns what its kind fears, for good.
+- If it is at least an even chance, one of your own answers is always among the four large buttons. What your class can do is told when
+  you choose it, and under Traveller in the Menu.
+- None is good against everything. A serpent is deaf, so roaring, singing and talking are lost on it. A likeness has no warmth, so a
+  wight is not fooled. The old dead often have an answer of their own: a salute, an order, two coins put back.
+- *Going up to the harmless*: the druid says good day, and the hunter comes up behind the wind.
+
+**Choices made**
+- *What always worked now has odds.* The bard's lullaby, the witch's hex, the lamplighter's flare and the scout's vanishing were certain, and
+  the rogue's slipping away nearly so: pressed every time, no bard or scout ever died in a meeting. In an old fight (great beasts, dungeons)
+  they are as they were.
+- *The rogue got a second trick*, throwing their voice, in exchange.
+- *A failed guard still counts*: when the fighter, knight or duelist get it wrong, the blow that follows is blunted.
+- *One laid to rest stays down ten days*, and is not dead: nothing that counts killings counts it.
+- *Data only*: an answer is an entry in `content/callings.js`, with what differs for each kind of creature.
+- Also mended: in Super Feline Mode the buttons lay over the last line of the panel.
+
+**Numbers**
+- `node tests/meets.js 3000 --classes`, three sets, 360 meetings a class: each class uses its own answers for 12 to 41% of its choices, and
+  they work 59 to 83% of the time. Pressing the best button, between 1 and 5% of each class die of a meeting; always striking, 22 to 55%.
+- Classes with a hit die of d6 or less die of 3.1% of meetings, the sturdier ones of 2.7%; always striking, 45% and 37%.
+- Of the choices made when a creature warns you off, backing away is 42%, and was 51%.
+- The bot's wins of 150 (`OFF=5`, `1005`, `5005`): 39, 32, 29 with it; 36, 29, 29 without (`NO=callings`).
+- Deaths in those games: creatures 140 of 1022 with it, 113 of 1030 without. The likely reason is the four classes that lost a certain way out.
+  Thirst is still 54%: the perils of the journey are to change that.
+
+**Verdict**
+- The class you choose now changes how you meet things, not only what you hit them with. Best: the pebble, and digging for a wight while it
+  watches.
+- Weak: the bard and the merchant are still the most fragile (5%). The wizard's light and the votary's kneeling are seldom the best button.
+- Weak: great beasts, guardians and everything below ground are still the old fight, where none of this is there. That is the next piece but one.
 
 ## C12.3 The game of the land: herds, birds, a scrounger, and something impossible
 

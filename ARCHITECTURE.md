@@ -31,6 +31,7 @@ src/
     combat.js     creatures and turn-based fights
     beasts.js     creatures with days of their own, and the signs they leave
     encounters.js meetings: what a creature is about to do, and your answers
+    callings.js   what each class can do in a meeting that is not a blow (switch `callings`, on trial)
     wildlife.js   the game of the land: herds, birds, scroungers, boars, and the impossible ones
     quest.js      the rolled quest, the town, the locked place
     character.js  rolling characters, setting out, the next traveller
@@ -268,6 +269,11 @@ fought in the old way (`kindOf`).
   chance and worth: the first four are shown, the rest have `more`.
 - To add an answer, an act, a mood or a wound: an entry in the content. `answersTo(form)` is the common list with a kind's
   changes and its own answers put in.
+- **Each class's own answers** are in `content/callings.js` and come in through the `ANSWERS` hook (hooks.js), as they
+  differ for the kind of creature (`kinds`, the same fields as a kind's `answers`; `differ` puts the two together). One may
+  stand in place of a fight move (`takes`) or of a common answer (`instead`). If it is at least an even chance, one of
+  them is always among the four large buttons. To add one: an entry there, its line in `says`, and its cat's version in
+  `content/felinecallings.js`.
 - *Going up to one that means no harm* is a meeting too, with `calm` set: another list of answers, and what must not happen
   is that it runs.
 
@@ -474,8 +480,9 @@ node tools/check.js          everything, including a 40-world playtest and the b
 | explore.js | random play in every kind of place (reached by god mode) in worlds made to have everything, pressing every button and opening every dialog, saving and loading: catches anything the screen could trip over |
 | c4.test.js | commission 4: god mode, world settings, dungeons, packed maps, the sky, the sea, other worlds, and each trouble that goes below, above, under or beyond followed by its route to the end |
 | beasts.test.js | commission 12: every print is where a creature really was, none jumps, what one shows is what it does, no meeting kills from full health at a blow or leaves no way out, saves keep a meeting |
+| callings.test.js | commission 12: every class has an answer of its own that is not a blow, none is as good against every kind, each costs, teaches and gives what it says, and the switch takes them away |
 | wildlife.test.js | commission 12: herds, birds and the rest are kept apart from the old creatures, old saves find them, hunters follow herds and birds hunters, a death changes nobody's past, a friend keeps by you |
-| meets.js | thousands of meetings: a bot that always strikes against one that reads the creature. `--check` fails if thinking does not pay, if one answer is best for everything, or if the odds in words are not the odds |
+| meets.js | thousands of meetings: a bot that always strikes against one that reads the creature (`--classes`: every class in turn, and how its own answers do; `NO=callings`: without them). `--check` fails if thinking does not pay, if one answer is best for everything, or if the odds in words are not the odds |
 | playtest.js | a bot plays honestly and reports win rate and causes of death; a balance thermometer, not a pass or fail |
 | smoke.py | the built page in a real browser: create, walk, panels, town, a fight, reload, with no page errors |
 

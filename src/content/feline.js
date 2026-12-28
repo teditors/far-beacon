@@ -15,13 +15,14 @@
 import voice from './felinevoice.js';
 import beasts from './felinebeasts.js';
 import game from './felinegame.js';
+import callings from './felinecallings.js';
 
 export default {
   themes: [
     {
       id: 'feline',
       name: 'Super Feline Mode',
-      lines: beasts.lines.concat(game.lines, voice.lines), // whole lines in a cat's own words (felinevoice.js)
+      lines: beasts.lines.concat(game.lines, callings.lines, voice.lines), // whole lines in a cat's own words (felinevoice.js)
       quips: voice.quips, // the cat's inner monologue, shown by the view
       rare: 1 / 50,
       rolledNote: 'This world simply is feline. It happens, about one world in fifty. Nobody asked the cats.',
@@ -66,6 +67,7 @@ export default {
       exact: {
         ...beasts.exact,
         ...game.exact,
+        ...callings.exact,
         'Far Beacon': 'Far Red Dot',
         // meetings with creatures (C12): the buttons, what the foe shows, its moods, and what it leaves
         'Back away slowly': 'Leave backwards, as if it was your idea',

@@ -8386,6 +8386,19 @@
         tamed: { text: "The {it} will know you again.", xp: 1.5, low: 60, tone: "good" },
         letbe: { text: "The {it} watches you go.", xp: 0.25, low: 0, tone: "" },
         bolted: { text: "The {it} is gone before you have seen it move.", xp: 0.1, low: 90, tone: "" },
+        passed: { text: "You leave the {it} behind you, and go on the way you were going.", xp: 1, low: 240, tone: "good" },
+        tended: {
+          text: "The {it} looks at you for a long moment, and goes. It will know you again.",
+          xp: 1.3,
+          low: 1440,
+          tone: "good"
+        },
+        rest: {
+          text: "You fill it in, and put a stone at the head. The {it} will not walk for a long time.",
+          xp: 1.3,
+          low: 14400,
+          tone: "good"
+        },
         herd: { text: "The {it} has forgotten you. The herd runs, and it runs with them.", xp: 0.7, low: 300, tone: "good" },
         paid: { text: "The {it} is content with that, and lets you by.", xp: 1, low: 600, tone: "good" },
         treed: { text: "The {it} waits below for {time}, and goes.", xp: 0.7, low: 300, tone: "good" },
@@ -8438,6 +8451,916 @@
           mods: [{ stat: "cold", op: "mul", value: 1.4 }]
         },
         cures: ["bandage", "salve"]
+      }
+    }
+  };
+
+  // src/content/callings.js
+  var callings_default = {
+    callings: {
+      answers: [
+        {
+          id: "order",
+          cls: "fighter",
+          label: "Give ground in good order",
+          hint: "guard up",
+          base: 0.6,
+          stat: { str: 0.03, dex: 0.03 },
+          mood: { hunting: 0.12, warning: 0.05 },
+          flags: { slow: -0.12, flank: -0.15, held: -0.25 },
+          act: { spring: 0.05, charge: -0.1, smash: -0.1 },
+          kinds: {
+            wight: { add: -0.14, no: { text: "You give a step, and it is standing where you meant to put your foot." } },
+            serpent: { add: -0.05 }
+          },
+          yes: { gap: 1, will: -1.2, text: "One step back, blade out, and another. It finds no way in." },
+          no: { ward: 3, text: "It comes in under the blade, but the blade is there." },
+          worth: 0.9,
+          wears: 0.07
+        },
+        {
+          id: "warnshot",
+          cls: "ranger",
+          label: "Put a shot at its feet",
+          gaps: [2, 3, 4],
+          base: 0.64,
+          stat: { dex: 0.04 },
+          gap: { 2: -0.08 },
+          mood: { hunting: 0, wary: 0.15, curious: 0.15, afraid: 0.2 },
+          why: { young: -0.2, hungry: -0.05 },
+          flags: { dark: -0.08, storm: -0.2 },
+          kinds: {
+            brute: {
+              add: -0.12,
+              yes: { hold: 1, text: "It bends down to see what has grown there." },
+              no: { text: "It picks its teeth with it." }
+            },
+            wight: { add: -0.3, no: { text: "It walks over the place. Nothing down there can hurt it now." } },
+            serpent: { add: 0.06, yes: { text: "The ground jumps under its chin. It draws back into its coils." } }
+          },
+          yes: { gap: 1, will: -2, text: "It stands quivering in the ground, a hand from its foot. It looks at it, and at you." },
+          no: { text: "It goes over it without looking down." },
+          worth: 0.9,
+          wears: 0.18
+        },
+        {
+          id: "slip",
+          cls: "rogue",
+          instead: "slip",
+          label: "Slip away",
+          hint: "4 stamina",
+          cost: { stamina: 4 },
+          base: 0.68,
+          stat: { dex: 0.03 },
+          gap: { 1: -0.25, 4: 0.1 },
+          mood: { hunting: -0.04, afraid: 0.2, curious: 0.05 },
+          flags: { woods: 0.14, dark: 0.14, storm: 0.1, hill: 0.05, slow: -0.1, held: -0.1, flank: -0.08 },
+          kinds: {
+            hound: { add: -0.1, no: { text: "You are gone, but it has the smell of your sleeve by now." } },
+            serpent: { add: -0.06, no: { text: "You go on the sides of your feet. It feels those as well." } },
+            wight: { add: -0.16, no: { text: "You are behind a stone. It goes to the warm side of the stone." } }
+          },
+          yes: { end: "away", text: "You are there, and then you are not." },
+          no: { text: "It has not taken its eyes off you." },
+          worth: 0.94,
+          wears: 0.22
+        },
+        {
+          id: "voice",
+          cls: "rogue",
+          label: "Throw your voice",
+          gaps: [2, 3, 4],
+          base: 0.5,
+          stat: { cha: 0.03, int: 0.03 },
+          mood: { hunting: 0.05, warning: 0.05, curious: 0.12, wary: 0.1 },
+          flags: { dark: 0.1, storm: -0.3, woods: 0.05, day: -0.05 },
+          kinds: {
+            brute: {
+              add: 0.16,
+              yes: { text: "Somebody behind it calls it a name. It turns round. So does somebody else, further off." }
+            },
+            serpent: false,
+            hound: { add: 0.05, yes: { text: "Another hound barks, over the rise. It answers, and goes to see who that was." } },
+            wight: {
+              add: 0.1,
+              yes: { spoke: 1, text: "Somebody calls it by its name, from where it used to live. It goes in to supper." }
+            }
+          },
+          yes: { end: "fooled", text: "Something its own size grunts in the bushes behind it. It goes to see about that." },
+          no: { text: "Your voice comes out of your own mouth." },
+          worth: 0.94,
+          wears: 0.22
+        },
+        {
+          id: "ward",
+          cls: "cleric",
+          label: "Draw a ring with your staff",
+          hint: "2 mana",
+          cost: { mana: 2 },
+          base: 0.62,
+          stat: { wis: 0.05 },
+          gap: { 1: -0.15 },
+          flags: { flank: -0.08, held: -0.25 },
+          act: { spring: -0.1, charge: -0.15, smash: -0.15 },
+          kinds: {
+            wight: {
+              label: "Say the words over it",
+              add: 0.16,
+              yes: { will: -4, spoke: 1, text: "You say what should have been said over it long ago. It bows its head." },
+              no: { text: "You say the words. They are not in its tongue." }
+            },
+            brute: { add: -0.1, no: { text: "It steps over the line, and looks pleased with itself." } }
+          },
+          yes: { gap: 1, will: -1.5, hold: 1, text: "You draw a ring round you. It comes to the line, and will not cross it." },
+          no: { text: "The line is not closed when it comes." },
+          worth: 0.95,
+          wears: 0.15
+        },
+        {
+          id: "double",
+          cls: "wizard",
+          label: "Send your likeness the other way",
+          hint: "2 mana",
+          cost: { mana: 2 },
+          gaps: [2, 3, 4],
+          base: 0.72,
+          stat: { int: 0.04 },
+          gap: { 2: -0.12 },
+          mood: { hunting: 0.05, warning: -0.05, curious: 0.1 },
+          why: { young: -0.3 },
+          flags: { dark: -0.06, storm: -0.08 },
+          kinds: {
+            brute: { add: 0.12, yes: { text: "You run away, waving. It goes after you. You sit down behind a stone." } },
+            hound: {
+              add: -0.08,
+              no: { text: "It runs through the likeness, and out of the other side with its nose up: that was not you." }
+            },
+            boar: { add: 0.02 },
+            serpent: { add: -0.42, no: { text: "It pays no heed. Your likeness has no weight, and no warmth." } },
+            wight: { add: -0.35, no: { text: "It looks at the likeness, and at you, and knows which of you is warm." } }
+          },
+          yes: { end: "fooled", text: "You walk off to the left, looking anxious. It follows you. You stay where you are." },
+          no: { text: "Your likeness goes out like a candle." },
+          worth: 0.95,
+          wears: 0.25
+        },
+        {
+          id: "glow",
+          cls: "wizard",
+          label: "Put a light behind its back",
+          hint: "1 mana",
+          cost: { mana: 1 },
+          base: 0.52,
+          stat: { int: 0.04 },
+          flags: { dark: 0.12, day: -0.1 },
+          why: { young: -0.1 },
+          kinds: {
+            wight: {
+              add: 0.2,
+              yes: { will: -2, hold: 2, text: "A small light goes off among the stones. It turns, and follows it a little way." }
+            },
+            serpent: { add: 0.08, yes: { text: "You make the light a warm one. It turns its head to it, and tastes the air." } }
+          },
+          yes: { will: -1, hold: 1, text: "A light goes up behind it. It turns round to see who is there." },
+          no: { text: "A light goes up behind it. It does not care who is there." },
+          worth: 0.88,
+          wears: 0.18
+        },
+        {
+          id: "god",
+          cls: "votary",
+          label: "Call on the one you are sworn to",
+          needs: "sworn",
+          hint: "not twice",
+          base: 0.76,
+          stat: { wis: 0.04 },
+          flags: { held: -0.1 },
+          kinds: {
+            wight: { add: 0.05, yes: { text: "You say the name. It has heard that name, and gets down on its knees." } },
+            brute: { add: -0.1, no: { text: "You say the name. It says it too, and likes the sound of it." } },
+            serpent: { add: -0.12, no: { text: "You say the name. It is stone deaf, to that as well." } }
+          },
+          yes: { gap: 1, will: -3, text: "You say the name. It looks at something that stands behind you." },
+          no: { text: "You say the name. Nobody is listening just now." },
+          worth: 0.95,
+          wears: 0.45
+        },
+        {
+          id: "kneel",
+          cls: "votary",
+          label: "Kneel, and let it judge",
+          gaps: [2, 3, 4],
+          base: 0.44,
+          stat: { wis: 0.04 },
+          mood: { warning: 0.3, wary: 0.2, curious: 0.25, hunting: -0.15 },
+          kinds: { serpent: { add: 0.05 }, boar: { add: -0.1 } },
+          yes: { will: -1.5, text: "You kneel and lay down your staff. It walks round you once, and seems to have an answer." },
+          no: { gap: -1, text: "You kneel. It takes it for something else." },
+          worth: 0.8,
+          wears: 0.15
+        },
+        {
+          id: "tripline",
+          cls: "delver",
+          label: "String your rope across its way",
+          needs: "cord",
+          gaps: [2, 3, 4],
+          base: 0.56,
+          stat: { dex: 0.04, int: 0.03 },
+          gap: { 2: -0.12, 4: 0.08 },
+          mood: { hunting: 0.1 },
+          flags: { woods: 0.14, dark: 0.1, hill: 0.04 },
+          act: { spring: 0.08, charge: 0.12 },
+          kinds: {
+            brute: { add: 0.08, yes: { text: "It goes down like a wall, and lies there wondering what the sky is doing." } },
+            serpent: {
+              needs: "coin2",
+              label: "Drop a coin down a crack",
+              hint: "2 coin",
+              add: -0.04,
+              yes: { text: "It feels something small and quick go away under the stones, and goes to see." },
+              no: { text: "The coin rings away under the stones. It has felt mice before." }
+            },
+            wight: {
+              needs: "coin2",
+              label: "Put something back",
+              hint: "2 coin",
+              add: 0.12,
+              yes: {
+                will: -3,
+                hold: 0,
+                spoke: 1,
+                text: "You put down what you took, and a little over. It counts it. It has been waiting for that."
+              },
+              no: { text: "You put down two coins. It knows to a penny what you owe." }
+            }
+          },
+          yes: {
+            will: -1.8,
+            hold: 2,
+            opening: 1,
+            text: "You pull the rope tight at the right moment, and all its feet are in the air."
+          },
+          no: { text: "It steps over the rope." },
+          worth: 0.92,
+          wears: 0.2
+        },
+        {
+          id: "wide",
+          cls: "nomad",
+          label: "Go wide round it",
+          hint: "and on your way",
+          gaps: [2, 3, 4],
+          base: 0.44,
+          stat: { wis: 0.04 },
+          gap: { 2: -0.18, 3: 0.06, 4: 0.22 },
+          mood: { warning: 0.14, wary: 0.12, curious: 0.05, hunting: -0.1, afraid: 0.25 },
+          why: { ground: 0.08, young: 0.05 },
+          flags: { slow: -0.12, plain: 0.08, storm: 0.1 },
+          kinds: {
+            serpent: {
+              add: 0.14,
+              yes: { text: "You know how far a serpent\u2019s ground goes, to the yard, and you walk along the edge of it." }
+            },
+            wight: { add: -0.12 }
+          },
+          yes: { end: "passed", text: "You know how much ground its kind calls its own. You go round it, and do not hurry." },
+          no: { text: "You go wide, and it goes wider." },
+          worth: 0.92,
+          wears: 0.15
+        },
+        {
+          id: "gate",
+          cls: "knight",
+          label: "Stand like a gate",
+          hint: "3 stamina",
+          cost: { stamina: 3 },
+          gaps: [1, 2, 3],
+          base: 0.5,
+          stat: { str: 0.04, con: 0.03 },
+          gap: { 3: -0.12 },
+          flags: { mail: 0.14, slow: -0.05, flank: -0.2, held: -0.2 },
+          act: { spring: 0.08, charge: -0.05, smash: -0.25, bluff: 0.2, shake: 0.2, rear: 0.2 },
+          kinds: {
+            wight: {
+              label: "Salute it",
+              hint: "as one soldier to another",
+              cost: {},
+              gaps: [1, 2, 3, 4],
+              add: 0.18,
+              flags: { mail: 0.04 },
+              yes: {
+                spoke: 1,
+                will: -2.5,
+                text: "You bring the hilt to your lips. Slowly, with nothing in its hand, it does the same."
+              },
+              no: { text: "You salute. It was never a soldier." }
+            },
+            serpent: { add: -0.12, no: { text: "It finds the one place where the mail does not reach." } }
+          },
+          yes: { will: -1.6, text: "You set your feet and do not give an inch. It breaks on you like water on a post." },
+          no: { ward: 4, text: "You set your feet, and slide back a yard on both of them." },
+          worth: 0.88,
+          wears: 0.08
+        },
+        {
+          id: "roar",
+          cls: "barbarian",
+          label: "Roar in its face",
+          gaps: [1, 2, 3, 4],
+          base: 0.58,
+          stat: { str: 0.04, con: 0.02 },
+          gap: { 3: -0.06, 4: -0.15 },
+          mood: { hunting: 0.04, wary: 0.2, curious: 0.15, afraid: 0.3 },
+          why: { young: -0.25, sick: 0.1 },
+          flags: { storm: -0.05, dark: -0.04 },
+          kinds: {
+            brute: {
+              add: 0.06,
+              yes: { will: -2.5, text: "You roar. It roars. You roar again. It laughs until it has to sit down." },
+              no: { text: "You roar. It roars. Its roar is better." }
+            },
+            serpent: { add: -0.36, no: { text: "You roar until the spit flies. It is stone deaf." } },
+            wight: { add: -0.22, no: { text: "You roar. It waits until you have finished." } }
+          },
+          yes: { gap: 1, will: -2, text: "You throw your arms wide and roar it backwards." },
+          no: { mood: { warning: "angry", wary: "warning" }, text: "You roar. Now it is angry as well." },
+          worth: 0.92,
+          wears: 0.18
+        },
+        {
+          id: "breath",
+          cls: "monk",
+          label: "Breathe out, and want nothing",
+          base: 0.52,
+          stat: { wis: 0.05 },
+          gap: { 1: -0.12 },
+          mood: { hunting: 0.02, warning: 0.12, wary: 0.2, curious: 0.15, afraid: 0.25 },
+          why: { hungry: -0.05 },
+          flags: { dazed: 0.25, held: -0.1 },
+          act: { sway: 0.32, stare: 0.28, name: 0.28, bluff: 0.15, rear: 0.15, shake: 0.15, charge: -0.15, smash: -0.12 },
+          kinds: {
+            serpent: { add: -0.12, no: { text: "You want nothing. It can feel your heart going, all the same." } },
+            brute: { add: 0.04 }
+          },
+          yes: {
+            will: -1.6,
+            clear: 1,
+            text: "You let go of being afraid, and then of the rest. It finds nobody there to be angry with."
+          },
+          no: { text: "You breathe out, and think of its teeth." },
+          worth: 0.86,
+          wears: 0.12
+        },
+        {
+          id: "read",
+          cls: "hunter",
+          label: "Read how it stands",
+          hint: "you learn what it fears",
+          needs: "unread",
+          gaps: [2, 3, 4],
+          base: 0.7,
+          stat: { wis: 0.05 },
+          flags: { dark: -0.1, storm: -0.1 },
+          act: { spring: -0.12, charge: -0.15, smash: -0.1 },
+          kinds: { wight: { add: -0.1 } },
+          yes: {
+            will: -0.5,
+            learn: 1,
+            text: "The weight, the ears, what it looks at and what it will not look at. You have hunted this before."
+          },
+          no: { text: "You are still looking when it moves." },
+          worth: 0.94,
+          wears: 0.05
+        },
+        {
+          id: "ahead",
+          cls: "hunter",
+          label: "Be where it will not step",
+          needs: "fearknown",
+          base: 0.6,
+          stat: { wis: 0.04, dex: 0.02 },
+          flags: { woods: 0.1, slow: -0.08, held: -0.25 },
+          yes: { gap: 1, will: -1.2, text: "You know its next step before it does, and are not there." },
+          no: { text: "It has learned something since the last one." },
+          worth: 0.9,
+          wears: 0.1
+        },
+        {
+          id: "lullaby",
+          cls: "bard",
+          takes: "lullaby",
+          label: "Sing it a lullaby",
+          hint: "6 stamina",
+          cost: { stamina: 6 },
+          base: 0.6,
+          stat: { cha: 0.05 },
+          gap: { 1: -0.1 },
+          mood: { hunting: 0.05, warning: 0.05, wary: 0.12, curious: 0.2 },
+          why: { fed: 0.12, young: 0.12, hungry: -0.06 },
+          flags: { storm: -0.25, dark: 0.05, held: -0.15 },
+          act: { spring: -0.06, charge: -0.08, smash: -0.04 },
+          kinds: {
+            brute: {
+              add: 0.12,
+              yes: { hold: 3, text: "You sing it the one about the goat. It sits down, and its great chin sinks on its chest." }
+            },
+            hound: { yes: { text: "You sing it low. It lies down with its nose on its paws, and sighs." } },
+            serpent: { add: -0.45, no: { text: "You sing. It is stone deaf, and watches your throat move." } },
+            wight: {
+              yes: { spoke: 1, text: "You sing, and it moves its lips. Somebody sang it that one, a very long time ago." },
+              no: { text: "You sing. It is not one that they had." }
+            }
+          },
+          yes: { will: -1.8, hold: 2, text: "You sing it low and slow. Its eyes begin to close." },
+          no: { text: "You sing, and your voice cracks at the wrong place." },
+          worth: 0.94,
+          wears: 0.2
+        },
+        {
+          id: "patter",
+          cls: "merchant",
+          label: "Keep talking, and keep walking",
+          base: 0.6,
+          stat: { cha: 0.05 },
+          gap: { 1: -0.12 },
+          mood: { hunting: 0, warning: 0.05, wary: 0.18, curious: 0.22, afraid: 0.2 },
+          why: { young: -0.1, hungry: -0.05 },
+          flags: { storm: -0.12, held: -0.15 },
+          act: { spring: -0.06, charge: -0.08, smash: -0.06 },
+          kinds: {
+            brute: {
+              label: "Sell it a pebble",
+              hint: "a rare one",
+              add: 0.1,
+              yes: {
+                end: "paid",
+                gain: { coin: 5 },
+                text: "You let it see the pebble, and are very unwilling to part with it. It gives you 5 coin."
+              },
+              no: { text: "It has a pebble like that. It has two." }
+            },
+            serpent: { add: -0.3, no: { text: "You talk without a stop. It has not heard a word." } },
+            wight: {
+              add: 0.02,
+              yes: { spoke: 1, text: "You ask after its family, and the price of salt. It has not been asked in so long." },
+              no: { text: "You talk of prices. It never sold anything in its life." }
+            }
+          },
+          yes: {
+            gap: 1,
+            will: -1.5,
+            text: "You tell it about the weather, your knees and the state of the road, going by all the while. It lets you."
+          },
+          no: { text: "You talk. It can tell that you are only talking." },
+          worth: 0.94,
+          wears: 0.14
+        },
+        {
+          id: "vanish",
+          cls: "scout",
+          takes: "vanish",
+          label: "Vanish",
+          hint: "3 stamina",
+          cost: { stamina: 3 },
+          base: 0.78,
+          stat: { dex: 0.03 },
+          gap: { 1: -0.35, 2: -0.1, 4: 0.08 },
+          flags: { woods: 0.12, dark: 0.1, storm: 0.12, hill: 0.06, slow: -0.12, held: -0.25, many: -0.05, flank: -0.1 },
+          kinds: {
+            hound: { add: -0.12, no: { text: "You are gone, but the smell of you is not." } },
+            serpent: { add: -0.1, no: { text: "You go without a sound. It never heard you: it feels your feet." } },
+            wight: { add: -0.18, no: { text: "You are out of its sight. It was not looking with its eyes." } }
+          },
+          yes: { end: "away", text: "It looks away for as long as a blink takes, and that is long enough." },
+          no: { text: "It does not blink." },
+          worth: 0.94,
+          wears: 0.2
+        },
+        {
+          id: "leaves",
+          cls: "herbalist",
+          label: "Crush bitter leaves at it",
+          gaps: [1, 2, 3],
+          base: 0.56,
+          stat: { wis: 0.05 },
+          gap: { 3: -0.08 },
+          mood: { wary: 0.15, curious: 0.12, afraid: 0.2 },
+          why: { young: -0.12 },
+          flags: { storm: -0.2, held: 0.1 },
+          kinds: {
+            hound: {
+              add: 0.12,
+              yes: { text: "You throw wormwood in its face. It sneezes, and sneezes, and rubs its nose along the ground." }
+            },
+            boar: { add: 0.06 },
+            brute: { add: -0.12, no: { text: "It licks its lips. It likes them bitter." } },
+            serpent: {
+              add: 0.02,
+              yes: { text: "You throw rue on the ground. It puts out its tongue, and wishes that it had not." }
+            },
+            wight: {
+              label: "Give it rosemary",
+              add: 0.05,
+              flags: { storm: 0, held: 0 },
+              yes: { spoke: 1, will: -2.5, text: "You hold out a sprig of rosemary. It takes it, and remembers something." },
+              no: { text: "You hold out rosemary. It has forgotten what that was for." }
+            }
+          },
+          yes: {
+            gap: 1,
+            will: -1.8,
+            text: "You crush the leaves and throw them. It shakes its head, and backs off from the smell."
+          },
+          no: { text: "The wind takes the leaves." },
+          worth: 0.92,
+          wears: 0.16
+        },
+        {
+          id: "tend",
+          cls: "herbalist",
+          label: "See to what ails it",
+          needs: "sick",
+          gaps: [1, 2, 3],
+          base: 0.66,
+          stat: { wis: 0.05 },
+          act: { spring: -0.2, charge: -0.25, smash: -0.25 },
+          kinds: {
+            brute: { yes: { text: "You point at your own teeth, and at its. It opens its mouth. You are very quick." } },
+            serpent: { yes: { text: "You wet the old skin with a cloth, and it comes away over its eyes. It sees you." } },
+            wight: { yes: { text: "You bind up the places where it is coming apart. It holds quite still for it." } }
+          },
+          yes: {
+            end: "tended",
+            text: "You know what that is, and what is good for it. It lets you, though it shows its teeth all the while."
+          },
+          no: { text: "You reach out, and it snaps at the hand." },
+          worth: 1,
+          wears: 0.15
+        },
+        {
+          id: "roadsong",
+          cls: "pilgrim",
+          label: "Walk on, saying the road-prayer",
+          hint: "and on your way",
+          gaps: [2, 3, 4],
+          base: 0.48,
+          stat: { wis: 0.05 },
+          mood: { warning: 0.12, wary: 0.18, curious: 0.24, hunting: 0.02, afraid: 0.25 },
+          why: { young: -0.12 },
+          flags: { dark: -0.05 },
+          act: { bluff: 0.15, shake: 0.15, rear: 0.1, spring: -0.05, charge: -0.08, smash: -0.06 },
+          kinds: {
+            wight: {
+              add: 0.22,
+              yes: { text: "You say it, and it falls in behind you, and walks as far as the next stone. It knew the words." }
+            },
+            boar: { add: -0.05 }
+          },
+          yes: { end: "passed", text: "You say the words and look at the road. It stands aside, as one does for a pilgrim." },
+          no: { gap: -1, text: "You walk on. It stands where the road goes." },
+          worth: 0.94,
+          wears: 0.12
+        },
+        {
+          id: "tongue",
+          cls: "druid",
+          label: "Speak to it in its own tongue",
+          hint: "1 mana",
+          cost: { mana: 1 },
+          base: 0.6,
+          stat: { wis: 0.04, cha: 0.02 },
+          gap: { 1: -0.08 },
+          mood: { warning: 0.08, wary: 0.15, curious: 0.2 },
+          why: { young: 0.12, ground: 0.08, hungry: -0.12, sick: 0.1 },
+          act: { spring: -0.1, charge: -0.12 },
+          kinds: {
+            brute: { add: -0.12, no: { text: "You speak to it in its own tongue. It corrects your grammar." } },
+            serpent: {
+              label: "Drum on the ground, as they do",
+              add: -0.05,
+              yes: { text: "You drum it with your fingertips: I am going, I am going. It lays down its head." },
+              no: { text: "You drum on the ground. You have said something about its mother." }
+            },
+            wight: { add: -0.4, no: { text: "You try three tongues. It had a tongue once, and it was not one of the wild\u2019s." } }
+          },
+          yes: {
+            will: -2,
+            mood: { hunting: "wary", angry: "wary", warning: "wary" },
+            text: "You say what its own kind would say, and mean it. It answers, and there is less anger in it."
+          },
+          no: { text: "You speak to it in its own tongue. It has heard that from others." },
+          worth: 0.93,
+          wears: 0.15
+        },
+        {
+          id: "smoke",
+          cls: "sapper",
+          label: "Set off a smoke pot",
+          hint: "1 fuel",
+          cost: { fuel: 1 },
+          base: 0.74,
+          stat: { int: 0.03, dex: 0.02 },
+          gap: { 1: -0.25, 2: -0.05 },
+          flags: { storm: -0.4, slow: -0.05, woods: 0.05, held: -0.2 },
+          kinds: {
+            brute: { add: 0.08, yes: { text: "It walks about in the smoke with its arms out, calling for you." } },
+            hound: { add: -0.05 },
+            serpent: { add: -0.35, no: { text: "It has never needed to see you." } },
+            wight: { add: -0.28, no: { text: "It comes out of the smoke, and the smoke goes round it." } }
+          },
+          yes: { end: "away", text: "You are behind a wall of black smoke, and then you are a good way behind it." },
+          no: { text: "The fuse is damp." },
+          worth: 0.93,
+          wears: 0.2
+        },
+        {
+          id: "rockfall",
+          cls: "sapper",
+          label: "Bring down some stones",
+          needs: "hill",
+          gaps: [2, 3, 4],
+          base: 0.6,
+          stat: { int: 0.04 },
+          kinds: {
+            serpent: { add: 0.15 },
+            wight: { add: -0.1 }
+          },
+          yes: {
+            will: -2.2,
+            hold: 1,
+            gap: 1,
+            text: "You knock out the one stone that held the others. It leaves the place where they are going."
+          },
+          no: { text: "You knock out a stone. The others were not leaning on it." },
+          worth: 0.86,
+          wears: 0.25
+        },
+        {
+          id: "dance",
+          cls: "duelist",
+          label: "Lead it a dance",
+          hint: "3 stamina",
+          cost: { stamina: 3 },
+          gaps: [1, 2, 3],
+          base: 0.64,
+          stat: { dex: 0.05 },
+          flags: { slow: -0.15, mail: -0.06, many: -0.14, flank: -0.1, held: -0.3 },
+          act: { spring: 0.1, charge: 0.12, throat: 0.08, smash: 0.12 },
+          kinds: {
+            brute: { add: 0.06 },
+            serpent: { add: -0.12, no: { text: "It is a better dancer than you are." } },
+            wight: { add: -0.14, no: { text: "It takes your hand, and leads." } }
+          },
+          yes: {
+            will: -1.6,
+            opening: 1,
+            text: "You are on its left, and on its right, and behind it. It turns and turns, and is getting tired of this."
+          },
+          no: { ward: 2, text: "You turn the wrong way, and just get the blade across." },
+          worth: 0.9,
+          wears: 0.08
+        },
+        {
+          id: "grave",
+          cls: "necromancer",
+          label: "Let it smell its own death",
+          hint: "2 mana",
+          cost: { mana: 2 },
+          base: 0.62,
+          stat: { int: 0.04 },
+          mood: { wary: 0.12, afraid: 0.2 },
+          why: { young: -0.25, sick: 0.15 },
+          flags: { dark: 0.05 },
+          kinds: {
+            brute: { add: -0.16, no: { text: "It sniffs. It is always eating something that smells like that." } },
+            serpent: { add: -0.06 },
+            wight: {
+              label: "Give it an order",
+              add: 0.14,
+              why: { ground: -0.12, sick: 0.1 },
+              yes: {
+                spoke: 1,
+                gap: 0,
+                will: -4,
+                text: "You tell it to go back and lie down. It has waited a long time for somebody to say so."
+              },
+              no: { text: "You tell it to go back. Somebody else gave it an order first." }
+            }
+          },
+          yes: {
+            gap: 1,
+            will: -2.2,
+            text: "You breathe on it, and it smells the day it will die. It would like to be further away from you."
+          },
+          no: { text: "You breathe on it. It has no fear of that day." },
+          worth: 0.94,
+          wears: 0.18
+        },
+        {
+          id: "hex",
+          cls: "witch",
+          takes: "hex",
+          label: "Hex it",
+          hint: "2 mana",
+          cost: { mana: 2 },
+          base: 0.7,
+          stat: { cha: 0.04 },
+          gap: { 4: -0.1 },
+          flags: { dark: 0.05, day: -0.03 },
+          kinds: {
+            brute: {
+              add: 0.04,
+              yes: { text: "You tell it that it has three feet. It sits down to count them." }
+            },
+            boar: { add: -0.05 },
+            serpent: { add: -0.12, yes: { text: "You tie a knot in a thread. It finds that it has one too." } },
+            wight: { add: -0.3, no: { text: "You hex it. It had a worse one laid on it before your grandmother was born." } }
+          },
+          yes: { will: -1.6, hold: 1, text: "You point two fingers at it. It has forgotten what its legs are for." },
+          no: { text: "You point two fingers at it. Something else falls over, a good way off." },
+          worth: 0.93,
+          wears: 0.17
+        },
+        {
+          id: "spring",
+          cls: "dowser",
+          label: "Call the water up",
+          hint: "your staff knows where",
+          base: 0.42,
+          stat: { wis: 0.05 },
+          gap: { 1: -0.1, 3: 0.05 },
+          flags: { stream: 0.3, slow: 0.18, storm: 0.15, held: -0.1 },
+          act: { spring: -0.08, charge: 0.04 },
+          kinds: {
+            wight: {
+              add: 0.18,
+              yes: { will: -3, text: "A thread of water runs between you. It is not much, and it is running. It cannot cross." }
+            },
+            serpent: { add: 0.05 },
+            brute: {
+              add: -0.02,
+              yes: { text: "The ground goes soft under it, and it goes in to the knee, and is very surprised." }
+            }
+          },
+          yes: {
+            gap: 1,
+            will: -1.8,
+            hold: 1,
+            gain: { water: 0.5 },
+            text: "You strike the ground, and it opens like an eye. There is water between you, and mud all round."
+          },
+          no: { text: "You strike the ground. The water is there, and deeper than you thought." },
+          worth: 0.94,
+          wears: 0.14
+        },
+        {
+          id: "flare",
+          cls: "lamplighter",
+          takes: "flare",
+          label: "Open the lamp in its eyes",
+          hint: "1 fuel",
+          cost: { fuel: 1 },
+          gaps: [1, 2, 3],
+          base: 0.66,
+          stat: { dex: 0.03, int: 0.02 },
+          gap: { 3: -0.08 },
+          flags: { dark: 0.22, cold: 0.05, day: -0.12, storm: -0.05 },
+          kinds: {
+            brute: { add: 0.1 },
+            serpent: { add: -0.3, no: { text: "The whole hill goes white. It never saw much, and does not miss it." } },
+            wight: {
+              label: "Light it home",
+              gaps: [1, 2, 3, 4],
+              hint: "it comes to light",
+              cost: {},
+              add: 0.2,
+              flags: { day: -0.1, dark: 0, cold: 0, storm: 0 },
+              yes: {
+                will: -4,
+                hold: 0,
+                spoke: 1,
+                text: "You hold the lamp up and out to one side. It looks along the light, and there is the road, and it goes."
+              },
+              no: { text: "You hold up the lamp. It holds out its hands to you, and not to the road." }
+            }
+          },
+          yes: {
+            gap: 1,
+            will: -1.8,
+            hold: 1,
+            text: "You throw the shutter open. Everything is white, and it is stumbling about in the middle of it."
+          },
+          no: { text: "You throw the shutter open, and it had its head down." },
+          worth: 0.93,
+          wears: 0.18
+        },
+        {
+          id: "earth",
+          cls: "gravedigger",
+          label: "Throw earth in its eyes",
+          gaps: [1, 2],
+          base: 0.66,
+          stat: { dex: 0.04, str: 0.02 },
+          flags: { slow: -0.08, dark: -0.05, held: 0.05 },
+          act: { charge: 0.05 },
+          kinds: {
+            serpent: { add: -0.1, no: { text: "It has no lids to shut, and nothing to see with either." } },
+            wight: {
+              label: "Lay it to rest",
+              gaps: [1, 2, 3, 4],
+              add: 0.12,
+              flags: { slow: 0, dark: 0, held: -0.2 },
+              stat: { wis: 0.04, dex: 0, str: 0 },
+              yes: {
+                end: "rest",
+                text: "You dig, without hurrying, long enough and deep enough. It watches. Then it gets in, and folds its hands."
+              },
+              no: { text: "You begin to dig. It shakes its head: not here." }
+            }
+          },
+          yes: { gap: 1, will: -1.6, hold: 1, text: "You put a spadeful of earth between its eyes. It stands and paws at them." },
+          no: { text: "The earth goes over its shoulder." },
+          worth: 0.92,
+          wears: 0.14
+        },
+        {
+          id: "hole",
+          cls: "gravedigger",
+          label: "Get into a hole and lie still",
+          gaps: [3, 4],
+          base: 0.54,
+          stat: { wis: 0.03 },
+          mood: { hunting: -0.05, warning: 0.15, wary: 0.2, curious: 0.05 },
+          flags: { dark: 0.12, hill: -0.1, woods: 0.08 },
+          kinds: {
+            hound: { add: -0.12, no: { gap: -1, text: "It has buried things itself, and knows how they are found." } },
+            serpent: { add: -0.12 },
+            wight: false
+          },
+          yes: { end: "passed", text: "You are under the sods in the time it takes to say so. It walks over the top of you." },
+          no: { gap: -1, text: "You have dug down as far as your knees when it gets there." },
+          worth: 0.84,
+          wears: 0.2
+        }
+      ],
+      calm: [
+        {
+          id: "talk",
+          cls: "druid",
+          label: "Say good day in its own tongue",
+          base: 0.72,
+          stat: { wis: 0.04 },
+          act: { bolt: -0.3, listen: -0.05 },
+          yes: {
+            gap: -1,
+            mood: { afraid: "curious", wary: "curious" },
+            text: "You say good day, as its own kind would. It says it back, with its mouth full."
+          },
+          no: { mood: { curious: "wary" }, text: "You say good day. It has never been spoken to by a hat before." },
+          worth: 0.94,
+          wears: 0.15
+        },
+        {
+          id: "behind",
+          cls: "hunter",
+          label: "Come up behind the wind",
+          gaps: [2, 3, 4],
+          base: 0.6,
+          stat: { dex: 0.03, wis: 0.03 },
+          act: { graze: 0.25, listen: -0.2, bolt: -0.35 },
+          yes: { gap: -2, text: "You go when the grass moves, and stop when it stops. You are much nearer than it knows." },
+          no: { mood: { curious: "wary", wary: "afraid" }, text: "The wind drops, and there you are." },
+          worth: 0.92,
+          wears: 0.1
+        }
+      ],
+      says: {
+        fighter: "You give ground a step at a time with your guard up, and even a failed guard blunts the blow.",
+        ranger: "You can put a shot at its feet, from as far off as you like.",
+        rogue: "You slip away, best in the dark or among trees, or throw your voice behind it.",
+        cleric: "You draw a ring that it will not cross, and you know the words that the old dead are waiting for.",
+        wizard: "You send your likeness off the other way, or a light behind its back.",
+        votary: "You call on the one you are sworn to, though seldom twice; or you kneel, and let it judge.",
+        delver: "You string a rope across its way. The old dead only want back what was taken.",
+        nomad: "You know how much ground each kind calls its own, and go round it without losing your way.",
+        knight: "You stand like a gate against what comes at you, and salute an old soldier.",
+        barbarian: "You roar in its face. Trolls love it.",
+        monk: "You breathe out and want nothing. No eyes can hold you, and no voice.",
+        hunter: "You read how it stands and learn what its kind fears, for good.",
+        bard: "You sing it a lullaby. A troll is asleep by the second verse.",
+        merchant: "You keep talking and keep walking, and can sell a troll a pebble.",
+        scout: "You vanish, unless it is already at arm\u2019s length.",
+        herbalist: "You know which leaves it cannot bear, and can see to one that is sick.",
+        pilgrim: "You walk on, saying the road-prayer, and most things stand aside.",
+        druid: "You speak to it in its own tongue. The old dead have none left.",
+        sapper: "You go off behind a wall of smoke; and on a hill there is always a stone that holds up the others.",
+        duelist: "You lead it a dance until it is tired of you, and find your opening on the way.",
+        necromancer: "You let it smell the day it will die. The old dead do as you tell them.",
+        witch: "You hex it, and it forgets what its legs are for.",
+        dowser: "You call the water up between you, best of all where the ground is wet.",
+        lamplighter: "You open the lamp in its eyes, best in the dark, and light the old dead home.",
+        gravedigger: "You throw earth in its eyes, or hide under it, and lay the old dead to rest."
       }
     }
   };
@@ -9539,7 +10462,7 @@
         "You let the $1 keep its patch. You did not want it. You are back where you started, which was your plan."
       ],
       [
-        "Creatures have days of their own: they sleep, graze or hunt, and go to water\\. Their prints on the ground show where they went and how long ago, and the wind in the top panel carries your smell away from you or to them\\. When you meet one, the large words say what it is about to do\\. Pick an answer: if it works, that does not happen\\. Backing away, food, fire, noise, a tree or a stream can end a meeting as well as a blow can, and teach you as much\\. No two kinds mind the same things\\.",
+        "Creatures have days of their own: they sleep, graze or hunt, and go to water\\. Their prints on the ground show where they went and how long ago, and the wind in the top panel carries your smell away from you or to them\\. When you meet one, the large words say what it is about to do\\. Pick an answer: if it works, that does not happen\\. Backing away, food, fire, noise, a tree or a stream can end a meeting as well as a blow can, and teach you as much\\. No two kinds mind the same things, and every class has a way of its own: yours is under Traveller, further down\\.",
         "Everybody here has a day of their own: they nap, or prowl, or stand about being furniture, and go to the bowl. Their prints show where they went and how long ago, and the breeze in the top panel carries your smell (lovely) away from you or to them. When you meet one, the large words say what it is about to do. Pick an answer: if it works, that does not happen. Leaving backwards, a snack, the glow, yowling, the curtains or even the BATH can end it as well as a bap can, and you will be just as smug. No two of them are scared of the same thing."
       ],
       [
@@ -10706,13 +11629,258 @@
     ]
   };
 
+  // src/content/felinecallings.js
+  var felinecallings_default = {
+    exact: {
+      // the Scrapcat and the others who stand their ground
+      "Give ground in good order": "Leave sideways, on tiptoe, very large",
+      "One step back, blade out, and another. It finds no way in.": "One sideways hop, claws out, and another. It cannot find an end of you to start on.",
+      "It comes in under the blade, but the blade is there.": "It comes in under the claws, but there are more claws there.",
+      "You give a step, and it is standing where you meant to put your foot.": "You hop sideways, into the drip. It was waiting for that.",
+      "Stand like a gate": "Sit in the doorway",
+      "You set your feet and do not give an inch. It breaks on you like water on a post.": "You sit in the exact middle of the doorway. Nobody has ever moved a cat out of a doorway.",
+      "You set your feet, and slide back a yard on both of them.": "You sit down hard. The rug slides, with you on it.",
+      "Salute it": "Slow-blink at it",
+      "You bring the hilt to your lips. Slowly, with nothing in its hand, it does the same.": "You blink, slowly. A drop runs down its nozzle, slowly. It is the same thing.",
+      "You salute. It was never a soldier.": "You slow-blink. It has no eyes. You feel silly.",
+      "It finds the one place where the mail does not reach.": "It has rolled against the one place that is not floof.",
+      "Roar in its face": "Yowl in its face",
+      "You throw your arms wide and roar it backwards.": "You yowl as if it were four in the morning. It goes backwards.",
+      "You roar. Now it is angry as well.": "You yowl. Now everybody is up.",
+      "You roar. It roars. You roar again. It laughs until it has to sit down.": "You yowl. It goes VRRR. You yowl again. It laughs until its bag comes off.",
+      "You roar. It roars. Its roar is better.": "You yowl. It goes VRRRRRR. It has a motor.",
+      "You roar until the spit flies. It is stone deaf.": "You yowl until the plates rattle. It is a cucumber.",
+      "You roar. It waits until you have finished.": "You yowl. It waits until you have finished. Pssht.",
+      "Lead it a dance": "Chase it round the sofa, or the other way about",
+      "You are on its left, and on its right, and behind it. It turns and turns, and is getting tired of this.": "You are left of the sofa, and right of the sofa, and on the sofa. It is getting dizzy.",
+      "You turn the wrong way, and just get the blade across.": "You go round the wrong way, and meet it. Paws up.",
+      "It is a better dancer than you are.": "It rolls better than you do.",
+      "It takes your hand, and leads.": "You go round twice, and it is still pointing at you.",
+      "Put a shot at its feet": "Launch a hairball at its feet",
+      "It stands quivering in the ground, a hand from its foot. It looks at it, and at you.": "It lands a whisker from its toes. It looks at it, and at you, and at it.",
+      "It goes over it without looking down.": "It steps in it, and does not even notice.",
+      "It bends down to see what has grown there.": "It stops to clean that up. It cannot help it.",
+      "It picks its teeth with it.": "It sucks it up. Shlup.",
+      "It walks over the place. Nothing down there can hurt it now.": "It drips on it.",
+      "The ground jumps under its chin. It draws back into its coils.": "SPLAT, under its chin. It rolls back a bit.",
+      // the sneaks
+      "It has not taken its eyes off you.": "It is still looking right at your tail, which you forgot to hide.",
+      "You are gone, but it has the smell of your sleeve by now.": "You are under the sofa, but he can smell under sofas.",
+      "You go on the sides of your feet. It feels those as well.": "You go on your quietest beans. It rolls after you all the same.",
+      "You are behind a stone. It goes to the warm side of the stone.": "You are behind a cushion. It can spray round cushions.",
+      "Throw your voice": "Meow from somewhere else",
+      "Something its own size grunts in the bushes behind it. It goes to see about that.": "There is a meow from behind the curtain. It goes to see about that. You were never here.",
+      "Your voice comes out of your own mouth.": "The meow comes out of your own face.",
+      "Somebody behind it calls it a name. It turns round. So does somebody else, further off.": "Something goes crunch, like crumbs, behind it. It turns round at once. CRUMBS.",
+      "Another hound barks, over the rise. It answers, and goes to see who that was.": "You do your bark. You are ashamed of how good it is. He goes to see who that was.",
+      "Somebody calls it by its name, from where it used to live. It goes in to supper.": "Somebody calls from the kitchen: where is the spray bottle? It goes back to its shelf.",
+      Vanish: "Be in another room",
+      "It looks away for as long as a blink takes, and that is long enough.": "It blinks. You are in another room. You have always been in another room.",
+      "It does not blink.": "It does not blink. You are still in this room.",
+      "You are gone, but the smell of you is not.": "You are gone, but the tuna on your breath is not.",
+      "You go without a sound. It never heard you: it feels your feet.": "You go without a sound. It was behind you to begin with.",
+      "You are out of its sight. It was not looking with its eyes.": "You are out of its sight. It mists the whole room.",
+      "String your rope across its way": "Leave your yarn across the hall",
+      "You pull the rope tight at the right moment, and all its feet are in the air.": "You bat the yarn at the right moment. Round and round the legs it goes. Down it goes.",
+      "It steps over the rope.": "It steps over the yarn. You did not. You are in the yarn.",
+      "It goes down like a wall, and lies there wondering what the sky is doing.": "The yarn goes up the nozzle and round the brush. GRRRK. It stops.",
+      "Drop a coin down a crack": "Bat a treat under the fridge",
+      "It feels something small and quick go away under the stones, and goes to see.": "The treat rolls off. The cucumber rolls after it.",
+      "The coin rings away under the stones. It has felt mice before.": "The treat is under the fridge. Now you have neither.",
+      "Put something back": "Put back what you knocked off",
+      "You put down what you took, and a little over. It counts it. It has been waiting for that.": "You push it back on to the shelf with your nose. It cannot believe this. It puts itself away.",
+      "You put down two coins. It knows to a penny what you owe.": "You put back two treats. It saw the vase as well.",
+      // the ones with magic
+      "Draw a ring with your staff": "Knead a ring in the rug",
+      "You draw a ring round you. It comes to the line, and will not cross it.": "You knead a ring, and sit in it. If it fits, you sits. Nothing may come in.",
+      "The line is not closed when it comes.": "You were still kneading. You always need a few more kneads.",
+      "Say the words over it": "Purr over it",
+      "You say what should have been said over it long ago. It bows its head.": "You purr at it, as somebody ought to have done long ago. Its nozzle droops.",
+      "You say the words. They are not in its tongue.": "You purr. It does not know what that is.",
+      "It steps over the line, and looks pleased with itself.": "It vacuums up the line.",
+      "Send your likeness the other way": "Send your shadow the other way",
+      "You walk off to the left, looking anxious. It follows you. You stay where you are.": "A second you trots off to the left, tail up. It follows that one. You wash a paw.",
+      "Your likeness goes out like a candle.": "The second you stops to wash, and goes out.",
+      "You run away, waving. It goes after you. You sit down behind a stone.": "A second you runs off, shedding. It goes after all that lovely fur. You sit on a cushion.",
+      "It runs through the likeness, and out of the other side with its nose up: that was not you.": "He runs through the second you, and comes out nose up: that one did not smell of tuna.",
+      "It pays no heed. Your likeness has no weight, and no warmth.": "It is a cucumber. It has never fallen for anything.",
+      "It looks at the likeness, and at you, and knows which of you is warm.": "It sprays both of you, to be sure.",
+      "Put a light behind its back": "Make the Red Dot go behind it",
+      "A light goes up behind it. It turns round to see who is there.": "The Red Dot is on the wall behind it. Nobody can not look at the Red Dot.",
+      "A light goes up behind it. It does not care who is there.": "The Red Dot is behind it. You are the one who looks.",
+      "A small light goes off among the stones. It turns, and follows it a little way.": "The Red Dot goes off along the skirting board. It turns, and drips after it.",
+      "You make the light a warm one. It turns its head to it, and tastes the air.": "You make a sunbeam behind it. It rolls into the sunbeam.",
+      "Let it smell its own death": "Tell it about THE VET",
+      "You breathe on it, and it smells the day it will die. It would like to be further away from you.": "You breathe on it, and it smells the waiting room. It would like to be further away from you.",
+      "You breathe on it. It has no fear of that day.": "You tell it about the vet. It gets a biscuit at the vet.",
+      "It sniffs. It is always eating something that smells like that.": "It sniffs. It has vacuumed the vet\u2019s. Twice.",
+      "Give it an order": "Give it the Look",
+      "You tell it to go back and lie down. It has waited a long time for somebody to say so.": "You give it the Look. It goes back on the shelf, and turns its face to the wall.",
+      "You tell it to go back. Somebody else gave it an order first.": "You give it the Look. The hand on its trigger is not impressed.",
+      "Hex it": "Stare at the empty air beside it",
+      "You point two fingers at it. It has forgotten what its legs are for.": "You stare at something just next to it. It goes stiff. What is it? WHAT IS IT?",
+      "You point two fingers at it. Something else falls over, a good way off.": "You stare at the air beside it. A cup falls off a shelf in the kitchen. That was you.",
+      "You tell it that it has three feet. It sits down to count them.": "You stare at its cord. It looks at its cord. It is not sure that it is plugged in.",
+      "You tie a knot in a thread. It finds that it has one too.": "You stare past it. It rolls over to look. It has no neck.",
+      "You hex it. It had a worse one laid on it before your grandmother was born.": "You stare beside it. It mists the empty air. Nothing there now.",
+      "Call on the one you are sworn to": "Call for your human",
+      "You say the name. It looks at something that stands behind you.": "MEOW. Somebody in slippers is standing behind you, with a rolled-up newspaper.",
+      "You say the name. Nobody is listening just now.": "MEOW. MEOW? They are in the shower.",
+      "You say the name. It has heard that name, and gets down on its knees.": "MEOW. It knows whose hand that is. It lies down.",
+      "You say the name. It says it too, and likes the sound of it.": "MEOW. It goes VRRR over the top of it.",
+      "You say the name. It is stone deaf, to that as well.": "MEOW. Nobody comes for a cucumber.",
+      "Kneel, and let it judge": "Show it your tummy",
+      "You kneel and lay down your staff. It walks round you once, and seems to have an answer.": "You roll over. It looks at the tummy. It knows that this is a trap, and respects you for it.",
+      "You kneel. It takes it for something else.": "You roll over. It thinks that this means tummy rubs. It is coming to do tummy rubs.",
+      // those who know the wild, and the road
+      "Go wide round it": "Go along the back of the sofa",
+      "You know how much ground its kind calls its own. You go round it, and do not hurry.": "You know where its rug ends. You go round by the back of the sofa, one paw in front of the other.",
+      "You go wide, and it goes wider.": "You go along the back of the sofa. It is sitting at the end of it.",
+      "You know how far a serpent\u2019s ground goes, to the yard, and you walk along the edge of it.": "You know how far a cucumber can roll, and you walk just past that.",
+      "Breathe out, and want nothing": "Become a loaf",
+      "You let go of being afraid, and then of the rest. It finds nobody there to be angry with.": "Paws in. Tail in. Eyes shut. You are bread. Nobody is ever cross with bread.",
+      "You breathe out, and think of its teeth.": "You loaf, but one paw is sticking out.",
+      "You want nothing. It can feel your heart going, all the same.": "You loaf. It rolls up against the loaf.",
+      "Read how it stands": "Watch it from the top of the wardrobe",
+      "The weight, the ears, what it looks at and what it will not look at. You have hunted this before.": "You watch what it looks at, and what it will not look at. You have watched birds like this for years.",
+      "You are still looking when it moves.": "You were still going ek-ek-ek at it when it moved.",
+      "Be where it will not step": "Be on the one step that creaks",
+      "You know its next step before it does, and are not there.": "You know where it will tread. You are not there, for once.",
+      "It has learned something since the last one.": "You lay down exactly where it was going to tread. Habit.",
+      "Speak to it in its own tongue": "Try to speak its language",
+      "You say what its own kind would say, and mean it. It answers, and there is less anger in it.": "You say it nearly right. Its ears come up. Nobody has ever bothered before.",
+      "You speak to it in its own tongue. It has heard that from others.": 'You said "meow" with an accent.',
+      "You speak to it in its own tongue. It corrects your grammar.": "You go vrrr. It goes VRRR. You have been corrected.",
+      "Drum on the ground, as they do": "Lie beside it, long and green",
+      "You drum it with your fingertips: I am going, I am going. It lays down its head.": "You lie down beside it and are a cucumber for a while. It is not so bad.",
+      "You drum on the ground. You have said something about its mother.": "You lie down beside it. It is behind you. AAAH.",
+      "You try three tongues. It had a tongue once, and it was not one of the wild\u2019s.": "You go pssht at it. That was the wrong thing to say.",
+      "Crush bitter leaves at it": "Throw the citrus at it",
+      "You crush the leaves and throw them. It shakes its head, and backs off from the smell.": "ORANGE PEEL. It backs off. You back off as well. Everybody backs off.",
+      "The wind takes the leaves.": "The peel lands on you. YOU smell of orange now.",
+      "You throw wormwood in its face. It sneezes, and sneezes, and rubs its nose along the ground.": "Orange peel, right on the nose. He sneezes, and sneezes, and rubs his face along the rug.",
+      "It licks its lips. It likes them bitter.": "It vacuums up the peel. Now it smells nice.",
+      "You throw rue on the ground. It puts out its tongue, and wishes that it had not.": "You put peel round it. It is in a salad now, and it knows.",
+      "Give it rosemary": "Give it catnip",
+      "You hold out a sprig of rosemary. It takes it, and remembers something.": "You push the catnip over. It drops its trigger, and rolls about.",
+      "You hold out rosemary. It has forgotten what that was for.": "You push the catnip over. It has no nose. What a waste of catnip.",
+      "See to what ails it": "Lick it better",
+      "You know what that is, and what is good for it. It lets you, though it shows its teeth all the while.": "You hold it down with one paw and wash the sore bit. It complains. It lets you.",
+      "You reach out, and it snaps at the hand.": "You go in with your tongue out, and it does not know you well enough.",
+      "You point at your own teeth, and at its. It opens its mouth. You are very quick.": "There is a sock in its hose. You pull the sock out. It weeps a little dust.",
+      "You wet the old skin with a cloth, and it comes away over its eyes. It sees you.": "You lick the sticker off it. It feels like a new cucumber.",
+      "You bind up the places where it is coming apart. It holds quite still for it.": "You sit on the leak until it stops. It holds still.",
+      "Walk on, saying the road-prayer": "Walk by, tail up, looking at nothing",
+      "You say the words and look at the road. It stands aside, as one does for a pilgrim.": "You walk by with your tail straight up. It moves. One does.",
+      "You walk on. It stands where the road goes.": "You walk by, tail up, straight into it.",
+      "You say it, and it falls in behind you, and walks as far as the next stone. It knew the words.": "You walk by, tail up, and it comes along behind, dripping, as far as the door.",
+      // those who live by their trade
+      "Sing it a lullaby": "Purr it to sleep",
+      "You sing it low and slow. Its eyes begin to close.": "You put the purr on, the deep one. Its eyes begin to close.",
+      "You sing, and your voice cracks at the wrong place.": "You purr, and there is a hairball in it.",
+      "You sing it the one about the goat. It sits down, and its great chin sinks on its chest.": "You purr at just the pitch of its motor. It slows down, and down, and clicks off.",
+      "You sing it low. It lies down with its nose on its paws, and sighs.": "You purr. He lies down with his nose on his paws, and sighs. You will tell nobody.",
+      "You sing. It is stone deaf, and watches your throat move.": "You purr at a cucumber for some time.",
+      "You sing, and it moves its lips. Somebody sang it that one, a very long time ago.": "You purr, and it gurgles along. It used to be a bottle of something nice.",
+      "You sing. It is not one that they had.": "You purr. It goes pssht, off the beat.",
+      "Keep talking, and keep walking": "Meow without stopping, and keep trotting",
+      "You tell it about the weather, your knees and the state of the road, going by all the while. It lets you.": "You tell it about the bowl, and the other bowl, and what time it is, trotting by all the while. It lets you.",
+      "You talk. It can tell that you are only talking.": "You meow. It can tell that you have been fed.",
+      "Sell it a pebble": "Sell it some fluff",
+      "You let it see the pebble, and are very unwilling to part with it. It gives you 5 coin.": "You let it see the fluff, and are very unwilling to part with it. It coughs up 5 treats.",
+      "It has a pebble like that. It has two.": "It has fluff like that. It has a whole bag.",
+      "You talk without a stop. It has not heard a word.": "You meow at it without a stop. It is a very good listener. It is a cucumber.",
+      "You ask after its family, and the price of salt. It has not been asked in so long.": "You ask how it likes being a bottle. Nobody has ever asked it that.",
+      "You talk of prices. It never sold anything in its life.": "You meow about the bowl. It goes pssht. It is not that kind of bottle.",
+      "Set off a smoke pot": "Knock over the flour",
+      "You are behind a wall of black smoke, and then you are a good way behind it.": "FLOUR. Everywhere. You are a white cat now, and a good way off.",
+      "The fuse is damp.": "The lid is on the flour. Curses.",
+      "It walks about in the smoke with its arms out, calling for you.": "It has never seen so much to clean. It has forgotten all about you.",
+      "It has never needed to see you.": "The flour settles. The cucumber is still there. It is a white cucumber.",
+      "It comes out of the smoke, and the smoke goes round it.": "It sprays the flour. Now there is paste.",
+      "Bring down some stones": "Push the whole shelf over",
+      "You knock out the one stone that held the others. It leaves the place where they are going.": "You push the one book that held the others. It leaves the place where they are going.",
+      "You knock out a stone. The others were not leaning on it.": "You push off one book. That was very satisfying, and no use at all.",
+      "Call the water up": "Turn on the tap",
+      "You strike the ground, and it opens like an eye. There is water between you, and mud all round.": "You bat the tap, and it runs. There is wet between you. You have a drink while you are there.",
+      "You strike the ground. The water is there, and deeper than you thought.": "You bat the tap. One drop. You watch the drop.",
+      "A thread of water runs between you. It is not much, and it is running. It cannot cross.": "The tap runs. It stops to fill itself up. That will take it a while.",
+      "The ground goes soft under it, and it goes in to the knee, and is very surprised.": "Its wheels are in the wet. It must NOT get wet. It knows that.",
+      "Open the lamp in its eyes": "Sit on the light switch",
+      "You throw the shutter open. Everything is white, and it is stumbling about in the middle of it.": "CLICK. Everything is white, and it is walking into the furniture.",
+      "You throw the shutter open, and it had its head down.": "CLICK. That was the fan.",
+      "The whole hill goes white. It never saw much, and does not miss it.": "CLICK. It is a cucumber with the light on.",
+      "Light it home": "Put on the light in the hall",
+      "You hold the lamp up and out to one side. It looks along the light, and there is the road, and it goes.": "You put the hall light on. There is its shelf, all lit up, and it goes.",
+      "You hold up the lamp. It holds out its hands to you, and not to the road.": "You put the hall light on. Now it can aim.",
+      "Throw earth in its eyes": "Kick litter in its face",
+      "You put a spadeful of earth between its eyes. It stands and paws at them.": "Back paws, full speed. It has litter in everything.",
+      "The earth goes over its shoulder.": "You kick, and miss the edge of the tray. As always.",
+      "It has no lids to shut, and nothing to see with either.": "You have buried half a cucumber. The other half looks at you.",
+      "Lay it to rest": "Bury it in the tray",
+      "You dig, without hurrying, long enough and deep enough. It watches. Then it gets in, and folds its hands.": "You dig, and turn round, and dig some more. It watches. Then it gets in. You cover it up very nicely.",
+      "You begin to dig. It shakes its head: not here.": "You begin to dig. It goes pssht: not on the CARPET.",
+      "Get into a hole and lie still": "Get into a paper bag and lie still",
+      "You are under the sods in the time it takes to say so. It walks over the top of you.": "You are in the bag. There is no cat here. It goes by the bag.",
+      "You have dug down as far as your knees when it gets there.": "Your bottom is still outside the bag.",
+      "It has buried things itself, and knows how they are found.": "He puts his whole head in the bag. Hello.",
+      // going up to the harmless
+      "Say good day in its own tongue": "Say prrp",
+      "You say good day, as its own kind would. It says it back, with its mouth full.": "You say prrp. It says prrp.",
+      "You say good day. It has never been spoken to by a hat before.": "You say prrp. It came out as MRRROW.",
+      "Come up behind the wind": "Do the low, slow walk",
+      "You go when the grass moves, and stop when it stops. You are much nearer than it knows.": "Tummy to the rug. Go. Stop. Go. You are much nearer than it knows. Your bottom wiggles.",
+      "The wind drops, and there you are.": "Your bottom wiggles too soon, and there you are.",
+      // for the screens
+      "You give ground a step at a time with your guard up, and even a failed guard blunts the blow.": "You leave sideways with your back up, and even when that fails there is a great deal of floof to get through.",
+      "You can put a shot at its feet, from as far off as you like.": "You can land a hairball at its feet, from across the room.",
+      "You slip away, best in the dark or among trees, or throw your voice behind it.": "You become liquid, best in the dark or behind curtains, or you meow from somewhere else.",
+      "You draw a ring that it will not cross, and you know the words that the old dead are waiting for.": "You knead a ring that nothing may cross, and you can purr at a spray bottle until it is sorry.",
+      "You send your likeness off the other way, or a light behind its back.": "You send a second you the other way, or the Red Dot behind its back.",
+      "You call on the one you are sworn to, though seldom twice; or you kneel, and let it judge.": "You call for your human, though they seldom come twice; or you show it the tummy.",
+      "You string a rope across its way. The old dead only want back what was taken.": "You leave yarn across its way. The spray bottles only want you to put things back.",
+      "You know how much ground each kind calls its own, and go round it without losing your way.": "You know which rug is whose, and go round by the back of the sofa.",
+      "You stand like a gate against what comes at you, and salute an old soldier.": "You sit in the doorway, and nobody gets by. You slow-blink at a spray bottle.",
+      "You roar in its face. Trolls love it.": "You yowl in its face. Vacuums love it.",
+      "You breathe out and want nothing. No eyes can hold you, and no voice.": "You loaf. No stare can hold a loaf, and no voice.",
+      "You read how it stands and learn what its kind fears, for good.": "You watch it from the wardrobe, and learn what its kind cannot stand, for good.",
+      "You sing it a lullaby. A troll is asleep by the second verse.": "You purr it to sleep. A vacuum is off by the second purr.",
+      "You keep talking and keep walking, and can sell a troll a pebble.": "You meow without stopping, and can sell a vacuum its own fluff.",
+      "You vanish, unless it is already at arm\u2019s length.": "You are in another room, unless it is already nose to nose.",
+      "You know which leaves it cannot bear, and can see to one that is sick.": "You throw orange peel, and can lick one better that is poorly.",
+      "You walk on, saying the road-prayer, and most things stand aside.": "You walk by with your tail up, and most things move.",
+      "You speak to it in its own tongue. The old dead have none left.": "You speak its language, with an accent. Spray bottles only know one word.",
+      "You go off behind a wall of smoke; and on a hill there is always a stone that holds up the others.": "You knock over the flour; and high up there is always one book that holds up the others.",
+      "You lead it a dance until it is tired of you, and find your opening on the way.": "You go round and round the sofa until it is dizzy, and get a bap in on the way.",
+      "You let it smell the day it will die. The old dead do as you tell them.": "You tell it about the vet. Spray bottles do as you tell them.",
+      "You hex it, and it forgets what its legs are for.": "You stare at the air beside it until it cannot bear it.",
+      "You call the water up between you, best of all where the ground is wet.": "You turn on the tap between you, best of all where it is wet already.",
+      "You open the lamp in its eyes, best in the dark, and light the old dead home.": "You sit on the light switch, best in the dark, and show the spray bottles back to their shelf.",
+      "You throw earth in its eyes, or hide under it, and lay the old dead to rest.": "You kick litter in its face, or get in a bag, and bury spray bottles in the tray."
+    },
+    lines: [
+      [
+        "You leave the (.+) behind you, and go on the way you were going\\.",
+        "You leave the $1 behind you, and go on the way you were going, wherever that was."
+      ],
+      [
+        "The (.+) looks at you for a long moment, and goes\\. It will know you again\\.",
+        "The $1 looks at you, blinks slowly, and goes. You are friends now. Awkward."
+      ],
+      [
+        "You fill it in, and put a stone at the head\\. The (.+) will not walk for a long time\\.",
+        "You cover it up, sniff it, and cover it up again. The $1 will stay in there for a long time."
+      ]
+    ]
+  };
+
   // src/content/feline.js
   var feline_default = {
     themes: [
       {
         id: "feline",
         name: "Super Feline Mode",
-        lines: felinebeasts_default.lines.concat(felinegame_default.lines, felinevoice_default.lines),
+        lines: felinebeasts_default.lines.concat(felinegame_default.lines, felinecallings_default.lines, felinevoice_default.lines),
         // whole lines in a cat's own words (felinevoice.js)
         quips: felinevoice_default.quips,
         // the cat's inner monologue, shown by the view
@@ -10758,6 +11926,7 @@
         exact: {
           ...felinebeasts_default.exact,
           ...felinegame_default.exact,
+          ...felinecallings_default.exact,
           "Far Beacon": "Far Red Dot",
           // meetings with creatures (C12): the buttons, what the foe shows, its moods, and what it leaves
           "Back away slowly": "Leave backwards, as if it was your idea",
@@ -12018,6 +13187,7 @@
     residents_default,
     beasts_default,
     encounters_default,
+    callings_default,
     kinds_default,
     wildlife_default,
     feline_default
@@ -12533,6 +13703,7 @@
   var ITEM_VALUES = [];
   var STEPPERS = [];
   var MEETINGS = [];
+  var ANSWERS = [];
   var SWITCHES = [];
   var liveOff = (off) => {
     const o = {};
@@ -24395,21 +25566,23 @@
   var plays = (s, c) => inOverworld(s) && !!kindOf6(s, c) && !!kindFor(s, c).meets;
   var actOf = (s, id) => kindFor(s, foe(s)).acts[id] || X16().acts[id];
   var LISTS = {};
-  var listOf = (s) => s.combat.calm ? X16().calm : answersTo(spOf(s, foe(s)).form);
+  function listOf(s) {
+    const calm = !!s.combat.calm, form = spOf(s, foe(s)).form, more = ANSWERS.flatMap((f2) => f2(s, form, calm)), gone2 = more.map((a) => a.instead).filter(Boolean);
+    return (calm ? X16().calm : answersTo(form)).filter((a) => !gone2.includes(a.id)).concat(more);
+  }
+  function differ(a, d) {
+    if (d === false) return null;
+    const b = Object.assign({}, a, d);
+    for (const f2 of ["gap", "mood", "why", "flags", "act", "stat", "yes", "no"])
+      if (d && d[f2]) b[f2] = Object.assign({}, a[f2], d[f2]);
+    if (d && d.add) b.base += d.add;
+    return b;
+  }
   function answersTo(form) {
     if (form === "calm") return X16().calm;
     if (LISTS[form]) return LISTS[form];
-    const K2 = C.kinds[form], out = [];
-    for (const a of X16().answers) {
-      const d = (K2.answers || {})[a.id];
-      if (d === false) continue;
-      const b = Object.assign({}, a, d);
-      for (const f2 of ["gap", "mood", "why", "flags", "act", "stat", "yes", "no"])
-        if (d && d[f2]) b[f2] = Object.assign({}, a[f2], d[f2]);
-      if (d && d.add) b.base += d.add;
-      out.push(b);
-    }
-    return LISTS[form] = out.concat(K2.own || []);
+    const K2 = C.kinds[form];
+    return LISTS[form] = X16().answers.flatMap((a) => differ(a, (K2.answers || {})[a.id]) || []).concat(K2.own || []);
   }
   var FOODS = ["bone", "hide"];
   function foodOf(s) {
@@ -24485,6 +25658,13 @@
       // it has your scent
       downwind: s.combat.wind < -0.5,
       sings: s.char.cls === "bard",
+      sick: whyOf(s, c) === "sick",
+      plain: t2 === 0,
+      cord: p.items.some((i) => i.base === "rope"),
+      sworn: !!s.pact && !s.pactBroken,
+      fearknown: !!seenKind(s, c).fear,
+      // you know what its kind fears
+      unread: !seenKind(s, c).fear,
       storm: !!s.weather.storm,
       slow: !!g.wet || g.moveMin >= 28,
       woods: t2 === 3,
@@ -24515,6 +25695,7 @@
     if (a.gaps && !a.gaps.includes(e.gap)) return false;
     if (a.cls && s.char.cls !== a.cls) return false;
     if (a.needs && !f2[a.needs]) return false;
+    for (const k in a.cost || {}) if ((s.player[k] || 0) < a.cost[k]) return false;
     return !a.onAct || isSort(actOf(s, e.act).does, a.onAct);
   }
   function chanceOf(s, a, f2) {
@@ -24545,7 +25726,7 @@
       if (!canTry(s, a, f2)) continue;
       const { p: p2, sure, guess } = chanceOf(s, a, f2), cost = a.hint ? ", " + fill3(a.hint, s, f2) : "";
       add(
-        { id: "answer", arg: a.id, label: fill3(a.label, s, f2), hint: (sure ? word(p2) : X16().untried) + cost },
+        { id: "answer", arg: a.id, label: fill3(a.label, s, f2), hint: (sure ? word(p2) : X16().untried) + cost, own: !!a.cls },
         sure ? p2 : guess,
         a.worth,
         a.fear
@@ -24577,7 +25758,9 @@
       add({ id: "smite", label: "Smite", hint: word(hitChance(s, c)) + ", 2 mana" }, hitChance(s, c), 0.7 * blows + weak);
     if (cl === "cleric" && p.mana >= 3 && p.hp < p.hpMax)
       add({ id: "mend", label: "Mend", hint: "heal, 3 mana" }, 1, p.hp < p.hpMax / 2 ? 0.7 : 0.1);
+    const taken = listOf(s).map((a) => a.takes);
     for (const m of MOVES_AT(s)) {
+      if (taken.includes(m.id)) continue;
       const cost = m.cost || {}, short = Object.keys(cost).some((k) => k === "hp" ? p.hp <= cost.hp : (p[k] || 0) < cost[k]), far = m.strike && m.strike.ranged;
       if (short || m.strike && !far && !near3 || m.ward && !m.strike && D3.blow === void 0) continue;
       const worth = m.flee ? 0.95 : m.stun ? harm ? 0.85 : 0.5 : m.heal ? p.hp < p.hpMax / 2 ? 0.7 : 0.1 : m.ward ? 0.6 : 0.7 * blows + weak;
@@ -24592,6 +25775,11 @@
       const hold2 = n >= 4 || b.tag && fear++ > 0;
       if (hold2) b.more = true;
       else n++;
+    }
+    const own2 = out.find((b) => b.own && b.p >= 0.42);
+    if (own2 && own2.more && !out.some((b) => b.own && !b.more)) {
+      out.filter((b) => !b.more)[3].more = true;
+      delete own2.more;
     }
     return out.filter((b) => !b.more).concat(out.filter((b) => b.more));
   }
@@ -24759,11 +25947,10 @@
     clog(s, text, ok ? "good" : "");
     if (a.fear) {
       const k = seenKind(s, c), feared = weakOf(s, c.sp).id === a.fear;
-      if (feared && ok && !k.fear) {
-        k.fear = a.fear;
-        say(s, "The " + it(s, c) + " " + weakOf(s, c.sp).says + ". You will remember that.", "good");
-      } else if (!feared) k.not = [...new Set((k.not || []).concat(a.fear))];
+      if (feared && ok) learnFear(s, c);
+      else if (!feared) k.not = [...new Set((k.not || []).concat(a.fear))];
     }
+    if (R2.gain) gainOf(s, R2.gain);
     if (R2.end) {
       finish(s, R2.end);
       return true;
@@ -24774,6 +25961,9 @@
     if (R2.opening) e.open = 1;
     if (R2.hold) e.hold = R2.hold + 1;
     if (R2.spoke) e.spoke = 1;
+    if (R2.ward) e.ward = R2.ward;
+    if (R2.clear) delete e.dazed;
+    if (R2.learn) learnFear(s, c);
     if (R2.fed) c.fed = (c.fed || 0) + R2.fed;
     if (R2.scatter) TAMELY.scatter(s);
     if (R2.douse) s.lightUntil = s.time;
@@ -24801,8 +25991,20 @@
     if (s.combat && keep) e.open = 1;
     return true;
   }
+  function learnFear(s, c) {
+    const k = seenKind(s, c);
+    if (k.fear) return;
+    k.fear = weakOf(s, c.sp).id;
+    say(s, "The " + it(s, c) + " " + weakOf(s, c.sp).says + ". You will remember that.", "good");
+  }
+  function gainOf(s, g) {
+    const p = s.player;
+    if (g.coin) p.coin += g.coin;
+    if (g.water) p.water = Math.min(waterCap(s), p.water + g.water);
+  }
   function pay(s, a, f2) {
     const p = s.player;
+    for (const k in a.cost || {}) p[k] -= a.cost[k];
     if (a.needs === "treat") {
       if (f2.treat.mat) p.mats[f2.treat.mat]--;
       else if (f2.treat.fuel) p.fuel -= 1;
@@ -24846,7 +26048,10 @@
     if (s.combat) turn2(s);
     return true;
   }
-  var flee2 = (s) => answer(s, s.char.cls === "rogue" && s.player.stamina >= 5 ? "slip" : s.player.stamina >= 5 ? "run" : "back");
+  function flee2(s) {
+    const f2 = around(s), a = ["slip", "vanish", "run"].find((id) => listOf(s).some((q) => q.id === id && canTry(s, q, f2)));
+    return answer(s, a || "back");
+  }
   function meetView(s) {
     const e = s.combat;
     if (!e || !e.enc) return null;
@@ -25162,6 +26367,16 @@
       }
     return Object.values(out);
   };
+
+  // src/rules/callings.js
+  SWITCHES.push(["callings", "Callings: what each class can do in a meeting"]);
+  var LISTS2 = {};
+  function callingAnswers(cls, form, calm) {
+    const key3 = cls + "|" + form + "|" + (calm ? 1 : 0);
+    return LISTS2[key3] = LISTS2[key3] || C.callings[calm ? "calm" : "answers"].filter((a) => a.cls === cls).flatMap((a) => differ(a, (a.kinds || {})[form]) || []);
+  }
+  ANSWERS.push((s, form, calm) => s.off.callings ? [] : callingAnswers(s.char.cls, form, calm));
+  var callingSays = (s, cls) => s.off.callings ? "" : C.callings.says[cls] || "";
 
   // src/rules/ties.js
   var X18 = () => C.ties;
@@ -25779,6 +26994,8 @@
     actOf,
     answer,
     answersTo,
+    callingAnswers,
+    callingSays,
     meetView,
     startMeeting: startCombat,
     // for tests and tinkering
@@ -52436,7 +53653,9 @@ void main() {
           [el("span", { text: render.more ? "Back" : "Something else" })]
         )
       );
-    fc2.style.bottom = mv ? box4.offsetHeight + 24 + "px" : "";
+    const above = () => fc2.style.bottom = V.S.combat && V.S.combat.enc ? box4.offsetHeight + 24 + "px" : "";
+    above();
+    if (mv) requestAnimationFrame(above);
     if (mv && fresh3) V.aim = { pitch: aimAt(mv.gap, fc2), left: 0.9 };
     $("btn-pack").classList.toggle("has", !!R.depotHere(V.S));
     $("btn-pack").textContent = R.depotHere(V.S) ? "Pack +" : "Pack";
@@ -52520,7 +53739,7 @@ void main() {
   function openCreate(next) {
     let ch = R.makeChar(Math.random, V.S);
     const paint = () => {
-      const race = R.byId(R.C.races, ch.race), cls = R.byId(R.C.classes, ch.cls), adj = Object.keys(race.adj).map((k) => (race.adj[k] > 0 ? "+" : "") + race.adj[k] + " " + k.toUpperCase()).join(", ");
+      const race = R.byId(R.C.races, ch.race), cls = R.byId(R.C.classes, ch.cls), says = R.callingSays(V.S, ch.cls), adj = Object.keys(race.adj).map((k) => (race.adj[k] > 0 ? "+" : "") + race.adj[k] + " " + k.toUpperCase()).join(", ");
       const pick = (ids, key3, all) => el(
         "div",
         { cls: "row" },
@@ -52554,6 +53773,7 @@ void main() {
         el("h3", { text: "Class" }),
         pick(V.S.offer.classes, "cls", R.C.classes),
         el("p", { cls: "note", text: cls.text + " Hit die d" + cls.hd + ". In a fight: " + cls.fight }),
+        says ? el("p", { cls: "note", text: "Meeting a creature: " + says }) : null,
         el("h3", { text: "Abilities" }),
         el(
           "ul",
@@ -53450,7 +54670,7 @@ void main() {
         text: "Time only passes when you walk or act, so stop whenever you want to think. Creatures are rare and usually visible before they reach you; a fight is turn by turn, and fleeing is often the right call. A creature's eyes tell its temper: red hunts you, orange guards its ground, yellow keeps to itself. Water drains as you travel. Cold drains warmth at night and in storms. Stamina keeps you alive when either runs out."
       }),
       el("p", {
-        text: "Creatures have days of their own: they sleep, graze or hunt, and go to water. Their prints on the ground show where they went and how long ago, and the wind in the top panel carries your smell away from you or to them. When you meet one, the large words say what it is about to do. Pick an answer: if it works, that does not happen. Backing away, food, fire, noise, a tree or a stream can end a meeting as well as a blow can, and teach you as much. No two kinds mind the same things."
+        text: "Creatures have days of their own: they sleep, graze or hunt, and go to water. Their prints on the ground show where they went and how long ago, and the wind in the top panel carries your smell away from you or to them. When you meet one, the large words say what it is about to do. Pick an answer: if it works, that does not happen. Backing away, food, fire, noise, a tree or a stream can end a meeting as well as a blow can, and teach you as much. No two kinds mind the same things, and every class has a way of its own: yours is under Traveller, further down."
       }),
       el("p", {
         text: "Most of what lives here means you no harm. The prints of a herd lead to water, and hunters follow herds. Birds wheel where something was killed, and shout when anything moves, you as well. Go up to a grazing creature with the wind in your face, slowly, and stop when its head comes up; it may come to know you."
@@ -53514,6 +54734,7 @@ void main() {
         cls: "note",
         text: "Level " + V.S.player.level + ", " + V.S.player.xp + " of " + R.xpFor(V.S.player.level) + " experience. Experience comes from finding places, searching them, learning about the lost people, and winning fights. In a fight: " + R.byId(R.C.classes, V.S.char.cls).fight
       }),
+      R.callingSays(V.S, V.S.char.cls) ? el("p", { cls: "note", text: "Meeting a creature: " + R.callingSays(V.S, V.S.char.cls) }) : null,
       el(
         "ul",
         { cls: "items scores" },

@@ -31,13 +31,13 @@ import {
 } from './beasts.js';
 import { clog, foe, formOf, spOf, strike, strikeBack } from './combat.js';
 import { depotHere } from './actions.js';
-import { MEETINGS, NOTES } from './hooks.js';
+import { ANSWERS, MEETINGS, NOTES } from './hooks.js';
 import { scores } from './character.js';
 import { groundHere, isShelter, passable, reveal } from './map.js';
 import { itemName } from './items.js';
 import { amod, gainXp, prof, weaponOf } from './progress.js';
 import { specialOf } from './specials.js';
-import { SOURCES, stat } from './stats.js';
+import { SOURCES, stat, waterCap } from './stats.js';
 import { SYSTEMS, advance } from './systems.js';
 import { weakOf } from './carvings.js';
 
@@ -48,23 +48,30 @@ const plays = (s, c) => inOverworld(s) && !!kindOf(s, c) && !!kindFor(s, c).meet
 const actOf = (s, id) => kindFor(s, foe(s)).acts[id] || X().acts[id];
 const LISTS = {};
 // The list for this meeting: a creature you go up to, meaning no harm, has answers of another sort.
-const listOf = (s) => (s.combat.calm ? X().calm : answersTo(spOf(s, foe(s)).form));
+function listOf(s) {
+  const calm = !!s.combat.calm,
+    form = spOf(s, foe(s)).form,
+    more = ANSWERS.flatMap((f) => f(s, form, calm)),
+    gone = more.map((a) => a.instead).filter(Boolean); // common answers that a calling has its own form of
+  return (calm ? X().calm : answersTo(form)).filter((a) => !gone.includes(a.id)).concat(more);
+}
+// An answer as it differs for one kind of creature (d), or null if it is not to be tried on it.
+function differ(a, d) {
+  if (d === false) return null;
+  const b = Object.assign({}, a, d);
+  for (const f of ['gap', 'mood', 'why', 'flags', 'act', 'stat', 'yes', 'no'])
+    if (d && d[f]) b[f] = Object.assign({}, a[f], d[f]);
+  if (d && d.add) b.base += d.add;
+  return b;
+}
 // The answers there are to a kind: the common ones, as they differ for it, and its own.
 function answersTo(form) {
   if (form === 'calm') return X().calm;
   if (LISTS[form]) return LISTS[form];
-  const K = C.kinds[form],
-    out = [];
-  for (const a of X().answers) {
-    const d = (K.answers || {})[a.id];
-    if (d === false) continue;
-    const b = Object.assign({}, a, d);
-    for (const f of ['gap', 'mood', 'why', 'flags', 'act', 'stat', 'yes', 'no'])
-      if (d && d[f]) b[f] = Object.assign({}, a[f], d[f]);
-    if (d && d.add) b.base += d.add;
-    out.push(b);
-  }
-  return (LISTS[form] = out.concat(K.own || []));
+  const K = C.kinds[form];
+  return (LISTS[form] = X()
+    .answers.flatMap((a) => differ(a, (K.answers || {})[a.id]) || [])
+    .concat(K.own || []));
 }
 
 /* ---------- where you both stand, and what you have ---------- */
@@ -162,6 +169,12 @@ function around(s) {
     upwind: s.combat.wind > 0.5, // it has your scent
     downwind: s.combat.wind < -0.5,
     sings: s.char.cls === 'bard',
+    sick: whyOf(s, c) === 'sick',
+    plain: t === 0,
+    cord: p.items.some((i) => i.base === 'rope'),
+    sworn: !!s.pact && !s.pactBroken,
+    fearknown: !!seenKind(s, c).fear, // you know what its kind fears
+    unread: !seenKind(s, c).fear,
     storm: !!s.weather.storm,
     slow: !!g.wet || g.moveMin >= 28,
     woods: t === 3,
@@ -198,6 +211,7 @@ function canTry(s, a, f) {
   if (a.gaps && !a.gaps.includes(e.gap)) return false;
   if (a.cls && s.char.cls !== a.cls) return false;
   if (a.needs && !f[a.needs]) return false;
+  for (const k in a.cost || {}) if ((s.player[k] || 0) < a.cost[k]) return false;
   return !a.onAct || isSort(actOf(s, e.act).does, a.onAct);
 }
 // Its chance of working, and whether you know enough about this creature to say.
@@ -249,7 +263,7 @@ function meetActions(s) {
     const { p, sure, guess } = chanceOf(s, a, f),
       cost = a.hint ? ', ' + fill(a.hint, s, f) : '';
     add(
-      { id: 'answer', arg: a.id, label: fill(a.label, s, f), hint: (sure ? word(p) : X().untried) + cost },
+      { id: 'answer', arg: a.id, label: fill(a.label, s, f), hint: (sure ? word(p) : X().untried) + cost, own: !!a.cls },
       sure ? p : guess,
       a.worth,
       a.fear,
@@ -288,7 +302,9 @@ function meetActions(s) {
     add({ id: 'smite', label: 'Smite', hint: word(hitChance(s, c)) + ', 2 mana' }, hitChance(s, c), 0.7 * blows + weak);
   if (cl === 'cleric' && p.mana >= 3 && p.hp < p.hpMax)
     add({ id: 'mend', label: 'Mend', hint: 'heal, 3 mana' }, 1, p.hp < p.hpMax / 2 ? 0.7 : 0.1);
+  const taken = listOf(s).map((a) => a.takes); // fight moves that an answer of the calling stands in place of
   for (const m of MOVES_AT(s)) {
+    if (taken.includes(m.id)) continue;
     const cost = m.cost || {},
       short = Object.keys(cost).some((k) => (k === 'hp' ? p.hp <= cost.hp : (p[k] || 0) < cost[k])),
       far = m.strike && m.strike.ranged;
@@ -319,6 +335,12 @@ function sorted(out) {
     const hold = n >= 4 || (b.tag && fear++ > 0);
     if (hold) b.more = true;
     else n++;
+  }
+  // and what only your calling can do is one of them, if it is a fair bet
+  const own = out.find((b) => b.own && b.p >= 0.42);
+  if (own && own.more && !out.some((b) => b.own && !b.more)) {
+    out.filter((b) => !b.more)[3].more = true;
+    delete own.more;
   }
   return out.filter((b) => !b.more).concat(out.filter((b) => b.more));
 }
@@ -538,11 +560,10 @@ function answer(s, id) {
   if (a.fear) {
     const k = seenKind(s, c),
       feared = weakOf(s, c.sp).id === a.fear;
-    if (feared && ok && !k.fear) {
-      k.fear = a.fear;
-      say(s, 'The ' + it(s, c) + ' ' + weakOf(s, c.sp).says + '. You will remember that.', 'good');
-    } else if (!feared) k.not = [...new Set((k.not || []).concat(a.fear))];
+    if (feared && ok) learnFear(s, c);
+    else if (!feared) k.not = [...new Set((k.not || []).concat(a.fear))];
   }
+  if (R.gain) gainOf(s, R.gain);
   if (R.end) {
     finish(s, R.end);
     return true;
@@ -553,6 +574,9 @@ function answer(s, id) {
   if (R.opening) e.open = 1;
   if (R.hold) e.hold = R.hold + 1;
   if (R.spoke) e.spoke = 1;
+  if (R.ward) e.ward = R.ward;
+  if (R.clear) delete e.dazed;
+  if (R.learn) learnFear(s, c);
   if (R.fed) c.fed = (c.fed || 0) + R.fed;
   if (R.scatter) TAMELY.scatter(s);
   if (R.douse) s.lightUntil = s.time;
@@ -580,8 +604,20 @@ function answer(s, id) {
   if (s.combat && keep) e.open = 1;
   return true;
 }
+function learnFear(s, c) {
+  const k = seenKind(s, c);
+  if (k.fear) return;
+  k.fear = weakOf(s, c.sp).id;
+  say(s, 'The ' + it(s, c) + ' ' + weakOf(s, c.sp).says + '. You will remember that.', 'good');
+}
+function gainOf(s, g) {
+  const p = s.player;
+  if (g.coin) p.coin += g.coin;
+  if (g.water) p.water = Math.min(waterCap(s), p.water + g.water);
+}
 function pay(s, a, f) {
   const p = s.player;
+  for (const k in a.cost || {}) p[k] -= a.cost[k];
   if (a.needs === 'treat') {
     if (f.treat.mat) p.mats[f.treat.mat]--;
     else if (f.treat.fuel) p.fuel -= 1;
@@ -626,7 +662,11 @@ function attack(s) {
   if (s.combat) turn(s);
   return true;
 }
-const flee = (s) => answer(s, s.char.cls === 'rogue' && s.player.stamina >= 5 ? 'slip' : s.player.stamina >= 5 ? 'run' : 'back');
+function flee(s) {
+  const f = around(s),
+    a = ['slip', 'vanish', 'run'].find((id) => listOf(s).some((q) => q.id === id && canTry(s, q, f)));
+  return answer(s, a || 'back');
+}
 // What the panel shows: { name, mood, where, tell, will }.
 function meetView(s) {
   const e = s.combat;
@@ -684,4 +724,4 @@ NOTES.push((s) =>
 );
 const woundWords = (s) => woundsOf(s).map((w) => X().wounds[w.id].name);
 
-export { pointOut, treatOf, actOf, answer, answersTo, meetActions, meetView, woundWords, cheb };
+export { differ, pointOut, treatOf, actOf, answer, answersTo, meetActions, meetView, woundWords, cheb };

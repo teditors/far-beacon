@@ -138,7 +138,9 @@ function render() {
         [el('span', { text: render.more ? 'Back' : 'Something else' })],
       ),
     );
-  fc2.style.bottom = mv ? box.offsetHeight + 24 + 'px' : '';
+  const above = () => (fc2.style.bottom = V.S.combat && V.S.combat.enc ? box.offsetHeight + 24 + 'px' : '');
+  above();
+  if (mv) requestAnimationFrame(above); // again when a theme has put its own, longer words on the buttons
   if (mv && fresh) V.aim = { pitch: aimAt(mv.gap, fc2), left: 0.9 };
   $('btn-pack').classList.toggle('has', !!R.depotHere(V.S));
   $('btn-pack').textContent = R.depotHere(V.S) ? 'Pack +' : 'Pack';
@@ -229,6 +231,7 @@ function openCreate(next) {
   const paint = () => {
     const race = R.byId(R.C.races, ch.race),
       cls = R.byId(R.C.classes, ch.cls),
+      says = R.callingSays(V.S, ch.cls), // what it can do that is not a blow (C12)
       adj = Object.keys(race.adj)
         .map((k) => (race.adj[k] > 0 ? '+' : '') + race.adj[k] + ' ' + k.toUpperCase())
         .join(', ');
@@ -271,6 +274,7 @@ function openCreate(next) {
       el('h3', { text: 'Class' }),
       pick(V.S.offer.classes, 'cls', R.C.classes),
       el('p', { cls: 'note', text: cls.text + ' Hit die d' + cls.hd + '. In a fight: ' + cls.fight }),
+      says ? el('p', { cls: 'note', text: 'Meeting a creature: ' + says }) : null,
       el('h3', { text: 'Abilities' }),
       el(
         'ul',
@@ -1322,7 +1326,7 @@ function openMenu() {
       text: "Time only passes when you walk or act, so stop whenever you want to think. Creatures are rare and usually visible before they reach you; a fight is turn by turn, and fleeing is often the right call. A creature's eyes tell its temper: red hunts you, orange guards its ground, yellow keeps to itself. Water drains as you travel. Cold drains warmth at night and in storms. Stamina keeps you alive when either runs out.",
     }),
     el('p', {
-      text: 'Creatures have days of their own: they sleep, graze or hunt, and go to water. Their prints on the ground show where they went and how long ago, and the wind in the top panel carries your smell away from you or to them. When you meet one, the large words say what it is about to do. Pick an answer: if it works, that does not happen. Backing away, food, fire, noise, a tree or a stream can end a meeting as well as a blow can, and teach you as much. No two kinds mind the same things.',
+      text: 'Creatures have days of their own: they sleep, graze or hunt, and go to water. Their prints on the ground show where they went and how long ago, and the wind in the top panel carries your smell away from you or to them. When you meet one, the large words say what it is about to do. Pick an answer: if it works, that does not happen. Backing away, food, fire, noise, a tree or a stream can end a meeting as well as a blow can, and teach you as much. No two kinds mind the same things, and every class has a way of its own: yours is under Traveller, further down.',
     }),
     el('p', {
       text: 'Most of what lives here means you no harm. The prints of a herd lead to water, and hunters follow herds. Birds wheel where something was killed, and shout when anything moves, you as well. Go up to a grazing creature with the wind in your face, slowly, and stop when its head comes up; it may come to know you.',
@@ -1425,6 +1429,9 @@ function openMenu() {
         ' experience. Experience comes from finding places, searching them, learning about the lost people, and winning fights. In a fight: ' +
         R.byId(R.C.classes, V.S.char.cls).fight,
     }),
+    R.callingSays(V.S, V.S.char.cls)
+      ? el('p', { cls: 'note', text: 'Meeting a creature: ' + R.callingSays(V.S, V.S.char.cls) })
+      : null,
     el(
       'ul',
       { cls: 'items scores' },

@@ -416,6 +416,46 @@ section('Meetings with creatures', ['encounters'], () => {
   );
 });
 
+section('What each calling can do in a meeting', ['callings'], () => {
+  const X = C.callings,
+    pct = (v) => Math.round(v * 100) + '%',
+    plain = (t) => t.replace(/\{(\w+)\}/g, 'your $1'),
+    kinds = Object.keys(C.kinds).filter((k) => C.kinds[k].meets && !C.kinds[k].tame),
+    costOf = (a) =>
+      Object.keys(a.cost || {})
+        .map((k) => a.cost[k] + ' ' + k)
+        .concat(a.needs ? 'needs ' + a.needs : [])
+        .join(', ');
+  line(
+    'Commission 12. Besides the answers everybody has, each class has its own, and none is good against every kind of creature. ' +
+      'If it is at least an even chance, one of them is always among the four large buttons.',
+  );
+  line();
+  table(
+    ['Class', 'What it does', 'Cost or need', ...kinds.map((k) => 'Base, ' + k), 'If it works', 'What differs'],
+    X.answers.map((a) => [
+      R.byId(C.classes, a.cls).name,
+      plain(a.label),
+      costOf(a),
+      ...kinds.map((k) => {
+        const b = R.callingAnswers(a.cls, k).find((q) => q.id === a.id);
+        return b ? pct(b.base) : 'no';
+      }),
+      a.yes.text,
+      kinds
+        .filter((k) => a.kinds && a.kinds[k] && a.kinds[k].label)
+        .map((k) => k + ': ' + a.kinds[k].label.charAt(0).toLowerCase() + a.kinds[k].label.slice(1))
+        .join('; '),
+    ]),
+  );
+  line('**Going up to one that means no harm**');
+  line();
+  table(
+    ['Class', 'What it does', 'Base chance', 'If it works'],
+    X.calm.map((a) => [R.byId(C.classes, a.cls).name, a.label, pct(a.base), a.yes.text]),
+  );
+});
+
 section('Items', ['bases', 'value', 'flasks', 'affixes'], () => {
   line(
     'An item is a base, up to one prefix and one suffix, and sometimes a lost people\'s mark. "Weight" is how often it turns up.',
