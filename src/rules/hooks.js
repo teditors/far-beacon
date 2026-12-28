@@ -79,6 +79,13 @@ const ANSWERS = [];
 const SHOWS = [];
 // TALK_MORE: more to ask of people: { options(s, p, level) -> [...], use(s, p, id, arg, level) -> words or null }.
 const TALK_MORE = [];
+// SHELTERS: functions (s) => true if something a piece keeps shelters you where you stand (a hole in the snow: roadlore.js).
+const SHELTERS = [];
+// SIGHTS: functions (s, tiles) => tiles, how far you see out of doors when fog, glare or the like has its say (astray.js).
+const SIGHTS = [];
+// MOMENTS: { actions(s) } the buttons while a moment has you (moments.js).   SKY_WORDS: functions (s) => a word for the sky.
+const MOMENTS = {};
+const SKY_WORDS = [];
 const SWITCHES = [];
 // Keep only the switches there still are: a piece merged for good is always on, whatever an old save had chosen.
 const liveOff = (off) => {
@@ -88,6 +95,10 @@ const liveOff = (off) => {
 };
 const worldNotes = (s) => NOTES.flatMap((fn) => fn(s) || []);
 export {
+  MOMENTS,
+  SKY_WORDS,
+  SHELTERS,
+  SIGHTS,
   TALK_MORE,
   STEPPERS,
   MEETINGS,

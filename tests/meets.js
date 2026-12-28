@@ -167,6 +167,7 @@ for (let k = 0; k < N; k++) {
     c.y = s.player.y;
     const hp = s.player.hp,
       well = hp >= s.player.hpMax * 0.9;
+    s.moment = null; // (this one is about creatures: the land lets go of you first)
     R.startMeeting(s, c);
     if (!s.combat || !s.combat.enc) throw new Error('no meeting began');
     current = bot === 'think' ? 1 : null;

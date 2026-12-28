@@ -42,10 +42,10 @@ for (let seed = 1; seed <= 25; seed++) {
   let r = seed * 7919;
   const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 300 && !s.over; i++) {
-    if (s.combat || rnd() < 0.15) {
+    if (s.combat || s.moment || rnd() < 0.15) {
       const a = R.actions(s).filter((x) => typeof R[x.id] === 'function' && !/Ask$/.test(x.id));
       const x = a[Math.floor(rnd() * a.length)];
-      if (x) R[x.id](s);
+      if (x) R[x.id](s, x.arg);
     } else {
       const d = [
         [1, 0],

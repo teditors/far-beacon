@@ -49,6 +49,11 @@ import script from './script.js';
 import residents from './residents.js';
 import beasts from './beasts.js';
 import packs from './packs.js';
+import roadlore from './roadlore.js';
+import hazards from './hazards.js';
+import ills from './ills.js';
+import astray from './astray.js';
+import plans from './plans.js';
 import great from './great.js';
 import foes from './foes.js';
 import encounters from './encounters.js';
@@ -108,6 +113,11 @@ export const CONTENT = Object.assign(
   residents,
   beasts,
   packs,
+  roadlore,
+  hazards,
+  ills,
+  astray,
+  plans,
   great,
   foes,
   encounters,

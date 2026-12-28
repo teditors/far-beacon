@@ -23,6 +23,7 @@ const steps = [
   ['callings', 'node', ['tests/callings.test.js']],
   ['packs', 'node', ['tests/packs.test.js']],
   ['great', 'node', ['tests/great.test.js']],
+  ['perils', 'node', ['tests/perils.test.js']],
   ['greats', 'node', ['tests/greats.js', '240', '--check']],
   ['meets', 'node', ['tests/meets.js', '2400', '--check']],
   ['classes', 'node', ['tests/meets.js', '3000', '--classes', '--check']],
@@ -65,7 +66,7 @@ async function main() {
   if (await run(steps.shift())) {
     const late = steps.filter((s) => s[0] === 'browser' || s[0] === 'playtest'),
       todo = steps.filter((s) => !late.includes(s)),
-      slow = ['pieces', 'c4', 'plots', 'theme']; // the longest first
+      slow = ['pieces', 'perils', 'c4', 'plots', 'theme']; // the longest first
     todo.sort((a, b) => (slow.indexOf(b[0]) >= 0) - (slow.indexOf(a[0]) >= 0));
     const worker = async () => {
       while (todo.length) await run(todo.shift());

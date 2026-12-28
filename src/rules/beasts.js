@@ -16,7 +16,7 @@ import { C, H, W, WALL, biomeOf, clock, idx, on, say, srand, stream } from './co
 import { aOrAn } from './core.js';
 import { areaRec, inOverworld, mapOf, nearIds, townInRegion, TOWN_R } from './areas.js';
 import { formOf, spOf, startCombat } from './combat.js';
-import { ACTIONS, NOTES, SHOWS, STEPPERS } from './hooks.js';
+import { ACTIONS, NOTES, SHOWS, SIGHTS, STEPPERS } from './hooks.js';
 import { DIRS, dirTo, groundHere, inShelter, siteHere, terrainInfo } from './map.js';
 import { specialOf } from './specials.js';
 import { carryCap, stat } from './stats.js';
@@ -322,7 +322,8 @@ function placeBeasts(s, ids) {
 
 /* ---------- wind, light and what each can notice ---------- */
 // The way the wind blows from, one of the eight (it turns every few hours).
-const windFrom = (s) => Math.floor(stream(s.seed, 'wind:' + Math.floor((s.time + 200) / 420))() * 8);
+const windAt = (s, t) => Math.floor(stream(s.seed, 'wind:' + Math.floor((t + 200) / 420))() * 8),
+  windFrom = (s) => windAt(s, s.time);
 const VEC = [
   [1, 0],
   [1, 1],
@@ -357,6 +358,7 @@ function senses(s, c, w) {
     scent = !k.scent ? 0 : k.scent * (c0 > 0.5 ? 1.25 : c0 < -0.5 ? 0.15 : 0.55) + (p.hp < p.hpMax / 2 ? 1 : 0);
   if (lit && k.light && !clock(s).isDay) sight += k.light; // it comes to a light
   if (g.wet) scent -= 1.5;
+  sight = SIGHTS.reduce((r, f) => f(s, r, true), sight); // in fog it sees no further than you do
   if (s.weather.storm) (sight *= 0.3), (hear *= 0.4), (scent *= 0.4);
   if (peekWild(s).alarm > s.time - 20 && !c.game) hear += 1.5; // the birds have told everybody
   if (k.deaf) return { sight: -9, hear: -9, scent: -9 };
@@ -842,6 +844,8 @@ NOTES.push((s) => {
 });
 
 export {
+  VEC,
+  windAt,
   TAMELY,
   canSee,
   carries,

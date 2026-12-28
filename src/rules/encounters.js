@@ -726,6 +726,8 @@ function meetView(s) {
 MEETINGS.push({ start, attack, flee, turn: (s) => turn(s), actions: meetActions });
 
 /* ---------- wounds ---------- */
+// Illness and injury (ills.js) stand among them, and heal in the same way.
+const woundOf = (id) => X().wounds[id] || C.ills.list[id];
 const woundsOf = (s) => (s.player && s.player.wounds) || [];
 // Every wound there may be, by its id, is an entry of content/encounters.js `wounds` that has modifiers.
 function wound(s, id) {
@@ -738,31 +740,35 @@ function wound(s, id) {
 SOURCES.push({
   id: 'wounds',
   fn(s, out) {
-    for (const w of woundsOf(s)) for (const m of X().wounds[w.id].mods) out.push(m);
+    for (const w of woundsOf(s)) for (const m of woundOf(w.id).mods) out.push(m);
   },
 });
 SYSTEMS.push({
   id: 'wounds',
   fn(s) {
     if (!woundsOf(s).length) return;
-    for (const w of woundsOf(s)) if (w.until <= s.time) say(s, X().wounds[w.id].well, 'good');
+    for (const w of woundsOf(s)) if (w.until <= s.time) say(s, woundOf(w.id).well, 'good');
     s.player.wounds = woundsOf(s).filter((w) => w.until > s.time);
   },
 });
 on('usedItem', (s, base) => {
-  if (!X().wounds.cures.includes(base) || !woundsOf(s).length) return;
-  const w = s.player.wounds.shift();
+  if (!X().wounds.cures.includes(base)) return;
+  const w = woundsOf(s).find((q) => X().wounds[q.id]);
+  if (!w) return;
+  s.player.wounds = woundsOf(s).filter((q) => q !== w);
   say(s, X().wounds[w.id].well, 'good');
 });
 NOTES.push((s) =>
   woundsOf(s).map((w) => ({
-    label: 'Your ' + X().wounds[w.id].name,
-    text: X().wounds[w.id].text,
+    label: 'Your ' + woundOf(w.id).name,
+    text: woundOf(w.id).text,
   })),
 );
-const woundWords = (s) => woundsOf(s).map((w) => X().wounds[w.id].name);
+const woundWords = (s) => woundsOf(s).map((w) => woundOf(w.id).name);
 
 export {
+  spareOf,
+  woundOf,
   differ,
   around,
   inTheDark,

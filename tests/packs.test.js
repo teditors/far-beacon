@@ -66,7 +66,7 @@ for (const k in lands)
   for (let i = 0; i < 90; i++) {
     const { s, c, p } = meet(k, i);
     if (!s.combat) continue;
-    for (let t = 0; t < 25 && s.combat && !s.over; t++) {
+    for (let t = 0; t < 25 && s.combat && s.combat.cid === c.id && !s.over; t++) {
       const e = s.combat,
         v = R.meetView(s),
         A = R.actOf(s, e.act),

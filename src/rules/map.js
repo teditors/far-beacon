@@ -2,6 +2,7 @@
 import { civOf } from './civ.js';
 import { DEEP, FLOOR, H, TERR, W, WALL, biomeOf, clock, idx, say } from './core.js';
 import { campHere, homePos, inTownBlock, indoors, inOverworld, isDark, worldPos } from './areas.js';
+import { SHELTERS, SIGHTS } from './hooks.js';
 import { stat } from './stats.js';
 
 const phase = (s) => (clock(s).isDay ? biomeOf(s).day : biomeOf(s).night);
@@ -40,7 +41,7 @@ const isShelter = (site) =>
     site.kind === 'vault' ||
     site.kind === 'hamlet' ||
     site.kind === 'shelter');
-const inShelter = (s) => indoors(s) || isShelter(siteHere(s));
+const inShelter = (s) => indoors(s) || isShelter(siteHere(s)) || SHELTERS.some((f) => f(s));
 const atCamp = (s) => campHere(s) === here(s);
 // In god mode nothing stops you but the edge of a level and a town's block (walking into it enters the town).
 const passable = (s, x, y) =>
@@ -145,6 +146,10 @@ function lineOfSight(s, x0, y0, x1, y1) {
 function sightRadius(s) {
   if (isDark(s)) return stat(s, 'nightSight', 0) > 0 ? 3.5 : 0.5;
   if (indoors(s)) return 8;
+  return SIGHTS.reduce((r, f) => f(s, r), farAs(s));
+}
+// How far you see out of doors, but for what the pieces have to say about it.
+function farAs(s) {
   if (s.weather.storm) return 0.5;
   if (groundHere(s).blind) return 1;
   if (!clock(s).isDay) return stat(s, 'nightSight', 0) > 0 ? 1 : 0.5;

@@ -34,6 +34,13 @@ src/
     callings.js   what each class can do in a meeting that is not a blow (switch `callings`, on trial)
     packs.js      packs that split up, and warnings that follow you (switch `packs`, on trial)
     great.js      great beasts and human foes: what they want, their flaw, ends that are not killings (switch `great`, on trial)
+    perils.js     what the troubles of the journey share: one at a time, and what the climate is
+    moments.js    a trouble with buttons that is not a creature: from bad to worse, a stage at a time
+    hazards.js    thin ice, soft ground, loose rock, floods and grass fires (switch `hazards`, on trial)
+    astray.js     fog, and losing your way (switch `astray`, on trial)
+    ills.js       illness and injury, and what ends them (switch `ills`, on trial)
+    plans.js      a thief who follows you, somebody who needs you now (switch `plans`, on trial)
+    roadlore.js   what the road teaches about water and cold (switch `roadlore`, on trial)
     wildlife.js   the game of the land: herds, birds, scroungers, boars, and the impossible ones
     quest.js      the rolled quest, the town, the locked place
     character.js  rolling characters, setting out, the next traveller
@@ -310,6 +317,22 @@ fought in the old way (`kindOf`).
 - **For companions and carts later:** an animal that goes with you is `c.friend` on its record, moved by `TAMELY.friend`. It
   stays in its own land; one that crosses borders, carries or fights starts there.
 
+**The troubles of the journey** (`rules/perils.js` and the six files beside it; content in the files of the same names)
+- **These modules are imported last, at the end of `rules/index.js`, and by nothing that is loaded before them.** An early file that
+  imports one of them changes the order in which the generators are made, and with it every world. Early files reach them through
+  the lists in `hooks.js`: `MOMENTS` (its buttons take the place of all others), `SIGHTS` (what fog hides), `SHELTERS`, `SKY_WORDS`.
+- **A moment** is `s.moment` { id, n, d, lines }: `n` is the stage, `d` what whoever began it wants to know at its end. While there
+  is one, nothing else can be done, as in a fight, and never both (`startCombat` and `startMoment` refuse). `answerMoment(s, id)` is the
+  only way on. What it is comes from `C.hazards.moments` or `C.plans.moments`; `ENDS[id]` says what follows when it is over.
+  **To add one:** an entry in a content file (its form is at the top of `content/hazards.js`), a `startMoment`, and a sign beforehand.
+- **Where bad ground is follows from the seed and the clock** (`hazardAt(s, area, i, t)`), and is not stored: only what you have seen of it is
+  (`s.haz.seen`). So a sign cannot be wrong, and old worlds have it too.
+- **Being lost** is `s.way.lost` { dx, dy, map }: how far the map is out, and what you had seen before. Whatever tells the player where
+  something is must ask `believed(s)` or `lostNow(s)` first.
+- **Ills** stand in `player.wounds` with an `ill`, so all that reads or heals wounds knows them. `expose(s, kind, mins)` is how they come on.
+- **One plan at a time** in `s.plan`; `planMark(s)` is where it wants you.
+- `s.lore` is what has been learned, kept by the world and not the traveller, as the notebook is.
+
 The view asks `meetView(s)` for the panel, and `view/beasts.js` turns mood and act into a stance (how low, which way it
 leans, whether it shakes), the colour of the eyes, and the prints on the ground (one instanced mesh, none on Fallback).
 
@@ -503,6 +526,8 @@ node tools/check.js          everything, including a 40-world playtest and the b
 | callings.test.js | commission 12: every class has an answer of its own that is not a blow, none is as good against every kind, each costs, teaches and gives what it says, and the switch takes them away |
 | packs.test.js | commission 12: one goes behind only when it said so, a blow from behind comes only from one that is there, each of the four answers does what it says, and the switch makes a pack one body again |
 | great.test.js | commission 12: a great one's nature never changes, can be watched and traced, and given what it wants it goes and its trouble moves on; the key stays behind; one can join those who follow, for a day; the switch gives the old fight back |
+| perils.test.js | commission 12: every stage of every moment has a way out for somebody with nothing, the odds in words are the odds, nobody whole is killed, bad ground is told of from the next tile, floods and fires come when they were said to, illness gives a sign first, a robbery can be undone, and with the switches off nothing is left |
+| journey.js | what the playtest's bot does about all that; `HEEDLESS=1` ignores every sign, to show what paying attention is worth |
 | greats.js | thousands of meetings with great beasts, leaders, followers and things below ground, by a bot that hits, one that thinks and one that has asked about. `--check` fails if thinking or knowing does not pay, or one answer is best |
 | wildlife.test.js | commission 12: herds, birds and the rest are kept apart from the old creatures, old saves find them, hunters follow herds and birds hunters, a death changes nobody's past, a friend keeps by you |
 | meets.js | thousands of meetings: a bot that always strikes against one that reads the creature (`--classes`: every class in turn, and how its own answers do; `NO=callings`: without them). `--check` fails if thinking does not pay, if one answer is best for everything, or if the odds in words are not the odds |

@@ -246,10 +246,59 @@ import { actOf, answer, answersTo, meetView, woundWords } from './encounters.js'
 import { callingAnswers, callingSays } from './callings.js';
 import { bandOf, behindOf } from './packs.js';
 import { isGreat, natureOf, sortOf, talkedOf, traceGreat, watchGreat } from './great.js';
+import { burrow, digLow, gatherDew, knows, lowAt, strain, stuffClothes, suckRoots, teach } from './roadlore.js';
+import { answerMoment, momentOf, momentView, startMoment } from './moments.js'; // the perils of the journey
+import { brewHerbs, expose, fallIll, illsOf, lieUp, soakHead } from './ills.js';
+import { believed, blindBy, fogNow, fogOf, getBearings, lostNow, seenThen, skyWord, traceBack, veer, waitOut } from './astray.js';
+import { alight, fireNow, floodOf, hazardAt, hazardsNear, scorched, watchFire } from './hazards.js';
+import { planMark, planNote, planOf, shakeOff, tiePack, waitFor } from './plans.js';
 import { allTies, bare as stoneBare, copyStone, songOf, tiesIn } from './ties.js';
 import { setTheme, themeById, themeOf, themeRolled, themed } from './theme.js'; // commission 9: words only
 
 const api = {
+  teachMe: teach,
+  suckRoots,
+  answerMoment,
+  momentOf,
+  momentView,
+  startMoment,
+  brewHerbs,
+  expose,
+  fallIll,
+  illsOf,
+  lieUp,
+  soakHead,
+  believed,
+  blindBy,
+  fogNow,
+  fogOf,
+  getBearings,
+  lostNow,
+  seenThen,
+  skyWord,
+  traceBack,
+  veer,
+  waitOut,
+  alight,
+  fireNow,
+  floodOf,
+  hazardAt,
+  hazardsNear,
+  scorched,
+  watchFire,
+  planMark,
+  planNote,
+  planOf,
+  shakeOff,
+  tiePack,
+  waitFor,
+  burrow,
+  digLow,
+  gatherDew,
+  knows,
+  lowAt,
+  strain,
+  stuffClothes,
   isGreat,
   natureOf,
   oneOf,
@@ -647,11 +696,27 @@ const ACTIONS = [
   'lieWithHerd',
   'climbHill',
   'takeLeavings',
+  'burrow',
+  'digLow',
+  'gatherDew',
+  'strain',
+  'stuffClothes',
+  'suckRoots',
+  'brewHerbs',
+  'soakHead',
+  'lieUp',
+  'getBearings',
+  'traceBack',
+  'waitOut',
+  'watchFire',
+  'shakeOff',
+  'tiePack',
+  'waitFor',
 ];
 for (const k of ACTIONS) {
   const fn = api[k];
   api[k] = function (s) {
-    if (s.combat) return false;
+    if (s.combat || s.moment) return false; // one thing at a time
     return fn.apply(null, arguments);
   };
 }
@@ -666,6 +731,7 @@ for (const k of [
   'flee',
   'scare',
   'answer',
+  'answerMoment',
   'identify',
   'useItem',
   'setCharacter',

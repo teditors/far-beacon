@@ -112,6 +112,7 @@ function clog(s, msg, tone) {
   say(s, msg, tone);
 }
 function startCombat(s, c, enemyFirst) {
+  if (s.moment) return; // the beasts keep out of it while the ice breaks (moments.js)
   if (MEETINGS.some((m) => m.start(s, c, enemyFirst))) return;
   const sp = spOf(s, c);
   s.combat = { cid: c.id, lines: [], round: 0 };

@@ -24,6 +24,7 @@ import { tent } from './props.js';
 import { addOutline } from './outline.js';
 import { drawPeople } from './residents.js';
 import { LONG, SHADE, SIZE, HIGH, looksOf, matePlace, meetingPlace, printsMesh } from './beasts.js';
+import { perilsMesh, whoIsHere } from './perils.js';
 import { clearActors, creatureActor, markKilled, personActor, settleActors, shiftActors, track } from './actors.js';
 R.on('killed', (s, d) => d && d.c && markKilled(d.c.id));
 import { edged, kit, kitMat, linesOn } from './kit.js';
@@ -1224,6 +1225,15 @@ function drawArea(id, kind, nb, L) {
   if (!nb && !indoor) {
     const pm = printsMesh(V.S, at, ground); // where the beasts have gone (C12)
     if (pm) dynGroup.add(pm);
+    const pr = perilsMesh(V.S, at, (x, z) => Math.max(footing(x, z), land.waterAt ? land.waterAt(x, z) : -Infinity)); // bad ground, fire and smoke, and who has come up to you (C12)
+    if (pr) dynGroup.add(pr);
+    const w = whoIsHere(V.S);
+    if (w) {
+      const g = person(w.cloth, w.hat, w.seed);
+      g.position.set(w.x, (V.meetY = footing(w.x, w.z)), w.z);
+      g.rotation.y = Math.atan2(P.x - w.x, P.z - w.z);
+      dynGroup.add(g);
+    }
   }
   for (const c of kind === 'region' ? R.livingIn(V.S, id) : map.creatures) {
     const fighting = current && V.S.combat && V.S.combat.cid === c.id;

@@ -55,6 +55,7 @@ function setGodMode(s, on) {
   s.godMode = !!on;
   if (on) s.cheated = true;
   if (s.combat && on) s.combat = null; // unseen, the fight simply ends
+  if (on) s.moment = null;
   say(
     s,
     on ? 'God mode: nothing can see you, hurt you or stop you.' : 'God mode is off. You are mortal again.',
@@ -84,6 +85,7 @@ function jumpRegion(s, cx, cy, x, y, realm) {
   s.player.x = p.x;
   s.player.y = p.y;
   s.combat = null;
+  s.moment = null;
   return true;
 }
 // The places the list offers: every region and town, and whatever the other pieces add.
@@ -151,6 +153,7 @@ NOTES.push((s) =>
 function rescue(s) {
   if (!s.player) return false;
   s.combat = null;
+  s.moment = null;
   delete s.player.aloft;
   toOverworld(s);
   s.player.x = s.start.x;

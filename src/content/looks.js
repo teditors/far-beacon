@@ -185,6 +185,16 @@ export default {
       hail: { name: 'Hail', k: 0.4, horizon: '#a0aab4', fog: '#9aa4ae', shade: '#8898b0' },
       ash: { name: 'Falling ash', k: 0.7, horizon: '#9c948c', fog: '#968e86', zenith: '#5c5652', sat: 0.6 },
       stars: { name: 'Star-fall', k: 0.5, zenith: '#2a3060', horizon: '#8a90c0', fog: '#8088b8', gain: '#e0e0ff' },
+      fog: {
+        name: 'Fog',
+        k: 0.9,
+        zenith: '#b4babe',
+        horizon: '#c6cac8',
+        fog: '#c6cac8',
+        cloud: '#c0c4c4',
+        sun: '#e4e6e4',
+        sat: 0.7,
+      },
       rain: { name: 'Rain', k: 0.3, horizon: '#98a4a8', fog: '#94a0a4', sat: 0.85 },
     },
     // the world's year (years.js)

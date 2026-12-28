@@ -1,4 +1,5 @@
 /* Run control: saving, starting, acting, and the per-frame loop. */
+import { veerNow } from './perils.js';
 import { $, CODEX, EYE, FR, G, KEY, OLD_KEYS, P, R, TOWN_TS, TS, V, VIEW, clamp, lerp, smooth, tileX, toTile } from './ctx.js';
 import {
   indoorView,
@@ -186,7 +187,7 @@ function tick(dt, now) {
   const k = input.keys;
   let fx = input.fx,
     fy = input.fy;
-  if (V.S.combat) {
+  if (V.S.combat || V.S.moment) {
     fx = fy = 0;
     input.keys.w = input.keys.s = input.keys.a = input.keys.d = input.keys.arrowup = input.keys.arrowdown = false;
   }
@@ -198,6 +199,7 @@ function tick(dt, now) {
   if (k.arrowright || k.e) P.yaw -= 1.9 * dt;
   let mag = Math.hypot(fx, fy);
   if (mag < 0.05) return;
+  P.yaw += veerNow(V.S) * dt * Math.min(1, mag); // with nothing to see one walks in a curve (C12)
   if (mag > 1) {
     fx /= mag;
     fy /= mag;
@@ -328,6 +330,7 @@ function aimSun() {
   sun.target.position.set(P.x + sX.x * da + sY.x * db, P.y - 2 + sY.y * db, P.z + sX.z * da + sY.z * db);
   sun.position.add(sun.target.position);
 }
+let fogAt = { t: -1 };
 function frame() {
   shown.t = lerp(shown.t, V.S.time, 0.06);
   const h = ((360 + shown.t) / 60) % 24,
@@ -350,12 +353,14 @@ function frame() {
     .copy(nightC)
     .lerp(dayC, day)
     .lerp(duskC, dusk * 0.55);
-  const look = R.levelLook(V.S),
+  if (fogAt.t !== V.S.time || fogAt.a !== V.S.area) fogAt = { t: V.S.time, a: V.S.area, on: R.fogNow(V.S) };
+  const foggy = fogAt.on, // fog over the land (C12)
+    look = R.levelLook(V.S),
     lk = updateLook(
       day,
       dusk,
       { x: P.x + FR.x, z: P.z + FR.z },
-      V.S.weather.storm ? kindOf((R.stormOfNow(V.S) || {}).name) : null,
+      V.S.weather.storm ? kindOf((R.stormOfNow(V.S) || {}).name) : foggy ? 'fog' : null,
     ); // the palette in force (C6); null indoors
   if (R.isDark(V.S) || look) {
     // underground: no sky, and you see only as far as your light reaches (a level with a glow of its own is lit by it)
@@ -394,10 +399,10 @@ function frame() {
   scene.background.copy(skyC);
   scene.fog.color.copy(skyC);
   const sight = R.stat(V.S, 'nightSight', 0) > 0,
-    far = Math.min((storm ? 85 : lerp(sight ? 260 : 110, 620, day)) * (lk ? lk.reach : 1), Q.margin * TS * 0.95); // never past the drawn land
+    far = Math.min((storm ? 85 : foggy ? 46 : lerp(sight ? 260 : 110, 620, day)) * (lk ? lk.reach : 1), Q.margin * TS * 0.95); // never past the drawn land
   shown.far = lerp(shown.far, far, 0.05);
   scene.fog.far = shown.far;
-  scene.fog.near = Math.min(40, shown.far * 0.2);
+  scene.fog.near = foggy ? 2 : Math.min(40, shown.far * 0.2);
   if (lk && fogBandsOn()) scene.fog.near = -Math.max(0.01, scene.fog.near); // in steps (cel.js)
   if (lk) setBands(lk.bands, lk.soft);
   else setBands(3, 0.2);
@@ -433,7 +438,7 @@ function frame() {
       lamp.position.set(P.x, P.y + 0.9, P.z);
     }
   }
-  updateSky(skyC, sunDir, day, storm ? R.stormOfNow(V.S) : null, frameDt);
+  updateSky(skyC, sunDir, day, storm ? R.stormOfNow(V.S) : foggy ? { name: 'fog' } : null, frameDt);
   setWaterSky(mixC.copy(scene.fog.color).lerp(skyBand(), 0.6)); // the sky a little above the horizon
   finishFrame();
 }
@@ -454,7 +459,7 @@ function finishFrame() {
   const target =
     Math.max(V.terrain.height(P.x, P.z), wat) + EYE + (R.aloft(V.S) ? 28 : still ? 0 : Math.sin(P.walked * 1.7) * 0.05); // flying: high above the land
   P.y = lerp(P.y, target, Math.abs(target - P.y) > 3 ? 0.06 : 0.35); // rise and fall slowly
-  if (V.aim && V.S.combat) {
+  if (V.aim && (V.S.combat || V.S.moment)) {
     // a meeting (C12): the eye goes to the creature, into the room the panels leave
     P.pitch = lerp(P.pitch, V.aim.pitch, still ? 1 : 1 - Math.exp(-frameDt * 7));
     if ((V.aim.left -= frameDt) <= 0) V.aim = null;
@@ -462,7 +467,7 @@ function finishFrame() {
   camera.position.set(P.x, P.y, P.z);
   camera.rotation.set(P.pitch, P.yaw, 0);
   const deg = ((((-P.yaw * 180) / Math.PI) % 360) + 360) % 360;
-  $('facing').textContent = 'Facing ' + DIRN[Math.round(deg / 45) % 8] + (V.wind || '');
+  $('facing').textContent = R.believed(V.S) ? 'Facing somewhere' : 'Facing ' + DIRN[Math.round(deg / 45) % 8] + (V.wind || '');
   drawFrame(renderer, scene, camera); // through the finish on High (post.js)
   perfFrame(renderer, capOf() < 30); // a slow panel frame says nothing about the device
 }

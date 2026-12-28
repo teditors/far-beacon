@@ -39,7 +39,7 @@ import {
 } from './areas.js';
 import { carryCap, stat, waterCap } from './stats.js';
 import { advance } from './systems.js';
-import { ACTIONS as ACTION_HOOKS, COSTS, LAST_ACTIONS, MEETINGS, MOVES } from './hooks.js';
+import { ACTIONS as ACTION_HOOKS, COSTS, LAST_ACTIONS, MEETINGS, MOMENTS, SKY_WORDS, MOVES } from './hooks.js';
 
 /* Actions */
 // How much foul water hurts you: not at all if something makes you safe from it.
@@ -627,6 +627,7 @@ function study(s, id) {
   return true;
 }
 function useItem(s, id) {
+  if (s.moment) return false;
   if (s.over) return false;
   const i = s.player.items.findIndex((x) => x.id === id);
   if (i < 0) return false;
@@ -718,6 +719,7 @@ function actions(s) {
     st = siteHere(s),
     p = s.player,
     cap = waterCap(s);
+  if (s.moment) return MOMENTS.actions(s);
   if (s.combat && s.combat.enc) return MEETINGS[0].actions(s);
   if (s.combat) {
     const w = weaponOf(s),
@@ -807,6 +809,7 @@ function actions(s) {
 function forecast(s) {
   const n = stormOf(s).name;
   if (s.weather.storm) return n.charAt(0).toUpperCase() + n.slice(1);
+  for (const f of SKY_WORDS) if (f(s)) return f(s); // fog, or fog by the morning
   if (!clock(s).isDay) return 'Night sky';
   const h = (s.weather.changeAt - s.time) / 60;
   return h > 6 ? 'Clear' : h > 2.5 ? 'Clouds building' : 'Storm close';

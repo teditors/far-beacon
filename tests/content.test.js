@@ -69,6 +69,7 @@ need(
 );
 // every stat a modifier names should be one the rules read (a typo here silently does nothing)
 const known = new Set([
+  'parch',
   'waterCap',
   'cold',
   'stormCold',

@@ -1,4 +1,5 @@
 /* HUD, panels and screens, input and start-up. */
+import { mapGlyph, whoIsHere } from './perils.js';
 import { GAPS } from './beasts.js';
 import { gallery } from './gallery.js';
 import { $, G, P, R, V, VIEW, clamp, el, f1 } from './ctx.js';
@@ -51,11 +52,18 @@ function render() {
   $('sky').textContent = fc;
   $('sky').className = 'chip' + (R.indoors(V.S) ? '' : V.S.weather.storm ? ' bad' : fc === 'Storm close' ? ' warn' : '');
   const ob = R.objective(V.S);
-  let b = 'Goal: ' + ob.text + (ob.dir ? (ob.dir === 'here' ? ' (here)' : ', ' + ob.dir) : '');
+  const lost = R.believed(V.S), // you do not know where you are, so not which way anything is (C12)
+    due = R.planMark(V.S);
+  let b =
+    'Goal: ' +
+    ob.text +
+    (lost ? ' · You are not sure where you are' : ob.dir ? (ob.dir === 'here' ? ' (here)' : ', ' + ob.dir) : '');
+  if (due) b += ' · ' + due.short;
+  else if (R.planNote(V.S)) b += ' · Somebody follows you';
   const wf = R.wellfinder(V.S);
-  if (wf) b += ' · Spring ' + wf;
+  if (wf && !lost) b += ' · Spring ' + wf;
   const sb = R.shrineBearing(V.S);
-  if (sb) b += ' · Shrine ' + sb;
+  if (sb && !lost) b += ' · Shrine ' + sb;
   $('bearing').textContent = b;
   meter('m-hp', p.hp, p.hpMax, Math.ceil(p.hp) + '/' + p.hpMax);
   $('m-mana').style.visibility = p.manaMax ? 'visible' : 'hidden';
@@ -63,10 +71,12 @@ function render() {
   $('lvl').textContent = 'Level ' + p.level + ' · ' + p.xp + '/' + R.xpFor(p.level) + ' xp';
   const fo = R.foe(V.S),
     fc2 = $('fight');
-  fc2.hidden = !fo;
-  const mv = fo ? R.meetView(V.S) : null; // a meeting (C12): its mood, how far off it is and what it is about to do
-  document.body.classList.toggle('meeting', !!mv);
-  for (const k of ['foe-mood', 'foe-tell', 'foe-will']) $(k).hidden = !mv;
+  const mo = R.momentView(V.S); // a trouble with buttons that is not a creature (C12, moments.js)
+  fc2.hidden = !fo && !mo;
+  fc2.classList.toggle('moment', !!mo);
+  const mv = fo && !mo ? R.meetView(V.S) : null; // a meeting (C12): its mood, how far off it is and what it is about to do
+  document.body.classList.toggle('meeting', !!mv || !!mo);
+  for (const k of ['foe-mood', 'foe-tell', 'foe-will']) $(k).hidden = !mv && !(mo && k !== 'foe-will');
   if (mv) {
     $('foe-mood').textContent = mv.mood;
     $('foe-mood').className = { hunting: 'hot', angry: 'hot', warning: 'warm', wary: 'warm' }[mv.m] || 'calm';
@@ -74,7 +84,16 @@ function render() {
     $('foe-will').textContent =
       mv.where.charAt(0).toUpperCase() + mv.where.slice(1) + '. ' + (mv.round ? mv.round + ' ' : '') + mv.will;
   }
-  if (fo) {
+  if (mo) {
+    $('foe-name').textContent = mo.name;
+    $('foe-val').textContent = '';
+    $('foe-mood').textContent = mo.mood;
+    $('foe-mood').className = mo.of > 1 ? (mo.n ? 'hot' : 'warm') : 'calm';
+    $('foe-tell').textContent = mo.tell;
+    const fl = $('foe-log');
+    fl.textContent = '';
+    mo.lines.slice(-2).forEach((l) => fl.appendChild(el('li', { text: l })));
+  } else if (fo) {
     $('foe-name').textContent = R.spOf(V.S, fo).name;
     $('foe-bar').style.width = clamp((fo.hp / fo.hpMax) * 100, 0, 100) + '%';
     $('foe-val').textContent = fo.hp + '/' + fo.hpMax;
@@ -100,16 +119,21 @@ function render() {
   const box = $('actions');
   box.textContent = '';
   const all = R.actions(V.S),
-    turn = mv ? V.S.combat.cid + ':' + V.S.combat.round + ':' + V.S.time : '';
+    mm = mv || mo,
+    turn = mo
+      ? mo.id + ':' + mo.n + ':' + mo.lines.length + ':' + V.S.time
+      : mv
+        ? V.S.combat.cid + ':' + V.S.combat.round + ':' + V.S.time
+        : '';
   const fresh = render.turn !== turn;
   if (fresh) (render.turn = turn), (render.more = false);
-  const offered = mv && all.some((a) => a.more) ? all.filter((a) => !!a.more === !!render.more) : all;
+  const offered = mm && all.some((a) => a.more) ? all.filter((a) => !!a.more === !!render.more) : all;
   offered.forEach((a) =>
     box.appendChild(
       el(
         'button',
         {
-          cls: 'act' + (mv && a.p !== undefined ? ' odds' + (a.p >= 0.58 ? 2 : a.p >= 0.35 ? 1 : 0) : ''),
+          cls: 'act' + (a.p !== undefined && !(mo && a.p === 1) ? ' odds' + (a.p >= 0.58 ? 2 : a.p >= 0.35 ? 1 : 0) : ''),
           type: 'button',
           on: () =>
             a.id === 'pactAsk'
@@ -139,10 +163,14 @@ function render() {
         [el('span', { text: render.more ? 'Back' : 'Something else' })],
       ),
     );
-  const above = () => (fc2.style.bottom = V.S.combat && V.S.combat.enc ? box.offsetHeight + 24 + 'px' : '');
+  const above = () => (fc2.style.bottom = mo || (V.S.combat && V.S.combat.enc) ? box.offsetHeight + 24 + 'px' : '');
   above();
-  if (mv) requestAnimationFrame(above); // again when a theme has put its own, longer words on the buttons
+  if (mm) requestAnimationFrame(above); // again when a theme has put its own, longer words on the buttons
   if (mv && fresh) V.aim = { pitch: aimAt(mv.gap, fc2), left: 0.9 };
+  // (C12) somebody has come up to you: the same
+  const who = mo && whoIsHere(V.S) ? mo.id : null;
+  if (who && who !== render.who) V.aim = { pitch: aimAt(0, fc2), left: 0.9 };
+  render.who = who;
   $('btn-pack').classList.toggle('has', !!R.depotHere(V.S));
   $('btn-pack').textContent = R.depotHere(V.S) ? 'Pack +' : 'Pack';
   const lg = $('log'),
@@ -199,7 +227,7 @@ startScript(
 );
 function openMarks() {
   act(() => R.readMarks(V.S));
-  const mk = !V.S.over && !V.S.combat && R.markHere(V.S);
+  const mk = !V.S.over && !V.S.combat && !V.S.moment && R.markHere(V.S);
   if (mk) openCarvings(mk.id);
 }
 // Seen taking something in someone's house (C7, the theft piece): a window says so
@@ -805,7 +833,9 @@ function showEnd() {
     ]);
   else if (left > 0)
     openModal(
-      V.S.over.cause === 'slain' ? 'Slain by ' + R.aOrAn(V.S.over.by) : V.S.over.cause === 'thirst' ? 'Dead of thirst' : 'Frozen',
+      V.S.over.cause === 'slain'
+        ? 'Slain by ' + R.aOrAn(V.S.over.by)
+        : { thirst: 'Dead of thirst', fever: 'Dead of fever', land: 'Taken by the land' }[V.S.over.cause] || 'Frozen',
       [
         el('p', { text: who + ' died on day ' + c.day + ', ' + dist + '.' }),
         el('p', {
@@ -985,7 +1015,8 @@ function openWorldMap() {
       cls: 'note',
       text:
         (V.S.godMode ? 'God mode: tap anywhere to go there. ' : '') +
-        'The world as you have seen it. Drag to look around; it wraps around, like the world. White dot: you. Gold: camp and the well. Blue: water. Grey: paved road. Purple: ruin. Dark: cave. Red: shrine. Orange: beacon. Pale yellow: town. Black square: the locked place. Black dot: something left lying. Red dot: a creature you can see. White arrow: prints you have read, and the way they went. Gold ring: where your goal leads next.',
+        'The world as you have seen it. Drag to look around; it wraps around, like the world. White dot: you. Gold: camp and the well. Blue: water. Grey: paved road. Purple: ruin. Dark: cave. Red: shrine. Orange: beacon. Pale yellow: town. Black square: the locked place. Black dot: something left lying. Red dot: a creature you can see. White arrow: prints you have read, and the way they went. Gold ring: where your goal leads next. Orange triangle: bad ground you know of. Blue ring: somebody you mean to find.' +
+        (R.believed(V.S) ? ' You are not sure where you are: somewhere inside the dashed ring. ' + R.C.astray.note : ''),
     }),
   ]);
   // drag to pan
@@ -1035,8 +1066,11 @@ function drawWorldMap(cv) {
   const wp = R.worldPos(S),
     fx = R.inOverworld(S) ? (P.x + G.half) / G.ts - S.player.x : 0.5,
     fy = R.inOverworld(S) ? (P.z + G.half) / G.ts - S.player.y : 0.5,
-    youX = wp.x + fx,
-    youY = wp.y + fy,
+    lost = R.believed(S), // you are drawn where you think you are (C12)
+    offX = lost ? lost.dx : 0,
+    offY = lost ? lost.dy : 0,
+    youX = wp.x + fx + offX,
+    youY = wp.y + fy + offY,
     x0 = youX + mapView.dx - n / 2,
     y0 = youY + mapView.dy - n / 2;
   mapView.last = { x0, y0, ts };
@@ -1050,7 +1084,8 @@ function drawWorldMap(cv) {
     if (!(id in regions)) {
       const rec = S.areas[id],
         m = rec ? R.mapOf(S, id) : null;
-      regions[id] = m && m.terrain ? { m, cols: R.byId(R.C.biomes, rec.biome).colors, id } : null;
+      regions[id] =
+        m && m.terrain ? { m, cols: R.byId(R.C.biomes, rec.biome).colors, id, seen: lost && R.seenThen(S, id) } : null; // what you have seen since is not on it yet
     }
     return { r: regions[id], x: gx - rx * R.W, y: gy - ry * R.H };
   };
@@ -1060,7 +1095,7 @@ function drawWorldMap(cv) {
       if (!r) continue;
       const i = y * R.W + x,
         m = r.m;
-      if (!m.seen[i]) continue;
+      if (!(r.seen || m.seen)[i]) continue;
       const px = (sx - x0) * ts,
         py = (sy - y0) * ts;
       g.fillStyle = m.terrain[i] === R.DEEP ? '#1d4e78' : r.cols[m.terrain[i]] || '#555';
@@ -1097,7 +1132,7 @@ function drawWorldMap(cv) {
       if (c.seen && Math.max(Math.abs(c.x - S.player.x), Math.abs(c.y - S.player.y)) <= 4) {
         g.fillStyle = dotOf(c);
         g.beginPath();
-        g.arc((wp.x + c.x - S.player.x + 0.5 - x0) * ts, (wp.y + c.y - S.player.y + 0.5 - y0) * ts, 4, 0, 7);
+        g.arc((wp.x + offX + c.x - S.player.x + 0.5 - x0) * ts, (wp.y + offY + c.y - S.player.y + 0.5 - y0) * ts, 4, 0, 7);
         g.fill();
       }
   // the prints you have read (C12): a small arrow the way each went, fading with age
@@ -1123,6 +1158,29 @@ function drawWorldMap(cv) {
     g.lineWidth = 1.4;
     g.stroke();
     g.restore();
+  }
+  // bad ground you know of, and a camp somebody waits at or a thief sits at (C12)
+  const onMap = (id, x, y) => {
+    const rec = S.areas[id];
+    if (!rec || rec.cx === undefined) return null;
+    const mx = wrapN((rec.cx - w.home.cx) * R.W + x + 0.5 - x0, WW),
+      my = wrapN((rec.cy - w.home.cy) * R.H + y + 0.5 - y0, HH);
+    return mx > n || my > n ? null : [mx * ts, my * ts];
+  };
+  for (const k in (S.haz && !S.off.hazards && S.haz.seen) || {}) {
+    if (S.haz.way[k]) continue;
+    const [id, i] = k.split(':'),
+      q = onMap(id, i % R.W, Math.floor(i / R.W));
+    if (q) mapGlyph(g, q[0], q[1], Math.max(3.5, ts * 0.42));
+  }
+  const due = R.planMark(S),
+    dq = due && onMap(due.area, due.x, due.y);
+  if (dq) {
+    g.beginPath();
+    g.arc(dq[0], dq[1], 8, 0, 7);
+    g.lineWidth = 3;
+    g.strokeStyle = '#7fe0e8';
+    g.stroke();
   }
   // where the goal line points, a ring (it may be in another region: in your region's frame it lies off its edges)
   const gm = R.inOverworld(S) ? R.goalMark(S) : null;
@@ -1153,6 +1211,18 @@ function drawWorldMap(cv) {
     uy = wrapN(youY - y0, HH);
   if (ux > n + 1) ux -= WW;
   if (uy > n + 1) uy -= HH;
+  if (lost) {
+    // somewhere in here
+    g.beginPath();
+    g.arc(ux * ts, uy * ts, lost.r * ts, 0, 7);
+    g.fillStyle = 'rgba(255,255,255,0.16)';
+    g.fill();
+    g.setLineDash([5, 5]);
+    g.lineWidth = 2;
+    g.strokeStyle = '#ffffff';
+    g.stroke();
+    g.setLineDash([]);
+  }
   youAt(g, ux * ts, uy * ts);
 }
 // God mode and the list of places it can jump to (Tinker panel). A world that has used it is marked for good.
@@ -1331,6 +1401,12 @@ function openMenu() {
     }),
     el('p', {
       text: 'Most of what lives here means you no harm. The prints of a herd lead to water, and hunters follow herds. Birds wheel where something was killed, and shout when anything moves, you as well. Go up to a grazing creature with the wind in your face, slowly, and stop when its head comes up; it may come to know you.',
+    }),
+    el('p', {
+      text: 'The first days are about water. After that you will have learned a good deal about it (your Notebook lists what), and the road finds other things to do. All of them can be seen coming: dark ice, shining ground, a scarred slope, a river that turns brown, smoke that leans your way, a cough, a print laid over your own. When one has you, stop and read: every button says how likely it is, what fails makes the next try harder, and there is always more than one way out.',
+    }),
+    el('p', {
+      text: 'In fog, in a storm or deep among trees you can lose your way. The map then shows where you think you are, inside a broken ring, and the goal has no direction. Stop, wait, look about you, follow your own steps back, or go on until you meet a road, a river or a place you know.',
     }),
     el('p', {
       text: 'You cannot carry enough water to cross in one go. Look for green ground and blue pools, search ruins and caves, leave water and fuel as depots from the Pack screen, and move your camp forward to a cave or ruin.',
