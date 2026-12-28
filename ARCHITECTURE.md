@@ -32,6 +32,7 @@ src/
     beasts.js     creatures with days of their own, and the signs they leave
     encounters.js meetings: what a creature is about to do, and your answers
     callings.js   what each class can do in a meeting that is not a blow (switch `callings`, on trial)
+    packs.js      packs that split up, and warnings that follow you (switch `packs`, on trial)
     wildlife.js   the game of the land: herds, birds, scroungers, boars, and the impossible ones
     quest.js      the rolled quest, the town, the locked place
     character.js  rolling characters, setting out, the next traveller
@@ -274,6 +275,9 @@ fought in the old way (`kindOf`).
   stand in place of a fight move (`takes`) or of a common answer (`instead`). If it is at least an even chance, one of
   them is always among the four large buttons. To add one: an entry there, its line in `says`, and its cat's version in
   `content/felinecallings.js`.
+- **What a creature does next can be changed by a piece**, through the `SHOWS` hook: more acts, another list to choose from,
+  what an act or an answer leads to, more to know when the chances are worked out. `rules/packs.js` is the first: a pack is
+  one foe (one set of hit points, one will) with `band` bodies more than the one in front, and `behind` of them round your back.
 - *Going up to one that means no harm* is a meeting too, with `calm` set: another list of answers, and what must not happen
   is that it runs.
 
@@ -481,6 +485,7 @@ node tools/check.js          everything, including a 40-world playtest and the b
 | c4.test.js | commission 4: god mode, world settings, dungeons, packed maps, the sky, the sea, other worlds, and each trouble that goes below, above, under or beyond followed by its route to the end |
 | beasts.test.js | commission 12: every print is where a creature really was, none jumps, what one shows is what it does, no meeting kills from full health at a blow or leaves no way out, saves keep a meeting |
 | callings.test.js | commission 12: every class has an answer of its own that is not a blow, none is as good against every kind, each costs, teaches and gives what it says, and the switch takes them away |
+| packs.test.js | commission 12: one goes behind only when it said so, a blow from behind comes only from one that is there, each of the four answers does what it says, and the switch makes a pack one body again |
 | wildlife.test.js | commission 12: herds, birds and the rest are kept apart from the old creatures, old saves find them, hunters follow herds and birds hunters, a death changes nobody's past, a friend keeps by you |
 | meets.js | thousands of meetings: a bot that always strikes against one that reads the creature (`--classes`: every class in turn, and how its own answers do; `NO=callings`: without them). `--check` fails if thinking does not pay, if one answer is best for everything, or if the odds in words are not the odds |
 | playtest.js | a bot plays honestly and reports win rate and causes of death; a balance thermometer, not a pass or fail |

@@ -71,7 +71,8 @@ function render() {
     $('foe-mood').textContent = mv.mood;
     $('foe-mood').className = { hunting: 'hot', angry: 'hot', warning: 'warm', wary: 'warm' }[mv.m] || 'calm';
     $('foe-tell').textContent = mv.tell;
-    $('foe-will').textContent = mv.where.charAt(0).toUpperCase() + mv.where.slice(1) + '. ' + mv.will;
+    $('foe-will').textContent =
+      mv.where.charAt(0).toUpperCase() + mv.where.slice(1) + '. ' + (mv.round ? mv.round + ' ' : '') + mv.will;
   }
   if (fo) {
     $('foe-name').textContent = R.spOf(V.S, fo).name;

@@ -242,10 +242,13 @@ import {
 import { gameMet, approach, climbHill, friendOf, lieWithHerd, takeLeavings } from './wildlife.js';
 import { actOf, answer, answersTo, meetView, woundWords } from './encounters.js';
 import { callingAnswers, callingSays } from './callings.js';
+import { bandOf, behindOf } from './packs.js';
 import { allTies, bare as stoneBare, copyStone, songOf, tiesIn } from './ties.js';
 import { setTheme, themeById, themeOf, themeRolled, themed } from './theme.js'; // commission 9: words only
 
 const api = {
+  bandOf,
+  behindOf,
   kindFor,
   canSee,
   moodOf,

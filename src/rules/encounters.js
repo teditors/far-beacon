@@ -11,6 +11,7 @@
      fire  turns it is held off by flame      flank it is behind you        high  you are up on the rocks
      held, dazed   it has hold of you, or of your eyes          hold  turns it has something else to think of
      open  it has gone past you               hp    its hit points when the turn began
+   (band, behind, covered, cut: packs.js)
    What a bite leaves is s.player.wounds: [{ id, until }]. */
 import { C, W, H, biomeOf, byId, clamp, clock, emit, idx, on, say, srand } from './core.js';
 import { inOverworld, townInRegion, TOWN_R } from './areas.js';
@@ -31,7 +32,7 @@ import {
 } from './beasts.js';
 import { clog, foe, formOf, spOf, strike, strikeBack } from './combat.js';
 import { depotHere } from './actions.js';
-import { ANSWERS, MEETINGS, NOTES } from './hooks.js';
+import { ANSWERS, MEETINGS, NOTES, SHOWS } from './hooks.js';
 import { scores } from './character.js';
 import { groundHere, isShelter, passable, reveal } from './map.js';
 import { itemName } from './items.js';
@@ -45,7 +46,14 @@ const X = () => C.encounters;
 const plays = (s, c) => inOverworld(s) && !!kindOf(s, c) && !!kindFor(s, c).meets;
 
 /* ---------- what goes for one kind only ---------- */
-const actOf = (s, id) => kindFor(s, foe(s)).acts[id] || X().acts[id];
+function actOf(s, id) {
+  for (const w of SHOWS) {
+    const a = w.act && w.act(s, spOf(s, foe(s)).form, id);
+    if (a) return a;
+  }
+  return kindFor(s, foe(s)).acts[id] || X().acts[id];
+}
+const each = (part, ...args) => SHOWS.forEach((w) => w[part] && w[part](...args)); // what the pieces do at this point
 const LISTS = {};
 // The list for this meeting: a creature you go up to, meaning no harm, has answers of another sort.
 function listOf(s) {
@@ -139,7 +147,7 @@ function around(s) {
     dark = !clock(s).isDay && !lit && stat(s, 'nightSight', 0) <= 0,
     w = weaponOf(s),
     tree = b.forest && b.forest.tree;
-  return {
+  const f = {
     trees: t === 3 && !!tree && tree.h[1] >= 4.5,
     rocks: (t === 1 || t === 2) && !s.combat.high,
     stream:
@@ -192,6 +200,8 @@ function around(s) {
     water1: p.water >= 1,
     stamina5: p.stamina >= 5,
   };
+  for (const q of SHOWS) if (q.flags) Object.assign(f, q.flags(s, f));
+  return f;
 }
 
 /* ---------- the answers, and how likely each is ---------- */
@@ -225,6 +235,7 @@ function chanceOf(s, a, f) {
   let p =
     a.base + ((a.gap || {})[e.gap] || 0) + ((a.mood || {})[mood] || 0) + ((a.why || {})[why] || 0) + ((a.act || {})[e.act] || 0);
   for (const k in a.flags || {}) if (f[k]) p += a.flags[k];
+  for (const w of SHOWS) if (w.fare) p += w.fare(s, a.id);
   for (const k in a.stat || {}) p += a.stat[k] * amod(scores(s.char)[k]);
   const ease = kindFor(s, c).ease || {};
   for (const k in ease) if (f[k]) p += ease[k];
@@ -245,6 +256,7 @@ const fill = (t, s, f) =>
     .replace('{treat}', f.treat ? f.treat.name : '')
     .replace('{food}', f.food ? f.food.name : '')
     .replace('{metal}', f.metal || '')
+    .replace('{backing}', f.backing || '')
     .replace('{door}', f.door ? f.door.name : '')
     .replace('{spear}', f.spear || '')
     .replace('{spare}', f.spare ? 'the ' + itemName(f.spare).replace(' (unstudied)', '').toLowerCase() : '')
@@ -364,6 +376,7 @@ function start(s, c, first) {
   Object.assign(s.combat, { gap: warned ? 4 : unseen ? 2 : 3, act: 'watch', used: {}, fire: 0, hp: c.hp });
   c.seen = true;
   sp.met = true;
+  each('begin', s, c);
   nextAct(s);
   const n = c.n || 1;
   clog(
@@ -395,6 +408,7 @@ function nextAct(s) {
     K = kindFor(s, c).meets,
     at = e.gap >= 3 ? 'far' : e.gap === 2 ? 'close' : 'near';
   let list = K[e.m][at];
+  for (const w of SHOWS) if (w.list) list = w.list(s, c, e.m, at, list);
   if (e.m === 'warning' && at === 'close' && (e.bluffs || 0) >= 2) list = K.angry.close; // it has warned you twice
   if (e.fire > 0 && at !== 'near' && (e.m === 'hunting' || e.m === 'angry')) list = ['watch'];
   if (e.hold > 0) list = ['watch']; // it has something else to think of
@@ -501,6 +515,7 @@ function doAct(s, open) {
   if (D.will) e.will += D.will;
   if (D.mood) e.m = D.mood;
   if (D.steal) TAMELY.pilfer(s, c);
+  each('did', s, D);
   if (A.said) clog(s, A.said);
   if (D.end) finish(s, D.end);
 }
@@ -526,6 +541,7 @@ function turn(s, stopped, failed) {
   if (e.fire > 0) e.fire--;
   if (e.hold > 0) e.hold--;
   if (e.dazed > 0) e.dazed--;
+  each('turned', s);
   e.round++;
   if (e.round > 8 && !e.calm) e.will -= 1; // nothing goes on for ever
   if (e.will <= 0) return finish(s, 'left');
@@ -582,6 +598,7 @@ function answer(s, id) {
   if (R.douse) s.lightUntil = s.time;
   if (R.will) e.will += R.will;
   if (ok) delete e.flank, delete e.held;
+  each('answered', s, R);
   if (R.tear && srand(s) < R.tear) {
     const cl = p.items.find((i) => i.eq === 'cloak');
     p.items = p.items.filter((i) => i !== cl);
@@ -680,6 +697,9 @@ function meetView(s) {
     act: e.act,
     mood: e.m === 'angry' ? 'angry' : C.beasts.moods[m].word,
     where: X().gaps[e.gap],
+    round: SHOWS.map((w) => (w.where ? w.where(s) : ''))
+      .filter(Boolean)
+      .join(' '), // who is not in front of you
     tell: actOf(s, e.act).text,
     will: e.calm ? '' : X().wills[clamp(Math.ceil(e.will), 1, 4)],
     calm: !!e.calm,

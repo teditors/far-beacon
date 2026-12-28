@@ -65,6 +65,13 @@ const MEETINGS = [];
 // ANSWERS: functions (s, form, calm) => more answers for a meeting with that kind of creature, in the form of
 // content/encounters.js (commission 12: callings.js).
 const ANSWERS = [];
+/* SHOWS: what a piece changes in a meeting (commission 12: packs.js, great.js). Every part may be left out.
+     act(s, form, id)   an act of its own, or nothing         list(s, c, mood, at, list) => what it may do next
+     begin(s, c)        a meeting has begun                   did(s, does)     it did what it had shown
+     answered(s, R)     your answer came out so               turned(s)        a turn is over
+     flags(s, f) => more flags of where you both stand        fare(s, id) => added to that answer's chance
+     where(s) => words for the panel */
+const SHOWS = [];
 const SWITCHES = [];
 // Keep only the switches there still are: a piece merged for good is always on, whatever an old save had chosen.
 const liveOff = (off) => {
@@ -77,6 +84,7 @@ export {
   STEPPERS,
   MEETINGS,
   ANSWERS,
+  SHOWS,
   AFTER_LOAD,
   ENTRANCES,
   OBJECTIVES,

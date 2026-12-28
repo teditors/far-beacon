@@ -10,8 +10,42 @@ The brief (COMMISSION.md): the wild answers back. Danger with depth: creatures w
 decisions; a journey that changes. Under way, one piece at a time; pieces, newest first. The summary comes when it is finished.
 
 **Still to do, in the brief's order**
-1. Packs that split and circle; the warning made harder to walk away from. (An answer for each class: done, C12.4.)
-2. The great beasts and human foes. 3. The perils of the journey. 4. Sounds and poses gone over, and the final summary.
+1. The great beasts and human foes. 2. The perils of the journey. 3. Sounds and poses gone over, and the final summary.
+   (Packs that split and circle, and the warning that comes after you: done, C12.5.)
+
+## C12.5 Packs split up, and a warning can come after you
+
+Commit: `PENDING`. Switch: `packs`. Pictures: `pack-parts.jpg`, `pack-behind.jpg` in `docs/look/c12/`. Its menus: "Packs, and
+warnings that come after you" in the Almanac.
+
+**What it changes in play**
+- *Hounds hunting together no longer stand in one place.* One of them turns off to the side, and you are told so and see it go. Leave
+  it, and it is behind you. Then the one in front makes a noise while the other bites, or they come from both sides at once.
+- *Four new answers*: turn on the one behind you, get your back against a tree, a rock or a door, stare down the one that leads, or go
+  on the way that is left open. Get your back to something and they must all come round to the front again.
+- Kill the one that leads and the others are gone. Turn on one and there is one fewer.
+- *A warning is no longer a free way out.* A hound, brute or tusker on its own ground may come on a step to see if you turn your back:
+  back away then and it follows, stand still and it stops. Or it may go round and stand on the way you came by, with the other way open.
+- The panel says how many are behind you, and the bodies stand where the words say they do.
+
+**Choices made**
+- *What each act does is still told before it does it*, the blow from behind too.
+- *One foe, several bodies.* A pack has one set of hit points and one will, as before; what is new is where its bodies are. Real separate
+  hounds would each need a turn, and the panel would be a list.
+- The wight and the serpent do not dare: one keeps to its place, and the other cannot chase.
+- `SHOWS` (hooks.js) is a new hook: a piece can change what a creature does next. The next piece uses it too.
+
+**Numbers**
+- `node tests/meets.js 2400`: thinking dies of 3.2% of meetings, always striking of 41.8%. Hound 3.7%, brute 4.2%, wight 0.9%, serpent 4.2%,
+  tusker 1.1%.
+- Of the choices made when a creature warns you off, backing away is 33%, and was 42%.
+- The bot's wins of 150 (`OFF=5`, `1005`, `5005`): 36, 34, 30. With C12.4 alone: 39, 32, 29.
+
+**Verdict**
+- A pack is now another sort of trouble than one hound, and where you stand when it finds you matters. Best: getting your back to a
+  tree with two of them out of sight.
+- Weak: in the third set hounds killed 20 travellers, and six to eight in the others. It may be chance; it is the thing to watch.
+- Weak: only hounds go in packs. Human bands could use the same rules.
 
 ## C12.4 Callings: a way of its own for every class
 

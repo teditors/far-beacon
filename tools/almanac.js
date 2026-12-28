@@ -456,6 +456,21 @@ section('What each calling can do in a meeting', ['callings'], () => {
   );
 });
 
+section('Packs, and warnings that come after you', ['packs'], () => {
+  const X = C.packs,
+    plain = (t) => t.replace(/\{(\w+)\}/g, 'something');
+  line('Commission 12. Hounds that hunt in twos and threes split up; a creature on its own ground may come after you.');
+  line();
+  table(
+    ['What they do', 'How it shows'],
+    Object.keys(X.acts).map((k) => [k, X.acts[k].text]),
+  );
+  table(
+    ['Answer', 'Base chance', 'If it works'],
+    X.answers.map((a) => [plain(a.label), Math.round(a.base * 100) + '%', plain(a.yes.text)]),
+  );
+});
+
 section('Items', ['bases', 'value', 'flasks', 'affixes'], () => {
   line(
     'An item is a base, up to one prefix and one suffix, and sometimes a lost people\'s mark. "Weight" is how often it turns up.',

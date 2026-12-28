@@ -48,6 +48,7 @@ import ties from './ties.js';
 import script from './script.js';
 import residents from './residents.js';
 import beasts from './beasts.js';
+import packs from './packs.js';
 import encounters from './encounters.js';
 import callings from './callings.js';
 import kinds from './kinds/index.js';
@@ -104,6 +105,7 @@ export const CONTENT = Object.assign(
   script,
   residents,
   beasts,
+  packs,
   encounters,
   callings,
   kinds,

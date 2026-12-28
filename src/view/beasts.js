@@ -29,6 +29,12 @@ const STANCE = {
   grab: { low: 0.02, lean: 0.06, tail: 0.6, sway: 0.25 },
   circle: { low: 0.16, lean: 0.06, tail: 0.6, sway: 1.6, pace: 0.4 },
   bluff: { low: -0.06, lean: 0.1, stiff: 0, pace: 0.7, tail: 1, shake: 0.6 },
+  // packs, and warnings that come after you (packs.js)
+  dare: { low: -0.02, lean: 0.06, pace: 0.5, tail: 0.5, shake: 0.5 },
+  part: { low: 0.2, lean: 0.06, tail: 0.6, sway: 1.2, pace: 0.4 },
+  lure: { low: -0.05, lean: 0.12, pace: 0.5, tail: 1, shake: 1.4 },
+  together: { low: 0.3, lean: -0.06, stiff: 1, tilt: 0.1, tail: 0.3 },
+  cutoff: { low: 0.06, sway: 1.6, pace: 0.5, tail: 0.5 },
   // the brute
   'brute:asleep': { low: -0.42, lean: -1.42, stiff: 1 }, // on its back
   'brute:drink': { lean: 0.35, stiff: 1, arms: 0.5 },
@@ -172,9 +178,20 @@ function meetingPlace(s) {
   if (!e || !e.enc) return null;
   const key = e.cid + ':' + e.round + ':' + s.time,
     d = e.did,
-    leap = d && d.done && leapt !== key ? (d.act === 'bluff' ? 'bluff' : d.blow ? 'blow' : null) : null;
+    leap = d && d.done && d.act !== 'lure' && leapt !== key ? (d.act === 'bluff' ? 'bluff' : d.blow ? 'blow' : null) : null;
   leapt = key;
   return { d: GAPS[e.gap] * (TALL[R.spOf(s, R.foe(s)).form] || 1), side: e.flank ? 0.24 : 0, leap };
+}
+// Where the others of its band stand in a meeting, or null if this one is not there: { a (round from where you look), r }.
+// Those that have gone round you are behind; the one that is going is on its way, at the edge of what you see.
+function matePlace(s, k, d) {
+  const e = s.combat,
+    side = k % 2 ? 1 : -1;
+  if (e.band === undefined) return { a: side * 0.3, r: d + 3.5 };
+  if (k > e.band) return null;
+  if (k > e.band - e.behind) return { a: Math.PI + side * 0.5, r: Math.max(4, d * 0.8) };
+  if (e.act === 'part' && k === e.band - e.behind) return { a: side * 0.62, r: d + 1 };
+  return { a: side * 0.3, r: d + 3.5 };
 }
 
 /* ---------- prints ---------- */
@@ -381,4 +398,4 @@ function printsMesh(s, at, ground) {
 }
 // About how tall each stands, for the eye (ui.js aimAt).
 const HIGH = { brute: 2.9, wight: 2.4, serpent: 1.5, grazer: 1.7, fox: 0.7, boar: 1.1, lantern: 3.4 };
-export { GAPS, HIGH, LONG, SHADE, SIZE, looksOf, meetingPlace, printsMesh };
+export { GAPS, HIGH, LONG, SHADE, SIZE, looksOf, matePlace, meetingPlace, printsMesh };

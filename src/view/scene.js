@@ -23,7 +23,7 @@ import { blob, fire, pillar, water } from './fx.js';
 import { tent } from './props.js';
 import { addOutline } from './outline.js';
 import { drawPeople } from './residents.js';
-import { LONG, SHADE, SIZE, HIGH, looksOf, meetingPlace, printsMesh } from './beasts.js';
+import { LONG, SHADE, SIZE, HIGH, looksOf, matePlace, meetingPlace, printsMesh } from './beasts.js';
 import { clearActors, creatureActor, markKilled, personActor, settleActors, shiftActors, track } from './actors.js';
 R.on('killed', (s, d) => d && d.c && markKilled(d.c.id));
 import { edged, kit, kitMat, linesOn } from './kit.js';
@@ -1288,16 +1288,16 @@ function drawArea(id, kind, nb, L) {
     for (let k = 1; wild && Q.label !== 'Fallback' && k < (c.n || 1); k++) {
       const m = new THREE.Group(),
         a = c.id * 2.1 + k * 2.4,
-        side = k % 2 ? 1 : -1,
-        r = place ? place.d + 3.5 : 0,
-        mx = place ? P.x - Math.sin(P.yaw + side * 0.3) * r : x + Math.cos(a) * 4.5,
-        mz = place ? P.z - Math.cos(P.yaw + side * 0.3) * r : z + Math.sin(a) * 4.5;
+        by = place ? matePlace(V.S, k, place.d) : null,
+        mx = by ? P.x - Math.sin(P.yaw + by.a) * by.r : x + Math.cos(a) * 4.5,
+        mz = by ? P.z - Math.cos(P.yaw + by.a) * by.r : z + Math.sin(a) * 4.5;
+      if (place && !by) continue; // it has had enough
       const mate = wild.mate(k);
       m.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form), sp.cut));
       m.add(blob((SHADE[sp.form] || 1) * 0.95));
       m.scale.setScalar(g.scale.x * mate.size);
       m.position.set(mx, footing(mx, mz), mz);
-      m.rotation.y = g.rotation.y;
+      m.rotation.y = place ? Math.atan2(P.x - mx, P.z - mz) : g.rotation.y;
       dynGroup.add(m);
       track(m, m.children[0], {
         key: 'c:' + c.id + ':' + k,

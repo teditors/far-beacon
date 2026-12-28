@@ -7981,6 +7981,158 @@
     }
   };
 
+  // src/content/packs.js
+  var packs_default = {
+    packs: {
+      shows: {
+        hound: {
+          hunting: {
+            far: { lone: ["part", "part", "stalk"], split: ["part", "stalk"] },
+            close: { lone: ["part", "spring"], split: ["lure", "spring"] },
+            near: { lone: ["throat", "snap", "grab"], split: ["lure", "together", "snap"] }
+          },
+          angry: {
+            far: { lone: ["part", "stalk"], split: ["stalk"] },
+            close: { lone: ["spring", "part"], split: ["lure", "spring"] },
+            near: { lone: ["snap", "grab"], split: ["lure", "together"] }
+          }
+        }
+      },
+      dares: {
+        hound: { far: ["dare", "dare", "cutoff"], close: ["dare"] },
+        brute: { far: ["dare", "cutoff"], close: ["dare"] },
+        boar: { far: ["dare"], close: [] }
+      },
+      acts: {
+        part: {
+          text: "One of them turns off to the side, low and quick: they mean to get round you.",
+          does: { part: 1 },
+          said: "One of them has got behind you."
+        },
+        lure: {
+          text: "The one in front makes a great noise and comes no nearer. It is the one behind you that will come.",
+          does: { blow: 0, wound: "leg", rear: 1 },
+          said: "It takes you from behind."
+        },
+        together: {
+          text: "They have stopped, and look at one another, not at you: they will come from both sides at once.",
+          does: { blow: 2, wound: "arm", rear: 1 },
+          said: "They come together."
+        },
+        dare: {
+          text: "It comes on a step, and stops, and comes on another: it wants to see if you will turn your back.",
+          does: { in: 1, will: 0.5 },
+          said: "It is a step nearer, and thinks the better of itself for it."
+        },
+        cutoff: {
+          text: "It is working its way round you, to stand where you came from. The other way it leaves open.",
+          does: { cut: 1 },
+          said: "It stands on the way you came by. The way ahead is open."
+        }
+      },
+      kinds: {
+        brute: {
+          dare: {
+            text: "It comes on its knuckles, three steps, and puts its head on one side to see if you will run.",
+            said: "It is three steps nearer, and pleased about it."
+          },
+          cutoff: {
+            text: "It is walking round you, to sit down in the way you came by. The other way it leaves open.",
+            said: "It has sat down in the way you came by. The way ahead is open."
+          }
+        },
+        boar: {
+          dare: {
+            text: "It trots at you, stops, snorts, and trots again: it wants to see if you will turn your back.",
+            said: "It is nearer, and louder."
+          }
+        }
+      },
+      answers: [
+        {
+          id: "turnon",
+          label: "Turn on the one behind you",
+          needs: "behind",
+          base: 0.48,
+          stat: { str: 0.03, cha: 0.03 },
+          flags: { dark: -0.08, lit: 0.1, slow: -0.08 },
+          act: { lure: 0.22, together: -0.12, spring: -0.2, snap: -0.1 },
+          yes: { fewer: 1, will: -1.2, text: "You spin round with a yell. It was not supposed to be seen, and it runs." },
+          no: { text: "You spin round. Now it is the other one that is behind you." },
+          worth: 0.95,
+          wears: 0.1
+        },
+        {
+          id: "backto",
+          label: "Get your back against {backing}",
+          needs: "backing",
+          base: 0.72,
+          stat: { dex: 0.03 },
+          flags: { behind: 0.05, slow: -0.1 },
+          act: { part: 0.15, lure: -0.05, together: -0.12, spring: -0.15 },
+          yes: {
+            gather: 3,
+            will: -1,
+            text: "You have {backing} at your back, and there is no behind. They have to come round to the front."
+          },
+          no: { text: "You go backwards, and there is one of them where {backing} should be." },
+          worth: 0.8,
+          wears: 0.15
+        },
+        {
+          id: "leader",
+          label: "Stare down the one that leads",
+          needs: "band",
+          gaps: [2, 3, 4],
+          base: 0.42,
+          stat: { cha: 0.05, wis: 0.03 },
+          flags: { lit: 0.08, high: 0.08, cloak: 0.05 },
+          mood: { warning: 0.12 },
+          why: { young: -0.2 },
+          act: { part: 0.16, dare: 0.15, lure: -0.2, spring: -0.2 },
+          yes: {
+            gap: 1,
+            will: -2.2,
+            text: "You look at that one and at nothing else. It is the first to look away, and the others saw."
+          },
+          no: { text: "You look it in the eye. It looks back, and the others spread out." },
+          worth: 0.88,
+          wears: 0.14
+        },
+        {
+          id: "onward",
+          label: "Go on, the way it leaves you",
+          hint: "further into its country",
+          needs: "cutoff",
+          gaps: [2, 3, 4],
+          base: 0.74,
+          why: { young: -0.25 },
+          act: { dare: -0.15, bluff: 0.1 },
+          yes: { end: "passed", text: "You go on, not fast, and do not look round. It walks behind you for a while, and stops." },
+          no: { text: "You go on, and it does not like the way you do it." },
+          worth: 0.92,
+          wears: 0.1
+        }
+      ],
+      // how the common answers fare against these (added to their base chance)
+      fare: {
+        back: { dare: -0.34, part: -0.05, lure: -0.2, together: -0.2, cutoff: -0.1 },
+        run: { dare: -0.25, part: -0.1, lure: -0.15, together: -0.15, cutoff: -0.05 },
+        still: { dare: 0.24, lure: -0.2, together: -0.25, part: -0.1 },
+        tall: { dare: 0.24, part: 0.05, lure: -0.25, together: -0.2 },
+        metal: { dare: 0.1, together: -0.1 },
+        kick: { lure: -0.25, together: -0.2 },
+        cloak: { lure: -0.35, together: -0.25 },
+        fire: { together: -0.1, lure: -0.15 },
+        tree: { together: -0.15 }
+      },
+      cutoff: -0.35,
+      // backing away, when it stands on the way back
+      where: ["", "One is behind you.", "Two are behind you.", "They are all round you."],
+      fell: "The others see it fall, and are gone."
+    }
+  };
+
   // src/content/encounters.js
   var encounters_default = {
     encounters: {
@@ -11874,13 +12026,61 @@
     ]
   };
 
+  // src/content/felinepacks.js
+  var felinepacks_default = {
+    exact: {
+      "One of them turns off to the side, low and quick: they mean to get round you.": "One of them trots off round the sofa: they mean to have you from both ends.",
+      "One of them has got behind you.": "There is a wet nose behind you. You do not have to look.",
+      "The one in front makes a great noise and comes no nearer. It is the one behind you that will come.": "The one in front goes WOOF WOOF WOOF and stays where it is. It is the one behind you that will sniff.",
+      "It takes you from behind.": "You are sniffed. From behind. There are no words.",
+      "They have stopped, and look at one another, not at you: they will come from both sides at once.": "They have stopped, and look at one another, tongues out: they will both love you at once.",
+      "They come together.": "They love you at once.",
+      "It comes on a step, and stops, and comes on another: it wants to see if you will turn your back.": "It comes on a step, and does a play-bow, and comes on another: it wants to see if you will run.",
+      "It is a step nearer, and thinks the better of itself for it.": "It is a step nearer, and very proud of itself.",
+      "It is working its way round you, to stand where you came from. The other way it leaves open.": "It is trotting round to sit in the cat flap. The other way it leaves open.",
+      "It stands on the way you came by. The way ahead is open.": "It is sitting on the cat flap. The way ahead is open.",
+      "It comes on its knuckles, three steps, and puts its head on one side to see if you will run.": "It rolls at you, three pushes, and tilts its nozzle to see if you will run.",
+      "It is three steps nearer, and pleased about it.": "It is three pushes nearer, and humming.",
+      "It is walking round you, to sit down in the way you came by. The other way it leaves open.": "It is rolling round you, to park in the way you came by. The other way it leaves open.",
+      "It has sat down in the way you came by. The way ahead is open.": "It has parked in the way you came by, and wound its flex round the door. The way ahead is open.",
+      "It trots at you, stops, snorts, and trots again: it wants to see if you will turn your back.": "It putters at you, stalls, coughs, and putters again: it wants to see if you will turn tail.",
+      "It is nearer, and louder.": "It is nearer, and louder, and smells of petrol.",
+      "Turn on the one behind you": "Whip round on the one behind you",
+      "You spin round with a yell. It was not supposed to be seen, and it runs.": "You spin round with a hiss. It was not supposed to be seen, and it runs home to its basket.",
+      "You spin round. Now it is the other one that is behind you.": "You spin round. Now it is the other one that is behind you. And your own tail.",
+      "Stare down the one that leads": "Give the biggest one The Look",
+      "You look at that one and at nothing else. It is the first to look away, and the others saw.": "You give it The Look. It finds something interesting on the carpet, and the others saw.",
+      "You look it in the eye. It looks back, and the others spread out.": "You give it The Look. It wags, and the others spread out.",
+      "Go on, the way it leaves you": "Go on, as if you had meant to all along",
+      "further into its country": "further into its garden",
+      "You go on, not fast, and do not look round. It walks behind you for a while, and stops.": "You stroll on, tail up, and do not look round. It walks behind you to the hedge, and sits down.",
+      "You go on, and it does not like the way you do it.": "You stroll on, and it objects to your tail.",
+      "There is only the one now.": "There is only the one now, and it has noticed.",
+      "One is behind you.": "One is behind you, sniffing.",
+      "Two are behind you.": "Two are behind you, sniffing.",
+      "They are all round you.": "There is dog in every direction.",
+      "The others see it fall, and are gone.": "The others see it roll over, and run home for their tea."
+    },
+    lines: [
+      ["Get your back against (.+)", "Get your tail against $1"],
+      [
+        "You have (.+) at your back, and there is no behind\\. They have to come round to the front\\.",
+        "You have $1 at your tail, and there is no behind to sniff. They have to come round to the front, like anybody else."
+      ],
+      [
+        "You go backwards, and there is one of them where (.+) should be\\.",
+        "You go backwards, and sit down on a dog where $1 should be."
+      ]
+    ]
+  };
+
   // src/content/feline.js
   var feline_default = {
     themes: [
       {
         id: "feline",
         name: "Super Feline Mode",
-        lines: felinebeasts_default.lines.concat(felinegame_default.lines, felinecallings_default.lines, felinevoice_default.lines),
+        lines: felinebeasts_default.lines.concat(felinegame_default.lines, felinecallings_default.lines, felinepacks_default.lines, felinevoice_default.lines),
         // whole lines in a cat's own words (felinevoice.js)
         quips: felinevoice_default.quips,
         // the cat's inner monologue, shown by the view
@@ -11927,6 +12127,7 @@
           ...felinebeasts_default.exact,
           ...felinegame_default.exact,
           ...felinecallings_default.exact,
+          ...felinepacks_default.exact,
           "Far Beacon": "Far Red Dot",
           // meetings with creatures (C12): the buttons, what the foe shows, its moods, and what it leaves
           "Back away slowly": "Leave backwards, as if it was your idea",
@@ -13186,6 +13387,7 @@
     script_default,
     residents_default,
     beasts_default,
+    packs_default,
     encounters_default,
     callings_default,
     kinds_default,
@@ -13704,6 +13906,7 @@
   var STEPPERS = [];
   var MEETINGS = [];
   var ANSWERS = [];
+  var SHOWS = [];
   var SWITCHES = [];
   var liveOff = (off) => {
     const o = {};
@@ -14122,9 +14325,9 @@
   if (!C.races.some((r) => r.exotic)) C.races.push(...C.exoticRaces);
   if (!C.classes.some((r) => r.exotic)) C.classes.push(...C.exoticClasses);
   on("worldBorn", (s, d) => {
-    const r = stream(s.seed, "exotics"), X19 = C.exotics, pick = (a) => a[Math.floor(r() * a.length)];
-    if (r() < X19.raceChance) s.offer.races[s.offer.races.length - 1] = pick(C.exoticRaces).id;
-    if (r() < X19.classChance) s.offer.classes[s.offer.classes.length - 1] = pick(C.exoticClasses).id;
+    const r = stream(s.seed, "exotics"), X20 = C.exotics, pick = (a) => a[Math.floor(r() * a.length)];
+    if (r() < X20.raceChance) s.offer.races[s.offer.races.length - 1] = pick(C.exoticRaces).id;
+    if (r() < X20.classChance) s.offer.classes[s.offer.classes.length - 1] = pick(C.exoticClasses).id;
     sworn(s);
   });
   function sworn(s) {
@@ -14270,8 +14473,8 @@
     if (!sp || sp.named || sp.cut !== void 0) return NONE;
     const key3 = s.seed + ":" + sp.name;
     if (!(key3 in cache)) {
-      const r = stream(s.seed, "special:" + sp.name), X19 = C.specials;
-      cache[key3] = r() < X19.chance ? X19.list[Math.floor(r() * X19.list.length)].id : null;
+      const r = stream(s.seed, "special:" + sp.name), X20 = C.specials;
+      cache[key3] = r() < X20.chance ? X20.list[Math.floor(r() * X20.list.length)].id : null;
     }
     return cache[key3] ? byId(C.specials.list, cache[key3]) : NONE;
   }
@@ -16849,7 +17052,7 @@
     return (ra ? s.town.name + " is a town of " + ra.name + ". " + ra.text + " " : "") + "Its people are " + tr.name + ", and " + cu.name + ". " + tr.text + " " + cu.text;
   };
   function rollCulture(s, r) {
-    const pick = (a) => a[Math.floor(r() * a.length)], X19 = T2(), rare = r() < X19.rareChance ? pick(X19.rares) : null, trade = pick(X19.trades), custom = pick(X19.customs.filter((c) => !rare || !c.elder || c.elder !== rare.elder));
+    const pick = (a) => a[Math.floor(r() * a.length)], X20 = T2(), rare = r() < X20.rareChance ? pick(X20.rares) : null, trade = pick(X20.trades), custom = pick(X20.customs.filter((c) => !rare || !c.elder || c.elder !== rare.elder));
     s.townCulture = { trade: trade.id, custom: custom.id, rare: rare ? rare.id : null };
     if (trade.stock)
       for (let i = 0; i < trade.stock.n; i++) s.town.stock.push(makeItem(s, pick(trade.stock.bases), null, null, true));
@@ -16945,14 +17148,14 @@
     return false;
   }
   function tryErrand(s) {
-    const pick = (a) => a[Math.floor(srand(s) * a.length)], X19 = E(), home = s.areas[townArea(s)] || s.world.home, near3 = [];
+    const pick = (a) => a[Math.floor(srand(s) * a.length)], X20 = E(), home = s.areas[townArea(s)] || s.world.home, near3 = [];
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
         const id = ensureRegion(s, wrap(home.cx + dx, s.world.cols), wrap(home.cy + dy, s.world.rows)).id;
         if (id !== townArea(s) && mapOf2(s, id) && !near3.includes(id)) near3.push(id);
       }
     if (!near3.length) return false;
-    const kind2 = pick(X19.kinds), area = pick(near3), m = mapOf2(s, area), rec = s.areas[area], liar = srand(s) < X19.liarChance, giver = pick(X19.givers) + (liar ? " " + pick(X19.tells) : ""), reward = kind2.reward[0] + Math.floor(srand(s) * (kind2.reward[1] - kind2.reward[0] + 1)), e = { kind: kind2.id, area, liar, giver, reward, done: false };
+    const kind2 = pick(X20.kinds), area = pick(near3), m = mapOf2(s, area), rec = s.areas[area], liar = srand(s) < X20.liarChance, giver = pick(X20.givers) + (liar ? " " + pick(X20.tells) : ""), reward = kind2.reward[0] + Math.floor(srand(s) * (kind2.reward[1] - kind2.reward[0] + 1)), e = { kind: kind2.id, area, liar, giver, reward, done: false };
     let fill5 = { region: byId(C.biomes, rec.biome).name, reward };
     if (kind2.id === "slay") {
       const live3 = m.creatures.filter((c2) => !s.species[c2.sp].rare || s.species[c2.sp].rare !== "docile");
@@ -17101,12 +17304,12 @@
       h *= 60;
     }
     h = ((h + deg) % 360 + 360) % 360;
-    const C22 = (1 - Math.abs(2 * l - 1)) * s, X19 = C22 * (1 - Math.abs(h / 60 % 2 - 1)), m = l - C22 / 2, [r1, g1, b1] = h < 60 ? [C22, X19, 0] : h < 120 ? [X19, C22, 0] : h < 180 ? [0, C22, X19] : h < 240 ? [0, X19, C22] : h < 300 ? [X19, 0, C22] : [C22, 0, X19];
+    const C22 = (1 - Math.abs(2 * l - 1)) * s, X20 = C22 * (1 - Math.abs(h / 60 % 2 - 1)), m = l - C22 / 2, [r1, g1, b1] = h < 60 ? [C22, X20, 0] : h < 120 ? [X20, C22, 0] : h < 180 ? [0, C22, X20] : h < 240 ? [0, X20, C22] : h < 300 ? [X20, 0, C22] : [C22, 0, X20];
     const out = Math.round((r1 + m) * 255) << 16 | Math.round((g1 + m) * 255) << 8 | Math.round((b1 + m) * 255);
     return num2 ? out : "#" + out.toString(16).padStart(6, "0");
   }
   function makeBiome(seed2, n) {
-    const r = stream(seed2, "biomegen:" + n), pick = (a) => a[Math.floor(r() * a.length)], X19 = G(), cl = pick(X19.climates), suits = (list2) => list2.filter((e) => e.climates.includes(cl.id)), lf = pick(X19.landforms), wa = pick(suits(X19.waters)), wo = pick(suits(X19.woodlands)), gr = pick(suits(X19.grounds)), rare = r() < X19.rareChance ? pick(X19.rares) : null, copy2 = (o) => JSON.parse(JSON.stringify(o));
+    const r = stream(seed2, "biomegen:" + n), pick = (a) => a[Math.floor(r() * a.length)], X20 = G(), cl = pick(X20.climates), suits = (list2) => list2.filter((e) => e.climates.includes(cl.id)), lf = pick(X20.landforms), wa = pick(suits(X20.waters)), wo = pick(suits(X20.woodlands)), gr = pick(suits(X20.grounds)), rare = r() < X20.rareChance ? pick(X20.rares) : null, copy2 = (o) => JSON.parse(JSON.stringify(o));
     const forest = copy2(wo.forest);
     if (rare && rare.treeMul) {
       forest.tree.h = forest.tree.h.map((h) => h * rare.treeMul);
@@ -17154,11 +17357,11 @@
   }
   SKETCHERS.push((seed2, world2, off) => {
     ensureBiomes(seed2);
-    const r = stream(seed2, "biomegen:sketch"), X19 = G();
+    const r = stream(seed2, "biomegen:sketch"), X20 = G();
     for (let cy = 0; cy < world2.rows; cy++)
       for (let cx = 0; cx < world2.cols; cx++) {
-        const home = cx === world2.home.cx && cy === world2.home.cy, roll3 = r(), which = Math.floor(r() * X19.perWorld);
-        if (roll3 < (home ? X19.homeChance : X19.regionChance))
+        const home = cx === world2.home.cx && cy === world2.home.cy, roll3 = r(), which = Math.floor(r() * X20.perWorld);
+        if (roll3 < (home ? X20.homeChance : X20.regionChance))
           world2.sketch[cy * world2.cols + cx].biome = ofSeed(seed2) + (home ? 0 : which);
       }
   });
@@ -17350,21 +17553,21 @@
   for (const sv of L2().services) SITE_NAME[sv.id] = sv.role.replace(/^the /, "") + "'s door";
   Object.assign(SITE_NAME, { folk: "townsperson", grave: "grave" });
   function rollLife(s, r) {
-    const X19 = L2(), pick = (a) => a[Math.floor(r() * a.length)];
-    let t2 = X19.sizes.reduce((a, e) => a + e.w, 0) * r(), size2 = X19.sizes[0];
-    for (const e of X19.sizes)
+    const X20 = L2(), pick = (a) => a[Math.floor(r() * a.length)];
+    let t2 = X20.sizes.reduce((a, e) => a + e.w, 0) * r(), size2 = X20.sizes[0];
+    for (const e of X20.sizes)
       if ((t2 -= e.w) < 0) {
         size2 = e;
         break;
       }
-    if (s.town.want) size2 = byId(X19.sizes, s.town.want) || size2;
-    const cul = s.townCulture ? Object.values(s.townCulture).filter((v) => typeof v === "string") : [], want = X19.services.filter((sv) => sv.always.some((a) => cul.includes(a))).map((sv) => sv.id), rest2 = SERVICE_IDS().filter((id) => !want.includes(id));
+    if (s.town.want) size2 = byId(X20.sizes, s.town.want) || size2;
+    const cul = s.townCulture ? Object.values(s.townCulture).filter((v) => typeof v === "string") : [], want = X20.services.filter((sv) => sv.always.some((a) => cul.includes(a))).map((sv) => sv.id), rest2 = SERVICE_IDS().filter((id) => !want.includes(id));
     while (want.length < size2.services && rest2.length) want.push(rest2.splice(Math.floor(r() * rest2.length), 1)[0]);
-    const ls = X19.lessons.map((l) => l.id);
+    const ls = X20.lessons.map((l) => l.id);
     s.town.size = size2.id;
     s.town.services = want;
     s.town.lessons = [];
-    while (s.town.lessons.length < X19.lessonsOffered) s.town.lessons.push(ls.splice(Math.floor(r() * ls.length), 1)[0]);
+    while (s.town.lessons.length < X20.lessonsOffered) s.town.lessons.push(ls.splice(Math.floor(r() * ls.length), 1)[0]);
     if (size2.stock < 0) s.town.stock.splice(5, -size2.stock);
     for (let i = 0; i < size2.stock; i++) {
       const b = pick(["sword", "spear", "cloak", "boots", "framepack", "compass", "spyglass", "salve", "tonic", "draught"]);
@@ -17381,7 +17584,7 @@
   GENERATORS.town = (s, rec) => withTown(s, townById(s, rec.id) || s.town, () => lifeTown(s, rec));
   function lifeTown(s, rec) {
     if (!s.town.size) return oldTown(s, rec);
-    const X19 = L2(), size2 = byId(X19.sizes, s.town.size), r = stream(s.seed, "area:town2" + townSfx(s)), rw = stream(s.seed, "town:walls" + townSfx(s)), pick = (a) => a[Math.floor(r() * a.length)], terrain = new Array(W * H).fill(FLOOR), sites = {}, c = 18, big = size2.id === "town" || size2.id === "city", plaza = { hamlet: 3, village: 4, town: 5, city: 6 }[size2.id], walled = rw() < size2.walled, ring3 = (x, y) => big && Math.max(Math.abs(x - c), Math.abs(y - c)) === 12, street = (x, y) => Math.abs(x - c) <= 1 || Math.abs(y - c) <= 1 || ring3(x, y), used = new Array(W * H).fill(0);
+    const X20 = L2(), size2 = byId(X20.sizes, s.town.size), r = stream(s.seed, "area:town2" + townSfx(s)), rw = stream(s.seed, "town:walls" + townSfx(s)), pick = (a) => a[Math.floor(r() * a.length)], terrain = new Array(W * H).fill(FLOOR), sites = {}, c = 18, big = size2.id === "town" || size2.id === "city", plaza = { hamlet: 3, village: 4, town: 5, city: 6 }[size2.id], walled = rw() < size2.walled, ring3 = (x, y) => big && Math.max(Math.abs(x - c), Math.abs(y - c)) === 12, street = (x, y) => Math.abs(x - c) <= 1 || Math.abs(y - c) <= 1 || ring3(x, y), used = new Array(W * H).fill(0);
     if (walled)
       for (let i = 0; i < W; i++)
         for (const [x, y] of [
@@ -17439,7 +17642,7 @@
       { kind: "elder" },
       { kind: "inn" },
       { kind: "shop" },
-      ...s.town.services.map((id) => ({ kind: id, name: nameOf(), role: byId(X19.services, id).role }))
+      ...s.town.services.map((id) => ({ kind: id, name: nameOf(), role: byId(X20.services, id).role }))
     ];
     let li = 0;
     for (const q of queue) if (order[li]) build2(order[li++], q);
@@ -17447,7 +17650,7 @@
       const lot = order[li++], sp = s.species.filter((x) => !x.named), fill6 = (t2) => t2.replace("{storm}", byId(C.biomes, s.biome).storm.name).replace("{species}", sp.length ? pick(sp).name : "wolf").replace("{dir}", pick(["north", "south", "east", "west"])).replace("{site}", pick(["spring", "ruin", "cave"])), nm2 = byId(C.races, s.town.race).names;
       lot.cells.forEach(([x, y], i) => {
         if ((x + y) % 2 === 0 && i % 2 === 0)
-          sites[idx(x, y)] = { kind: "grave", seen: true, name: pick(nm2), text: fill6(pick(X19.epitaphs)) };
+          sites[idx(x, y)] = { kind: "grave", seen: true, name: pick(nm2), text: fill6(pick(X20.epitaphs)) };
       });
     }
     const fill5 = { hamlet: 0.35, village: 0.55, town: 0.8, city: 1 }[size2.id];
@@ -17459,7 +17662,7 @@
       let nearDoor = false;
       for (const key3 in sites) if (Math.abs(key3 % W - x) + Math.abs(Math.floor(key3 / W) - y) <= 1) nearDoor = true;
       if (nearDoor) continue;
-      sites[k] = { kind: "folk", seen: true, name: nameOf(), role: pick(X19.folkRoles) };
+      sites[k] = { kind: "folk", seen: true, name: nameOf(), role: pick(X20.folkRoles) };
       n++;
     }
     if (walled) {
@@ -19126,9 +19329,9 @@
     const plan = CACHE2.get(pk), hand2 = HANDS[o.style] || HANDS.sea, ends = ENDS[o.habit] || ENDS.cistern, out = { line: "", fill: "", w: hand2.w };
     const put5 = (strokes, dots, bx) => {
       const T7 = ([x, y]) => {
-        let X19 = (x - 50) * ends.sx * 0.84, Y2 = (y - 50) * ends.sy * 0.84;
-        X19 -= Y2 * hand2.lean;
-        return [50 + X19 * bx[2] + bx[0], 50 + Y2 * bx[3] + bx[1]];
+        let X20 = (x - 50) * ends.sx * 0.84, Y2 = (y - 50) * ends.sy * 0.84;
+        X20 -= Y2 * hand2.lean;
+        return [50 + X20 * bx[2] + bx[0], 50 + Y2 * bx[3] + bx[1]];
       };
       for (const st of strokes) {
         const p = st.p.map(T7), curved = st.s || hand2.curve && p.length > 2;
@@ -19160,8 +19363,8 @@
         }
       }
       for (const [x, y, r] of dots) {
-        const [X19, Y2] = T7([x, y]);
-        out.fill += dot(X19, Y2, r * 0.95 * Math.min(bx[2], bx[3]) + 1.5);
+        const [X20, Y2] = T7([x, y]);
+        out.fill += dot(X20, Y2, r * 0.95 * Math.min(bx[2], bx[3]) + 1.5);
       }
     };
     const plain2 = (id, bx) => {
@@ -21513,20 +21716,20 @@
   var levelId = (d, n) => d.id === "vault" ? "vault" + n : d.id + "." + n;
   SITE_NAME.cellar = "cellar stair";
   function rollDeeps(s, ev) {
-    const set = ev.set || genOf(s), r = stream(s.seed, "deeps"), X19 = D2(), w = s.world, pick = (a) => a[Math.floor(r() * a.length)], most = Math.max(1, set.depth), list2 = [];
+    const set = ev.set || genOf(s), r = stream(s.seed, "deeps"), X20 = D2(), w = s.world, pick = (a) => a[Math.floor(r() * a.length)], most = Math.max(1, set.depth), list2 = [];
     let n = 0;
     const add = (area, at2) => {
-      const themes = X19.themes.filter((t3) => t3.entry.includes(at2)), t2 = pick(themes), [lo, hi] = X19.depth, depth = clamp(lo + Math.floor(r() * (hi - lo + 1)), 1, most), unused = t2.names.filter((nm2) => !list2.some((o) => o.name === nm2 || o.name === "the Lower " + nm2.slice(4))), name = unused.length ? pick(unused) : "the Lower " + pick(t2.names).slice(4), d = { id: "d" + n++, theme: t2.id, name, area, at: at2, depth };
+      const themes = X20.themes.filter((t3) => t3.entry.includes(at2)), t2 = pick(themes), [lo, hi] = X20.depth, depth = clamp(lo + Math.floor(r() * (hi - lo + 1)), 1, most), unused = t2.names.filter((nm2) => !list2.some((o) => o.name === nm2 || o.name === "the Lower " + nm2.slice(4))), name = unused.length ? pick(unused) : "the Lower " + pick(t2.names).slice(4), d = { id: "d" + n++, theme: t2.id, name, area, at: at2, depth };
       list2.push(d);
       return d;
     };
-    const per = X19.perRegion * set.dungeons;
+    const per = X20.perRegion * set.dungeons;
     for (let cy = 0; cy < w.rows; cy++)
       for (let cx = 0; cx < w.cols; cx++) {
         let k = Math.floor(per) + (r() < per - Math.floor(per) ? 1 : 0);
         for (; k > 0; k--) add(regionId(s, cx, cy), r() < 0.5 ? "cave" : "ruin");
       }
-    for (const t2 of [s.town].concat(s.towns || [])) if (t2 && r() < X19.townChance * set.dungeons) add(townId(t2), "town");
+    for (const t2 of [s.town].concat(s.towns || [])) if (t2 && r() < X20.townChance * set.dungeons) add(townId(t2), "town");
     const deepest = list2.slice().sort((a, b) => b.depth - a.depth)[0];
     if (deepest && deepest.depth >= 3) deepest.prize = makeArtifact(s, stream(s.seed, "deeps:art"), []);
     s.deeps = list2;
@@ -22110,11 +22313,11 @@
   function rollSky(s, ev) {
     const set = ev.set || genOf(s), r = stream(s.seed, "sky");
     if (!(r() < set.sky)) return;
-    const X19 = K(), w = s.world, pickW3 = (list3) => {
+    const X20 = K(), w = s.world, pickW3 = (list3) => {
       let t2 = list3.reduce((a, e) => a + e.weight, 0) * r();
       for (const e of list3) if ((t2 -= e.weight) < 0) return e;
       return list3[0];
-    }, n = X19.places[0] + Math.floor(r() * (X19.places[1] - X19.places[0] + 1)), regions = [];
+    }, n = X20.places[0] + Math.floor(r() * (X20.places[1] - X20.places[0] + 1)), regions = [];
     for (let cy = 0; cy < w.rows; cy++)
       for (let cx = 0; cx < w.cols; cx++) {
         const d = sketchOf(s, cx, cy).danger;
@@ -22124,7 +22327,7 @@
     regions.sort((a, b) => a.k - b.k);
     const list2 = [];
     for (let i = 0; i < n && regions.length; i++) {
-      const kd = pickW3(X19.kinds.filter((k) => !k.rare)), at2 = regions.shift(), id = "s" + i;
+      const kd = pickW3(X20.kinds.filter((k) => !k.rare)), at2 = regions.shift(), id = "s" + i;
       const free2 = kd.names.filter((nm2) => !list2.some((o) => o.name === nm2));
       list2.push({
         id,
@@ -22136,7 +22339,7 @@
         levels: kd.levels
       });
     }
-    const moon = X19.kinds.find((k) => k.rare);
+    const moon = X20.kinds.find((k) => k.rare);
     if (moon && list2.length && regions.length && r() < 0.35) {
       const at2 = regions.pop();
       list2.push({
@@ -22150,7 +22353,7 @@
       });
     }
     s.skies = list2;
-    const F2 = X19.firstFlight, deepest = deepsOf(s).slice().sort((a, b) => b.depth - a.depth)[0], boots = makeItem(s, "wingboots", null, null, true);
+    const F2 = X20.firstFlight, deepest = deepsOf(s).slice().sort((a, b) => b.depth - a.depth)[0], boots = makeItem(s, "wingboots", null, null, true);
     if (r() < F2.shop || !deepest) {
       const towns = allTowns(s), t2 = towns[Math.floor(r() * towns.length)];
       t2.stock.push(boots);
@@ -23853,13 +24056,13 @@
   var carrying2 = (s, p, key3) => s.player.items.find((i) => i.plot === p.id && i.role === key3);
   var canNeed = (s, need) => need === "sky" ? true : need === "sea" ? !!s.world.sea : need === "realm" ? doorsOf(s).length > 0 : true;
   on("worldBorn", (s, d) => {
-    const r = stream(s.seed, "plots"), X19 = P2(), pickW3 = (list2, w) => {
+    const r = stream(s.seed, "plots"), X20 = P2(), pickW3 = (list2, w) => {
       let t2 = list2.reduce((a, e) => a + (e[w] || 0), 0) * r();
       for (const e of list2) if ((t2 -= e[w] || 0) < 0) return e;
       return list2[0];
     };
     s.plots = [];
-    const fits = X19.kinds.filter((k) => !k.needs || k.needs === "other" || canNeed(s, k.needs)), rolled = pickW3(fits, "main"), main = d.set && d.set.trouble && byId(X19.kinds, d.set.trouble) || rolled;
+    const fits = X20.kinds.filter((k) => !k.needs || k.needs === "other" || canNeed(s, k.needs)), rolled = pickW3(fits, "main"), main = d.set && d.set.trouble && byId(X20.kinds, d.set.trouble) || rolled;
     let n = 0;
     const add = (kind2, giver, isMain, link) => {
       const p = { id: "p" + n++, kind: kind2.id, giver, main: !!isMain, known: false, step: 0 };
@@ -23868,9 +24071,9 @@
       return p;
     };
     let mp = add(main, "town", true);
-    if (!mp) mp = add(byId(X19.kinds, "relic"), "town", true);
-    if (mp.kind !== "relic") add(byId(X19.kinds, "relic"), "town", false);
-    const towns = (s.towns || []).filter((t2) => !t2.realm), want = Math.min(towns.length, X19.side[0] + Math.floor(r() * (X19.side[1] - X19.side[0] + 1)));
+    if (!mp) mp = add(byId(X20.kinds, "relic"), "town", true);
+    if (mp.kind !== "relic") add(byId(X20.kinds, "relic"), "town", false);
+    const towns = (s.towns || []).filter((t2) => !t2.realm), want = Math.min(towns.length, X20.side[0] + Math.floor(r() * (X20.side[1] - X20.side[0] + 1)));
     for (let i = 0; i < want && towns.length; i++) {
       const t2 = towns.splice(Math.floor(r() * towns.length), 1)[0];
       for (let tries = 0; tries < 4; tries++) {
@@ -23879,7 +24082,7 @@
         if (s.plots.some((q) => q.kind === kind2.id)) continue;
         const beast = s.plots.find((q) => q.kind === "beast");
         let link = null;
-        if (kind2.id === "plague" && beast && r() < X19.linkChance) link = { place: "patch", item: "cure", at: beast.roles.lair };
+        if (kind2.id === "plague" && beast && r() < X20.linkChance) link = { place: "patch", item: "cure", at: beast.roles.lair };
         const p = add(kind2, townId(t2), false, link);
         if (p) {
           if (link) p.linked = beast.id;
@@ -23902,7 +24105,7 @@
       if (placeRoles(s, p, r, null)) s.plots.push(p);
     }
     const sides = s.plots.filter((q) => !q.main && q.kind !== "relic");
-    for (let i = 0; i + 1 < sides.length; i++) if (r() < X19.chainChance) sides[i].opens = sides[i + 1].id;
+    for (let i = 0; i + 1 < sides.length; i++) if (r() < X20.chainChance) sides[i].opens = sides[i + 1].id;
     s.track = mp.id;
     if (mp.kind === "relic") mp.known = false;
   });
@@ -23992,7 +24195,7 @@
   function finishPlot(s, p, ending) {
     if (p.done) return;
     p.done = true;
-    const k = kindOf5(p), X19 = P2();
+    const k = kindOf5(p), X20 = P2();
     say(s, fill2(s, p, ending || p.branch === "peace" && k.peaceEnd || k.end), "good");
     if (s.curses) {
       for (const a in s.curses) if (s.curses[a] === p.id) delete s.curses[a];
@@ -24004,9 +24207,9 @@
       s.over = { won: true, ending: fill2(s, p, k.end), plot: k.id };
       return;
     }
-    const coin = X19.reward.coin[0] + Math.floor(srand(s) * (X19.reward.coin[1] - X19.reward.coin[0] + 1));
+    const coin = X20.reward.coin[0] + Math.floor(srand(s) * (X20.reward.coin[1] - X20.reward.coin[0] + 1));
     s.player.coin += coin;
-    gainXp(s, X19.reward.xp);
+    gainXp(s, X20.reward.xp);
     say(s, "They give you " + coin + " coin for it.");
     emit(s, "plotDone", { id: p.id, kind: k.id });
     const next = plotById(s, p.opens);
@@ -24232,11 +24435,11 @@
   function relicSideDone(s) {
     const p = plotsOf(s).find((q) => q.kind === "relic");
     if (p) p.done = true;
-    const X19 = P2().relicSide;
+    const X20 = P2().relicSide;
     s.player.items = s.player.items.filter((i) => i.base !== "relic");
-    s.player.coin += X19.coin;
-    gainXp(s, X19.xp);
-    say(s, "The old story is ended, and this land remembers you for it: " + X19.coin + " coin, and a name in every town.", "good");
+    s.player.coin += X20.coin;
+    gainXp(s, X20.xp);
+    say(s, "The old story is ended, and this land remembers you for it: " + X20.coin + " coin, and a name in every town.", "good");
   }
   SOURCES.push({
     id: "plots",
@@ -25564,7 +25767,14 @@
   // src/rules/encounters.js
   var X16 = () => C.encounters;
   var plays = (s, c) => inOverworld(s) && !!kindOf6(s, c) && !!kindFor(s, c).meets;
-  var actOf = (s, id) => kindFor(s, foe(s)).acts[id] || X16().acts[id];
+  function actOf(s, id) {
+    for (const w of SHOWS) {
+      const a = w.act && w.act(s, spOf(s, foe(s)).form, id);
+      if (a) return a;
+    }
+    return kindFor(s, foe(s)).acts[id] || X16().acts[id];
+  }
+  var each = (part2, ...args) => SHOWS.forEach((w) => w[part2] && w[part2](...args));
   var LISTS = {};
   function listOf(s) {
     const calm = !!s.combat.calm, form = spOf(s, foe(s)).form, more = ANSWERS.flatMap((f2) => f2(s, form, calm)), gone2 = more.map((a) => a.instead).filter(Boolean);
@@ -25631,7 +25841,7 @@
   };
   function around(s) {
     const p = s.player, b = biomeOf(s), g = groundHere(s), t2 = s.terrain[idx(p.x, p.y)], lit = s.lightUntil > s.time, has2 = (id) => p.items.some((i) => i.base === id && i.eq), c = foe(s), sp = spOf(s, c), dark3 = !clock(s).isDay && !lit && stat(s, "nightSight", 0) <= 0, w = weaponOf(s), tree = b.forest && b.forest.tree;
-    return {
+    const f2 = {
       trees: t2 === 3 && !!tree && tree.h[1] >= 4.5,
       rocks: (t2 === 1 || t2 === 2) && !s.combat.high,
       stream: wetTile(s, p.x, p.y) || wetTile(s, p.x + 1, p.y) || wetTile(s, p.x - 1, p.y) || wetTile(s, p.x, p.y + 1) || wetTile(s, p.x, p.y - 1),
@@ -25682,6 +25892,8 @@
       water1: p.water >= 1,
       stamina5: p.stamina >= 5
     };
+    for (const q of SHOWS) if (q.flags) Object.assign(f2, q.flags(s, f2));
+    return f2;
   }
   var word = (p) => X16().odds.find(([at2]) => p >= at2)[1];
   var hitChance = (s, c, ranged) => {
@@ -25702,6 +25914,7 @@
     const e = s.combat, c = foe(s), sp = spOf(s, c), why = whyOf(s, c), mood = e.m === "angry" ? "hunting" : e.m, know2 = s.wild && s.wild.know[sp.name] || {};
     let p = a.base + ((a.gap || {})[e.gap] || 0) + ((a.mood || {})[mood] || 0) + ((a.why || {})[why] || 0) + ((a.act || {})[e.act] || 0);
     for (const k in a.flags || {}) if (f2[k]) p += a.flags[k];
+    for (const w of SHOWS) if (w.fare) p += w.fare(s, a.id);
     for (const k in a.stat || {}) p += a.stat[k] * amod(scores(s.char)[k]);
     const ease = kindFor(s, c).ease || {};
     for (const k in ease) if (f2[k]) p += ease[k];
@@ -25717,7 +25930,7 @@
     p -= Math.min(0.3, (a.wears || 0) * (e.used[a.id] || 0));
     return { p: clamp(p, a.least || 0.03, 0.96), sure, guess: a.fear ? a.base : p };
   }
-  var fill3 = (t2, s, f2) => t2.replace("{treat}", f2.treat ? f2.treat.name : "").replace("{food}", f2.food ? f2.food.name : "").replace("{metal}", f2.metal || "").replace("{door}", f2.door ? f2.door.name : "").replace("{spear}", f2.spear || "").replace("{spare}", f2.spare ? "the " + itemName(f2.spare).replace(" (unstudied)", "").toLowerCase() : "").replace("{fire}", f2.lit ? "it is lit" : s.player.fuel >= 1 ? "1 fuel" : "lights your torch");
+  var fill3 = (t2, s, f2) => t2.replace("{treat}", f2.treat ? f2.treat.name : "").replace("{food}", f2.food ? f2.food.name : "").replace("{metal}", f2.metal || "").replace("{backing}", f2.backing || "").replace("{door}", f2.door ? f2.door.name : "").replace("{spear}", f2.spear || "").replace("{spare}", f2.spare ? "the " + itemName(f2.spare).replace(" (unstudied)", "").toLowerCase() : "").replace("{fire}", f2.lit ? "it is lit" : s.player.fuel >= 1 ? "1 fuel" : "lights your torch");
   var MOVES_AT = (s) => byId(C.classes, s.char.cls).moves || [];
   function meetActions(s) {
     const e = s.combat, c = foe(s), f2 = around(s), out = [];
@@ -25795,6 +26008,7 @@
     Object.assign(s.combat, { gap: warned ? 4 : unseen ? 2 : 3, act: "watch", used: {}, fire: 0, hp: c.hp });
     c.seen = true;
     sp.met = true;
+    each("begin", s, c);
     nextAct(s);
     const n = c.n || 1;
     clog(
@@ -25817,6 +26031,7 @@
   function nextAct(s) {
     const e = s.combat, c = foe(s), K2 = kindFor(s, c).meets, at2 = e.gap >= 3 ? "far" : e.gap === 2 ? "close" : "near";
     let list2 = K2[e.m][at2];
+    for (const w of SHOWS) if (w.list) list2 = w.list(s, c, e.m, at2, list2);
     if (e.m === "warning" && at2 === "close" && (e.bluffs || 0) >= 2) list2 = K2.angry.close;
     if (e.fire > 0 && at2 !== "near" && (e.m === "hunting" || e.m === "angry")) list2 = ["watch"];
     if (e.hold > 0) list2 = ["watch"];
@@ -25903,6 +26118,7 @@
     if (D3.will) e.will += D3.will;
     if (D3.mood) e.m = D3.mood;
     if (D3.steal) TAMELY.pilfer(s, c);
+    each("did", s, D3);
     if (A4.said) clog(s, A4.said);
     if (D3.end) finish(s, D3.end);
   }
@@ -25924,6 +26140,7 @@
     if (e.fire > 0) e.fire--;
     if (e.hold > 0) e.hold--;
     if (e.dazed > 0) e.dazed--;
+    each("turned", s);
     e.round++;
     if (e.round > 8 && !e.calm) e.will -= 1;
     if (e.will <= 0) return finish(s, "left");
@@ -25969,6 +26186,7 @@
     if (R2.douse) s.lightUntil = s.time;
     if (R2.will) e.will += R2.will;
     if (ok) delete e.flank, delete e.held;
+    each("answered", s, R2);
     if (R2.tear && srand(s) < R2.tear) {
       const cl = p.items.find((i) => i.eq === "cloak");
       p.items = p.items.filter((i) => i !== cl);
@@ -26063,6 +26281,8 @@
       act: e.act,
       mood: e.m === "angry" ? "angry" : C.beasts.moods[m].word,
       where: X16().gaps[e.gap],
+      round: SHOWS.map((w) => w.where ? w.where(s) : "").filter(Boolean).join(" "),
+      // who is not in front of you
       tell: actOf(s, e.act).text,
       will: e.calm ? "" : X16().wills[clamp(Math.ceil(e.will), 1, 4)],
       calm: !!e.calm
@@ -26378,8 +26598,86 @@
   ANSWERS.push((s, form, calm) => s.off.callings ? [] : callingAnswers(s.char.cls, form, calm));
   var callingSays = (s, cls) => s.off.callings ? "" : C.callings.says[cls] || "";
 
+  // src/rules/packs.js
+  SWITCHES.push(["packs", "Packs: hounds split up, and a warning can follow you"]);
+  var X18 = () => C.packs;
+  var onHere = (s) => !s.off.packs && inOverworld(s);
+  var bandOf = (s) => s.combat && s.combat.band || 0;
+  var behindOf = (s) => s.combat && s.combat.behind || 0;
+  SHOWS.push({
+    // the acts of this piece, as this kind does them
+    act(s, form, id) {
+      const a = X18().acts[id], own2 = (X18().kinds[form] || {})[id];
+      return a && (own2 ? Object.assign({}, a, own2) : a);
+    },
+    // what it may do next, in place of the list its kind has for this mood and distance
+    list(s, c, mood, at2, list2) {
+      if (!onHere(s) || !kindOf6(s, c)) return list2;
+      const e = s.combat, form = spOf(s, c).form;
+      if (e.band > 0) {
+        const q = ((X18().shows[form] || {})[mood] || {})[at2], l = q && q[e.behind ? "split" : "lone"];
+        if (l) list2 = l.filter((a) => a !== "part" || e.behind < e.band && !(e.covered > 0));
+      }
+      if (mood === "warning") {
+        const more = ((X18().dares[form] || {})[at2] || []).filter((a) => a !== "cutoff" || !e.cut);
+        return list2.concat(more);
+      }
+      return list2;
+    },
+    begin(s, c) {
+      const e = s.combat;
+      if (!onHere(s) || !kindOf6(s, c) || e.calm || !X18().shows[spOf(s, c).form]) return;
+      e.band = (c.n || 1) - 1;
+      e.behind = 0;
+    },
+    did(s, D3) {
+      const e = s.combat;
+      if (D3.part && e.band) e.behind = Math.min(e.band, (e.behind || 0) + 1);
+      if (D3.cut) e.cut = 1;
+    },
+    // what came of an answer that worked, or did not
+    answered(s, R2) {
+      const e = s.combat;
+      if (R2.fewer && e.band) {
+        e.band--;
+        e.behind = Math.max(0, e.behind - 1);
+        if (!e.band) clog(s, "There is only the one now.", "good");
+      }
+      if (R2.gather) e.behind = 0, e.covered = R2.gather + 1;
+    },
+    turned(s) {
+      const e = s.combat;
+      if (e.covered > 0) e.covered--;
+      if (e.behind > e.band) e.behind = e.band;
+    },
+    flags(s, f2) {
+      const e = s.combat;
+      if (s.off.packs) return {};
+      const back = f2.trees ? "a tree" : f2.rocks || f2.hill ? "a rock" : f2.door ? f2.door.name : f2.woods ? "a trunk" : null;
+      return {
+        band: bandOf(s) > 0,
+        behind: behindOf(s) > 0,
+        cutoff: !!e.cut,
+        backing: bandOf(s) > 0 && !e.covered && back ? back : null,
+        flank: f2.flank || behindOf(s) > 0,
+        many: e.band === void 0 ? f2.many : e.band > 0
+      };
+    },
+    // how a common answer fares against what these creatures are about to do
+    fare(s, id) {
+      const e = s.combat;
+      if (s.off.packs) return 0;
+      return ((X18().fare[id] || {})[e.act] || 0) + (id === "back" && e.cut ? X18().cutoff : 0);
+    },
+    where: (s) => X18().where[Math.min(3, behindOf(s) >= 2 && behindOf(s) === bandOf(s) ? 3 : behindOf(s))]
+  });
+  ANSWERS.push((s, form, calm) => calm || s.off.packs || !(X18().shows[form] || X18().dares[form]) ? [] : X18().answers);
+  on("killed", (s, d) => {
+    if (!s.off.packs && d.c && !d.c.game && d.c.n > 1 && kindOf6(s, d.c)) say(s, X18().fell, "good");
+  });
+
   // src/rules/ties.js
-  var X18 = () => C.ties;
+  var X19 = () => C.ties;
   var keyOf = (t2) => t2 && t2.id || "town";
   var flags = (s, t2) => s.ties && s.ties[t2.id] || {};
   var flag = (s, t2, f2) => {
@@ -26394,7 +26692,7 @@
     if (!t2 || !map || !map.terrain || !interiorsOn(s, town)) return [];
     const key3 = [s.seed, s.realm || "", town, Object.values(s.civ).join()].join("|"), have = MADE.get(key3);
     if (have && have.T === map.terrain) return have.list;
-    const r = stream(s.seed, "ties:" + town), M4 = X18().most, n = town === "town" ? M4.town : r() < (t2.size === "hamlet" ? M4.hamlet : M4.other) ? 1 : 0, kinds = Object.keys(MAKE), list2 = [], used = /* @__PURE__ */ new Set();
+    const r = stream(s.seed, "ties:" + town), M4 = X19().most, n = town === "town" ? M4.town : r() < (t2.size === "hamlet" ? M4.hamlet : M4.other) ? 1 : 0, kinds = Object.keys(MAKE), list2 = [], used = /* @__PURE__ */ new Set();
     for (let i = kinds.length - 1; i > 0; i--) {
       const j = Math.floor(r() * (i + 1));
       [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
@@ -26427,7 +26725,7 @@
     lintel(s, t2, town, area, r, used) {
       const b = pickOf(r, homesOf(s, town, used));
       if (!b) return null;
-      const v = pickOf(r, X18().lintel.kinds);
+      const v = pickOf(r, X19().lintel.kinds);
       return {
         who: headOf(s, town, b),
         home: b.id,
@@ -26444,12 +26742,12 @@
         if (L4.rooms.length > 1 && n > most && stoneSpot(L4) !== null) most = n, best = b;
       }
       if (!best) return null;
-      const from = X18().stone.from.slice(), signs = [];
-      while (signs.length < X18().stone.signs) signs.push(from.splice(Math.floor(r() * from.length), 1)[0]);
+      const from = X19().stone.from.slice(), signs = [];
+      while (signs.length < X19().stone.signs) signs.push(from.splice(Math.floor(r() * from.length), 1)[0]);
       return { who: headOf(s, town, best), home: best.id, signs };
     },
     grave(s, t2, town, area, r, used) {
-      const b = pickOf(r, homesOf(s, town, used)), marks = marksIn(s, area), pics = marks.filter((m) => m.kind === "picture"), ruins = marks.filter((m) => m.kind === "ruin"), mk = pickOf(r, pics), name = pickOf(r, X18().grave.names);
+      const b = pickOf(r, homesOf(s, town, used)), marks = marksIn(s, area), pics = marks.filter((m) => m.kind === "picture"), ruins = marks.filter((m) => m.kind === "ruin"), mk = pickOf(r, pics), name = pickOf(r, X19().grave.names);
       if (!b || !mk || !ruins.length) return null;
       const d = (m) => Math.hypot(at(m.k).x - at(mk.k).x, at(m.k).y - at(mk.k).y), ruin = ruins.slice().sort((x, y) => d(x) - d(y))[0];
       return {
@@ -26473,8 +26771,8 @@
         hid: h.id,
         from: h.from,
         k: h.k,
-        years: pickOf(r, X18().halves.years),
-        over: pickOf(r, X18().halves.over)
+        years: pickOf(r, X19().halves.years),
+        over: pickOf(r, X19().halves.over)
       };
     }
   };
@@ -26485,7 +26783,7 @@
   MARKERS.town = (s, rec, m, out) => {
     for (const t2 of tiesIn(s, rec.id)) {
       if (t2.kind !== "lintel" && t2.kind !== "grave") continue;
-      const line = t2.line || { t: t2.name, text: X18().grave.over.replace("{name}", nameWords(s, t2)) };
+      const line = t2.line || { t: t2.name, text: X19().grave.over.replace("{name}", nameWords(s, t2)) };
       out.list.push({ id: rec.id + ":" + t2.k, area: rec.id, k: t2.k, kind: "lintel", side: t2.side, lines: [line] });
     }
   };
@@ -26522,7 +26820,7 @@
     const dx = at(t2.ruin).x - at(t2.stone).x, dy = at(t2.ruin).y - at(t2.stone).y;
     return {
       t: ["dead", ...t2.name, "go", "building"].concat(wayWords(dx, dy)),
-      text: X18().grave.text.replace("{name}", nameWords(s, t2)).replace("{ruin}", ruinWord(s)).replace("{way}", tellWay(dx, dy)),
+      text: X19().grave.text.replace("{name}", nameWords(s, t2)).replace("{ruin}", ruinWord(s)).replace("{way}", tellWay(dx, dy)),
       grave: t2.id
     };
   };
@@ -26542,7 +26840,7 @@
   }
   var house = (s, t2) => peopleOf(s, t2.town).filter((p) => p.home === t2.home);
   var verse = (s, t2) => {
-    const mk = marksIn(s, t2.at).find((m) => m.k === t2.k), d = mk && mk.door, R2 = X18().rhyme;
+    const mk = marksIn(s, t2.at).find((m) => m.k === t2.k), d = mk && mk.door, R2 = X19().rhyme;
     if (!d) return "";
     const no = d.t[d.t.indexOf("not") + 1], [a, b, c] = d.answer.map((w) => R2.words[w]);
     return R2.verse.replace("{a}", a).replace("{b}", b).replace("{c}", c) + (d.t.includes("not") ? R2.not.replace("{d}", R2.words[no]) : "");
@@ -26554,7 +26852,7 @@
     return !!l && canRead(s, tokens(l));
   };
   var theirs = (s) => s.player.items.find((i) => i.mark && !i.eq && !i.thing) || null;
-  var paidFor = (s) => s.player.coin >= X18().stone.price;
+  var paidFor = (s) => s.player.coin >= X19().stone.price;
   TALK_MORE.push({
     options(s, p, lv) {
       if (p.age === "child" || lv < 2) return [];
@@ -26582,7 +26880,7 @@
         }
         if (t2.kind === "stone" && !f2.leave && !f2.done) {
           put5(t2, "ask", "Ask to see the stone in two tongues", "Ask", f2.asked && lv < 4 ? "only a friend may" : null);
-          if (f2.asked && paidFor(s)) put5(t2, "pay", "Offer to pay for a look", "Pay", X18().stone.price + " coin");
+          if (f2.asked && paidFor(s)) put5(t2, "pay", "Offer to pay for a look", "Pay", X19().stone.price + " coin");
           if (f2.asked && theirs(s)) put5(t2, "swap", "Give the " + itemName(theirs(s)), "Give", "a thing of the old people");
         }
       }
@@ -26598,14 +26896,14 @@
   var warm = (s, t2, n) => house(s, t2).forEach((q) => feel(s, q, n));
   var USE = {
     rhyme(s, t2, p) {
-      const h = hourOf(s.time), [lo, hi] = X18().rhyme.hours;
-      if (h < lo || h > hi) return X18().rhyme.early;
+      const h = hourOf(s.time), [lo, hi] = X19().rhyme.hours;
+      if (h < lo || h > hi) return X19().rhyme.early;
       flag(s, t2, "heard");
       mark(s, at(t2.k).x, at(t2.k).y, t2.at);
-      return fill4(s, t2, X18().rhyme.say, { who: p.name, verse: verse(s, t2), way: wayFrom(s, t2, t2.at, t2.k) }) + " It is on your map.";
+      return fill4(s, t2, X19().rhyme.say, { who: p.name, verse: verse(s, t2), way: wayFrom(s, t2, t2.at, t2.k) }) + " It is on your map.";
     },
     halves(s, t2, p, what, lv) {
-      const H3 = X18().halves, i = t2.who.indexOf(p.id), other = nm(s, t2, 1 - i), h = hiddenIn(s, t2.area).find((q) => q.id === t2.hid), o = { who: p.name, other, years: t2.years, over: t2.over };
+      const H3 = X19().halves, i = t2.who.indexOf(p.id), other = nm(s, t2, 1 - i), h = hiddenIn(s, t2.area).find((q) => q.id === t2.hid), o = { who: p.name, other, years: t2.years, over: t2.over };
       if (what === "word") {
         flag(s, t2, "done");
         for (const w of t2.who) feel(s, personById(s, t2.town, w), 4);
@@ -26627,12 +26925,12 @@
       return text;
     },
     lintel(s, t2, p, what) {
-      if (what === "ask") return pickBy3(X18().lintel.ask, p.seed, "lintel");
+      if (what === "ask") return pickBy3(X19().lintel.ask, p.seed, "lintel");
       flag(s, t2, "done");
       warm(s, t2, 6);
       bumpName(s, t2.town, t2.v === "gift" ? 1 : 3);
       gainXp(s, 25);
-      const v = X18().lintel.kinds.find((q) => q.id === t2.v), o = { who: p.name };
+      const v = X19().lintel.kinds.find((q) => q.id === t2.v), o = { who: p.name };
       if (t2.v === "gift") {
         const it2 = genItem(s, { civ: true, relic: true, noConsumables: true });
         it2.known = true;
@@ -26650,7 +26948,7 @@
       return "\u201C" + v.text + "\u201D " + fill4(s, t2, v.done, o);
     },
     grave(s, t2, p, what) {
-      const G4 = X18().grave;
+      const G4 = X19().grave;
       if (what === "ask") {
         flag(s, t2, "asked");
         return fill4(s, t2, pickBy3(G4.ask, p.seed, "grave") + " " + G4.uncle, { way: wayFrom(s, t2, t2.area, t2.stone) });
@@ -26666,7 +26964,7 @@
       return fill4(s, t2, G4.done, { who: p.name, name: nameWords(s, t2) }) + " The place is on your map.";
     },
     stone(s, t2, p, what, lv) {
-      const S5 = X18().stone, o = { who: p.name };
+      const S5 = X19().stone, o = { who: p.name };
       if (what === "ask") {
         flag(s, t2, "asked");
         if (lv < 4) return S5.ask;
@@ -26713,7 +27011,7 @@
   function copyStone(s) {
     const t2 = stoneHere(s);
     if (!t2 || s.over || flags(s, t2).done) return false;
-    const o = shutter(s, t2), S5 = X18().stone;
+    const o = shutter(s, t2), S5 = X19().stone;
     if (!o.open) {
       if (o.who) {
         feel(s, o.who, -1);
@@ -26741,7 +27039,7 @@
     for (const t2 of allTies(s)) {
       if (flags(s, t2).done || t2.kind === "rhyme" && (flags(s, t2).heard || isOpen(s, t2.door))) continue;
       const line = () => {
-        const text = fill4(s, t2, X18()[t2.kind].talk, {
+        const text = fill4(s, t2, X19()[t2.kind].talk, {
           who: nm(s, t2, 0),
           other: t2.kind === "halves" ? nm(s, t2, 1) : "",
           years: t2.years
@@ -26969,6 +27267,8 @@
 
   // src/rules/index.js
   var api = {
+    bandOf,
+    behindOf,
     kindFor,
     canSee,
     moodOf,
@@ -28039,6 +28339,12 @@
     grab: { low: 0.02, lean: 0.06, tail: 0.6, sway: 0.25 },
     circle: { low: 0.16, lean: 0.06, tail: 0.6, sway: 1.6, pace: 0.4 },
     bluff: { low: -0.06, lean: 0.1, stiff: 0, pace: 0.7, tail: 1, shake: 0.6 },
+    // packs, and warnings that come after you (packs.js)
+    dare: { low: -0.02, lean: 0.06, pace: 0.5, tail: 0.5, shake: 0.5 },
+    part: { low: 0.2, lean: 0.06, tail: 0.6, sway: 1.2, pace: 0.4 },
+    lure: { low: -0.05, lean: 0.12, pace: 0.5, tail: 1, shake: 1.4 },
+    together: { low: 0.3, lean: -0.06, stiff: 1, tilt: 0.1, tail: 0.3 },
+    cutoff: { low: 0.06, sway: 1.6, pace: 0.5, tail: 0.5 },
     // the brute
     "brute:asleep": { low: -0.42, lean: -1.42, stiff: 1 },
     // on its back
@@ -28157,9 +28463,17 @@
   function meetingPlace(s) {
     const e = s.combat;
     if (!e || !e.enc) return null;
-    const key3 = e.cid + ":" + e.round + ":" + s.time, d = e.did, leap = d && d.done && leapt !== key3 ? d.act === "bluff" ? "bluff" : d.blow ? "blow" : null : null;
+    const key3 = e.cid + ":" + e.round + ":" + s.time, d = e.did, leap = d && d.done && d.act !== "lure" && leapt !== key3 ? d.act === "bluff" ? "bluff" : d.blow ? "blow" : null : null;
     leapt = key3;
     return { d: GAPS[e.gap] * (TALL[R.spOf(s, R.foe(s)).form] || 1), side: e.flank ? 0.24 : 0, leap };
+  }
+  function matePlace(s, k, d) {
+    const e = s.combat, side2 = k % 2 ? 1 : -1;
+    if (e.band === void 0) return { a: side2 * 0.3, r: d + 3.5 };
+    if (k > e.band) return null;
+    if (k > e.band - e.behind) return { a: Math.PI + side2 * 0.5, r: Math.max(4, d * 0.8) };
+    if (e.act === "part" && k === e.band - e.behind) return { a: side2 * 0.62, r: d + 1 };
+    return { a: side2 * 0.3, r: d + 3.5 };
   }
   var MAX = 260;
   var REACH = 2;
@@ -28590,14 +28904,14 @@
     if (d) h = mx === r ? (g - b) / d % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
     h = ((h * 60 + deg) % 360 + 360) % 360;
     s = Math.max(0, Math.min(1, s * sat));
-    const C22 = (1 - Math.abs(2 * l - 1)) * s, X19 = C22 * (1 - Math.abs(h / 60 % 2 - 1)), m = l - C22 / 2, k = Math.floor(h / 60);
+    const C22 = (1 - Math.abs(2 * l - 1)) * s, X20 = C22 * (1 - Math.abs(h / 60 % 2 - 1)), m = l - C22 / 2, k = Math.floor(h / 60);
     const [r1, g1, b1] = [
-      [C22, X19, 0],
-      [X19, C22, 0],
-      [0, C22, X19],
-      [0, X19, C22],
-      [X19, 0, C22],
-      [C22, 0, X19]
+      [C22, X20, 0],
+      [X20, C22, 0],
+      [0, C22, X20],
+      [0, X20, C22],
+      [X20, 0, C22],
+      [C22, 0, X20]
     ][k % 6];
     return [r1 + m, g1 + m, b1 + m];
   }
@@ -28622,9 +28936,9 @@
     return biome && biome.parts && biome.parts.climate || biome && L3().biomeClimate[biome.id] || "temperate";
   }
   function oddLook(seed2, region) {
-    const X19 = L3(), pick = (r) => X19.odd[Math.floor(r * X19.odd.length) % X19.odd.length];
-    if (roll2(seed2, "look:world") < X19.worldChance) return pick(roll2(seed2, "look:world:which"));
-    if (region && region !== "overworld" && roll2(seed2, "look:" + region) < X19.countryChance)
+    const X20 = L3(), pick = (r) => X20.odd[Math.floor(r * X20.odd.length) % X20.odd.length];
+    if (roll2(seed2, "look:world") < X20.worldChance) return pick(roll2(seed2, "look:world:which"));
+    if (region && region !== "overworld" && roll2(seed2, "look:" + region) < X20.countryChance)
       return pick(roll2(seed2, "look:which:" + region));
     return null;
   }
@@ -28660,8 +28974,8 @@
     ].join("|");
     let o = KEPT2.get(key3);
     if (o) return o;
-    const X19 = L3(), cl = X19.climates[ctx.climate] || X19.climates.temperate;
-    o = layer(fresh(X19.base), cl);
+    const X20 = L3(), cl = X20.climates[ctx.climate] || X20.climates.temperate;
+    o = layer(fresh(X20.base), cl);
     o.names = [cl.name];
     const v = cl.vary || { hue: [0, 0], sat: 0 }, dh = v.hue[0] + roll2(ctx.seed, "look:hue:" + ctx.climate) * (v.hue[1] - v.hue[0]), ds = 1 + (roll2(ctx.seed, "look:sat:" + ctx.climate) * 2 - 1) * v.sat;
     if (dh || v.sat)
@@ -28669,33 +28983,33 @@
     o.turned = Math.round(dh);
     if (ctx.biomeSky !== null && ctx.biomeSky !== void 0) {
       const bs = hex(ctx.biomeSky);
-      o.horizon = mix(o.horizon, bs, X19.biomeSky);
-      o.fog = mix(o.fog, bs, X19.biomeSky);
+      o.horizon = mix(o.horizon, bs, X20.biomeSky);
+      o.fog = mix(o.fog, bs, X20.biomeSky);
     }
     const odd = ctx.realm === null ? oddLook(ctx.seed, ctx.region) : null;
     if (odd) layer(o, odd);
     if (ctx.realm !== null && ctx.realm !== void 0) {
-      layer(o, X19.realm.style);
+      layer(o, X20.realm.style);
       layer(o, realmPalette(ctx.realm));
     }
-    layer(o, X19.years[ctx.year]);
-    if (X19.troubles[ctx.trouble]) layer(o, X19.troubles[ctx.trouble], X19.troubleK);
-    if (ctx.cursed) layer(o, X19.troubles.curse, X19.curseK);
-    layer(o, X19.rares[ctx.rare]);
+    layer(o, X20.years[ctx.year]);
+    if (X20.troubles[ctx.trouble]) layer(o, X20.troubles[ctx.trouble], X20.troubleK);
+    if (ctx.cursed) layer(o, X20.troubles.curse, X20.curseK);
+    layer(o, X20.rares[ctx.rare]);
     if (KEPT2.size > 64) KEPT2.clear();
     KEPT2.set(key3, o);
     return o;
   }
   function lookFor(ctx, day, dusk, storm) {
-    const X19 = L3(), d = dayLook(ctx), o = { names: d.names.slice(), turned: d.turned };
+    const X20 = L3(), d = dayLook(ctx), o = { names: d.names.slice(), turned: d.turned };
     for (const c of COLS) o[c] = d[c].slice();
     for (const n of NUMS) o[n] = d[n];
     if (storm !== null && storm !== void 0) {
-      layer(o, X19.weather.storm);
-      layer(o, X19.weather[storm]);
+      layer(o, X20.weather.storm);
+      layer(o, X20.weather[storm]);
     }
-    if (dusk > 0) layer(o, X19.dusk, dusk * (0.4 + 0.6 * day));
-    if (day < 1) layer(o, X19.night, 1 - (day === void 0 ? 1 : day));
+    if (dusk > 0) layer(o, X20.dusk, dusk * (0.4 + 0.6 * day));
+    if (day < 1) layer(o, X20.night, 1 - (day === void 0 ? 1 : day));
     return o;
   }
 
@@ -36490,14 +36804,14 @@ if (uv.x > ${SKIN.fire - 400}.0) transformed.x += sin(windTime * 9.0 + position.
       for (let i = 0; i < 6; i++)
         T7.w(P4.box(1.25, 0.09, 0.2), dk(DARKWOOD, 0.9 + i % 3 * 0.12), { y: 0.045, z: -1.4 + i * 0.56, ry: (r() - 0.5) * 0.08 });
       const side2 = (a, b, c, d) => grid(2, 1, false, (q, k) => q ? k ? c : d : k ? b : a);
-      const X19 = 0.62, x = 0.46, Z2 = 0.85, z = 0.66, Y2 = 1.25, y = 0.48;
-      T7.w(side2([-X19, Y2, Z2], [X19, Y2, Z2], [x, y, z], [-x, y, z]), WOOD);
-      T7.w(side2([X19, Y2, -Z2], [-X19, Y2, -Z2], [-x, y, -z], [x, y, -z]), WOOD);
-      T7.w(side2([X19, Y2, Z2], [X19, Y2, -Z2], [x, y, -z], [x, y, z]), dk(WOOD, 0.88));
-      T7.w(side2([-X19, Y2, -Z2], [-X19, Y2, Z2], [-x, y, z], [-x, y, -z]), dk(WOOD, 0.88));
+      const X20 = 0.62, x = 0.46, Z2 = 0.85, z = 0.66, Y2 = 1.25, y = 0.48;
+      T7.w(side2([-X20, Y2, Z2], [X20, Y2, Z2], [x, y, z], [-x, y, z]), WOOD);
+      T7.w(side2([X20, Y2, -Z2], [-X20, Y2, -Z2], [-x, y, -z], [x, y, -z]), WOOD);
+      T7.w(side2([X20, Y2, Z2], [X20, Y2, -Z2], [x, y, -z], [x, y, z]), dk(WOOD, 0.88));
+      T7.w(side2([-X20, Y2, -Z2], [-X20, Y2, Z2], [-x, y, z], [-x, y, -z]), dk(WOOD, 0.88));
       T7.m(P4.box(1.34, 0.1, 0.09), IRON, { y: Y2, z: Z2 });
       T7.m(P4.box(1.34, 0.1, 0.09), IRON, { y: Y2, z: -Z2 });
-      both((s) => T7.m(P4.box(0.09, 0.1, 1.72), IRON, { x: s * X19, y: Y2 }));
+      both((s) => T7.m(P4.box(0.09, 0.1, 1.72), IRON, { x: s * X20, y: Y2 }));
       both(
         (s) => both((e) => {
           T7.m(raw(P4.cyl(0.24, 0.24, 0.09, 14).rotateZ(PI2 / 2)), dk(IRON, 1.25), { x: s * 0.44, y: 0.38, z: e * 0.45 });
@@ -42269,11 +42583,11 @@ if ( length( vViewPosition ) < ${near3.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
     return s - Math.floor(s);
   };
   function shove(x, y, z, k) {
-    const a = Math.sin(x * 0.61 + z * 0.37 + y * 0.9) + Math.sin(x * 0.23 - z * 0.71 + 2.1), b = Math.sin(z * 0.57 - x * 0.31 + y * 0.8 + 1.3) + Math.sin(z * 0.27 + x * 0.66 + 4), X19 = Math.round(x * 16), Y2 = Math.round(y * 16), Z2 = Math.round(z * 16);
+    const a = Math.sin(x * 0.61 + z * 0.37 + y * 0.9) + Math.sin(x * 0.23 - z * 0.71 + 2.1), b = Math.sin(z * 0.57 - x * 0.31 + y * 0.8 + 1.3) + Math.sin(z * 0.27 + x * 0.66 + 4), X20 = Math.round(x * 16), Y2 = Math.round(y * 16), Z2 = Math.round(z * 16);
     return [
-      (a * 0.2 + (hash6(X19, Y2, Z2) - 0.5) * 0.62) * k,
-      (hash6(Y2, Z2, X19) - 0.5) * 0.4 * k,
-      (b * 0.2 + (hash6(Z2, X19, Y2) - 0.5) * 0.62) * k
+      (a * 0.2 + (hash6(X20, Y2, Z2) - 0.5) * 0.62) * k,
+      (hash6(Y2, Z2, X20) - 0.5) * 0.4 * k,
+      (b * 0.2 + (hash6(Z2, X20, Y2) - 0.5) * 0.62) * k
     ];
   }
   function sheet2(nu, nv, at2, col, k) {
@@ -42778,7 +43092,7 @@ if ( length( vViewPosition ) < ${near3.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
   function puffs() {
     if (PUFFS) return PUFFS;
     const N3 = 256, C5 = 12, out = new Uint8Array(N3 * N3 * 4), h = (x, y, k) => hash6((x % C5 + C5) % C5, (y % C5 + C5) % C5, k), soft2 = (x, y, n) => {
-      const X19 = x / N3 * n, Y2 = y / N3 * n, i = Math.floor(X19), j = Math.floor(Y2), u = X19 - i, v = Y2 - j, s = u * u * (3 - 2 * u), t2 = v * v * (3 - 2 * v), g = (a, b) => hash6(a % n, b % n, n);
+      const X20 = x / N3 * n, Y2 = y / N3 * n, i = Math.floor(X20), j = Math.floor(Y2), u = X20 - i, v = Y2 - j, s = u * u * (3 - 2 * u), t2 = v * v * (3 - 2 * v), g = (a, b) => hash6(a % n, b % n, n);
       return (g(i, j) * (1 - s) + g(i + 1, j) * s) * (1 - t2) + (g(i, j + 1) * (1 - s) + g(i + 1, j + 1) * s) * t2;
     };
     for (let y = 0; y < N3; y++)
@@ -43163,14 +43477,14 @@ void main(){
   function sign(k, id, color, x, y, z, s, ry) {
     const turn6 = ry || 0;
     (SIGNS[id] || SIGNS.owl)((g, dx, dy, dz, rz, c) => {
-      const X19 = dx * s, Z2 = (dz || 0) * s;
+      const X20 = dx * s, Z2 = (dz || 0) * s;
       k.add(
         g,
         c || color,
         {
-          x: x + X19 * Math.cos(turn6) + Z2 * Math.sin(turn6),
+          x: x + X20 * Math.cos(turn6) + Z2 * Math.sin(turn6),
           y: y + dy * s,
-          z: z - X19 * Math.sin(turn6) + Z2 * Math.cos(turn6),
+          z: z - X20 * Math.sin(turn6) + Z2 * Math.cos(turn6),
           s,
           ry: turn6,
           rz: rz || 0
@@ -44134,7 +44448,7 @@ void main(){
   ]);
   var FIG_OF = { fire: "flame", stone: "slab", gift: "pot", water: "pool", grain: "sheaf" };
   function sealEl(d, id) {
-    const X19 = R.C.carvings.doors;
+    const X20 = R.C.carvings.doors;
     if (R.sealOpen(V.S, d.id))
       return el("p", {
         text: d.kind === "room" ? "The door stands open. The room behind it is bare now." : "The door stands open."
@@ -44150,7 +44464,7 @@ void main(){
         "div",
         { cls: "ring" },
         d.ring.map((w) => {
-          const n = pressed.indexOf(w), [, words] = X19.ring.find((q) => q[0] === w);
+          const n = pressed.indexOf(w), [, words] = X20.ring.find((q) => q[0] === w);
           return el(
             "button",
             {
@@ -44159,7 +44473,7 @@ void main(){
               title: words,
               on: () => {
                 if (n >= 0) pressed.splice(n, 1);
-                else if (pressed.length < X19.press) pressed.push(w);
+                else if (pressed.length < X20.press) pressed.push(w);
                 again();
               }
             },
@@ -44168,7 +44482,7 @@ void main(){
         })
       ),
       el("div", { cls: "row" }, [
-        pressed.length === X19.press ? btn("Press these three", () => {
+        pressed.length === X20.press ? btn("Press these three", () => {
           const p = pressed.slice();
           pressed = [];
           tryDoor(d, p, id);
@@ -48079,8 +48393,8 @@ void main() {
       hand(k, s, W2 + 0.06, L4.glove || L4.skin, ao, L4.grip);
     }
   }
-  function hand(k, s, X19, c, o, grip) {
-    const x = s * X19, q = Object.assign({ edge: 0 }, o), z0 = 0.03;
+  function hand(k, s, X20, c, o, grip) {
+    const x = s * X20, q = Object.assign({ edge: 0 }, o), z0 = 0.03;
     k.add(
       loft(
         [
@@ -48613,15 +48927,15 @@ void main() {
           o
         );
     }
-    const X19 = -(B.sh + 0.075), held2 = { bone: 3, pivot: [-B.sh, 1.405, -4e-3], bend: { pivot: [-(B.sh + 0.042), 1.135, -0.012], w: () => 1 } };
+    const X20 = -(B.sh + 0.075), held2 = { bone: 3, pivot: [-B.sh, 1.405, -4e-3], bend: { pivot: [-(B.sh + 0.042), 1.135, -0.012], w: () => 1 } };
     if (L4.staff) {
       k.add(
         tube(
           [
-            [X19, 0.02, 0.05, 0.014],
-            [X19 + 4e-3, 0.6, 0.052, 0.015],
-            [X19 - 3e-3, 1.2, 0.05, 0.016],
-            [X19, 1.72, 0.05, 0.02]
+            [X20, 0.02, 0.05, 0.014],
+            [X20 + 4e-3, 0.6, 0.052, 0.015],
+            [X20 - 3e-3, 1.2, 0.05, 0.016],
+            [X20, 1.72, 0.05, 0.02]
           ],
           { seg: 7, smooth: 2 }
         ),
@@ -48632,11 +48946,11 @@ void main() {
       k.add(
         tube(
           [
-            [X19, 1.7, 0.05, 0.02],
-            [X19, 1.8, 0.09, 0.017],
-            [X19, 1.86, 0.04, 0.015],
-            [X19, 1.82, -0.01, 0.012],
-            [X19, 1.77, 0.012, 8e-3]
+            [X20, 1.7, 0.05, 0.02],
+            [X20, 1.8, 0.09, 0.017],
+            [X20, 1.86, 0.04, 0.015],
+            [X20, 1.82, -0.01, 0.012],
+            [X20, 1.77, 0.012, 8e-3]
           ],
           { seg: 7, smooth: 2 }
         ),
@@ -48646,19 +48960,19 @@ void main() {
       );
     }
     if (L4.hammer) {
-      k.add(P4.cyl(0.013, 0.014, 0.36, 8), 9068608, { x: X19, y: 0.8, z: 0.13, rx: 1.35 }, held2);
-      k.add(P4.box(0.062, 0.12, 0.062), 5659494, { x: X19, y: 0.77, z: 0.29, rx: -0.22 }, Object.assign({}, held2, { gloss: 0.7 }));
+      k.add(P4.cyl(0.013, 0.014, 0.36, 8), 9068608, { x: X20, y: 0.8, z: 0.13, rx: 1.35 }, held2);
+      k.add(P4.box(0.062, 0.12, 0.062), 5659494, { x: X20, y: 0.77, z: 0.29, rx: -0.22 }, Object.assign({}, held2, { gloss: 0.7 }));
     }
     if (L4.fork) {
-      k.add(P4.cyl(0.013, 0.014, 1.5, 7), 10122312, { x: X19, y: 0.78, z: 0.05 }, held2);
-      k.add(P4.box(0.17, 0.018, 0.018), 5922924, { x: X19, y: 1.53, z: 0.05 }, held2);
+      k.add(P4.cyl(0.013, 0.014, 1.5, 7), 10122312, { x: X20, y: 0.78, z: 0.05 }, held2);
+      k.add(P4.box(0.17, 0.018, 0.018), 5922924, { x: X20, y: 1.53, z: 0.05 }, held2);
       for (const d of [-1, 0, 1])
         k.add(
           tube(
             [
-              [X19 + d * 0.075, 1.53, 0.05, 9e-3],
-              [X19 + d * 0.08, 1.66, 0.075, 8e-3],
-              [X19 + d * 0.078, 1.83, 0.06, 2e-3]
+              [X20 + d * 0.075, 1.53, 0.05, 9e-3],
+              [X20 + d * 0.08, 1.66, 0.075, 8e-3],
+              [X20 + d * 0.078, 1.83, 0.06, 2e-3]
             ],
             { seg: 5, smooth: 2 }
           ),
@@ -48669,15 +48983,15 @@ void main() {
     }
     if (L4.scales) {
       const M4 = Object.assign({}, held2, { gloss: 0.8 }), z = 0.05, y = 0.74;
-      k.add(P4.cyl(8e-3, 8e-3, 0.14, 6), 14200912, { x: X19, y: y + 0.05, z }, M4);
-      k.add(P4.box(0.02, 0.016, 0.36), 14200912, { x: X19, y, z }, M4);
+      k.add(P4.cyl(8e-3, 8e-3, 0.14, 6), 14200912, { x: X20, y: y + 0.05, z }, M4);
+      k.add(P4.box(0.02, 0.016, 0.36), 14200912, { x: X20, y, z }, M4);
       for (const e of [-1, 1]) {
         for (const d of [-1, 1])
           k.add(
             tube(
               [
-                [X19, y, z + e * 0.17, 4e-3],
-                [X19, y - 0.2, z + e * 0.17 + d * 0.06, 4e-3]
+                [X20, y, z + e * 0.17, 4e-3],
+                [X20, y - 0.2, z + e * 0.17 + d * 0.06, 4e-3]
               ],
               { seg: 4 }
             ),
@@ -48688,29 +49002,29 @@ void main() {
         k.add(
           sculpt(12, 5, (a, b, c) => [a * 0.075, Math.min(b, 0) * 0.04, c * 0.075]),
           14200912,
-          { x: X19, y: y - 0.195, z: z + e * 0.17 },
+          { x: X20, y: y - 0.195, z: z + e * 0.17 },
           M4
         );
-        k.add(P4.ball(0.03, 7, 5), e < 0 ? 9067060 : 15261904, { x: X19, y: y - 0.175, z: z + e * 0.17 }, held2);
+        k.add(P4.ball(0.03, 7, 5), e < 0 ? 9067060 : 15261904, { x: X20, y: y - 0.175, z: z + e * 0.17 }, held2);
       }
     }
     if (L4.tankard) {
-      k.add(P4.cyl(0.058, 0.064, 0.15, 12), 11565112, { x: X19, y: 0.83, z: 0.13 }, held2);
-      for (const h of [-0.05, 0.05]) k.add(P4.cyl(0.067, 0.067, 0.018, 12), 5922924, { x: X19, y: 0.83 + h, z: 0.13 }, held2);
+      k.add(P4.cyl(0.058, 0.064, 0.15, 12), 11565112, { x: X20, y: 0.83, z: 0.13 }, held2);
+      for (const h of [-0.05, 0.05]) k.add(P4.cyl(0.067, 0.067, 0.018, 12), 5922924, { x: X20, y: 0.83 + h, z: 0.13 }, held2);
       for (const [a, b] of [
         [0.02, 0.15],
         [-0.028, 0.13],
         [0.01, 0.105]
       ])
-        k.add(P4.ball(0.036, 8, 6), 16774880, { x: X19 + a, y: 0.915, z: b }, Object.assign({}, held2, { ink: 0.4 }));
+        k.add(P4.ball(0.036, 8, 6), 16774880, { x: X20 + a, y: 0.915, z: b }, Object.assign({}, held2, { ink: 0.4 }));
     }
     if (L4.map) {
       const N3 = Object.assign({}, held2, { ink: 0 });
-      k.add(P4.box(0.014, 0.36, 0.3), 15918788, { x: X19 - 0.012, y: 0.66, z: 0.09 }, held2);
+      k.add(P4.box(0.014, 0.36, 0.3), 15918788, { x: X20 - 0.012, y: 0.66, z: 0.09 }, held2);
       for (const h of [0.18, -0.18])
-        k.add(raw(P4.cyl(0.02, 0.02, 0.33, 9).rotateX(Math.PI / 2)), 14205066, { x: X19 - 0.012, y: 0.66 + h, z: 0.09 }, held2);
+        k.add(raw(P4.cyl(0.02, 0.02, 0.33, 9).rotateX(Math.PI / 2)), 14205066, { x: X20 - 0.012, y: 0.66 + h, z: 0.09 }, held2);
       for (const f2 of [-1, 1]) {
-        const x = X19 - 0.012 + f2 * 85e-4;
+        const x = X20 - 0.012 + f2 * 85e-4;
         k.add(
           sculpt(9, 6, (a, b, c) => [a * 2e-3, b * 0.07 * (1 + 0.25 * a), c * 0.075]),
           9418856,
@@ -49632,13 +49946,13 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
     for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
     return h | 0;
   };
-  function placeOf3(X19, key3) {
+  function placeOf3(X20, key3) {
     let k = key3;
     while (k) {
-      if (X19.places[k]) return X19.places[k];
+      if (X20.places[k]) return X20.places[k];
       k = k.includes(":") ? k.slice(0, k.lastIndexOf(":")) : "";
     }
-    return X19.places.land;
+    return X20.places.land;
   }
   var PROG_A = [
     [0, 3, 4, 4, 0, 3, 4, 0],
@@ -49665,13 +49979,13 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
     return out;
   }
   var notesIn = (cell) => cell.filter((u) => u > 0).length;
-  function themeOf3(X19, key3) {
-    const place = placeOf3(X19, key3), dance = X19.dances[place.dance] || X19.dances.drift, r = dice4(hash7("theme:" + key3)), pick = (a) => a[Math.floor(r() * a.length)], c1 = Math.floor(r() * dance.cells.length), c2 = (c1 + 1 + Math.floor(r() * (dance.cells.length - 1))) % dance.cells.length, c3 = Math.floor(r() * dance.cells.length), s1 = pick([0, 2, 4]), m1 = contour(r, notesIn(dance.cells[c1]), s1, false), m2 = contour(r, notesIn(dance.cells[c2]), Math.max(0, m1[m1.length - 1]), true), m3 = contour(r, notesIn(dance.cells[c3]), pick([2, 4]), r() < 0.5);
+  function themeOf3(X20, key3) {
+    const place = placeOf3(X20, key3), dance = X20.dances[place.dance] || X20.dances.drift, r = dice4(hash7("theme:" + key3)), pick = (a) => a[Math.floor(r() * a.length)], c1 = Math.floor(r() * dance.cells.length), c2 = (c1 + 1 + Math.floor(r() * (dance.cells.length - 1))) % dance.cells.length, c3 = Math.floor(r() * dance.cells.length), s1 = pick([0, 2, 4]), m1 = contour(r, notesIn(dance.cells[c1]), s1, false), m2 = contour(r, notesIn(dance.cells[c2]), Math.max(0, m1[m1.length - 1]), true), m3 = contour(r, notesIn(dance.cells[c3]), pick([2, 4]), r() < 0.5);
     return { key: key3, place, dance, cells: [c1, c2, c3], shapes: [m1, m2, m3], A: pick(PROG_A), B: pick(PROG_B) };
   }
-  function makeTune(X19, key3, seed2) {
-    const th = themeOf3(X19, key3);
-    return Object.assign(th, { bar: 0, r: dice4(hash7("play:" + key3) ^ (seed2 | 0)), mode: X19.modes[th.place.mode] || X19.modes.ionian });
+  function makeTune(X20, key3, seed2) {
+    const th = themeOf3(X20, key3);
+    return Object.assign(th, { bar: 0, r: dice4(hash7("play:" + key3) ^ (seed2 | 0)), mode: X20.modes[th.place.mode] || X20.modes.ionian });
   }
   var deg2m = (mode, root2, d, oct) => {
     const n = mode.length, k = (d % n + n) % n;
@@ -49739,8 +50053,8 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
       }
     return { beats, spb: 60 / dance.tempo, chord: [0, 2, 4].map((o) => deg2m(mode, root2, chord + o, -1)), notes };
   }
-  function eventPiece(X19, kind2, seed2) {
-    const e = X19.events[kind2], mode = X19.modes[e.mode], root2 = e.root, r = dice4(hash7("event:" + kind2) ^ (seed2 | 0)), out = [], n = (d, o) => deg2m(mode, root2, d, o), v = e.voice;
+  function eventPiece(X20, kind2, seed2) {
+    const e = X20.events[kind2], mode = X20.modes[e.mode], root2 = e.root, r = dice4(hash7("event:" + kind2) ^ (seed2 | 0)), out = [], n = (d, o) => deg2m(mode, root2, d, o), v = e.voice;
     if (kind2 === "discovery") {
       const s = 0.11, steps = r() < 0.5 ? [0, 2, 4, 7] : [0, 4, 2, 7];
       steps.forEach((d, i) => out.push({ t: i * s, d: s, m: n(d), v: 0.1, voice: v }));
@@ -50253,7 +50567,7 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
       M2.key = null;
       return;
     }
-    const key3 = placeKey(), X19 = R.C.music;
+    const key3 = placeKey(), X20 = R.C.music;
     if (key3 !== M2.key) {
       const old = M2.gain;
       if (old) {
@@ -50266,7 +50580,7 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
       M2.gain.connect(musicBus);
       M2.gain.connect(verb);
       M2.key = key3;
-      M2.tune = makeTune(X19, key3, Math.floor(Math.random() * 1e9));
+      M2.tune = makeTune(X20, key3, Math.floor(Math.random() * 1e9));
       M2.next = Math.max(M2.next, now2 + 0.1);
     }
     const tu = M2.tune, pl = tu.place, out = M2.gain;
@@ -51795,13 +52109,14 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
         lies: long && !indoor
       });
       for (let k2 = 1; wild2 && Q.label !== "Fallback" && k2 < (c.n || 1); k2++) {
-        const m = new THREE.Group(), a = c.id * 2.1 + k2 * 2.4, side2 = k2 % 2 ? 1 : -1, r = place ? place.d + 3.5 : 0, mx = place ? P3.x - Math.sin(P3.yaw + side2 * 0.3) * r : x + Math.cos(a) * 4.5, mz = place ? P3.z - Math.cos(P3.yaw + side2 * 0.3) * r : z + Math.sin(a) * 4.5;
+        const m = new THREE.Group(), a = c.id * 2.1 + k2 * 2.4, by = place ? matePlace(V.S, k2, place.d) : null, mx = by ? P3.x - Math.sin(P3.yaw + by.a) * by.r : x + Math.cos(a) * 4.5, mz = by ? P3.z - Math.cos(P3.yaw + by.a) * by.r : z + Math.sin(a) * 4.5;
+        if (place && !by) continue;
         const mate = wild2.mate(k2);
         m.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form), sp.cut));
         m.add(blob((SHADE[sp.form] || 1) * 0.95));
         m.scale.setScalar(g.scale.x * mate.size);
         m.position.set(mx, footing(mx, mz), mz);
-        m.rotation.y = g.rotation.y;
+        m.rotation.y = place ? Math.atan2(P3.x - mx, P3.z - mz) : g.rotation.y;
         dynGroup.add(m);
         track(m, m.children[0], {
           key: "c:" + c.id + ":" + k2,
@@ -53599,7 +53914,7 @@ void main() {
       $("foe-mood").textContent = mv.mood;
       $("foe-mood").className = { hunting: "hot", angry: "hot", warning: "warm", wary: "warm" }[mv.m] || "calm";
       $("foe-tell").textContent = mv.tell;
-      $("foe-will").textContent = mv.where.charAt(0).toUpperCase() + mv.where.slice(1) + ". " + mv.will;
+      $("foe-will").textContent = mv.where.charAt(0).toUpperCase() + mv.where.slice(1) + ". " + (mv.round ? mv.round + " " : "") + mv.will;
     }
     if (fo) {
       $("foe-name").textContent = R.spOf(V.S, fo).name;
