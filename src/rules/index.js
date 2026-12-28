@@ -61,7 +61,7 @@ import {
 import { aOrAn } from './core.js';
 import { active, equip, slotOf, unequip } from './equipment.js';
 import { describeItem, genItem, isCursed, itemAffixes, itemName, itemWeight, makeItem, weight } from './items.js';
-import { atCamp, bearing, groundHere, inShelter, passable, reveal, siteHere, siteName, terrainInfo } from './map.js';
+import { atCamp, atFire, bearing, groundHere, inShelter, passable, reveal, siteHere, siteName, terrainInfo } from './map.js';
 import {
   areaRec,
   allTowns,
@@ -85,6 +85,7 @@ import {
   switchRegion,
   worldMap,
   worldPos,
+  townId,
 } from './areas.js';
 import './interiors.js'; // registers the town and vault generators
 import { playerAC, weaponOf, xpFor } from './progress.js';
@@ -117,7 +118,7 @@ import { carryCap, stat, waterCap } from './stats.js';
 import { newGame } from './worldgen.js';
 
 import { serialize, deserialize } from './save.js';
-import { SWITCHES, worldNotes } from './hooks.js';
+import { TALK_MORE, SWITCHES, worldNotes } from './hooks.js';
 import { enterArea, localPos, townArea } from './areas.js';
 import { keyRuin, beastOf } from './quest.js';
 import { yearOf } from './year.js';
@@ -186,7 +187,7 @@ import {
   oneOf,
 } from './plots.js'; // after the towns: troubles need towns
 import { craft, recipes } from './crafting.js';
-import { bestMarket, buyGood, market, sellGood, sellMat } from './trade.js';
+import { bestMarket, buyGood, market, sellGood, sellMat, townMakes } from './trade.js';
 import { jumpMap, jumpTo, places, rescue, setGodMode } from './godmode.js';
 import { genOf, parseSet, settings } from './worldset.js';
 import { takeThing, thingKind, thingsIn, thingsInReach, thingsLeft } from './things.js'; // commission 7
@@ -254,6 +255,32 @@ import { alight, fireNow, floodOf, hazardAt, hazardsNear, scorched, watchFire } 
 import { planMark, planNote, planOf, shakeOff, tiePack, waitFor } from './plans.js';
 import { allTies, bare as stoneBare, copyStone, songOf, tiesIn } from './ties.js';
 import { setTheme, themeById, themeOf, themeRolled, themed } from './theme.js'; // commission 9: words only
+import {
+  canSettle,
+  homeHas,
+  homeHere,
+  homeInfo,
+  homeOf,
+  homePage,
+  homeSenses,
+  homeWants,
+  homeSpot,
+  homeSteps,
+  homeUse,
+  lightSeen,
+  livesIn,
+  openTo,
+  placesOf,
+  underAt,
+} from './home.js'; // commission 13
+import { homeFill, homePacked, homeUnseen } from './homeparts.js'; // what is added to it, moving, and graves
+import { companyInfo, companyUse, mateHere, mateOf } from './company.js';
+import { folkOf } from './companions.js'; // being hurt, lost, owed, and living with you
+import { muleOf, petNow, rideOf, waterMule } from './mule.js';
+import { landsOf, landsSeen, lastPage } from './book.js'; // reasons to stay: the last page of a world,
+import { aims, canStay, followAim, stayOn, stoneAt } from './after.js'; // life after the ending,
+import { callerInfo, callerOf, callerUse, rollCaller, sendCaller, woeOf } from './callers.js'; // who comes to the door,
+import { wantInfo, wantOf, wantUse } from './living.js'; // and what the towns lack
 
 const api = {
   teachMe: teach,
@@ -572,6 +599,7 @@ const api = {
   siteHere,
   depotHere,
   atCamp,
+  atFire,
   inShelter,
   biomeOf,
   civOf,
@@ -633,6 +661,54 @@ const api = {
   playerAC,
   xpFor,
   weaponOf,
+  townId,
+  townMakes,
+  landsOf,
+  landsSeen,
+  lastPage,
+  aims,
+  canStay,
+  followAim,
+  stayOn,
+  stoneAt,
+  callerInfo,
+  callerOf,
+  callerUse,
+  rollCaller,
+  sendCaller,
+  woeOf,
+  wantInfo,
+  wantOf,
+  wantUse,
+  companyInfo,
+  companyUse,
+  mateHere,
+  mateOf,
+  TALK_MORE,
+  folkOf,
+  muleOf,
+  petNow,
+  rideOf,
+  waterMule,
+  canSettle,
+  homeHere,
+  homeHas,
+  homeFill,
+  homePacked,
+  homeUnseen,
+  livesIn,
+  placesOf,
+  homeOpen: openTo,
+  homeUnder: underAt,
+  homeInfo,
+  homeOf,
+  homePage,
+  homeSenses,
+  homeWants,
+  homeSpot,
+  homeSteps,
+  homeUse,
+  lightSeen,
   SWITCHES,
 };
 const ACTIONS = [
@@ -712,6 +788,12 @@ const ACTIONS = [
   'shakeOff',
   'tiePack',
   'waitFor',
+  'homeUse',
+  'homeFill',
+  'companyUse',
+  'waterMule',
+  'callerUse',
+  'wantUse',
 ];
 for (const k of ACTIONS) {
   const fn = api[k];

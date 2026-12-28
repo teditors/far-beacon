@@ -613,6 +613,161 @@ section('Illness and injury', ['ills'], () => {
     Object.entries(C.ills.exposure).map(([k, q]) => [k, C.ills.list[q.ill].name, q.sign]),
   );
 });
+section('A home', ['home'], () => {
+  const X = C.home;
+  line('Commission 13. A place on the land made your own. Rest, sleep or survey anywhere sensible and it is offered.');
+  line();
+  table(
+    ['Step', 'It wants (any one of each)', 'Hours', 'What it gives'],
+    X.steps.map((q) => [
+      q.name,
+      q.needs
+        .map((n) => n.any.map((a) => a.say).join(' or ') + (n.open ? ' (not in ' + X.walled.join(', ') + ')' : ''))
+        .join('; '),
+      q.mins / 60,
+      q.gives,
+    ]),
+  );
+  line('After the bed, in any order, as many as the place has room for:');
+  line();
+  table(
+    ['Added later', 'It wants (one of each)', 'Hours', 'What it gives', 'Not at'],
+    X.more.map((q) => [
+      q.name,
+      q.needs
+        .map((n) => n.any.map((a) => a.say).join(' or ') + (n.open ? ' (not in ' + X.walled.join(', ') + ')' : ''))
+        .join('; '),
+      q.mins / 60,
+      q.gives,
+      (q.not || []).join(', '),
+    ]),
+  );
+  line(
+    'Made only at a workbench: ' +
+      C.crafting.recipes
+        .filter((r) => r.bench)
+        .map((r) => r.name)
+        .join(', ') +
+      '.',
+  );
+  line();
+  table(
+    ['In the ground, found when the roof goes up', 'What is said'],
+    X.under.finds.map((f) => [f.part ? 'a ' + f.part + ', for nothing' : f.id, f.text]),
+  );
+  line('There is something in ' + X.under.chance * 100 + '% of the ground, ' + X.under.near * 100 + '% near a ruin, and the land says so beforehand.'); // prettier-ignore
+  line();
+  line('Up to ' + X.move.most + ' places may be kept in a world. One is home: the lamp burns there. The others keep all that is in them.'); // prettier-ignore
+  line();
+  table(['A good place', 'What the land says'], Object.entries(X.sense.good));
+  table(['A bad place', 'What the land says'], Object.entries(X.sense.bad));
+  table(
+    ['While you were away', 'Days gone', 'Needs', 'Where'],
+    X.away.map((q) => [
+      q.text,
+      q.min + (q.max ? ' to ' + q.max : ' or more'),
+      q.old ? 'a place you have left' : q.need || q.after || '',
+      (q.climate || ['anywhere']).join(', '),
+    ]),
+  );
+  table(
+    ['Its light', 'What is said'],
+    ['window', 'hearth', 'theirs'].map((k) => [k, X.light[k]]),
+  );
+});
+section('Company on the road', ['company'], () => {
+  const X = C.company;
+  line('Commission 13. Somebody from a town comes with you for ' + X.days + ' days. A day costs, from a stranger to a friend: ' + Object.values(X.wage).join(', ') + ' coin.'); // prettier-ignore
+  line();
+  table(
+    ['Who', 'They', 'Would like to see', 'Do not care for'],
+    X.callings.map((q) => [q.jobs.join(', '), q.does, q.wishes.map((w) => X.wish[w]).join(', '), q.minds]),
+  );
+  table(
+    ['When', 'They say (one of)'],
+    Object.entries(X.says)
+      .filter(([, v]) => Array.isArray(v))
+      .map(([k, v]) => [k, v.join(' / ')]),
+  );
+  line('What they see you do counts, once a day each. At ' + X.thinks.warn + ' they warn you; at ' + X.thinks.leave + ' they go home. Some callings think otherwise.'); // prettier-ignore
+  line();
+  table(
+    ['What you did', 'Counts', 'They say', 'Who thinks otherwise'],
+    Object.entries(X.thinks.deeds).map(([k, v]) => [
+      k,
+      v.n,
+      v.text,
+      X.callings
+        .filter((q) => q.thinks && q.thinks[k])
+        .map((q) => q.jobs[0] + ' (' + q.thinks[k].n + ')')
+        .join(', '),
+    ]),
+  );
+  line('**Hurt**: ' + Math.round(X.hurt.chance * 100) + '% of the blows meant for you are taken by them, and half of the harm comes back to you. Not seen to, they go home after ' + X.hurt.goes.hours + ' h. Hit again before it is mended (' + X.hurt.heals + ' h), at ' + Math.round(X.hurt.again * 100) + '%, they die.'); // prettier-ignore
+  line();
+  line('**Living at your home**: up to ' + X.lives.most + '. What each has done while you were away:');
+  line();
+  table(
+    ['Who', 'At home', 'After (days away)', 'What'],
+    X.callings.map((q) => [q.jobs.join(', '), X.lives.does[q.skill], X.lives.by[q.skill].days, X.lives.by[q.skill].text]),
+  );
+});
+section('Reasons to stay', ['stay', 'after'], () => {
+  const X = C.stay,
+    A = C.after,
+    opts = (q) => (q.options || []).map((o) => o.label + (o.note ? ' (' + o.note + ')' : '')).join(' / ');
+  line('Commission 13. Coming home after ' + X.call.days + ' days or more, to a house with its lamp lit, there is somebody or something new ' + X.call.chance * 100 + '% of the time. Whoever is not answered goes on after ' + X.call.hours + ' h.'); // prettier-ignore
+  line();
+  table(
+    ['Who comes', 'How often', 'Comes home before', 'What you find', 'What you can say'],
+    X.callers.map((q) => [q.role, q.first ? 'after another' : q.w + (q.once ? ', once' : ''), q.trips || 0, q.text, opts(q)]),
+  );
+  table(
+    ['A trouble of the house', 'How often', 'Days', 'What is said', 'What can be done', 'If it is', 'If not'],
+    X.woes.map((q) => [q.id, q.w + (q.once ? ', once' : ''), q.days.join(' to '), q.text, opts(q), q.kept, q.not]),
+  );
+  line('Up to ' + X.near.most + ' neighbours; with that many the place gets a name. Each lit window shows ' + X.near.far + ' tiles further. Each has one thing to sell, each time you have been away:'); // prettier-ignore
+  line();
+  table(
+    ['Neighbour', 'Sells', 'Coin'],
+    X.near.crafts.map((q) => [q.role, Object.values(q.sells)[0], q.price]),
+  );
+  line('A bowl by the water, on a road or with neighbours: ' + X.bowl.each + ' coin for a day away, up to ' + X.bowl.most + '.'); // prettier-ignore
+  line();
+  line('**What a town lacks**: ' + X.living.n.join(' to ') + ' of a good made in another town, at ' + X.living.bonus + ' times its price there, or (' + X.living.craftChance * 100 + '%) a thing from a bench. ' + X.living.step * 100 + '% more each time, up to ' + X.living.most + ' times; it wants the same again after ' + X.living.days + ' days. After ' + X.living.route.at + ', its carter goes your way: ' + X.living.route.each + ' coin a day for you there, up to ' + X.living.route.most + '.'); // prettier-ignore
+  line();
+  table(
+    ['From a bench', 'Coin'],
+    X.living.crafts.map((q) => [q.what, q.pay]),
+  );
+  table(
+    ['After the ending', 'What it is', 'When it is done'],
+    A.aims.map((q) => [q.name, q.text, q.done]),
+  );
+});
+section('The mule, and what it pulls', ['mule'], () => {
+  const X = C.mule;
+  line('Commission 13. Bought at a stable. Names: ' + X.names.join(', ') + '.');
+  line();
+  table(
+    ['Mood', 'How often', 'What is seen'],
+    X.moods.map((q) => [q.id, q.w, q.says.join(' / ')]),
+  );
+  line('It says that it is thirsty after ' + X.dry.asks + ' h without sweet water, and goes slowly after ' + X.dry.sulks + ' h.');
+  line();
+  table(
+    ['Behind you', 'Made in', 'Carry', 'A step takes', 'What it is'],
+    X.rides.map((q) => [
+      q.name + (q.price ? ' (' + q.price + ' coin at a stable)' : ''),
+      (q.lands || ['anywhere']).join(', '),
+      '+' + q.carry,
+      Object.entries(q.on)
+        .map(([k, v]) => k + ' x' + v)
+        .join(', ') + (q.else ? ', where it is not made for x' + q.else : ''),
+      q.text,
+    ]),
+  );
+});
 section('Losing your way', ['astray'], () => {
   const X = C.astray;
   line('Commission 12. Walk blind for long and you are no longer where your map says. Any of these puts it right.');

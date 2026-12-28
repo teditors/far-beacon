@@ -85,6 +85,8 @@ export default {
       water: 'Running water, and only one river it can be. Now you know where you are.',
       place: 'You know this place. The map lies down flat again.',
       beacon: 'A spark, low down, that does not move: the beacon. Now you know where you are.',
+      friend: '"This way." They do not even slow down. The map lies down flat again.',
+      light: 'You know that light. You lit it. The map lies down flat again.',
       land: 'The shape of the land comes back to you. You were here before.',
       told: 'You ask, and they show you on your own map. It is not where you had it.',
       bearings: '',

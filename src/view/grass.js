@@ -172,7 +172,10 @@ function makeGrass(group, T, lush, towns, townHalf, seed) {
         if (T.inField && T.inField(x, z)) continue; // a field's rows (fields.js)
         if (T.level(x, z) > 1.6) continue;
         let inTown = false;
-        for (const t of towns) if (Math.abs(x - t.x) < townHalf + 2 && Math.abs(z - t.z) < townHalf + 2) inTown = true;
+        for (const t of towns) {
+          const half = t.half || townHalf + 2; // (half: a home, and the ground trodden about it)
+          if (Math.abs(x - t.x) < half && Math.abs(z - t.z) < half) inTown = true;
+        }
         if (inTown) continue;
         const g = grows[T.land.biome[e0]],
           rich = (ter === 3 ? 1.3 : ter === 5 ? 1.2 : 1) * g.n,

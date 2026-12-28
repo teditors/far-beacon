@@ -1,7 +1,8 @@
 /* Crafting: what the land gives, and what you can make of it on the road. Survival first: every recipe is something
    that keeps you alive or gets you further. Wood is your fuel; the rest are materials carried in the pack.
    mats: what each material is and weighs. sources: where they come from. recipes: needs (materials, and 'fuel' for
-   wood), the minutes it takes, and what it makes (an item base, or a shelter built where you stand). */
+   wood), the minutes it takes, and what it makes (an item base, or a shelter built where you stand).
+   bench: only at a workbench of your own (content/home.js). lands: only in these climates (content/mule.js adds some). */
 export default {
   crafting: {
     mats: [
@@ -86,6 +87,42 @@ export default {
         mins: 60,
         makes: 'shelter',
         text: 'A hide-roofed lean-to where you stand: shelter from storms, and to sleep in, for as long as you need it.',
+      },
+      {
+        id: 'framepack',
+        name: 'Frame Pack',
+        bench: true,
+        needs: { hide: 2, salvage: 2, fuel: 1 },
+        mins: 120,
+        makes: 'framepack',
+        text: 'Carry 8 more.',
+      },
+      {
+        id: 'rope',
+        name: 'Rope',
+        bench: true,
+        needs: { salvage: 3 },
+        mins: 60,
+        makes: 'rope',
+        text: 'Mountains in half the time.',
+      },
+      {
+        id: 'spyglass',
+        name: 'Spyglass',
+        bench: true,
+        needs: { salvage: 4, bone: 1 },
+        mins: 180,
+        makes: 'spyglass',
+        text: 'See further when you survey.',
+      },
+      {
+        id: 'leather',
+        name: 'Leather Armor',
+        bench: true,
+        needs: { hide: 4, bone: 1 },
+        mins: 180,
+        makes: 'leather',
+        text: 'Teeth have to try harder.',
       },
     ],
     bases: [

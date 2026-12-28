@@ -128,6 +128,7 @@ function describeItem(s, it) {
   if (!it.known) return 'Unstudied. Whatever it does, it is already doing.';
   if (b.mystery) return describeUse(C.flasks[it.effect].use);
   if (b.consumable) return describeUse(b.use);
+  if (b.about) return b.about;
   if (b.id === 'campkit') return 'Pitch it in any shelter to make camp.';
   let mods = (b.mods || []).slice();
   const ax = itemAffixes(it);

@@ -996,5 +996,71 @@ function hill(k, c, eye) {
     { bone: 6, pivot: [0, 1, -2.35], edge: 0 },
   );
 }
-const WILD = { grazer, fox, boar, bird, lantern, hill };
+// The mule (commission 13): long in the ear and round in the barrel, with a pad, two bags and a blanket roll; v 1: with a
+// collar instead, for what it pulls.
+function mule(k, c, eye, v) {
+  const q = hoofed(k, c, eye, {
+    len: 1.2,
+    high: 0.98,
+    wide: 0.25,
+    deep: 0.27,
+    hump: 0,
+    leg: 0.066,
+    neck: [0.42, 0.34],
+    nape: 0.12,
+    muzzle: 1.15,
+    pale: mix(c, 0xf0e8dc, 0.7),
+    back: dk(c, 0.62),
+    mane: c,
+    shin: mix(c, 0xe0d4c0, 0.35),
+    tail: 0.5,
+    horns(k2, H, hy, hz) {
+      for (const s of [-1, 1])
+        k2.add(
+          tube(
+            [
+              [s * 0.05, hy + 0.05, hz - 0.05, 0.03],
+              [s * 0.085, hy + 0.2, hz - 0.08, 0.05],
+              [s * 0.12, hy + 0.37, hz - 0.07, 0.038],
+              [s * 0.135, hy + 0.47, hz - 0.05, 0.006],
+            ],
+            { seg: 7, smooth: 2 },
+          ),
+          dk(c, 0.7),
+          {},
+          H,
+        );
+      // a mane that stands up, and a halter
+      for (let i = 0; i < (rich() ? 6 : 3); i++)
+        k2.add(
+          ball(0.03, 0.075, 0.06, 6, 5),
+          dk(c, 0.45),
+          { y: hy - 0.05 - i * 0.07, z: hz - 0.17 - i * 0.055, rx: -0.6 },
+          put({}, H, { ink: 0 }),
+        );
+      k2.add(new THREE.TorusGeometry(0.075, 0.011, 5, 12), 0x8a4a2c, { y: hy - 0.075, z: hz + 0.2 }, H);
+    },
+  });
+  const B = { bone: 0, edge: 0 },
+    top = q.y + 0.25;
+  k.add(
+    sculpt(10, 6, (a, b, d) => [a * 0.29, Math.max(-0.4, b) * 0.1, d * 0.34]),
+    0x9a3f34,
+    { y: top, z: 0.02 },
+    B,
+  );
+  if (v)
+    return void k.add(new THREE.TorusGeometry(0.29, 0.055, 7, 14), 0x6a4426, { y: q.y + 0.06, z: q.zf + 0.02, rx: -0.25 }, B);
+  for (const s of [-1, 1]) {
+    k.add(ball(0.13, 0.22, 0.29, 10, 8), 0xb08a5a, { x: s * 0.36, y: q.y - 0.02, z: 0.02 }, B);
+    k.add(
+      sculpt(8, 5, (a, b, d) => [a * 0.145, Math.max(-0.1, b) * 0.12, d * 0.3]),
+      0x7a5632,
+      { x: s * 0.36, y: q.y + 0.09, z: 0.02 },
+      B,
+    );
+  }
+  k.add(new THREE.CylinderGeometry(0.1, 0.1, 0.62, 10), 0x5a6f86, { y: top + 0.14, z: -0.12, rz: Math.PI / 2 }, B);
+}
+const WILD = { grazer, fox, boar, bird, lantern, hill, mule };
 export { WILD };

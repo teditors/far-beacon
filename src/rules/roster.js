@@ -5,9 +5,9 @@ import { C, byId, clamp, on, say, srand, stream } from './core.js';
 import { spawn } from './character.js';
 import { enemyTurn, foe, spOf, strike } from './combat.js';
 import { roll } from './progress.js';
-import { makeItem } from './items.js';
+import { makeItem, weight } from './items.js';
 import { SYSTEMS } from './systems.js';
-import { waterCap } from './stats.js';
+import { carryCap, waterCap } from './stats.js';
 import { ACTIONS, NOTES } from './hooks.js';
 
 const X = () => C.roster;
@@ -105,6 +105,10 @@ function setOut(s) {
     s.pact = s.god;
     s.pactBroken = false;
   }
+  // the smallest of travellers cannot lift the whole of it: a little wood, then a little water, stays at home
+  const over = () => Math.max(0, weight(s) - carryCap(s));
+  if (over()) p.fuel = Math.max(0, p.fuel - Math.ceil(over() * 2));
+  if (over()) p.water = Math.max(1, p.water - over());
 }
 on('did', (s, d) => {
   if (d.id === 'setCharacter' || d.id === 'nextTraveller') setOut(s);

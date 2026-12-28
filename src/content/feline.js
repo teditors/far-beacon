@@ -19,13 +19,24 @@ import callings from './felinecallings.js';
 import packs from './felinepacks.js';
 import great from './felinegreat.js';
 import perils from './felineperils.js';
+import home from './felinehome.js';
+import stay from './felinestay.js';
 
 export default {
   themes: [
     {
       id: 'feline',
       name: 'Super Feline Mode',
-      lines: beasts.lines.concat(game.lines, callings.lines, packs.lines, great.lines, perils.lines, voice.lines), // whole lines in a cat's own words (felinevoice.js)
+      lines: beasts.lines.concat(
+        game.lines,
+        callings.lines,
+        packs.lines,
+        great.lines,
+        perils.lines,
+        home.lines,
+        stay.lines,
+        voice.lines,
+      ), // whole lines in a cat's own words (felinevoice.js)
       quips: voice.quips, // the cat's inner monologue, shown by the view
       rare: 1 / 50,
       rolledNote: 'This world simply is feline. It happens, about one world in fifty. Nobody asked the cats.',
@@ -74,6 +85,8 @@ export default {
         ...packs.exact,
         ...great.exact,
         ...perils.exact,
+        ...home.exact,
+        ...stay.exact,
         'Far Beacon': 'Far Red Dot',
         // meetings with creatures (C12): the buttons, what the foe shows, its moods, and what it leaves
         'Back away slowly': 'Leave backwards, as if it was your idea',
@@ -231,6 +244,7 @@ export default {
 
       phrases: {
         ...game.phrases,
+        ...home.phrases,
         'far beacon': 'Far Red Dot',
         'the well': 'the food bowl',
         'a well': 'a food bowl',
@@ -366,6 +380,7 @@ export default {
       },
 
       words: {
+        ...home.words,
         ...game.words,
         // the people of the towns, by trade (C11)
         mason: 'scratching-post builder',

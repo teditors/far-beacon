@@ -41,6 +41,15 @@ src/
     ills.js       illness and injury, and what ends them
     plans.js      a thief who follows you, somebody who needs you now
     roadlore.js   what the road teaches about water and cold
+    home.js       a place on the land made your own: where, its steps, its shelf, its light, coming back to it
+    homeparts.js  what is added to it (store, well, garden, workbench, tower, shrine), moving, and graves
+    company.js    somebody from a town who comes with you for some days
+    companions.js what they think of you; hurt, lost, owing you something, living at your home
+    mule.js       the mule, what it pulls, and the beast in your stable
+    book.js       what is remembered of a world, and the last page made of it
+    after.js      living on when the great trouble is over: the quiet aims, the stone by the gate
+    callers.js    who comes to your door, the troubles a house has, neighbours, the bowl by the water
+    living.js     what each town lacks and would pay for
     wildlife.js   the game of the land: herds, birds, scroungers, boars, and the impossible ones
     quest.js      the rolled quest, the town, the locked place
     character.js  rolling characters, setting out, the next traveller
@@ -333,6 +342,54 @@ fought in the old way (`kindOf`).
 - **One plan at a time** in `s.plan`; `planMark(s)` is where it wants you.
 - `s.lore` is what has been learned, kept by the world and not the traveller, as the notebook is.
 
+**A home** (commission 13; `rules/home.js`, `rules/homeparts.js`, `content/home.js`, `view/homestead.js`, `view/homeyard.js`)
+- `s.homes` is a list: the first is where you live, the others are places you have lived in. Ask `homeOf(s)` (the first), `homeHere(s)`
+  (any of yours you stand in) and `livesIn(s, h)`. A place left keeps everything and still shelters, but has no fire, lamp or news. Its record holds the area and tile, the
+  steps that are built (`parts`), what has been laid by for the next (`laid`) and the shelf, whose items are whole items. **Nothing here is
+  ever taken away by the rules**: not by death, time or weather. `item.got` is [region, day], where a thing was first picked up.
+- A step is an entry in `C.home.steps`: what it wants (each need has one or more ways to meet it) and what it gives. What it *does* is
+  a source, a hook or a listener in `home.js` that asks `has(h, 'bed')`.
+- After the bed come the additions, `C.home.more`, in any order, by the same machinery (`openTo` lists what a place has room for).
+  `homeparts.js` hangs itself on lists in `home.js`: `PAGES` (a window by name), `MORE` (lines and buttons on the first page), `USES` (what a
+  button does), `BUILT` and `COMING` (just built, just come in). **To add one:** an entry in `more`, what it does in `homeparts.js`, its
+  model in `homeyard.js`, its words in `content/felinehome.js`.
+- `BENCHES` (hooks.js) says whether there is a workbench here; a recipe with `bench: true` is only shown where there is.
+- What lies in the ground of a tile (`underAt`) is asked of the seed and never stored; the land hints at it before you settle.
+- **Nothing is earned by staying:** the garden counts the days you were away, the tower looks once for each time you come back, the shrine
+  mends once a journey. A test spends a week indoors and looks for a gain.
+- It is a fire and a shelter through two lists in hooks.js, `HEARTHS` and `SHELTERS`. Ask `atFire(s)` or `inShelter(s)`, not whether there is a camp.
+- `GUIDES` (hooks.js) is asked at every step before you can go astray, and puts you right if you have: a lit window, somebody who knows the way.
+- What went on while you were away is chosen in `comeIn` when you come back, from `C.home.away`; nothing is simulated.
+- The rules know only the tile. `homesAt(S)` says where on it each house stands, clear of what the place already has; `inWall` is what
+  one walks into. The far light is a sprite of its own, since the house itself is only drawn from the next region.
+
+**Company** (`rules/company.js`, `content/company.js`, `view/company.js`)
+- `s.company` holds one person, or none: a resident of a town (`town`, `id`), who is away from there while they walk with you
+  (`ABSENT` in hooks.js). **They have no position in the rules**, so they cannot be lost or stuck. `mateHere(s)` is null where they do not
+  go (below ground, other worlds, the air), and `mateOf(s)` is whoever it is, wherever.
+- Where they are seen to walk is worked out each frame in the view and saved nowhere: ahead and to one side, or along your own steps where a wall is in the way.
+- A calling is an entry in `C.company.callings`; what it sees to is one function in `SKILL`.
+- What they think, being hurt, lost and found, owing you, and living at your home are in `rules/companions.js`, which hangs itself on the lists
+  `company.js` exports (`ON_WAY`, `TALKS`, `TALK_USES`, `OFFERS`, `ON_PART`). A person is always in exactly one place: their town, `s.company`, a home's
+  `folk`, or `s.lost` (`ABSENT` keeps them out of the town). `tests/company.test.js` counts.
+
+**The mule** (`rules/mule.js`, `content/mule.js`, `view/following.js`)
+- It is still the item `mule` in the pack; `s.mule` is who it is (name, when it drank). What it pulls is an item too (`rides` in the content add their own bases and recipes).
+- A tame beast may live in the stable of a home (`h.pet`) and comes out with you for a day (`s.pet`).
+- `view/following.js` keeps your last steps and puts the mule, the cart and the pet so many metres back along them, so they are never where you could not have been.
+  It also draws who lives at a home, by the hour, and the stones of those who died.
+
+**Reasons to stay** (commission 13; `rules/book.js`, `after.js`, `callers.js`, `living.js`, `content/stay.js`, `content/after.js`, `view/neighbours.js`, `view/page.js`)
+- These modules come **last** in `rules/index.js` and hang themselves on the lists of the others, as `homeparts.js` does.
+- `callers.js` runs once, as you come in at the door (`COMING`), from the seed and how often you have come home; nothing goes on while you are away. A
+  caller is an entry in `C.stay.callers`: tests in `needs`, `options` with a `cost`, what each `does` (a word in `effect`), and who comes `later`. Who is there is `s.caller`, who will come `s.due`, a
+  trouble of the house `s.woe`. **To add one:** an entry, and its words in `content/felinestay.js`. No trouble may take away anything built.
+- What a town lacks (`wantOf`) is asked of the seed and the land, never stored; the town keeps only how often you have brought it (`t.asks`).
+- `s.book` is filled by listeners with what nothing else remembers. `lastPage(s)` reads that and the world and changes nothing. A piece adds a line with `PAGE_LINES`.
+- After a win, `s.over` stands until the player goes: `stayOn(s)` turns it into `s.after` and play goes on. The aims are counted from the world each time (`COUNT` in
+  `after.js`) and take the goal line through `PLOT_HOOKS.objective` and `goal`, unless a trouble is followed.
+- The cottages stand where `nearSpots` finds dry ground clear of roads and sites, always the same. Pages of finished worlds are kept in the browser (`farbeacon.pages`), eight at most.
+
 The view asks `meetView(s)` for the panel, and `view/beasts.js` turns mood and act into a stance (how low, which way it
 leans, whether it shakes), the colour of the eyes, and the prints on the ground (one instanced mesh, none on Fallback).
 
@@ -527,6 +584,10 @@ node tools/check.js          everything, including a 40-world playtest and the b
 | packs.test.js | commission 12: one goes behind only when it said so, a blow from behind comes only from one that is there, each of the four answers does what it says |
 | great.test.js | commission 12: a great one's nature never changes, can be watched and traced, and given what it wants it goes and its trouble moves on; the key stays behind; one can join those who follow, for a day; an old fight in a save goes on as one |
 | perils.test.js | commission 12: every stage of every moment has a way out for somebody with nothing, the odds in words are the odds, nobody whole is killed, bad ground is told of from the next tile, floods and fires come when they were said to, illness gives a sign first, a robbery can be undone |
+| company.test.js | what companions think, being hurt, dying, lost and found, living at home; the mule: nobody ever in two places |
+| stay.test.js | the last page has no holes and invents nothing, staying after the end, everybody who can come to the door, troubles of the house, what towns lack |
+| home.test.js, homeparts.test.js | homes and company: made, lived in, moved, left to an heir, saved and loaded, never lost, never in the way |
+| settler.js | a bot that wants a home: `SETTLE=1 node tests/playtest.js 150` says where it settled, what it built and how it went |
 | journey.js | what the playtest's bot does about all that; `HEEDLESS=1` ignores every sign, to show what paying attention is worth |
 | greats.js | thousands of meetings with great beasts, leaders, followers and things below ground, by a bot that hits, one that thinks and one that has asked about. `--check` fails if thinking or knowing does not pay, or one answer is best |
 | wildlife.test.js | commission 12: herds, birds and the rest are kept apart from the old creatures, old saves find them, hunters follow herds and birds hunters, a death changes nobody's past, a friend keeps by you |
