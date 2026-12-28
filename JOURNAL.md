@@ -9,7 +9,7 @@ decisions; a journey that changes. Under way, one piece at a time; pieces, newes
 
 ## C12.3 The game of the land: herds, birds, a scrounger, and something impossible
 
-Commit: `COMMIT_HERE`. Pictures: `docs/look/c12/`. Switch: `wildlife`. Its menus: "The game of the land" in the Almanac.
+Commit: `4c4d8bb`. Pictures: `docs/look/c12/`. Switch: `wildlife`. Its menus: "The game of the land" in the Almanac.
 
 **What it changes in play**
 - **Herds** (oryx, rams, deer, shaggy oxen, by the land). They graze, drink and sleep, some with their heads up while the
@@ -54,7 +54,7 @@ Commit: `COMMIT_HERE`. Pictures: `docs/look/c12/`. Switch: `wildlife`. Its menus
 
 ## C12.2 The brute, the serpent and the wight
 
-Commit: `COMMIT_HERE`. Switches: `beasts` and `encounters`, as the hound.
+Commit: `4c4d8bb`. Switches: `beasts` and `encounters`, as the hound.
 
 **What it changes in play**: each of the old four minds different things, so the hound's answers do not carry over.
 - *The brute* is slow and not clever. Run; ask it a riddle; throw a stone past it; throw it coins; duck under its arm. Climbing is
