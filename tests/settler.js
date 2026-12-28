@@ -36,6 +36,29 @@ const wood = (s) => {
 // The first days in a new place go into its roof and its bed, as long as there is water.
 const working = (s, H) =>
   H && H.d < 8 && R.clock(s).day - H.h.since < 3 && !R.homeHas(H.h, 'bed') && s.player.water > 3 && !s.weather.storm;
+// Whoever is at the door gets the first answer it can afford; a trouble of the house is seen to if it can be; and the neighbour
+// with salve is bought from.
+function door(s, stats) {
+  const p = s.player,
+    I = R.callerInfo(s),
+    c = s.caller;
+  if (I) {
+    const o = I.options.find((k) => k.id !== 'ware' && !k.off && !(k.price > p.coin));
+    if (o && R.callerUse(s, o.id, o.arg)) {
+      stats.met = (stats.met || 0) + 1;
+      stats.who = Object.assign(stats.who || {}, { [c.id]: 1 });
+      return true;
+    }
+  }
+  if (s.woe && !s.woe.done && p.stamina > 30) {
+    R.homePage();
+    const o = R.homeInfo(s).options.find((k) => k.id === 'woe' && !k.off && k.arg !== 'sit');
+    if (o && (!/wood/.test(o.note || '') || p.fuel >= 9) && R.homeUse(s, 'woe', o.arg)) return true;
+  }
+  const h = R.homeOf(s),
+    q = (h.near || []).find((k) => k.id === 'herbwife' && k.trip !== h.trips);
+  return !!q && p.coin >= 15 && !p.items.some((i) => i.base === 'salve') && R.homeUse(s, 'nearBuy', q.id);
+}
 // Something to do about a home, where the bot stands: true if it did it.
 function settle(s, stats) {
   if (!HOW || !free(s)) return false;
@@ -45,6 +68,7 @@ function settle(s, stats) {
     use = (id, arg) => R.homeUse(s, id, arg);
   if (at) {
     if (!R.livesIn(s, at)) return use('live');
+    if (door(s, stats)) return true;
     if (p.water < 2 && !R.homeHas(at, 'well')) return false;
     if (R.homeHas(at, 'well') && p.water < R.waterCap(s) - 0.5) return R.homeFill(s);
     const q = buildable(s, at);
@@ -82,6 +106,8 @@ function settle(s, stats) {
 // In a shop: what its home (or the home it would like) still wants, one thing a visit, and only from what it can spare.
 function shop(s) {
   if (!HOW) return;
+  const w = R.wantInfo(s);
+  for (const o of (w && w.options) || []) if (!o.off) R.wantUse(s, o.id);
   const h = R.homeOf(s),
     want = (h ? R.homeOpen(s, h) : R.homeSteps().slice(1)).flatMap((q) =>
       (h ? R.homeWants(s, h, q).left : q.needs).filter((n) => !n.any.some((a) => a.fuel)).flatMap((n) => n.any),
@@ -126,6 +152,9 @@ function tell(res) {
     if (r.won) by[k][1]++;
   }
   console.log('settled first at (worlds, wins)', JSON.stringify(by));
+  const who = {};
+  for (const r of res) for (const k in r.who || {}) who[k] = (who[k] || 0) + 1;
+  console.log('at the door', n('met'), JSON.stringify(who));
   console.log('homes', res.reduce((a, r) => a + (r.homes || []).length, 0), ' nights at home', n('nights'), ' built', JSON.stringify(parts)); // prettier-ignore
 }
 module.exports = { HOW, KEEP, wood, homeward, settle, shop, tell };

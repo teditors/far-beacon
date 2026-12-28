@@ -27,6 +27,12 @@ for (let seed = 1; seed <= 150; seed++) {
             o = (own ? R.homeInfo(s) : R.companyInfo(s)).options.filter((q) => !q.off);
           const q = o[Math.floor(r() * o.length)];
           if (q) own ? R.homeUse(s, q.id, q.arg) : R.companyUse(s, q.id);
+        } else if (x.section === 'caller' || x.section === 'want') {
+          // somebody at the door, or what a town lacks (commission 13)
+          const at = x.section === 'caller',
+            o = (at ? R.callerInfo(s) : R.wantInfo(s)).options.filter((q) => !q.off);
+          const q = o[Math.floor(r() * o.length)];
+          if (q) at ? R.callerUse(s, q.id, q.arg) : R.wantUse(s, q.id);
         } else if (x.id === 'townAsk') {
           R.talkElder(s);
           if (s.town.stock[0]) R.buy(s, s.town.stock[0].id);

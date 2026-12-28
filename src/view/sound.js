@@ -605,6 +605,14 @@ R.on('momentAnswered', (s, d) => {
   if (b && catSound(b.events.kill, t, 0.2, sfxBus)) return;
   for (const [i, m] of [62, 69].entries()) bell(t + i * 0.16, m, 0.05, sfxBus);
 });
+// somebody at your door: three knocks on wood (commission 13)
+R.on(
+  'atDoor',
+  () =>
+    A &&
+    on() &&
+    [0, 0.22, 0.44].forEach((d, i) => noiseHit(A.currentTime + 0.5 + d, 0.3, 260 - i * 20, 0.09, sfxBus, 'bandpass', 3)),
+);
 R.on('strayed', () => A && on() && [57, 56, 51].forEach((m, i) => bell(A.currentTime + i * 0.4, m, 0.05, sfxBus)));
 R.on('righted', () => A && on() && [57, 64, 69].forEach((m, i) => bell(A.currentTime + i * 0.13, m, 0.05, sfxBus)));
 // from what pitch, to what pitch, how long, and of what sort

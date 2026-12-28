@@ -1,33 +1,146 @@
 # Commission 13
 
 The brief (COMMISSION.md): a place to come back to. A home, company on the road, and reasons to stay. On the branch
-`commission/13`; not finished. Pieces, newest first.
+`commission/13`; finished, and not merged. Pieces, newest first.
 
-| Piece | Switch | Commit | State |
-| --- | --- | --- | --- |
-| C13.5 A mule with a name, a cart, a sledge, a cart with a sail, a stable | `company` | `84cfc6c` | done |
-| C13.4 Company widened: opinions, being hurt, dying, losing each other, debts, living with you | `company` | `84cfc6c` | done |
-| C13.3 The home grows: six things to add, moving, what is in the ground, graves | `home` | `284f493` | done |
-| C13.2 Company: somebody from a town for a few days | `company` | `0a18bd1` | the thin slice, widened in C13.4 |
-| C13.1 A home: a hearth, a roof and a bed | `home` | `0a18bd1` | the thin slice |
+## Summary
+
+**Done.** All three parts of the brief are built: a home (part 1), company (part 2), reasons to stay (part 3). From its lists these are left out: a boat of your own,
+a house in a town, stranger places to live (a wreck, an island), and an inn.
+
+**The pieces, in order**
+
+| Piece | Switch | Commit |
+| --- | --- | --- |
+| C13.1 A home: a hearth, a roof and a bed | `home` | `0a18bd1` |
+| C13.2 Company: somebody from a town for a few days | `company` | `0a18bd1` |
+| C13.3 The home grows: six things to add, moving, what is in the ground, graves | `home` | `284f493` |
+| C13.4 Company widened: opinions, being hurt, dying, losing each other, debts, living with you | `company` | `84cfc6c` |
+| C13.5 A mule with a name, a cart, a sledge, a cart with a sail, a stable | `company` | `84cfc6c` |
+| C13.6 Callers, neighbours, troubles of a house, a living, life after the ending, the last page | `stay` | `@@HASH@@` |
 
 **Before and after**
 
 | | v0.24 | now |
 | --- | --- | --- |
-| Wins of 150 worlds, three sets (a bot that has no home and asks nobody) | 77, 65, 61 (counted at C13.3; the same as v0.24 when counted the old way) | 77, 65, 61 |
-| Wins of a bot that settles and builds, the same worlds | | 65, 72, 61 |
-| Wins of one that also takes company | | 79, 84, 59 |
-| A frame with a full home and company in sight, against the same view without: Low / Medium / Fallback | | +0% / +0% / +8% |
-| The page | 2459 KB | 2645 KB |
+| Wins of 150 worlds, three sets (a bot that has no home and asks nobody) | 77, 65, 61 | 77, 65, 61 |
+| Wins of a bot that settles, builds and takes company, the same worlds | | 75, 82, 61 (79, 84, 59 before C13.6) |
+| A frame with a full home, three neighbours and company in sight, against the same view without: Low / Medium / Fallback | | +5% / +7% / one step of the display more, 58 ms for 50 |
+| The page | 2459 KB | 2754 KB |
 
-(Also put right on the way: two ways the browser test could fail by chance, both older than this commission. A trouble on the road that began just as
-it left the town moved its traveller, and in a hot world a long meeting let them die of
-thirst. And a third failure that was a real old bug: about one traveller in 300, a small and weak one, set out carrying more than they could and could not
-take a step. They now leave a little wood at home.)
+(The first row was counted at C13.3, and is the same as v0.24 when that is counted the old way. Also put right on the way: two ways the browser test could fail by chance, both
+older than this commission. A trouble on the road that began just as it left the town moved its traveller, and in a hot world a long meeting let them die of thirst. And a third
+failure that was a real old bug: about one traveller in 300, a small and weak one, set out carrying more than they could and could not take a step. They now leave a little wood at home.)
 
-**Next**: the reasons to stay, switch `stay` (living from the land, neighbours, trouble that fits a home, life after the ending, a last page). Also left
-for later: a boat of your own, a house in a town, and stranger places to live. The list is in the brief.
+**Three best**: coming over the snow in the dark to your own lit window. The next traveller opening your door and reading what you meant to do that day. The last page, because every line of it is true.
+
+**Still weak**
+- **Nobody has played it for an evening.** How often somebody is at the door (`call.chance` in `src/content/stay.js`) and how often company is hurt (`hurt.chance` in `company.js`) are guesses.
+- The test bot is a poor judge of this part. It seldom goes home and back, so it met six people at its door in 40 worlds; almost everything about callers, neighbours and troubles
+  is tested by itself, not in whole games.
+- People at a home stand or work in one pose. Neighbours have a craft and a name but no conversation of their own.
+- The page is 46 KB under the 2.8 MB that was asked for. The next commission must take something out, or let the build shrink the code.
+- The best homes are still by water. A home on a bare hill has its view and little else.
+- The browser test, which walks a new random world each time, failed once in five runs at a wayfarer whose button was not there. That step is older than this piece, and I could not make it
+  happen again in 79 worlds. The test now says which world it was, if it comes back.
+
+**Next**: play it. Then a boat you can live near and a wreck to live in, since `C.home` can take a new kind of ground without new rules. Then let neighbours talk like townspeople.
+
+### The story of one home
+
+World 1044, played by the bot that settles. What is in quotation marks is the game's.
+
+*Day 1. Callum, a highlander wizard, on the High Moor.* The first stone goes down beside the well where they woke: "You set the stones in a ring and light the first fire. It draws well. This is
+home now." It rains. By evening there are walls of gathered wood: "You hang a lamp in the window and go out to see how it looks." They dry three herbs for a bed that has no frame yet.
+
+*Day 2.* Callum is out after dark. "There is a light in the dark to the north-west. It is your own window." Then: "Nothing has moved. The cup is where you put it
+down." What they have brought makes a bed, and a fence round four rows. "There is nothing to see yet. You look at it for some time."
+
+*Day 3.* "You wake in your own bed, and lie a moment to know it." The errand is a great serpent far off in the salt flats, so Callum lights a second fire down there. "The lamp at the house by the well is out now. It will
+keep." On day 4 there is a dust storm, then a fever, then a salt brute, and Callum does not get up.
+
+*Day 5. Isla, a highlander delver.* "Callum kept a house to the west. They said to leave the lamp in the window." Isla opens the shutters and puts the lamp back: "This is home again." They sleep two hours in the bed
+that Callum made, and write the same errand in the book. On day 7 they are out on the flats with no water left. "You collapse, dry as the ground."
+
+*Day 7. Saba, a plainsfolk witch.* There is fog on the moor. "Somebody lived here: Isla. The fire is out, but the lamp is not, and the bed is made. It is yours now, if you like." There is a new stone by the path: "Isla. They went
+out for water." The book on the table is open at the last page: "Day 5. Rid the salt flats of the Old Dust Serpent. I have left the lamp." It rains again. Saba sleeps two hours, fills up at the well, and goes. On day 12 they lay the
+horn on the table in Stoneby.
+
+### One last page
+
+As the game writes it, from world 1434 (the same bot):
+
+> Snowbound Taiga, 49 countries wide. The Ozalut lived here once.  
+> Morag the highlander-forest-born knight set out from the well, and died of the cold on day 2, in Rime Pans.  
+> Hazel the orc-forest-born necromancer set out from the well on day 3, and lived to see the end of it.  
+> The Ember of the Ozalut was carried to the beacon, and that was the end of it, on day 12.  
+> They lived in 2 places, the last of them the house by the water. It had a hearth, a roof and walls, a bed and a garden.  
+> They saw 4 of 49 countries, and could read 2 of the 36 old signs.  
+> They met 8 creatures and killed none.  
+> The lamp is in the window.  
+> Far Beacon, seed 1434
+
+(Morag never got further than a ring of stones. Hazel found it: "Somebody meant to live here: Morag. They got as far as this.")
+
+**CHANGELOG row for the merge into `main`** (ready to paste, with the version that merge gets):
+
+| v0.25 | Commission 13: a place to come back to. Make a home on any sensible ground, a piece at a time, from what you bring back; its window shows from far off in the dark, a night in it makes the next day easier, and it can grow, be moved, and be found by whoever comes after you. Ask somebody from a town to walk with you: they know things, have opinions, can be hurt, and may come to live with you. The mule has a name and pulls a cart, a sledge or a cart with a sail. People come to your door, families build beside you, a house has troubles of its own, and every town lacks something it would pay for. When the world is won you may stay in it, and every world leaves a last page. All of it in Super Feline Mode too. Pictures in `docs/look/c13/`. See `JOURNAL.md` |
+
+## C13.6 Reasons to stay (switch `stay`)
+
+**What it is.** The last part of the brief: people come to your door, a house has troubles of its own, others may build beside you, every town lacks something, and a
+world no longer stops when it is won.
+
+**What it changes.**
+- **Somebody at the door.** When you come home after most of a day or more, there may be somebody there: a pedlar, a pilgrim with no shoes, a traveller with their feet on your
+  table who has been in more countries than you, somebody holding their breath under it. What you say can come back days later. If you do not answer, they go. If you left somebody under the
+  stones, one of their family may walk to your house to ask where.
+- **Neighbours.** A family with a handcart may ask to build beside you. You can say yes, later, or that you came here to be alone (nobody asks again). Up to three; each has a craft and one
+  thing to sell each time you come home, and their windows make your light carry further. With three, somebody puts up a board with a name on it, and your home is a place.
+- **Trouble that fits a house.** A hard frost that wants six wood by the hearth; something with young under the bank; somebody ill; a town that moves its white boundary stones
+  up to your door; a debt that came with the ground. All are told days ahead, something can be done about each, and the worst any of them does is spoil one night's rest, or your sleep until it
+  is over. **None can take anything you built.**
+- **A living.** Every shop will tell you what its town lacks. Mostly it is something really made in another town, sometimes a thing that wants a workbench. It pays well over the market, a little more
+  each time, and then wants nothing for four days. The third time you may show their own carter the way you go, and some coin waits for you there from then on. The journal keeps a list.
+- **A bowl by the water**, if you live at a spring or have a well, with a road or neighbours near: a coin for each day you were away, and now and then a button.
+- **After the ending** you can stay. There is a stone by the gate of the town you helped, the people there talk of it, and the goal line offers quieter things, three at a time,
+  made from what this world still has: the family you have to tell, the house, the countries you never saw, the signs you cannot read. A new world is still the first button.
+- **The last page.** Every world has one, in Menu at any time and when it ends: who set out and how they died, what was put right, the house and what stood on its shelf, who walked
+  with you. Only things that happened, never more than about thirty short lines, with a button to copy it. The browser keeps the pages of the last eight worlds.
+
+**Choices made.**
+- **One switch for all of it.** They lean on each other: neighbours make the bowl possible, the ending makes the singer possible, everything feeds the page.
+- Who comes is drawn from the seed and how often you have come home, only as you walk in. You cannot make somebody come by waiting, and nothing happens at home while you are away except what
+  you are told of on the step.
+- No raid and no upkeep. Neighbours never leave because you were away too long: that would punish exploring.
+- A town's lack is worked out from the land each time and never stored, so old worlds have it too.
+- The aims after the ending are counted, not ticked off. If you had already seen every country, it is not offered.
+- Winning used to delete the save. It is now kept until you begin another world, so closing the page on the end window loses nothing.
+- Not built from the brief's list: an inn of your own. The bowl and the neighbours do that job with less to look after.
+
+**Before and after**
+
+| The bot, wins of 150 worlds | `OFF=5` | `1005` | `5005` | Of 450 |
+| --- | --- | --- | --- | --- |
+| Ordinary, before and now | 77 | 65 | 61 | 203 |
+| Settles and takes company, before | 79 | 84 | 59 | 222 |
+| The same, now, and answers the door | 75 | 82 | 61 | 218 |
+
+The difference is well inside the usual swing: a home with visitors is richer, not stronger.
+
+| With a full home, three neighbours, two people in it, company, a mule and a cart | Low | Medium | Fallback |
+| --- | --- | --- | --- |
+| A frame with all of it | 246 ms | 258 ms | 58 ms |
+| The same without the neighbours | 250 ms | 258 ms | 58 ms |
+| None of it | 233 ms | 242 ms | 50 ms |
+
+The neighbours cost nothing that can be measured (17 more things drawn on Low). Everything of this commission together costs 5% on Low and 7% on Medium, under the 10% asked for. **On Fallback the brief asks for
+nothing, and it is one step of the display more** in a yard with everything in it; people outside the cottages are left out there since this was measured.
+
+Pictures in `docs/look/c13/`: `neighbours`, `neighbours-at-dusk`, `at-the-door`, `last-page`.
+
+**Verdict.** I like the rival best: they come back, they have counted, and the only answer is to have gone further than they did. The troubles are the least sure part. They
+are gentle by design, and may turn out to be only something to read.
 
 ## C13.5 The mule, and what it pulls (switch `company`)
 

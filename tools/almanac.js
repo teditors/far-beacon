@@ -712,6 +712,39 @@ section('Company on the road', ['company'], () => {
     X.callings.map((q) => [q.jobs.join(', '), X.lives.does[q.skill], X.lives.by[q.skill].days, X.lives.by[q.skill].text]),
   );
 });
+section('Reasons to stay', ['stay', 'after'], () => {
+  const X = C.stay,
+    A = C.after,
+    opts = (q) => (q.options || []).map((o) => o.label + (o.note ? ' (' + o.note + ')' : '')).join(' / ');
+  line('Commission 13. Coming home after ' + X.call.days + ' days or more, to a house with its lamp lit, there is somebody or something new ' + X.call.chance * 100 + '% of the time. Whoever is not answered goes on after ' + X.call.hours + ' h.'); // prettier-ignore
+  line();
+  table(
+    ['Who comes', 'How often', 'Comes home before', 'What you find', 'What you can say'],
+    X.callers.map((q) => [q.role, q.first ? 'after another' : q.w + (q.once ? ', once' : ''), q.trips || 0, q.text, opts(q)]),
+  );
+  table(
+    ['A trouble of the house', 'How often', 'Days', 'What is said', 'What can be done', 'If it is', 'If not'],
+    X.woes.map((q) => [q.id, q.w + (q.once ? ', once' : ''), q.days.join(' to '), q.text, opts(q), q.kept, q.not]),
+  );
+  line('Up to ' + X.near.most + ' neighbours; with that many the place gets a name. Each lit window shows ' + X.near.far + ' tiles further. Each has one thing to sell, each time you have been away:'); // prettier-ignore
+  line();
+  table(
+    ['Neighbour', 'Sells', 'Coin'],
+    X.near.crafts.map((q) => [q.role, Object.values(q.sells)[0], q.price]),
+  );
+  line('A bowl by the water, on a road or with neighbours: ' + X.bowl.each + ' coin for a day away, up to ' + X.bowl.most + '.'); // prettier-ignore
+  line();
+  line('**What a town lacks**: ' + X.living.n.join(' to ') + ' of a good made in another town, at ' + X.living.bonus + ' times its price there, or (' + X.living.craftChance * 100 + '%) a thing from a bench. ' + X.living.step * 100 + '% more each time, up to ' + X.living.most + ' times; it wants the same again after ' + X.living.days + ' days. After ' + X.living.route.at + ', its carter goes your way: ' + X.living.route.each + ' coin a day for you there, up to ' + X.living.route.most + '.'); // prettier-ignore
+  line();
+  table(
+    ['From a bench', 'Coin'],
+    X.living.crafts.map((q) => [q.what, q.pay]),
+  );
+  table(
+    ['After the ending', 'What it is', 'When it is done'],
+    A.aims.map((q) => [q.name, q.text, q.done]),
+  );
+});
 section('The mule, and what it pulls', ['mule'], () => {
   const X = C.mule;
   line('Commission 13. Bought at a stable. Names: ' + X.names.join(', ') + '.');

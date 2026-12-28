@@ -59,7 +59,11 @@ async def main():
             await pg.evaluate("k=>{const g=window.__g,S=g.S,f=Rules.findHere(S,k);S.player.x=f.x;S.player.y=f.y;g.refresh();}", kind)
             await pg.wait_for_timeout(150)
         async def press(text):
-            await pg.locator('#actions button', has_text=text).first.click(); await pg.wait_for_timeout(200)
+            try: await pg.locator('#actions button', has_text=text).first.click()
+            except Exception:  # (the first world is a new one every time: say which it was, and what stood in the way)
+                print('  no button "%s":' % text, await pg.evaluate("()=>{const S=window.__g.S;return JSON.stringify({seed:S.seed,area:S.area,at:[S.player.x,S.player.y],over:S.over,combat:!!S.combat,moment:S.moment&&S.moment.id,buttons:[...document.querySelectorAll('#actions button')].map(b=>b.textContent),window:document.getElementById('modal').hidden?null:document.getElementById('modal-title').textContent,log:S.log.slice(-4).map(l=>l.msg)})}"))
+                raise
+            await pg.wait_for_timeout(200)
         # this walk is about the town: the road is kept quiet for it (its troubles have a step of their own below, C12), and the
         # traveller left where they were: a refresh alone puts them down at the tile's usual spot
         await pg.evaluate("""()=>{window.__quiet=setInterval(()=>{const g=window.__g,S=g.S;if(!S)return;S.plan=null;S.way={doubt:0};
@@ -88,15 +92,15 @@ async def main():
         await shot('3-town')
         await pg.keyboard.down('w'); await pg.wait_for_timeout(1200); await pg.keyboard.up('w'); steps.append('walk in town')
         # the people of the town walk where their day takes them (C11): in the middle of the morning somebody is about, and
-        # none jumps between frames while the player walks (one may go in at a door)
+        # none jumps between frames while the player walks (one may go in at a door); a slow frame gives them time to walk further, at 3 m/s
         # (the hour of the day when most are out: a village can have a quiet one)
         await pg.evaluate("""()=>{const g=window.__g,S=g.S,d0=Math.floor(S.time/1440)*1440+1440;let best=[-1,0];S.weather.storm=false;
           for(let m=3*60;m<13*60;m+=15){S.time=d0+m;const n=Rules.peopleIn(S,S.area).filter(e=>e.w.awake&&!e.w.walking&&e.p.age!=='child').length;if(n>best[0])best=[n,S.time]}
           S.time=best[1];S.weather.changeAt=S.time+600;g.refresh()}"""); await pg.wait_for_timeout(300)
-        jump = await pg.evaluate("""async()=>{const g=window.__g,S=g.S,wait=(ms)=>new Promise(r=>setTimeout(r,ms));let prev=null,worst=0,counts=new Set();
+        jump = await pg.evaluate("""async()=>{const g=window.__g,S=g.S,wait=(ms)=>new Promise(r=>setTimeout(r,ms));let prev=null,worst=0,was=0,counts=new Set();
           const look=()=>{const now={};g.scene.traverse(o=>{if(o.userData&&o.userData.actor&&o.userData.actor.kind==='person'&&o.userData.key){const w=new THREE.Vector3();o.parent.getWorldPosition(w);now[o.userData.key]=w}});return now};
-          for(let step=0;step<12;step++){Rules.move(S,step%6<3?1:-1,0);g.refresh();for(let f=0;f<3;f++){await wait(100);const now=look();counts.add(Object.keys(now).length);
-            if(prev)for(const k in now)if(prev[k]){const d=now[k].distanceTo(prev[k]);if(d>worst){worst=d;window.__jw=[k,step,f,S.area,prev[k].toArray().map(v=>+v.toFixed(1)),now[k].toArray().map(v=>+v.toFixed(1))]}}prev=now}}
+          for(let step=0;step<12;step++){Rules.move(S,step%6<3?1:-1,0);g.refresh();for(let f=0;f<3;f++){await wait(100);const now=look(),t=performance.now(),slow=Math.max(0,(t-was)/1000-0.2)*3;was=t;counts.add(Object.keys(now).length);
+            if(prev)for(const k in now)if(prev[k]){const d=now[k].distanceTo(prev[k])-slow;if(d>worst){worst=d;window.__jw=[k,step,f,+slow.toFixed(2),S.area,prev[k].toArray().map(v=>+v.toFixed(1)),now[k].toArray().map(v=>+v.toFixed(1))]}}prev=now}}
           return [worst,[...counts],window.__jw]}""")
         assert jump[0] < 1.5 and min(jump[1]) > 0, 'townsfolk jumped or vanished: %r' % jump
         steps.append('townsfolk walk (%d, at most %.2f m a frame)' % (jump[1][0], jump[0]))
@@ -372,6 +376,25 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(1200)
         assert await pg.evaluate("()=>Object.keys(window.__g.S.homes[0].parts).length") >= 4, 'the home was gone after a reload'
         steps.append('company on the road')
+        # reasons to stay (C13): somebody at the door is drawn and answered; three cottages stand clear of each other; and when
+        # the world has ended well its last page is shown, it can be stayed in, and the save outlives the ending
+        near = await pg.evaluate("""async()=>{const g=window.__g;g.setQuality('low');const S=g.S,wait=ms=>new Promise(r=>setTimeout(r,ms)),h=S.homes[0];S.player.x=h.i%36;S.player.y=Math.floor(h.i/36);h.trips=5;S.time=1440*4+5*60;S.weather.storm=false;S.homes[0].left=undefined;delete h.left;
+          h.near=['smith','baker','weaver'].map((id,i)=>({id,name:'Una',seed:50+i,climate:'temperate',day:2}));S.caller={id:'pilgrim',t:S.time,name:'Corm',seed:9,climate:'temperate',used:[]};g.refresh();g.buildStatic();g.refresh();await wait(400);
+          let n=0,c=0;g.scene.traverse(o=>{const k=o.userData.key||'';if(k.startsWith('p:near:'))n++;if(k.startsWith('p:caller:'))c++});return [n,c]}""")
+        assert near == [3, 1], 'the neighbours, or who is at the door: %r' % near
+        await press('Corm is at your door'); await pg.locator('#modal-body button', has_text='Give').first.click(); await pg.wait_for_timeout(300)
+        assert await pg.evaluate("()=>!window.__g.S.caller"), 'whoever was at the door did not go'
+        await pg.evaluate("()=>{const g=window.__g,S=g.S,m=Rules.mainPlot(S);if(m)m.done=m.known=true;Rules.survey(S);S.over={won:true};g.showEnd()}")
+        assert await pg.locator('#modal-body .page p').count() > 5, 'no last page'
+        await shot('14-last-page')
+        await pg.locator('#modal-body button', has_text='Copy this page').click(); await pg.wait_for_timeout(200)
+        await pg.locator('#modal-body button', has_text='Stay in this world').click(); await pg.wait_for_timeout(300)
+        assert await pg.evaluate("()=>!window.__g.S.over&&!!window.__g.S.after&&document.getElementById('modal').hidden"), 'could not stay after the ending'
+        await pg.click('#btn-menu'); await pg.wait_for_timeout(150)
+        await pg.locator('#modal-body button', has_text='Follow').first.click(); await pg.wait_for_timeout(200)
+        await pg.click('#modal-close'); await pg.reload(); await pg.wait_for_timeout(1200)
+        assert await pg.evaluate("()=>!!window.__g.S.after&&!!window.__g.S.aim"), 'the world was gone after its ending'
+        steps.append('staying after the end')
         # Super Feline Mode (C9): chosen on the new world screen, a splash, cat words everywhere; off again in Settings
         await pg.click('#btn-menu'); await pg.wait_for_timeout(150)
         await pg.locator('#modal-body button', has_text='New world').first.click(); await pg.wait_for_timeout(150)

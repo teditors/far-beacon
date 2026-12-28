@@ -355,7 +355,7 @@ function talkElder(s) {
 // that knows what this land needs.
 const ELDER_TALK = [];
 // Filled by plots.js (which this module cannot import): the world's other troubles.
-const PLOT_HOOKS = { storyTalk: null, objective: null, relicWins: () => true, relicSideDone: null };
+const PLOT_HOOKS = { storyTalk: null, objective: null, relicWins: () => true, relicSideDone: null, goal: () => undefined };
 function talkOtherElder(s) {
   const t = curTown(s),
     sp = (t.speech = []);

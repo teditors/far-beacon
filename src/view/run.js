@@ -16,6 +16,7 @@ import {
   sun,
   treesNear,
 } from './scene.js';
+import { keepPage } from './page.js';
 import { closeModal, lock, openCreate, render, showEnd } from './ui.js';
 import { Q, SET } from './quality.js';
 import { perfBuild, perfFrame, perfSave, perfWork } from './perf.js';
@@ -58,7 +59,8 @@ const codexTotal = R.AXES.reduce((n, a) => n + R.C.civ[a].length, 0);
 /* ---------- run control ---------- */
 function save() {
   try {
-    if (!V.S || (V.S.over && (V.S.over.won || R.livesLeft(V.S) <= 0))) localStorage.removeItem(KEY);
+    // a world that has ended well is kept while you may still go on living in it (commission 13)
+    if (!V.S || (V.S.over && (V.S.over.won ? !R.canStay(V.S) : R.livesLeft(V.S) <= 0))) localStorage.removeItem(KEY);
     else {
       const text = R.serialize(V.S);
       perfSave(text.length);
@@ -131,10 +133,11 @@ function seeTo(d) {
 const landKey = () => (R.isLevel(V.S) ? V.S.area : R.outdoorRec(V.S).id),
   homeKey = () =>
     R.placesOf(V.S)
-      .map((h) => h.id)
+      .map((h) => h.id + (h.near || []).length)
       .sort()
       .join();
 function enter(state) {
+  keepPage(V.S); // the page of the world you are leaving (commission 13)
   V.S = state;
   forgetActors();
   warmSurfaces();

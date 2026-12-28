@@ -1,6 +1,7 @@
-// Runs every test, three at a time (the build first, the browser last with nothing beside it but the playtest).
+// Runs every test, one to a core (the build first, the browser last with nothing beside it but the playtest).
 // Use before publishing: node tools/check.js   (add --quick to skip the slow playtest and browser test)
 const { execFile } = require('child_process');
+const CORES = Math.max(3, Math.min(8, require('os').cpus().length));
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const quick = process.argv.includes('--quick');
@@ -27,6 +28,7 @@ const steps = [
   ['home', 'node', ['tests/home.test.js']],
   ['company', 'node', ['tests/company.test.js']],
   ['homepart', 'node', ['tests/homeparts.test.js']],
+  ['stay', 'node', ['tests/stay.test.js']],
   ['greats', 'node', ['tests/greats.js', '240', '--check']],
   ['meets', 'node', ['tests/meets.js', '2400', '--check']],
   ['classes', 'node', ['tests/meets.js', '3000', '--classes', '--check']],
@@ -69,12 +71,13 @@ async function main() {
   if (await run(steps.shift())) {
     const late = steps.filter((s) => s[0] === 'browser' || s[0] === 'playtest'),
       todo = steps.filter((s) => !late.includes(s)),
-      slow = ['pieces', 'perils', 'c4', 'plots', 'theme']; // the longest first
-    todo.sort((a, b) => (slow.indexOf(b[0]) >= 0) - (slow.indexOf(a[0]) >= 0));
+      slow = ['pieces', 'quest', 'perils', 'stay', 'c4', 'home', 'company', 'classes'], // the longest first
+      at = (s) => (slow.indexOf(s[0]) + slow.length) % slow.length; // (-1: the last)
+    todo.sort((a, b) => slow.includes(b[0]) - slow.includes(a[0]) || at(a) - at(b));
     const worker = async () => {
       while (todo.length) await run(todo.shift());
     };
-    await Promise.all([worker(), worker(), worker()]);
+    await Promise.all(Array.from({ length: CORES }, worker));
     await Promise.all(late.map(run));
   }
   console.log(failed ? failed + ' step(s) failed' : 'all checks passed');

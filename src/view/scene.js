@@ -37,6 +37,7 @@ import { catBed, cardboard } from './catworld.js';
 import { FURS } from './catkit.js';
 import { bridgeMesh } from './bridges.js';
 import { curledCat } from './catfoes.js';
+import { nearSpots } from './neighbours.js';
 import { homeGroup, homeLight, homesAt } from './homestead.js';
 import { drawMate } from './company.js';
 import { drawFollowing } from './following.js';
@@ -830,7 +831,14 @@ function* buildLand(S, timed) {
   T.inField = fd.inField;
   if (fd.lods.length) group.userData.lods = (group.userData.lods || []).concat(fd.lods);
   const homes = homesAt(S, land); // nothing grows through a home (commission 13)
+  const cottages = homes.flatMap((q) =>
+    nearSpots(S, q).map((n) => ({
+      x: q.x + n.x * Math.cos(q.ry) + n.z * Math.sin(q.ry),
+      z: q.z - n.x * Math.sin(q.ry) + n.z * Math.cos(q.ry),
+    })),
+  );
   const nearSite = (x, z) => {
+    if (cottages.some((q) => Math.hypot(q.x - x, q.z - z) < 6.5)) return true;
     if (fd.inField(x, z) || homes.some((q) => Math.hypot(q.x - x, q.z - z) < (q.h.parts.stable ? 16 : 11))) return true;
     for (const t of towns) if (Math.abs(x - t.x) < townHalf + 4 && Math.abs(z - t.z) < townHalf + 4) return true;
     const site = land.siteAt[T.etile(x, z)];

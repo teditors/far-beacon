@@ -9,5 +9,5 @@ for off in 5 1005 5005; do
   printf 'OFF=%s: ' $off
   cat "$D/$off".* | awk '/^won /{n += $2} END{print n " of 150"}'
 done
-cat "$D"/* | grep '^company\|^settled\|^homes'
+cat "$D"/* | grep '^company\|^settled\|^homes\|^at the door'
 rm -r "$D"

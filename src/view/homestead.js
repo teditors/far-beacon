@@ -6,7 +6,7 @@
 
    homesAt(S)        every place of yours in sight, home first; each: { h (its record), lived (is it home?), x, z (metres, in the frame of the region the player is in), ry, tx, ty (its tile) }
    homeGroup(S, at, lift)   the model, its foot at y = 0 */
-import { HALF, R, TS } from './ctx.js';
+import { HALF, R, TS, V } from './ctx.js';
 import { P, kit, kitMat } from './kit.js';
 import { corners, dice, finish, kits, now, roof, styleOf } from './buildings.js';
 import { NIGHT, chimney, face, lantern, windowAt } from './houseparts.js';
@@ -14,6 +14,7 @@ import { PROPS } from './props.js';
 import { fire, pillar } from './fx.js';
 import { Q } from './quality.js';
 import { thingsGroup } from './things.js';
+import { nearGroup, nearKey, nearWall } from './neighbours.js';
 import { SHRINE, TOWER_LAMP, yard, yardWalls } from './homeyard.js';
 
 const W = 6.4, // across the front
@@ -64,6 +65,7 @@ function homeWall(at, x, z) {
     a = dx * c - dz * s,
     b = dx * s + dz * c,
     out = (v, half) => Math.abs(v) < half + 0.35;
+  if (V.S && nearWall(V.S, at, a, b)) return true;
   for (const q of yardWalls(at.h)) if (out(a - q.x, q.w) && out(b - q.z, q.d)) return true;
   if (!at.h.parts.roof) return false;
   if (!out(a, W / 2) || !out(b, D / 2)) return false;
@@ -199,6 +201,8 @@ function homeModel(S, at, lift) {
     f.position.set(built ? hx : 0, built ? FLOOR + 0.12 : 0.05, built ? hz : 0);
     g.add(f);
   }
+  const beside = nearGroup(S, at, lift); // the neighbours, and what they bring (neighbours.js)
+  if (beside) g.add(beside);
   if (built) {
     const k = kit(),
       c = st.plinth;
@@ -237,7 +241,7 @@ function slate(K, S) {
 const KEEP = new Map(); // the models of your places, by the place
 function homeGroup(S, at, lift) {
   const h = at.h,
-    key = [S.seed, Object.keys(h.parts), h.laid && JSON.stringify(h.laid), at.lived, (h.graves || []).length, Math.min(4, h.trips || 0), !!(h.store && JSON.stringify(h.store).match(/[1-9]/)), Math.min(12, signsKnown(S)), Q.label].join('|'); // prettier-ignore
+    key = [S.seed, Object.keys(h.parts), h.laid && JSON.stringify(h.laid), at.lived, (h.graves || []).length, Math.min(4, h.trips || 0), !!(h.store && JSON.stringify(h.store).match(/[1-9]/)), Math.min(12, signsKnown(S)), nearKey(S, at), Q.label].join('|'); // prettier-ignore
   if (KEEP.size > 6) KEEP.clear();
   const KEPT = KEEP.get(h.id) || KEEP.set(h.id, { key: '', g: null }).get(h.id);
   if (KEPT.key !== key) {

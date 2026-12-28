@@ -15,7 +15,9 @@ import { setVolume, soundState } from './sound.js';
 import { syncTheme, onThemeChange } from './theme.js';
 import { catSplash, drawPaw } from './catsplash.js';
 import { openCarvings, openNotebook, startScript } from './script.js';
+import { homesAt } from './homestead.js';
 import { FOLLOWING } from './following.js';
+import { keepPage, pageBody, pages } from './page.js';
 import { setCatSongs, songsNote, loadList } from './catsongs.js';
 
 /* ---------- HUD and panels ---------- */
@@ -668,6 +670,8 @@ function openService(said, lastTitle, ask, use) {
 function openTown(section) {
   if (section.startsWith('person:')) return openPerson(section.slice(7));
   if (section === 'company') return openService(null, '', R.companyInfo, R.companyUse);
+  if (section === 'caller') return openService(null, '', R.callerInfo, R.callerUse); // somebody at your door
+  if (section === 'want') return openService(null, '', R.wantInfo, R.wantUse); // what a town lacks
   if (section === 'home') return R.homePage(), openService(null, '', R.homeInfo, R.homeUse); // commission 13
   if (!['elder', 'inn', 'shop'].includes(section)) return openService();
   const t = R.curTown(V.S);
@@ -792,6 +796,29 @@ function openTown(section) {
       ...marketRows(t, re),
     ]);
 }
+// Going on in a world that has had its ending.
+function stayHere() {
+  if (!R.stayOn(V.S)) return;
+  lock(false);
+  closeModal();
+  buildDynamic();
+  render();
+  save();
+}
+function openPage() {
+  openModal('The page so far', [...pageBody(btn, R.lastPage(V.S)), el('div', { cls: 'row' }, [btn('Back', () => openMenu())])]);
+}
+function openPages() {
+  openModal(
+    'Worlds before this one',
+    pages()
+      .flatMap((q) => [
+        el('h3', { text: 'Seed ' + q.seed + ', to day ' + q.day + (q.won ? ', ended well' : '') }),
+        ...pageBody(btn, q),
+      ])
+      .concat(el('div', { cls: 'row' }, [btn('Back', () => openMenu())])),
+  );
+}
 function showEnd() {
   // Super Feline Mode (C9): a win is a party
   if (V.S.over && V.S.over.won && R.themeOf(V.S) === 'feline')
@@ -800,7 +827,15 @@ function showEnd() {
     won = V.S.over.won,
     left = R.livesLeft(V.S),
     who = R.charTitle(V.S.char),
-    dist = 'with this still undone: ' + R.objective(V.S).text.toLowerCase();
+    // (after the ending there is nothing left that has to be done)
+    dist = V.S.after ? '' : ', with this still undone: ' + R.objective(V.S).text.toLowerCase(),
+    lostTo = V.S.after
+      ? 'No one is left to send. The world goes on without you, as it did before.'
+      : 'No one is left to send, and this world is lost.';
+  // the last page of it, and the ways on (commission 13)
+  const stay = !(V.S.off && V.S.off.stay),
+    page = stay ? pageBody(btn, R.lastPage(V.S)) : [];
+  if (stay) keepPage(V.S);
   const world = el('p', {
     cls: 'note',
     text:
@@ -815,35 +850,32 @@ function showEnd() {
       '.' +
       (V.S.cheated ? ' Walked in god mode: this ' + (won ? 'win' : 'run') + ' does not count.' : ''),
   });
-  if (won && V.S.over.ending)
-    openModal(R.byId(R.C.plots.kinds, V.S.over.plot).name + ': the end', [
-      el('p', { text: V.S.over.ending }),
-      el('p', { text: who + ', on day ' + c.day + ', traveller ' + V.S.travellers + ' of this world.' }),
-      world,
-      el('div', { cls: 'row' }, [
-        btn('New world', () => openNewWorld(), 'primary'),
-        btn('Same world again', () => start(V.S.seed)),
-      ]),
-    ]);
-  else if (won)
-    openModal('The ' + V.S.quest.relic + ' is home', [
-      el('p', {
-        text:
-          who + ' carried it to the ' + V.S.quest.dest + ' on day ' + c.day + ', traveller ' + V.S.travellers + ' of this world.',
-      }),
-      world,
-      el('div', { cls: 'row' }, [
-        btn('New world', () => openNewWorld(), 'primary'),
-        btn('Same world again', () => start(V.S.seed)),
-      ]),
-    ]);
+  const ways = el('div', { cls: 'row' }, [
+    btn('New world', () => openNewWorld(), 'primary'),
+    R.canStay(V.S) ? btn('Stay in this world', stayHere, 'primary') : null,
+    btn('Same world again', () => start(V.S.seed)),
+  ]);
+  if (won)
+    openModal(
+      V.S.over.ending ? R.byId(R.C.plots.kinds, V.S.over.plot).name + ': the end' : 'The ' + V.S.quest.relic + ' is home',
+      [
+        el('p', {
+          text: V.S.over.ending || who + ' carried it to the ' + V.S.quest.dest + '.',
+        }),
+        stay ? null : el('p', { text: who + ', on day ' + c.day + ', traveller ' + V.S.travellers + ' of this world.' }),
+        stay ? null : world,
+        ways,
+        R.canStay(V.S) ? el('p', { cls: 'note', text: 'Stay, and the world goes on, and knows what you did in it.' }) : null,
+        ...page,
+      ],
+    );
   else if (left > 0)
     openModal(
       V.S.over.cause === 'slain'
         ? 'Slain by ' + R.aOrAn(V.S.over.by)
         : { thirst: 'Dead of thirst', fever: 'Dead of fever', land: 'Taken by the land' }[V.S.over.cause] || 'Frozen',
       [
-        el('p', { text: who + ' died on day ' + c.day + ', ' + dist + '.' }),
+        el('p', { text: who + ' died on day ' + c.day + dist + '.' }),
         el('p', {
           text:
             'The world goes on. What was learned of ' +
@@ -861,10 +893,11 @@ function showEnd() {
       ],
     );
   else
-    openModal('The beacon goes dark', [
-      el('p', { text: who + ' died on day ' + c.day + ', ' + dist + '. No one is left to send, and this world is lost.' }),
-      world,
+    openModal(V.S.after ? 'The last of them' : 'The beacon goes dark', [
+      el('p', { text: who + ' died on day ' + c.day + dist + '. ' + lostTo }),
+      stay ? null : world,
       el('div', { cls: 'row' }, [btn('New world', () => openNewWorld(), 'primary')]),
+      ...page,
     ]);
   lock(true);
 }
@@ -1452,6 +1485,12 @@ function openMenu() {
       text: 'A mule from a stable walks behind you and carries 10. It drinks wherever there is sweet water, and it notices bad ground before you do. A cart carries far more, but only does well on the flat; at a workbench of your own you can make one, or a sledge where there is snow, or something with a sail where it is flat and hot. A stable at home rests the mule, and a beast that follows you may move in.',
     }),
     el('p', {
+      text: 'A house with a light in it is noticed. When you come home there may be somebody at the door, with something to sell, or to ask, or to hide; a family may build beside you; a frost may be on its way. Nobody has to be answered, and nothing that happens there takes away what you made. Every shop will tell you what its town lacks and would pay for: often it is made in a town you have been in.',
+    }),
+    el('p', {
+      text: 'When the great trouble is over you can begin a new world, or stay in this one, which will remember what you did. Menu shows the page of your world so far, made from what really happened in it, to copy and keep.',
+    }),
+    el('p', {
       text: 'The ground matters. Each land has its own woods, watercourses and odd terrain: some shelter you, some give water or fuel, some are fast and some are punishing. The line under the meters says what you are standing on.',
     }),
     el('p', {
@@ -1519,6 +1558,41 @@ function openMenu() {
             ]);
           }),
         ),
+      ];
+    })(),
+    ...(() => {
+      // what is left to do when it is over, and the page of this world so far (commission 13)
+      if (V.S.off && V.S.off.stay) return [];
+      const l = R.aims(V.S);
+      return [
+        V.S.after ? el('h3', { text: R.C.after.title }) : null,
+        V.S.after && !l.length ? el('p', { text: R.C.after.none }) : null,
+        l.length
+          ? el(
+              'ul',
+              { cls: 'items' },
+              l.map((a) =>
+                el('li', { cls: 'item' }, [
+                  el('div', null, [
+                    el('strong', { text: a.name + (a.of > 1 ? ' (' + a.n + ' of ' + a.of + ')' : '') }),
+                    el('p', { text: a.text }),
+                  ]),
+                  a.on
+                    ? el('span', { cls: 'wt', text: 'followed' })
+                    : btn('Follow', () => {
+                        R.followAim(V.S, a.id);
+                        render();
+                        save();
+                        openMenu();
+                      }),
+                ]),
+              ),
+            )
+          : null,
+        el('div', { cls: 'row' }, [
+          btn('The page so far', () => openPage()),
+          pages().length ? btn('Worlds before this one', () => openPages()) : null,
+        ]),
       ];
     })(),
     el('h3', { text: 'Traveller' }),
@@ -1977,6 +2051,8 @@ function stepDown() {
 }
 autoQuality(stepDown);
 window.__g = {
+  showEnd,
+  homesAt: () => homesAt(V.S), // your places, as drawn
   following: FOLLOWING,
   MATE, // who walks with you, where they are drawn
   gallery, // any model alone, for tools/gallery.py

@@ -46,6 +46,10 @@ src/
     company.js    somebody from a town who comes with you for some days
     companions.js what they think of you; hurt, lost, owing you something, living at your home
     mule.js       the mule, what it pulls, and the beast in your stable
+    book.js       what is remembered of a world, and the last page made of it
+    after.js      living on when the great trouble is over: the quiet aims, the stone by the gate
+    callers.js    who comes to your door, the troubles a house has, neighbours, the bowl by the water
+    living.js     what each town lacks and would pay for
     wildlife.js   the game of the land: herds, birds, scroungers, boars, and the impossible ones
     quest.js      the rolled quest, the town, the locked place
     character.js  rolling characters, setting out, the next traveller
@@ -375,6 +379,17 @@ fought in the old way (`kindOf`).
 - `view/following.js` keeps your last steps and puts the mule, the cart and the pet so many metres back along them, so they are never where you could not have been.
   It also draws who lives at a home, by the hour, and the stones of those who died.
 
+**Reasons to stay** (switch `stay`; `rules/book.js`, `after.js`, `callers.js`, `living.js`, `content/stay.js`, `content/after.js`, `view/neighbours.js`, `view/page.js`)
+- These modules come **last** in `rules/index.js` and hang themselves on the lists of the others, as `homeparts.js` does.
+- `callers.js` runs once, as you come in at the door (`COMING`), from the seed and how often you have come home; nothing goes on while you are away. A
+  caller is an entry in `C.stay.callers`: tests in `needs`, `options` with a `cost`, what each `does` (a word in `effect`), and who comes `later`. Who is there is `s.caller`, who will come `s.due`, a
+  trouble of the house `s.woe`. **To add one:** an entry, and its words in `content/felinestay.js`. No trouble may take away anything built.
+- What a town lacks (`wantOf`) is asked of the seed and the land, never stored; the town keeps only how often you have brought it (`t.asks`).
+- `s.book` is filled by listeners with what nothing else remembers. `lastPage(s)` reads that and the world and changes nothing. A piece adds a line with `PAGE_LINES`.
+- After a win, `s.over` stands until the player goes: `stayOn(s)` turns it into `s.after` and play goes on. The aims are counted from the world each time (`COUNT` in
+  `after.js`) and take the goal line through `PLOT_HOOKS.objective` and `goal`, unless a trouble is followed.
+- The cottages stand where `nearSpots` finds dry ground clear of roads and sites, always the same. Pages of finished worlds are kept in the browser (`farbeacon.pages`), eight at most.
+
 The view asks `meetView(s)` for the panel, and `view/beasts.js` turns mood and act into a stance (how low, which way it
 leans, whether it shakes), the colour of the eyes, and the prints on the ground (one instanced mesh, none on Fallback).
 
@@ -570,6 +585,7 @@ node tools/check.js          everything, including a 40-world playtest and the b
 | great.test.js | commission 12: a great one's nature never changes, can be watched and traced, and given what it wants it goes and its trouble moves on; the key stays behind; one can join those who follow, for a day; an old fight in a save goes on as one |
 | perils.test.js | commission 12: every stage of every moment has a way out for somebody with nothing, the odds in words are the odds, nobody whole is killed, bad ground is told of from the next tile, floods and fires come when they were said to, illness gives a sign first, a robbery can be undone |
 | company.test.js | what companions think, being hurt, dying, lost and found, living at home; the mule: nobody ever in two places |
+| stay.test.js | the last page has no holes and invents nothing, staying after the end, everybody who can come to the door, troubles of the house, what towns lack |
 | home.test.js, homeparts.test.js | homes and company: made, lived in, moved, left to an heir, saved and loaded, never lost, never in the way |
 | settler.js | a bot that wants a home: `SETTLE=1 node tests/playtest.js 150` says where it settled, what it built and how it went |
 | journey.js | what the playtest's bot does about all that; `HEEDLESS=1` ignores every sign, to show what paying attention is worth |

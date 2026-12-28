@@ -10,6 +10,7 @@ import { SHIFTS, creatureActor, track } from './actors.js';
 import { blob } from './fx.js';
 import { P as S3, kit, kitMat } from './kit.js';
 import { homesAt } from './homestead.js';
+import { nearSpots } from './neighbours.js';
 import { cartParts } from './homeyard.js';
 import { figure } from './residents.js';
 import { feline } from './themeflag.js';
@@ -181,6 +182,15 @@ function drawHomeFolk(group) {
         group.add(g);
         track(g, mesh, Object.assign({ key, near: 20, speed: 1.4, rise: false }, o));
       };
+    // whoever has come to the door (callers.js), and the neighbours by theirs
+    const who = at.h === R.homeHere(S) && R.callerOf(S),
+      person = (q, pose) => figure({ seed: q.seed, age: 'grown', keeper: null }, { pose }, q.climate);
+    if (who) stand(-0.4, 4.1, null, person(who, 'stand'), 'p:caller:' + who.seed, { pose: 'stand', ry: 0.25 });
+    if (!Q.lite && hour >= 7 && hour < 20 && !S.weather.storm)
+      nearSpots(S, at).forEach((n, i) => {
+        const a = n.ry + 0.35; // a step out of their own door
+        stand(n.x + Math.sin(a) * 4.2, n.z + Math.cos(a) * 4.2, null, person(n.q, i % 2 ? 'stand' : 'work'), 'p:near:' + n.q.id, { pose: i % 2 ? 'stand' : 'work', ry: a }); // prettier-ignore
+      });
     if (at.h.pet && !R.petNow(S)) stand(1.3, 1.2, at.h.parts.roof ? 0.14 : null, petActor(at.h.pet), 'p:pet', { roam: 0.2 });
     if (hour >= 23 || hour < 6) continue; // asleep
     R.folkOf(at.h).forEach((q, i) => {
@@ -191,9 +201,23 @@ function drawHomeFolk(group) {
     });
   }
 }
-// The stones you piled over somebody.
+// The stones you piled over somebody; and the one by the gate of the town you helped, once it is over (after.js).
 function drawStones(group) {
-  const S = V.S;
+  const S = V.S,
+    by = R.stoneAt(S);
+  if (by && by.area === S.area && V.base) {
+    const x = (by.x + 0.5) * TS - HALF + 6,
+      z = (by.y + 0.5) * TS - HALF - 2,
+      m = keep('afterstone', (k) => {
+        k.add(S3.box(1.9, 0.5, 1.2), '#7e7a72', { y: 0.05 });
+        k.add(S3.box(1.25, 2.3, 0.42), '#a8a296', { y: 1.35, rx: -0.03 });
+        k.add(S3.blob(0.62), '#a8a296', { y: 2.45, sz: 0.34, sy: 0.6 });
+        for (let i = 0; i < 4; i++) k.add(S3.box(0.85 - (i % 3) * 0.16, 0.05, 0.03), '#5a564e', { y: 1.95 - i * 0.27, z: 0.22 });
+        for (let i = 0; i < 5; i++) k.add(S3.blob(0.12), ['#e8d058', '#d8604a', '#f0ece0'][i % 3], { x: -0.5 + i * 0.25, y: 0.36, z: 0.42 }); // prettier-ignore
+      });
+    m.position.set(x - FR.x, V.base.height(x, z) - FR.y, z - FR.z);
+    group.add(m);
+  }
   for (const q of S.lost || []) {
     if (q.area !== S.area || !V.base) continue;
     const x = ((q.i % R.W) + 0.5) * TS - HALF + 4,

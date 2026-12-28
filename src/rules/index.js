@@ -85,6 +85,7 @@ import {
   switchRegion,
   worldMap,
   worldPos,
+  townId,
 } from './areas.js';
 import './interiors.js'; // registers the town and vault generators
 import { playerAC, weaponOf, xpFor } from './progress.js';
@@ -186,7 +187,7 @@ import {
   oneOf,
 } from './plots.js'; // after the towns: troubles need towns
 import { craft, recipes } from './crafting.js';
-import { bestMarket, buyGood, market, sellGood, sellMat } from './trade.js';
+import { bestMarket, buyGood, market, sellGood, sellMat, townMakes } from './trade.js';
 import { jumpMap, jumpTo, places, rescue, setGodMode } from './godmode.js';
 import { genOf, parseSet, settings } from './worldset.js';
 import { takeThing, thingKind, thingsIn, thingsInReach, thingsLeft } from './things.js'; // commission 7
@@ -276,6 +277,10 @@ import { homeFill, homePacked, homeUnseen } from './homeparts.js'; // what is ad
 import { companyInfo, companyUse, mateHere, mateOf } from './company.js';
 import { folkOf } from './companions.js'; // being hurt, lost, owed, and living with you
 import { muleOf, petNow, rideOf, waterMule } from './mule.js';
+import { landsOf, landsSeen, lastPage } from './book.js'; // reasons to stay: the last page of a world,
+import { aims, canStay, followAim, stayOn, stoneAt } from './after.js'; // life after the ending,
+import { callerInfo, callerOf, callerUse, rollCaller, sendCaller, woeOf } from './callers.js'; // who comes to the door,
+import { wantInfo, wantOf, wantUse } from './living.js'; // and what the towns lack
 
 const api = {
   teachMe: teach,
@@ -656,6 +661,25 @@ const api = {
   playerAC,
   xpFor,
   weaponOf,
+  townId,
+  townMakes,
+  landsOf,
+  landsSeen,
+  lastPage,
+  aims,
+  canStay,
+  followAim,
+  stayOn,
+  stoneAt,
+  callerInfo,
+  callerOf,
+  callerUse,
+  rollCaller,
+  sendCaller,
+  woeOf,
+  wantInfo,
+  wantOf,
+  wantUse,
   companyInfo,
   companyUse,
   mateHere,
@@ -768,6 +792,8 @@ const ACTIONS = [
   'homeFill',
   'companyUse',
   'waterMule',
+  'callerUse',
+  'wantUse',
 ];
 for (const k of ACTIONS) {
   const fn = api[k];
