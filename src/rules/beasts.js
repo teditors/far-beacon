@@ -16,7 +16,7 @@ import { C, H, W, WALL, biomeOf, clock, idx, on, say, srand, stream } from './co
 import { aOrAn } from './core.js';
 import { areaRec, inOverworld, mapOf, nearIds, townInRegion, TOWN_R } from './areas.js';
 import { formOf, spOf, startCombat } from './combat.js';
-import { ACTIONS, NOTES, STEPPERS } from './hooks.js';
+import { ACTIONS, NOTES, SHOWS, STEPPERS } from './hooks.js';
 import { DIRS, dirTo, groundHere, inShelter, siteHere, terrainInfo } from './map.js';
 import { specialOf } from './specials.js';
 import { carryCap, stat } from './stats.js';
@@ -39,7 +39,15 @@ function kindOf(s, c) {
   if (!sp || sp.named || sp.unique || sp.rare === 'docile' || c.key || c.lair || c.plot || c.warden || c.bound) return null;
   return C.kinds[sp.form] || null;
 }
-const kindFor = (s, c) => C.kinds[spOf(s, c).form]; // of one that is known to live this way
+const ask = (part, s, c) => {
+  for (const w of SHOWS) {
+    const v = w[part] && w[part](s, c);
+    if (v) return v;
+  }
+  return null;
+};
+const formFor = (s, c) => ask('form', s, c) || spOf(s, c).form;
+const kindFor = (s, c) => C.kinds[formFor(s, c)] || C.foes[formFor(s, c)]; // of one that is known to live this way, or to be met
 const livesWild = (s, c) => !!kindOf(s, c);
 // Everything that lives in a region: the creatures it has always had, and its game (wildlife.js).
 const livingIn = (s, id) => {
@@ -67,6 +75,8 @@ const packOf = (s, area, c) => {
 };
 // Why it does what it does today: from its temper, the day and the seed.
 function whyOf(s, c, area) {
+  const other = ask('why', s, c);
+  if (other) return other;
   if (c.fed > 1) return 'play'; // it has eaten from your hand, and thinks well of you
   const t = spOf(s, c).temper,
     w = (kindFor(s, c).whys || {})[t] || X().whys[t] || X().whys.skittish;
@@ -575,7 +585,8 @@ function meet(s, c) {
   if (!c.on) engage(s, c, moodFor(s, c));
   startCombat(s, c, true);
 }
-STEPPERS.push((s, c) => livesWild(s, c)); // the old way of moving leaves them to this
+// Out of doors the old way of moving leaves them to this. Below ground there are no days: there they move as they always did.
+STEPPERS.push((s, c) => inOverworld(s) && livesWild(s, c));
 
 /* ---------- signs ---------- */
 function holdsPrint(s, i) {
@@ -816,7 +827,7 @@ ACTIONS.push((s, st, a) => {
 NOTES.push((s) => {
   const kn = peekWild(s).know;
   return Object.keys(kn)
-    .filter((n) => kn[n].day || kn[n].fear || kn[n].den)
+    .filter((n) => !kn[n].great && (kn[n].day || kn[n].fear || kn[n].den))
     .map((n) => ({
       label: 'The ' + n,
       text: [
@@ -851,6 +862,7 @@ export {
   moodOf,
   moodText,
   kindFor,
+  formFor,
   peekWild,
   placeBeasts,
   readPrints,

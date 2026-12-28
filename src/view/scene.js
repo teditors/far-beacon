@@ -241,6 +241,26 @@ function person(color, hat, seed, outfit, what) {
   g.add(blob(0.5));
   return g;
 }
+// People who mean you harm (C12): dressed by what they are, each a little their own.
+const FOES = {
+  raiders: [0x6a4a34, 0x3a3a40],
+  siege: [0x7a2e2a, 0x7e8794],
+  tyrant: [0x3a3f58, 0x7e8794],
+  cult: [0x4a2a4e, 0x2a1e30],
+};
+function foeActor(s, c) {
+  const p = s.plots.find((q) => q.id === c.plot),
+    lead = R.sortOf(s, c) === 'leader',
+    [cloth, hat] = FOES[p && p.kind] || FOES[/cult/.test(p && p.kind) ? 'cult' : 'raiders'];
+  return personActor(
+    cloth,
+    hat,
+    hashStr(R.spOf(s, c).name) + c.id * 31,
+    null,
+    (/cult/.test(p && p.kind) ? 'cult' : 'foe') + (lead ? 'lead' : ''),
+    climateOf(R.biomeOf(s)),
+  );
+}
 // a tent of a colour, its open end to +z, as three meshes (props.js)
 function tentModel(col, s) {
   const K = { cloth: kit(), wood: kit(), plain: kit() },
@@ -1217,7 +1237,9 @@ function drawArea(id, kind, nb, L) {
       g = new THREE.Group(),
       col = sp.rare === 'gilded' ? 0xd9a520 : sp.rare === 'docile' ? 0x7fae7a : R.biomeOf(V.S).creatureTint,
       k = (sp.rare === 'elder' ? 1.45 : 1) * (0.9 + c.tier * 0.12),
-      wild = kind === 'region' ? looksOf(V.S, id, c) : null, // how it feels and stands (C12), if it lives that way
+      form = R.formFor(V.S, c),
+      man = form === 'person' && !feline(), // people are drawn as people; a cat's foes stay what they are
+      wild = kind === 'region' || (fighting && V.S.combat.enc) ? looksOf(V.S, id, c) : null, // how it feels and stands (C12), if it lives that way
       place = fighting ? meetingPlace(V.S) : null,
       // its eyes tell its mood, or its temper, at a glance: red hunts you, orange guards its ground, yellow keeps to itself
       eye = new THREE.MeshBasicMaterial({
@@ -1232,9 +1254,9 @@ function drawArea(id, kind, nb, L) {
                 : 0xff9a2a,
         fog: false,
       });
-    g.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form), sp.cut));
-    g.add(blob(SHADE[sp.form] || 1));
-    g.scale.setScalar(k * (SIZE[sp.form] || 1.1));
+    g.add(man ? foeActor(V.S, c) : creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form), sp.cut));
+    g.add(blob(SHADE[man ? form : sp.form] || 1));
+    g.scale.setScalar(man ? SIZE.person * (R.sortOf(V.S, c) === 'leader' ? 1.08 : 1) : k * (SIZE[sp.form] || 1.1));
     let x, y, z;
     if (fighting) {
       const far = place ? place.d : indoor ? 3 : 7.5,
@@ -1257,10 +1279,10 @@ function drawArea(id, kind, nb, L) {
         [0, -1.2],
       ])
         y = Math.min(y, footing(x + ox, z + oz));
-    const long = LONG.includes(sp.form); // a long body lies along the slope instead (actors.js)
+    const long = !man && LONG.includes(sp.form); // a long body lies along the slope instead (actors.js)
     if (long && !indoor) y = footing(x, z);
     g.position.set(x, y, z);
-    if (place) (V.meetY = y), (V.meetD = place.d), (V.meetH = HIGH[sp.form] || 1.4); // for the eye (ui.js aimAt)
+    if (place) (V.meetY = y), (V.meetD = place.d), (V.meetH = HIGH[man ? form : sp.form] || 1.4); // for the eye (ui.js aimAt)
     dynGroup.add(g);
     // walks from where it was drawn; in a fight it lunges, and flinches when hurt
     const hurt = HP.has(c.id) && c.hp < HP.get(c.id);

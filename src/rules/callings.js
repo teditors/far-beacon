@@ -13,7 +13,9 @@ function callingAnswers(cls, form, calm) {
   const key = cls + '|' + form + '|' + (calm ? 1 : 0);
   return (LISTS[key] =
     LISTS[key] ||
-    C.callings[calm ? 'calm' : 'answers'].filter((a) => a.cls === cls).flatMap((a) => differ(a, (a.kinds || {})[form]) || []));
+    C.callings[calm ? 'calm' : 'answers']
+      .filter((a) => a.cls === cls)
+      .flatMap((a) => differ(a, (a.kinds || {})[form] || ((C.foes[form] || {}).callings || {})[a.id]) || []));
 }
 ANSWERS.push((s, form, calm) => (s.off.callings ? [] : callingAnswers(s.char.cls, form, calm)));
 // A line for the screens: what this calling does in a meeting.

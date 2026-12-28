@@ -471,6 +471,50 @@ section('Packs, and warnings that come after you', ['packs'], () => {
   );
 });
 
+section('The great ones, and people who mean you harm', ['great', 'foes'], () => {
+  const X = C.great,
+    M = C.foes.person,
+    pct = (v) => Math.round(v * 100) + '%',
+    plain = (t) => t.replace(/\{it\}/g, 'one').replace(/\{(\w+)\}/g, 'your $1'),
+    times = (q) => (q.times > 1 ? q.times + ' times' : 'once');
+  line(
+    'Commission 12. Great beasts, guardians and the foes of the great troubles: each wants something, has a flaw, and fears ' +
+      'something (see the script). All three can be found out, and there is always an end that is not a killing.',
+  );
+  line();
+  line(
+    'What they want is told in the towns, or seen by watching from two to four tiles off. Give it to them, and they go for good.',
+  );
+  line();
+  for (const who of ['beast', 'person'])
+    table(
+      [
+        who === 'beast' ? 'A beast wants' : 'One who leads wants',
+        'Base chance',
+        'It must work',
+        'What they say of it in the towns',
+      ],
+      X.wants[who].map((q) => [plain(q.label) + (q.hint ? ' (' + plain(q.hint) + ')' : ''), pct(q.base), times(q), q.tale]),
+    );
+  line('Where it can be got at is told by the signs it leaves. If you get there, your next blow counts double.');
+  line();
+  for (const who of ['beast', 'person'])
+    table(
+      ['Flaw of a ' + who, 'Base chance', 'The sign'],
+      X.flaws[who].map((q) => [q.label, pct(q.base), q.sign]),
+    );
+  line('Brigands, cultists and besiegers are people. What they do:');
+  line();
+  table(
+    ['What they do', 'How it shows'],
+    Object.keys(M.acts).map((k) => [k, M.acts[k].text]),
+  );
+  table(
+    ['What can be said and done to people only', 'Base chance', 'If it works'],
+    M.own.map((a) => [plain(a.label), pct(a.base), a.yes.text]),
+  );
+});
+
 section('Items', ['bases', 'value', 'flasks', 'affixes'], () => {
   line(
     'An item is a base, up to one prefix and one suffix, and sometimes a lost people\'s mark. "Weight" is how often it turns up.',

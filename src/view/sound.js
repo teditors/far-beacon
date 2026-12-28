@@ -275,7 +275,7 @@ function placeKey() {
   if (S.combat) {
     const foe = R.foe(S);
     if (S.combat.calm) return 'land'; // nobody is fighting
-    return foe && (foe.lair || foe.boss || foe.named) ? 'fight:boss' : 'fight';
+    return foe && (foe.lair || foe.boss || foe.named || R.isGreat(S, foe)) ? 'fight:boss' : 'fight';
   }
   const rec = R.areaRec(S);
   for (const f of KEYS) {

@@ -70,8 +70,15 @@ const ANSWERS = [];
      begin(s, c)        a meeting has begun                   did(s, does)     it did what it had shown
      answered(s, R)     your answer came out so               turned(s)        a turn is over
      flags(s, f) => more flags of where you both stand        fare(s, id) => added to that answer's chance
-     where(s) => words for the panel */
+     where(s) => words for the panel                      begun(s, c)      the first words have been said
+     takes(s, c) => true if a creature that does not live wild is met in this way too
+     form(s, c) => what sort of thing it is in a meeting, if not its form ('person': content/foes.js)
+     why(s, c) => its reason (content/beasts.js), if not the one its day gives it
+     comes(s, a, ok, R) => what comes of the answer a instead of R        soft(s, a) => how much of its `will` is left
+     end(s, c, how) => what is different about this end { text, xp, low, tone } */
 const SHOWS = [];
+// TALK_MORE: more to ask of people: { options(s, p, level) -> [...], use(s, p, id, arg, level) -> words or null }.
+const TALK_MORE = [];
 const SWITCHES = [];
 // Keep only the switches there still are: a piece merged for good is always on, whatever an old save had chosen.
 const liveOff = (off) => {
@@ -81,6 +88,7 @@ const liveOff = (off) => {
 };
 const worldNotes = (s) => NOTES.flatMap((fn) => fn(s) || []);
 export {
+  TALK_MORE,
   STEPPERS,
   MEETINGS,
   ANSWERS,

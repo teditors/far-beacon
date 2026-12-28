@@ -1700,6 +1700,27 @@ function dressOf(cloth, hat, seed, outfit, what, climate) {
     trainer: { outfit: 'armour', hatKind: 'helm', hat: 0x7e8794, sword: 1, build: 'broad', cloak: 1, cloakColor: cloth },
     smith: { outfit: 'apron', leather: 1, build: 'broad', hammer: 1, grip: 1, hatKind: 0, cloak: 0, beard: bust ? 0 : 2 },
     mapmaker: { outfit: 'coat', hatKind: 'beret', scrolls: 1, cloak: 0, map: 1, grip: 1 },
+    // foes (C12)
+    foe: {
+      outfit: pick(33, ['vest', 'coat', 'armour']),
+      hatKind: pick(34, ['hood', 'cap', 'helm']),
+      sword: 1,
+      scarf: 0x7a2a24,
+      belted: 1,
+    },
+    foelead: { outfit: 'armour', hatKind: 'helm', sword: 1, build: 'broad', cloak: 1, cloakColor: cloth, belted: 1 },
+    cult: { outfit: 'robe', hatKind: 'hood', hat: cloth, shoes: 1, cloak: 0, beard: 0, trim: 0xb8a058 },
+    cultlead: {
+      outfit: 'robe',
+      hatKind: 'hood',
+      hat: cloth,
+      shoes: 1,
+      staff: 1,
+      grip: 1,
+      stole: 0xd8b050,
+      cloak: 1,
+      cloakColor: cloth,
+    },
     stable: { outfit: 'vest', hatKind: 'straw', hat: 0xd8b868, cloak: 0, fork: 1, grip: 1 },
   }[what];
   if (L.skin < 0xa08000 && !old) L.hair = pick(5, [0x2a1e1a, 0x1c1a20, 0x3a261c]); // dark skin, dark hair, mostly

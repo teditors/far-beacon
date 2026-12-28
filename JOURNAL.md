@@ -10,12 +10,53 @@ The brief (COMMISSION.md): the wild answers back. Danger with depth: creatures w
 decisions; a journey that changes. Under way, one piece at a time; pieces, newest first. The summary comes when it is finished.
 
 **Still to do, in the brief's order**
-1. The great beasts and human foes. 2. The perils of the journey. 3. Sounds and poses gone over, and the final summary.
-   (Packs that split and circle, and the warning that comes after you: done, C12.5.)
+1. The perils of the journey. 2. Sounds and poses gone over, and the final summary.
+   (Packs: done, C12.5. The great beasts and human foes: done, C12.6.)
+
+## C12.6 The great beasts, and people who mean you harm
+
+Commit: `PENDING`. Switch: `great`. Pictures: `great-beast.jpg`, `leader.jpg`, `brigand-kneels.jpg`, `below.jpg` in `docs/look/c12/`.
+Its menus: "The great ones, and people who mean you harm" in the Almanac.
+
+**What it changes in play**
+- *Every fight is a meeting now.* Great beasts, guardians, tyrants, captains, brigands, cultists and whatever lives in a dungeon show what they
+  are about to do, and you answer.
+- *Each great one has three things to find out*: what it **fears** (the old script), what it **wants**, and its **flaw**. Ask in the towns, watch it from
+  two to four tiles off, look for its signs, or look it over when you stand before it. The notebook keeps what you learn.
+- *It can be sent away for good.* A beast may have iron in its shoulder, or be hungry, or sleepless, or lost, or calling for one that is dead. A
+  captain may want to be heard out, or to be told that they can go home. Give them that, and they go, and the trouble is over.
+- *Get at the flaw*, and your next blow counts double.
+- *It is hard to drive off and easy to leave.* It wears down over several meetings, and remembers you.
+- *Brigands are people*, and look it. Pay them, say their captain sent you, threaten them with the town, or join them for a day and walk out with their
+  captive. At a third of their health they give up, and you may let them go.
+- Goals no longer say "Kill". They say "Rid the moor of the Tall Brute", because there are other ways.
+- **Mended: creatures below ground stood still.** Since C12.1 (and so in v0.23) ordinary creatures in dungeons never moved and never fought. They do again.
+
+**Choices made**
+- *What it wants comes from its name and the seed*, so an elder can tell you of one that nobody has seen yet, and it never changes.
+- *Gone for good counts as dead* for every trouble, the key, the warden and the heart of a dungeon.
+- *After 14 rounds a great one is tired of you*, and lies down again: no fight goes on for ever.
+- *Nobody's gender is told*: every human foe is "they".
+- An old save in the middle of an old fight ends it the old way.
+
+**Numbers**
+- `node tests/greats.js 260`, how often the traveller dies: against great beasts 69% by hitting, 13% by thinking, 4% knowing what it wants. Leaders: 52%,
+  2%, 3%. Followers: 32%, 0%, 0%. Below ground: 45%, 12%.
+- The great one is gone for good (dead or left) in 30% by hitting, 45% by thinking, 70% knowing. Leaders: 48%, 41%, 76%.
+- No answer is more than 26% of the choices against any of the four sorts (the ten gifts, one for each wish, counted apart).
+- The bot's wins of 150 (`OFF=5`, `1005`, `5005`): 47, 39, 41. With `NO=great`: 31, 27, 27 (dungeons are harder now that what lives there
+  moves). About nine in ten of the great ones and people it dealt with left alive.
+
+**Verdict**
+- The best of the commission so far: to ask in a town, hear that the beast has been trying to go home, and point the way.
+- Weak: the bot wins more often than before, so the world is a little kinder to a traveller who asks. The perils of the journey should take that back.
+- Weak: leaders and followers are gentle to a traveller who talks. If brigands feel tame, look at `ask` and `pay` in `content/foes.js`.
+- Weak: a great one in a deep wood cannot be watched (8 of 49); there it is the signs or the town.
+- Weak: indoors the camera often has room for only half of a brute.
 
 ## C12.5 Packs split up, and a warning can come after you
 
-Commit: `PENDING`. Switch: `packs`. Pictures: `pack-parts.jpg`, `pack-behind.jpg` in `docs/look/c12/`. Its menus: "Packs, and
+Commit: `d502e23`. Switch: `packs`. Pictures: `pack-parts.jpg`, `pack-behind.jpg` in `docs/look/c12/`. Its menus: "Packs, and
 warnings that come after you" in the Almanac.
 
 **What it changes in play**

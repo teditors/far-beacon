@@ -182,6 +182,41 @@ done.push(
     ')',
 );
 
+// what lives below ground still comes at you: ordinary creatures there have no days to follow, and must not stand like stones
+{
+  let there = 0,
+    met = 0;
+  for (let seed = 1; seed < 80 && there < 12; seed++) {
+    const s = R.newGame(seed);
+    s.godMode = true;
+    const pl = R.places(s).find((q) => /^deep/.test(q.id) || /dungeon/i.test(q.group || ''));
+    if (!pl) continue;
+    R.jumpTo(s, pl.id);
+    s.godMode = false;
+    if (R.areaRec(s).kind !== 'deep') continue;
+    for (const c of s.creatures.slice()) {
+      if (!R.livesWild(s, c) || c.cool > 1e6) continue;
+      const from = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ].find(([dx, dy]) => R.passable(s, c.x - dx, c.y - dy));
+      if (!from) continue;
+      s.combat = s.over = null;
+      s.player.hp = s.player.hpMax = 99;
+      s.player.x = c.x - from[0];
+      s.player.y = c.y - from[1];
+      there++;
+      R.move(s, from[0], from[1]);
+      if (s.combat) met++;
+    }
+  }
+  need(there >= 12, 'too few creatures below ground: ' + there);
+  need(met > there * 0.8, 'creatures below ground let you walk over them: ' + met + ' of ' + there + ' minded');
+  done.push(met + ' of ' + there + ' below ground mind being stepped on');
+}
+
 // a fight begun in the old way (an old save, in the middle of a fight) goes on in the old way to its end
 {
   const [seed] = worlds[1],

@@ -10,11 +10,12 @@
      gap   4 to 1, how far off it is          act   what it is about to do  used  answers tried, and how often
      fire  turns it is held off by flame      flank it is behind you        high  you are up on the rocks
      held, dazed   it has hold of you, or of your eyes          hold  turns it has something else to think of
-     open  it has gone past you               hp    its hit points when the turn began
+     open  it has gone past you (2: and has bared the place where it can be got at)
+     hp    its hit points when the turn began  lasts  rounds before it tires of it (great.js)
    (band, behind, covered, cut: packs.js)
    What a bite leaves is s.player.wounds: [{ id, until }]. */
-import { C, W, H, biomeOf, byId, clamp, clock, emit, idx, on, say, srand } from './core.js';
-import { inOverworld, townInRegion, TOWN_R } from './areas.js';
+import { C, W, H, biomeOf, byId, clamp, clock, emit, idx, on, say, srand, theName } from './core.js';
+import { inOverworld, isDark, townInRegion, TOWN_R } from './areas.js';
 import {
   TAMELY,
   away,
@@ -22,6 +23,7 @@ import {
   engage,
   living,
   cheb,
+  formFor,
   kindFor,
   kindOf,
   letGo,
@@ -40,15 +42,16 @@ import { amod, gainXp, prof, weaponOf } from './progress.js';
 import { specialOf } from './specials.js';
 import { SOURCES, stat, waterCap } from './stats.js';
 import { SYSTEMS, advance } from './systems.js';
-import { weakOf } from './carvings.js';
+import { confirmWeak, weakOf } from './carvings.js';
 
 const X = () => C.encounters;
-const plays = (s, c) => inOverworld(s) && !!kindOf(s, c) && !!kindFor(s, c).meets;
+const wild = (s, c) => inOverworld(s) && !!kindOf(s, c), // it has a den and days of its own (beasts.js)
+  plays = (s, c) => (wild(s, c) || SHOWS.some((w) => w.takes && w.takes(s, c))) && !!kindFor(s, c).meets;
 
 /* ---------- what goes for one kind only ---------- */
 function actOf(s, id) {
   for (const w of SHOWS) {
-    const a = w.act && w.act(s, spOf(s, foe(s)).form, id);
+    const a = w.act && w.act(s, formFor(s, foe(s)), id);
     if (a) return a;
   }
   return kindFor(s, foe(s)).acts[id] || X().acts[id];
@@ -58,7 +61,7 @@ const LISTS = {};
 // The list for this meeting: a creature you go up to, meaning no harm, has answers of another sort.
 function listOf(s) {
   const calm = !!s.combat.calm,
-    form = spOf(s, foe(s)).form,
+    form = formFor(s, foe(s)),
     more = ANSWERS.flatMap((f) => f(s, form, calm)),
     gone = more.map((a) => a.instead).filter(Boolean); // common answers that a calling has its own form of
   return (calm ? X().calm : answersTo(form)).filter((a) => !gone.includes(a.id)).concat(more);
@@ -76,7 +79,7 @@ function differ(a, d) {
 function answersTo(form) {
   if (form === 'calm') return X().calm;
   if (LISTS[form]) return LISTS[form];
-  const K = C.kinds[form];
+  const K = C.kinds[form] || C.foes[form];
   return (LISTS[form] = X()
     .answers.flatMap((a) => differ(a, (K.answers || {})[a.id]) || [])
     .concat(K.own || []));
@@ -135,6 +138,9 @@ const wetTile = (s, x, y) => {
   const t = s.terrain[idx(x, y)];
   return t === 9 || (t === 4 && !!biomeOf(s).river.wet);
 };
+// You cannot see what is coming: at night, or below ground, without a light.
+const inTheDark = (s) =>
+  (inOverworld(s) ? !clock(s).isDay : isDark(s)) && !(s.lightUntil > s.time) && stat(s, 'nightSight', 0) <= 0;
 function around(s) {
   const p = s.player,
     b = biomeOf(s),
@@ -144,7 +150,7 @@ function around(s) {
     has = (id) => p.items.some((i) => i.base === id && i.eq),
     c = foe(s),
     sp = spOf(s, c),
-    dark = !clock(s).isDay && !lit && stat(s, 'nightSight', 0) <= 0,
+    dark = inTheDark(s),
     w = weaponOf(s),
     tree = b.forest && b.forest.tree;
   const f = {
@@ -218,9 +224,9 @@ const openBonus = (s) => (s.combat.open ? Math.round(X().opening * 20) : 0);
 const isSort = (D, sort) => (sort === 'bite' ? D.blow !== undefined && !D.charge && !D.far : D[sort] !== undefined);
 function canTry(s, a, f) {
   const e = s.combat;
-  if (a.gaps && !a.gaps.includes(e.gap)) return false;
+  if ((a.gaps && !a.gaps.includes(e.gap)) || (f.only && !f.only.includes(a.id))) return false;
   if (a.cls && s.char.cls !== a.cls) return false;
-  if (a.needs && !f[a.needs]) return false;
+  if ((a.needs && !f[a.needs]) || (a.when && !f[a.when])) return false;
   for (const k in a.cost || {}) if ((s.player[k] || 0) < a.cost[k]) return false;
   return !a.onAct || isSort(actOf(s, e.act).does, a.onAct);
 }
@@ -275,8 +281,14 @@ function meetActions(s) {
     const { p, sure, guess } = chanceOf(s, a, f),
       cost = a.hint ? ', ' + fill(a.hint, s, f) : '';
     add(
-      { id: 'answer', arg: a.id, label: fill(a.label, s, f), hint: (sure ? word(p) : X().untried) + cost, own: !!a.cls },
-      sure ? p : guess,
+      {
+        id: 'answer',
+        arg: a.id,
+        label: fill(a.label, s, f),
+        hint: (sure ? word(p) : a.fear && seenKind(s, c).guess === a.fear ? X().guess : X().untried) + cost,
+        own: !!a.cls,
+      },
+      sure ? p : a.fear && seenKind(s, c).guess === a.fear ? 0.9 : guess,
       a.worth,
       a.fear,
     );
@@ -287,12 +299,13 @@ function meetActions(s) {
     harm = D.blow !== undefined || !!D.in || !!D.flank || !!D.chill || !!D.daze || !!D.to,
     blows = e.calm ? 0.05 : after ? 1 : 0.6, // nobody goes up to a deer to be bitten
     weak = after && c.hp <= 4 ? 0.3 : 0,
+    bare = e.open === 2 ? 0.6 : 0, // now is the time
     calm = !!e.calm;
   if (near)
     add(
       { id: 'attack', label: X().strike.label, hint: word(hitChance(s, c)) + ' to hit' },
       hitChance(s, c),
-      X().strike.worth * blows + weak,
+      X().strike.worth * blows + weak + bare,
     );
   else if (s.char.cls === 'ranger')
     add(
@@ -365,7 +378,7 @@ function start(s, c, first) {
     m = c.on ? c.on.m : moodFor(s, c),
     why = C.beasts.reasons[whyOf(s, c)],
     g = groundHere(s),
-    unseen = s.weather.storm || g.blind || (!clock(s).isDay && stat(s, 'nightSight', 0) <= 0),
+    unseen = (inOverworld(s) && (s.weather.storm || g.blind)) || inTheDark(s),
     know = seenKind(s, c),
     warned = TAMELY.withYou && TAMELY.withYou(s); // your own animal has heard it already
   let will = why.will + ((c.n || 1) - 1) * 0.5 + (c.tier - 1) * 0.5 + (sp.rare === 'elder' ? 1 : 0);
@@ -383,9 +396,10 @@ function start(s, c, first) {
     s,
     (n > 1 ? ['', '', 'Two of them', 'Three of them', 'Four of them'][n] + ', one in front. ' : '') +
       moodText(s, c, s.combat.m) +
-      (warned ? ' You had been told.' : unseen ? ' You did not see it until now.' : ''),
+      (warned ? ' You had been told.' : unseen ? ' ' + (kindFor(s, c).unseen || X().unseen) : ''),
     s.combat.m === 'curious' || s.combat.m === 'afraid' ? '' : 'bad',
   );
+  each('begun', s, c);
   return true;
 }
 // You go up to it, meaning no harm. c.on is left alone: it goes on with its day unless it takes fright.
@@ -419,7 +433,7 @@ function nextAct(s) {
 const it = (s, c) => spOf(s, c).name;
 function finish(s, how) {
   const c = foe(s),
-    E = X().ends[how],
+    E = Object.assign({ xp: 0.5, low: 0, tone: 'good' }, X().ends[how], ...SHOWS.map((w) => w.end && w.end(s, c, how))),
     p = s.player,
     know = seenKind(s, c),
     day = clock(s).day,
@@ -454,10 +468,10 @@ function finish(s, how) {
     engage(s, c, 'afraid');
     away(s, c);
   }
-  if (kindOf(s, c) && (!calm || how === 'bolted')) letGo(s, c, E.low);
+  if (wild(s, c) && (!calm || how === 'bolted')) letGo(s, c, E.low);
   if (s.over) return;
-  const words = (kindOf(s, c) && kindFor(s, c).ends && kindFor(s, c).ends[how]) || E.text;
-  say(s, words.replace('{it}', it(s, c)).replace('{time}', time), E.tone);
+  const words = (wild(s, c) && kindFor(s, c).ends && kindFor(s, c).ends[how]) || E.text;
+  say(s, words.replace(/([Tt])he \{it\}/g, (m, t) => theName(it(s, c), t === 'T')).replace('{time}', time), E.tone);
   if (spoke && how === 'left') parting(s, c);
   if (how === 'tamed') TAMELY.tamed(s, c);
   emit(s, 'metEnd', { how, c });
@@ -543,9 +557,10 @@ function turn(s, stopped, failed) {
   if (e.dazed > 0) e.dazed--;
   each('turned', s);
   e.round++;
-  if (e.round > 8 && !e.calm) e.will -= 1; // nothing goes on for ever
+  if (e.lasts && e.round > e.lasts) return finish(s, 'weary');
+  if (e.round > 8 && !e.calm && !e.lasts) e.will -= 1; // nothing goes on for ever
   if (e.will <= 0) return finish(s, 'left');
-  if (e.will <= 1 && e.m !== 'curious' && e.gap > 1) e.m = 'afraid';
+  if (e.will <= 1 && e.m !== 'curious' && e.m !== 'beaten' && e.gap > 1) e.m = 'afraid';
   e.hp = c.hp;
   nextAct(s);
 }
@@ -566,9 +581,10 @@ function answer(s, id) {
   const c = foe(s),
     p = s.player,
     { p: chance } = chanceOf(s, a, f),
-    ok = srand(s) < chance,
-    R = ok ? a.yes : a.no,
-    text = fill(R.text, s, f);
+    ok = srand(s) < chance;
+  let R = ok ? a.yes : a.no;
+  for (const w of SHOWS) if (w.comes) R = w.comes(s, a, ok, R) || R;
+  const text = fill(R.text, s, f);
   emit(s, 'answered', { id, ok, chance, c, m: e.m, why: whyOf(s, c) });
   e.used[id] = (e.used[id] || 0) + 1;
   pay(s, a, f);
@@ -580,6 +596,7 @@ function answer(s, id) {
     else if (!feared) k.not = [...new Set((k.not || []).concat(a.fear))];
   }
   if (R.gain) gainOf(s, R.gain);
+  if (R.half) p.coin = Math.floor(p.coin / 2);
   if (R.end) {
     finish(s, R.end);
     return true;
@@ -587,7 +604,7 @@ function answer(s, id) {
   if (R.mood && R.mood[e.m]) e.m = R.mood[e.m];
   if (R.flags) e[R.flags] = 1;
   if (R.fire) e.fire = R.fire;
-  if (R.opening) e.open = 1;
+  if (R.opening) e.open = R.opening;
   if (R.hold) e.hold = R.hold + 1;
   if (R.spoke) e.spoke = 1;
   if (R.ward) e.ward = R.ward;
@@ -596,7 +613,7 @@ function answer(s, id) {
   if (R.fed) c.fed = (c.fed || 0) + R.fed;
   if (R.scatter) TAMELY.scatter(s);
   if (R.douse) s.lightUntil = s.time;
-  if (R.will) e.will += R.will;
+  if (R.will) e.will += R.will * (R.will < 0 ? SHOWS.reduce((q, w) => q * (w.soft ? w.soft(s, a) : 1), 1) : 1);
   if (ok) delete e.flank, delete e.held;
   each('answered', s, R);
   if (R.tear && srand(s) < R.tear) {
@@ -618,14 +635,15 @@ function answer(s, id) {
   e.gap = clamp(e.gap, 1, 4);
   const keep = e.open;
   turn(s, ok, !ok);
-  if (s.combat && keep) e.open = 1;
+  if (s.combat && keep) e.open = keep;
   return true;
 }
 function learnFear(s, c) {
   const k = seenKind(s, c);
   if (k.fear) return;
   k.fear = weakOf(s, c.sp).id;
-  say(s, 'The ' + it(s, c) + ' ' + weakOf(s, c.sp).says + '. You will remember that.', 'good');
+  confirmWeak(s, c.sp); // and if you had it from a wall, you read that right
+  say(s, theName(it(s, c), true) + ' ' + weakOf(s, c.sp).says + '. You will remember that.', 'good');
 }
 function gainOf(s, g) {
   const p = s.player;
@@ -646,7 +664,7 @@ function pay(s, a, f) {
     p.items = p.items.filter((i) => i !== f.spare);
     depotHere(s, true).items.push(f.spare);
   } else if (a.needs === 'water1') p.water = Math.max(0, p.water - 1);
-  else if (a.needs === 'coin2' || a.needs === 'coin4') p.coin -= +a.needs.slice(4);
+  else if (/^coin\d+$/.test(a.needs)) p.coin -= +a.needs.slice(4);
   else if (a.needs === 'stamina5') p.stamina = Math.max(0, p.stamina - 5);
   else if (a.needs === 'fire' && !f.lit) {
     if (p.fuel >= 1) p.fuel -= 1;
@@ -695,13 +713,13 @@ function meetView(s) {
     m: e.m,
     gap: e.gap,
     act: e.act,
-    mood: e.m === 'angry' ? 'angry' : C.beasts.moods[m].word,
+    mood: e.m === 'angry' ? 'angry' : (C.beasts.moods[m] || {}).word || m,
     where: X().gaps[e.gap],
     round: SHOWS.map((w) => (w.where ? w.where(s) : ''))
       .filter(Boolean)
       .join(' '), // who is not in front of you
     tell: actOf(s, e.act).text,
-    will: e.calm ? '' : X().wills[clamp(Math.ceil(e.will), 1, 4)],
+    will: e.calm || e.m === 'beaten' ? '' : (kindFor(s, c).wills || X().wills)[clamp(Math.ceil(e.will), 1, 4)],
     calm: !!e.calm,
   };
 }
@@ -744,4 +762,18 @@ NOTES.push((s) =>
 );
 const woundWords = (s) => woundsOf(s).map((w) => X().wounds[w.id].name);
 
-export { differ, pointOut, treatOf, actOf, answer, answersTo, meetActions, meetView, woundWords, cheb };
+export {
+  differ,
+  around,
+  inTheDark,
+  chanceOf,
+  pointOut,
+  treatOf,
+  actOf,
+  answer,
+  answersTo,
+  meetActions,
+  meetView,
+  woundWords,
+  cheb,
+};

@@ -2,7 +2,7 @@
 import { depotHere, restHour } from './actions.js';
 import { AXES, learn, traitText } from './civ.js';
 import { makeCreature, spOf, startCombat } from './combat.js';
-import { C, H, W, WALL, byId, clamp, clock, emit, idx, say, srand } from './core.js';
+import { C, H, W, WALL, byId, clamp, clock, emit, idx, say, srand, theName } from './core.js';
 import { autoEquip, fitWater } from './equipment.js';
 import { genItem, isCursed, itemName, makeItem } from './items.js';
 import { dirFrom, dirTo, reveal, siteHere, sightRadius } from './map.js';
@@ -266,7 +266,7 @@ function objective(s) {
   if (q.key === 'beast') {
     const b = beastOf(s);
     return b
-      ? { text: 'Kill the ' + spOf(s, b.c).name + ', which has the key', dir: toWorld(b) }
+      ? { text: 'Get the key from ' + theName(spOf(s, b.c).name), dir: toWorld(b) }
       : { text: 'Take the key from the lair', dir: null };
   }
   if (q.key === 'ruin') return { text: 'Search the ruin where the key lies', dir: toWorld(keyRuin(s)) };

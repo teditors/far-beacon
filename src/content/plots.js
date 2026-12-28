@@ -15,7 +15,7 @@
                  sky: the top of a place in the sky (skyKind, make: made if the world has none)
                  sea: the far end of a place under the water (seaKind); realm: a region beyond a door
                  Only what the world has is chosen; anything else falls back to the land.
-     creature  { at: place role, kind: 'beast'|'guards', n, tier, names, forms, carries: item role }
+     creature  { at: place role, kind: 'beast'|'guards', n, tier, names, forms, carries: item role, people: they are people }
      item      { base: 'token'|'goods', label, at: place role | carried by a creature role | given at a step }
      curse     { at: place role }                         the place's region is cursed until the plot is done
    Steps (do):
@@ -64,7 +64,7 @@ export default {
         },
         tell: '"Something has come down out of the {land}: the {beast}. It takes the herds, and it took the last three who went after it. Its den is marked on your map. Kill it, and bring us its horn, so we know."',
         steps: [
-          { do: 'kill', what: 'beast', text: 'Kill the {beast}' },
+          { do: 'kill', what: 'beast', text: 'Rid the {land} of the {beast}' },
           { do: 'bring', what: 'horn', to: 'giver', text: 'Bring the horn of the {beast} to {giver}' },
         ],
         end: 'You lay the horn of the {beast} on the table in {giver}. By morning the herds are out on the hills again, and the roads are walked without fear.',
@@ -91,6 +91,7 @@ export default {
             n: 2,
             tier: 2,
             names: ['Raider', 'Reaver', 'Brigand', 'Cutthroat'],
+            people: true,
           },
           captive: { person: true, at: 'camp' },
         },
@@ -205,7 +206,7 @@ export default {
             gearText: 'Torches, and a salve. It is dark down there, and long.',
             text: 'Hear {elder} out',
           },
-          { do: 'kill', what: 'king', text: 'Go down to the bottom of the dungeon in the {land} and kill {king}' },
+          { do: 'kill', what: 'king', text: 'Go down to the bottom of the dungeon in the {land} and be rid of {king}' },
           { do: 'bring', what: 'crown', to: 'giver', text: 'Bring the iron crown to {giver}' },
         ],
         end: 'You set the iron crown on the table in {giver}. Nothing comes up out of the ground at night any more.',
@@ -223,6 +224,7 @@ export default {
             kind: 'beast',
             tier: 2,
             names: ['the Storm Tyrant', 'the Lord of Gales', 'the Wind-King', 'the Thunder Duke'],
+            people: true,
             carries: 'seal',
           },
           seal: { item: true, base: 'token', label: 'The seal of {tyrant}' },
@@ -236,7 +238,7 @@ export default {
             gearText: 'The Cloak of the West Wind. Put it on, and the wind will carry you.',
             text: 'Hear {elder} out',
           },
-          { do: 'kill', what: 'tyrant', text: 'Fly up to the castle in the sky and kill {tyrant}' },
+          { do: 'kill', what: 'tyrant', text: 'Fly up to the castle in the sky and be rid of {tyrant}' },
           { do: 'bring', what: 'seal', to: 'giver', text: 'Bring the seal of {tyrant} to {giver}' },
         ],
         end: 'The castle in the sky drifts away on the wind, empty. In {giver} they bring in the harvest, and keep all of it.',
@@ -342,20 +344,29 @@ export default {
         side: 2,
         roles: {
           camp: { place: true, site: 'camp', dist: [1, 2] },
-          cultists: { creature: true, at: 'camp', kind: 'guards', n: 2, tier: 2, names: ['Cultist', 'Acolyte', 'Masked One'] },
+          cultists: {
+            creature: true,
+            at: 'camp',
+            kind: 'guards',
+            n: 2,
+            tier: 2,
+            names: ['Cultist', 'Acolyte', 'Masked One'],
+            people: true,
+          },
           leader: {
             creature: true,
             at: 'camp',
             kind: 'beast',
             tier: 2,
             names: ['the Hollow Prophet', 'the Ash Mother', 'the Last Voice', 'the Unlit'],
+            people: true,
             carries: 'sigil',
           },
           sigil: { item: true, base: 'token', label: 'The sigil of {leader}' },
         },
         tell: '"People go out at night now and do not come back, and those who do come back wear masks. They follow {leader}, who keeps a camp in the {land}. Bring me the sigil off its neck."',
         steps: [
-          { do: 'kill', what: 'leader', text: "Kill {leader} at the cult's camp" },
+          { do: 'kill', what: 'leader', text: "Put an end to {leader}'s doings at the cult's camp" },
           { do: 'bring', what: 'sigil', to: 'giver', text: 'Bring the sigil of {leader} to {giver}' },
         ],
         end: 'The sigil goes into the well of {giver}, and the masks go into the fire.',
@@ -367,18 +378,27 @@ export default {
         side: 1,
         roles: {
           gate: { place: true, site: 'siege', near: 'giver' },
-          besiegers: { creature: true, at: 'gate', kind: 'guards', n: 3, tier: 2, names: ['Besieger', 'Raider', 'Warband'] },
+          besiegers: {
+            creature: true,
+            at: 'gate',
+            kind: 'guards',
+            n: 3,
+            tier: 2,
+            names: ['Besieger', 'Raider', 'Warband'],
+            people: true,
+          },
           captain: {
             creature: true,
             at: 'gate',
             kind: 'beast',
             tier: 2,
             names: ['the Iron Captain', 'the Red Hand', 'Old Tusk'],
+            people: true,
           },
         },
         tell: '"You came through that? They have camped round {giver} for a month: {captain} and its warband. While {captain} lives they will not leave. Kill it, and the rest will scatter."',
         steps: [
-          { do: 'kill', what: 'captain', text: 'Kill {captain}, who leads the siege of {giver}' },
+          { do: 'kill', what: 'captain', text: 'Be rid of {captain}, who leads the siege of {giver}' },
           { do: 'talk', to: 'giver', text: 'Tell {giver} the siege is broken' },
         ],
         end: 'The warband scatters without its captain. {giver} opens its gates and comes out into the fields for the first time in a month.',
@@ -395,6 +415,7 @@ export default {
             kind: 'beast',
             tier: 2,
             names: ['Magpie', 'Quickfingers', 'the Night Fox'],
+            people: true,
             carries: 'bell',
           },
           bell: { item: true, base: 'token', label: 'The bell of {giver}' },
@@ -408,6 +429,8 @@ export default {
       },
     ],
     // creatures for the 'beast' role, named like the quest's beast
+    // names that take no 'the'
+    proper: ['Old Tusk', 'Magpie', 'Quickfingers'],
     beastNames: ['Old', 'Gaunt', 'Black', 'Red', 'Hungry', 'Grey'],
     // people for the 'person' role
     people: ['Mara', 'Tobin', 'Ilse', 'Corran', 'Wren', 'Bek', 'Sella', 'Davin', 'Oona', 'Pell'],

@@ -14,7 +14,7 @@
              hold of you; flank: it is behind you; bluff; will)
    answers   label, hint (what it costs), base chance, and what changes it: gap (by distance), mood, why (its reason today),
              flags (where you stand and what you carry), act (what it is about to do), stat (an ability score, for each
-             point of its modifier). gaps: the distances it can be tried at. needs: a condition of the rules.
+             point of its modifier). gaps: the distances it can be tried at. needs: a condition of the rules (a store: it costs that); when: a condition that costs nothing.
              yes, no: { gap, will, mood, end } what comes of it. fear: works on those that fear this (carvings.js).
              least: its chance is never less (there is always
              something to try). worth: how much it gets you, to put the best first. wears: how much less likely each time it is used again
@@ -36,7 +36,9 @@ export default {
       [0, 'a long shot'],
     ],
     untried: 'untried',
+    guess: 'as you read it',
     gaps: ['', 'at arm’s length', 'a few steps off', 'a stone’s throw off', 'well off'],
+    unseen: 'You did not see it until now.',
     wills: ['', 'It has almost had enough.', 'It is of two minds.', 'It means it.', 'It is set on this.'],
     acts: {
       watch: { text: 'It stands and watches what you will do.', does: { will: -0.5 }, said: 'It has not moved.' },

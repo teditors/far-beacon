@@ -14,6 +14,7 @@ function go(s, x, y, area) {
 function fight(s) {
   for (let g = 0; s.combat && !s.over && g < 400; g++) {
     s.player.hp = s.player.hpMax = 999;
+    if (g > 5 && s.combat.enc && R.foe(s)) R.foe(s).hp = R.foe(s).ac = 1; // before it has had enough of you, and goes (great.js)
     R.attack(s);
   }
   // a weak traveller against a creature that heals: a real player would leave; the test just finishes it

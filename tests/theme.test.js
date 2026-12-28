@@ -23,7 +23,7 @@ function check(text, where) {
   if (y === text && /[A-Za-z]{4}/.test(text)) errs.length < 40 && errs.push(where + ': unchanged in the mode: "' + text + '"');
   for (const w of y.match(/[A-Za-z][A-Za-z']*/g) || []) {
     const lw = w.toLowerCase().replace(/'s$/, '');
-    if (banned.has(lw) && !leaks.has(lw)) leaks.set(lw, where + ': "' + text + '" -> "' + y + '"');
+    if (banned.has(lw) && !leaks.has(lw)) leaks.set(lw, where + ' [' + lw + ']: "' + text + '" -> "' + y + '"');
   }
   need(R.themed(text, null) === text, where + ': changed with no theme: ' + text);
 }
@@ -72,9 +72,14 @@ if (leaks.size)
   const res = t.lines.map(([re]) => new RegExp('^' + re + '$')),
     fill = (x) => x.replace(/\{days\}/g, '6').replace(/\{[a-z]+\}/g, 'Ashford');
   const texts = [];
-  for (const k of R.C.plots.kinds) for (const f of ['tell', 'tellHoard', 'end']) if (k[f]) texts.push([k.id + '.' + f, fill(k[f])]);
+  for (const k of R.C.plots.kinds)
+    for (const f of ['tell', 'tellHoard', 'end']) if (k[f]) texts.push([k.id + '.' + f, fill(k[f])]);
   for (const k of R.C.wayfarers.kinds) texts.push([k.id + '.talk', k.talk]);
-  for (const [w, x] of texts) need(res.some((re) => re.test(x)), 'not in a cat\'s own words: ' + w);
+  for (const [w, x] of texts)
+    need(
+      res.some((re) => re.test(x)),
+      "not in a cat's own words: " + w,
+    );
 }
 // a sample, to see that it reads
 const sample = ['You fill up at the spring.', 'Hound', 'The tyrant in the sky', 'Human Paladin', 'You rest for an hour.'];
@@ -90,8 +95,10 @@ need(T('You meet an elf.') === 'You meet a Siamese.', 'an elf: ' + T('You meet a
 {
   let rolled = 0;
   for (let i = 1; i <= 2000; i++) {
-    const s = R.newGame(i);
+    // the roll is made from the seed alone, so most of them need no world made; every so often one is, to see that they agree
+    const s = { seed: i, off: {}, char: null };
     if (R.themeOf(s)) rolled++;
+    if (i % 33 === 0) need(R.themeOf(R.newGame(i)) === R.themeOf(s), 'world ' + i + ' rolled otherwise than its seed');
   }
   need(rolled > 15 && rolled < 70, 'feline worlds rolled ' + rolled + ' of 2000 (want about 40)');
   const s = R.newGame(5);
@@ -101,7 +108,8 @@ need(T('You meet an elf.') === 'You meet a Siamese.', 'an elf: ' + T('You meet a
   R.setTheme(s, null);
   need(R.themeOf(s) === null, 'refusing the mode did not take');
   let r = null;
-  for (let i = 1; i <= 400 && !r; i++) if (R.themeRolled(R.newGame(i))) r = i;
+  for (let i = 1; i <= 400 && !r; i++) if (R.themeRolled({ seed: i, off: {} })) r = i;
+  need(!r || R.themeRolled(R.newGame(r)), 'the seed says feline, and the world is not');
   need(r, 'no rolled feline world in 400 seeds');
   if (r) {
     need(R.themeOf(R.newGame(r, { felineroll: true })) === null, 'NO=felineroll still rolled a feline world');

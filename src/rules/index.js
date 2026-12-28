@@ -183,6 +183,7 @@ import {
   stepOf,
   trackPlot,
   tracked,
+  oneOf,
 } from './plots.js'; // after the towns: troubles need towns
 import { craft, recipes } from './crafting.js';
 import { bestMarket, buyGood, market, sellGood, sellMat } from './trade.js';
@@ -223,6 +224,7 @@ import { beastsOf, guardOf, isOpen as sealOpen, scare, sealHere, takeShaft, tryS
 import { rumour } from './townlife.js';
 import {
   kindFor,
+  formFor,
   canSee,
   moodOf,
   peekWild,
@@ -243,10 +245,19 @@ import { gameMet, approach, climbHill, friendOf, lieWithHerd, takeLeavings } fro
 import { actOf, answer, answersTo, meetView, woundWords } from './encounters.js';
 import { callingAnswers, callingSays } from './callings.js';
 import { bandOf, behindOf } from './packs.js';
+import { isGreat, natureOf, sortOf, talkedOf, traceGreat, watchGreat } from './great.js';
 import { allTies, bare as stoneBare, copyStone, songOf, tiesIn } from './ties.js';
 import { setTheme, themeById, themeOf, themeRolled, themed } from './theme.js'; // commission 9: words only
 
 const api = {
+  isGreat,
+  natureOf,
+  oneOf,
+  sortOf,
+  talkedOf,
+  traceGreat,
+  watchGreat,
+  formFor,
   bandOf,
   behindOf,
   kindFor,
@@ -629,6 +640,8 @@ const ACTIONS = [
   'amends',
   'talkUse',
   'watchBeast',
+  'watchGreat',
+  'traceGreat',
   'readPrints',
   'approach',
   'lieWithHerd',

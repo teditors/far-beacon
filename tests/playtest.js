@@ -282,6 +282,14 @@ function maintain(s, stats) {
   if (R.biomeOf(s).melt && p.water < 1.5 && p.fuel >= 2) R.melt(s);
   if (p.warmth < 35 && p.fuel >= 1) R.fire(s);
   // crafting: more water first, then a cloak, a light for the locked place, and bandages
+  // near a great one it looks about, and watches it, if it can spare the hour (C12)
+  if (!s.combat && s.player.water > 1.5 && s.player.warmth > 40) {
+    const q = R.actions(s).find((a) => a.id === 'traceGreat' || a.id === 'watchGreat');
+    if (q) {
+      stats.learnt = (stats.learnt || 0) + 1;
+      R[q.id](s);
+    }
+  }
   if (!s.combat && !NO.crafting) {
     const ok = (id) => {
       const r = R.recipes(s).find((x) => x.r.id === id);
@@ -389,6 +397,11 @@ const READ = process.env.READ ? require('./reader') : null;
 // A meeting with a creature (C12): the thoughtful bot presses the best of the buttons it is shown, and binds its wounds when
 // there is room to. BRAWL=1: a bot that always attacks, to see what thinking is worth.
 const BRAWL = !!process.env.BRAWL;
+// how the great ones and the people in the way ended (C12)
+const GONE = {};
+R.on('quit', (s, d) => (GONE[d.how] = (GONE[d.how] || 0) + 1));
+R.on('killed', (s, d) => d.c && R.sortOf(s, d.c) && R.sortOf(s, d.c) !== 'plain' && (GONE.killed = (GONE.killed || 0) + 1));
+const LEAVES = ['back', 'run', 'door', 'slip', 'vanish', 'ford', 'wide', 'roadsong', 'hole', 'tree', 'pack'];
 function meeting(s, stats) {
   let g = 0;
   stats.meets = (stats.meets || 0) + 1;
@@ -397,7 +410,12 @@ function meeting(s, stats) {
       R.attack(s);
       continue;
     }
-    const a = R.actions(s)[0];
+    // with a great one, or people in its way (C12), it means to stay until they are gone, unless it is badly hurt
+    const all = R.actions(s),
+      leaves = (q) => q.id === 'answer' && LEAVES.includes(q.arg),
+      go = all.filter(leaves).sort((x, y) => y.p - x.p)[0],
+      firm = ['great', 'leader', 'post'].includes(R.sortOf(s, R.foe(s))),
+      a = !firm ? all[0] : (s.player.hp < s.player.hpMax * 0.45 && go) || all.find((q) => !leaves(q)) || all[0];
     if (!R[a.id](s, a.arg)) R.attack(s);
   }
 }
@@ -958,6 +976,12 @@ for (const r of res) {
   if (r.won) byPlot[r.plot][1]++;
 }
 console.log('wins by great trouble', JSON.stringify(byPlot));
+console.log(
+  'great ones and people in the way',
+  JSON.stringify(GONE),
+  ' looked into',
+  res.reduce((a, r) => a + (r.learnt || 0), 0),
+);
 console.log(
   'stuck examples',
   res

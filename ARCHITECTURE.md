@@ -33,6 +33,7 @@ src/
     encounters.js meetings: what a creature is about to do, and your answers
     callings.js   what each class can do in a meeting that is not a blow (switch `callings`, on trial)
     packs.js      packs that split up, and warnings that follow you (switch `packs`, on trial)
+    great.js      great beasts and human foes: what they want, their flaw, ends that are not killings (switch `great`, on trial)
     wildlife.js   the game of the land: herds, birds, scroungers, boars, and the impossible ones
     quest.js      the rolled quest, the town, the locked place
     character.js  rolling characters, setting out, the next traveller
@@ -278,8 +279,23 @@ fought in the old way (`kindOf`).
 - **What a creature does next can be changed by a piece**, through the `SHOWS` hook: more acts, another list to choose from,
   what an act or an answer leads to, more to know when the chances are worked out. `rules/packs.js` is the first: a pack is
   one foe (one set of hit points, one will) with `band` bodies more than the one in front, and `behind` of them round your back.
+- The parts of a `SHOWS` entry are listed in hooks.js. The larger ones: `takes` (it wants the meeting with this foe), `form` (what sort
+  of thing it is, where that is not its body: `formFor`), `why`, `begin` / `begun`, `list`, `flags`, `fare`, `soft` (how much less an answer
+  moves it), `comes` (another outcome) and `end` (its own words and worth).
 - *Going up to one that means no harm* is a meeting too, with `calm` set: another list of answers, and what must not happen
   is that it runs.
+
+**The great ones and human foes** (`content/great.js`, `content/foes.js`, `rules/great.js`)
+- `sortOf(s, c)` says which: `great` (a beast with a key, a lair, a trouble or a vault), `leader` and `post` (people of a trouble, marked
+  `people` in content/plots.js), `plain` (whatever lives below ground), or null (it lives wild).
+- `natureOf(s, name, person)` gives what it wants and its flaw, from the seed and the name alone, so the towns can tell of one that has not
+  been made yet. What you know is in `s.wild.know[name]` (`want`, `flaw`, `fear`, and `guess`: what you read that it fears).
+- **There is always an end that is not a killing.** An end in `seals` emits `quit`, and whoever listens to `killed` for the sake of a story
+  must listen to `quit` too (plots.js, deeps.js do). `spoils` (combat.js) leaves the key either way.
+- How far you have got with one is kept on it (`grit`, `gritAt`, `granted`), and mends a little each day.
+- `s.truce` { plot, until }: those of that trouble take you for one of theirs (`oneOf`, which is in plots.js because great.js must be
+  loaded after whatever makes the lands).
+- People are drawn as people (`foeActor`, scene.js), but in Super Feline Mode, where they are the dogs from next door.
 
 **The game of the land** (`content/wildlife.js`, `rules/wildlife.js`)
 - Herds, birds, scroungers, boars and the impossible beasts are kept in their region's record, `s.areas[id].game`, made by
@@ -486,6 +502,8 @@ node tools/check.js          everything, including a 40-world playtest and the b
 | beasts.test.js | commission 12: every print is where a creature really was, none jumps, what one shows is what it does, no meeting kills from full health at a blow or leaves no way out, saves keep a meeting |
 | callings.test.js | commission 12: every class has an answer of its own that is not a blow, none is as good against every kind, each costs, teaches and gives what it says, and the switch takes them away |
 | packs.test.js | commission 12: one goes behind only when it said so, a blow from behind comes only from one that is there, each of the four answers does what it says, and the switch makes a pack one body again |
+| great.test.js | commission 12: a great one's nature never changes, can be watched and traced, and given what it wants it goes and its trouble moves on; the key stays behind; one can join those who follow, for a day; the switch gives the old fight back |
+| greats.js | thousands of meetings with great beasts, leaders, followers and things below ground, by a bot that hits, one that thinks and one that has asked about. `--check` fails if thinking or knowing does not pay, or one answer is best |
 | wildlife.test.js | commission 12: herds, birds and the rest are kept apart from the old creatures, old saves find them, hunters follow herds and birds hunters, a death changes nobody's past, a friend keeps by you |
 | meets.js | thousands of meetings: a bot that always strikes against one that reads the creature (`--classes`: every class in turn, and how its own answers do; `NO=callings`: without them). `--check` fails if thinking does not pay, if one answer is best for everything, or if the odds in words are not the odds |
 | playtest.js | a bot plays honestly and reports win rate and causes of death; a balance thermometer, not a pass or fail |

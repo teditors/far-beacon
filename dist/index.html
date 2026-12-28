@@ -3759,7 +3759,7 @@
           },
           tell: '"Something has come down out of the {land}: the {beast}. It takes the herds, and it took the last three who went after it. Its den is marked on your map. Kill it, and bring us its horn, so we know."',
           steps: [
-            { do: "kill", what: "beast", text: "Kill the {beast}" },
+            { do: "kill", what: "beast", text: "Rid the {land} of the {beast}" },
             { do: "bring", what: "horn", to: "giver", text: "Bring the horn of the {beast} to {giver}" }
           ],
           end: "You lay the horn of the {beast} on the table in {giver}. By morning the herds are out on the hills again, and the roads are walked without fear."
@@ -3785,7 +3785,8 @@
               kind: "guards",
               n: 2,
               tier: 2,
-              names: ["Raider", "Reaver", "Brigand", "Cutthroat"]
+              names: ["Raider", "Reaver", "Brigand", "Cutthroat"],
+              people: true
             },
             captive: { person: true, at: "camp" }
           },
@@ -3899,7 +3900,7 @@
               gearText: "Torches, and a salve. It is dark down there, and long.",
               text: "Hear {elder} out"
             },
-            { do: "kill", what: "king", text: "Go down to the bottom of the dungeon in the {land} and kill {king}" },
+            { do: "kill", what: "king", text: "Go down to the bottom of the dungeon in the {land} and be rid of {king}" },
             { do: "bring", what: "crown", to: "giver", text: "Bring the iron crown to {giver}" }
           ],
           end: "You set the iron crown on the table in {giver}. Nothing comes up out of the ground at night any more."
@@ -3917,6 +3918,7 @@
               kind: "beast",
               tier: 2,
               names: ["the Storm Tyrant", "the Lord of Gales", "the Wind-King", "the Thunder Duke"],
+              people: true,
               carries: "seal"
             },
             seal: { item: true, base: "token", label: "The seal of {tyrant}" }
@@ -3930,7 +3932,7 @@
               gearText: "The Cloak of the West Wind. Put it on, and the wind will carry you.",
               text: "Hear {elder} out"
             },
-            { do: "kill", what: "tyrant", text: "Fly up to the castle in the sky and kill {tyrant}" },
+            { do: "kill", what: "tyrant", text: "Fly up to the castle in the sky and be rid of {tyrant}" },
             { do: "bring", what: "seal", to: "giver", text: "Bring the seal of {tyrant} to {giver}" }
           ],
           end: "The castle in the sky drifts away on the wind, empty. In {giver} they bring in the harvest, and keep all of it."
@@ -4035,20 +4037,29 @@
           side: 2,
           roles: {
             camp: { place: true, site: "camp", dist: [1, 2] },
-            cultists: { creature: true, at: "camp", kind: "guards", n: 2, tier: 2, names: ["Cultist", "Acolyte", "Masked One"] },
+            cultists: {
+              creature: true,
+              at: "camp",
+              kind: "guards",
+              n: 2,
+              tier: 2,
+              names: ["Cultist", "Acolyte", "Masked One"],
+              people: true
+            },
             leader: {
               creature: true,
               at: "camp",
               kind: "beast",
               tier: 2,
               names: ["the Hollow Prophet", "the Ash Mother", "the Last Voice", "the Unlit"],
+              people: true,
               carries: "sigil"
             },
             sigil: { item: true, base: "token", label: "The sigil of {leader}" }
           },
           tell: '"People go out at night now and do not come back, and those who do come back wear masks. They follow {leader}, who keeps a camp in the {land}. Bring me the sigil off its neck."',
           steps: [
-            { do: "kill", what: "leader", text: "Kill {leader} at the cult's camp" },
+            { do: "kill", what: "leader", text: "Put an end to {leader}'s doings at the cult's camp" },
             { do: "bring", what: "sigil", to: "giver", text: "Bring the sigil of {leader} to {giver}" }
           ],
           end: "The sigil goes into the well of {giver}, and the masks go into the fire."
@@ -4060,18 +4071,27 @@
           side: 1,
           roles: {
             gate: { place: true, site: "siege", near: "giver" },
-            besiegers: { creature: true, at: "gate", kind: "guards", n: 3, tier: 2, names: ["Besieger", "Raider", "Warband"] },
+            besiegers: {
+              creature: true,
+              at: "gate",
+              kind: "guards",
+              n: 3,
+              tier: 2,
+              names: ["Besieger", "Raider", "Warband"],
+              people: true
+            },
             captain: {
               creature: true,
               at: "gate",
               kind: "beast",
               tier: 2,
-              names: ["the Iron Captain", "the Red Hand", "Old Tusk"]
+              names: ["the Iron Captain", "the Red Hand", "Old Tusk"],
+              people: true
             }
           },
           tell: '"You came through that? They have camped round {giver} for a month: {captain} and its warband. While {captain} lives they will not leave. Kill it, and the rest will scatter."',
           steps: [
-            { do: "kill", what: "captain", text: "Kill {captain}, who leads the siege of {giver}" },
+            { do: "kill", what: "captain", text: "Be rid of {captain}, who leads the siege of {giver}" },
             { do: "talk", to: "giver", text: "Tell {giver} the siege is broken" }
           ],
           end: "The warband scatters without its captain. {giver} opens its gates and comes out into the fields for the first time in a month."
@@ -4088,6 +4108,7 @@
               kind: "beast",
               tier: 2,
               names: ["Magpie", "Quickfingers", "the Night Fox"],
+              people: true,
               carries: "bell"
             },
             bell: { item: true, base: "token", label: "The bell of {giver}" }
@@ -4101,6 +4122,8 @@
         }
       ],
       // creatures for the 'beast' role, named like the quest's beast
+      // names that take no 'the'
+      proper: ["Old Tusk", "Magpie", "Quickfingers"],
       beastNames: ["Old", "Gaunt", "Black", "Red", "Hungry", "Grey"],
       // people for the 'person' role
       people: ["Mara", "Tobin", "Ilse", "Corran", "Wren", "Bek", "Sella", "Davin", "Oona", "Pell"],
@@ -8133,6 +8156,798 @@
     }
   };
 
+  // src/content/great.js
+  var great_default = {
+    great: {
+      will: { beast: 6, leader: 6, post: 3.5 },
+      mends: 1.5,
+      soft: 0.6,
+      hard: 0.08,
+      lasts: 14,
+      // rounds before it begins to tire of it
+      signs: 6,
+      // tiles off at which you come on its signs
+      trace: 25,
+      // minutes it takes to make sense of them
+      posts: ["ground", "ground", "hungry", "play", "fed"],
+      // why those who only follow stand where they stand (content/beasts.js)
+      leave: { back: 0.2, run: 0.2, door: 0.1, ford: 0.08 },
+      // it is not far from what it keeps, and will not come far
+      watch: { from: 2, to: 4, mins: 20 },
+      seals: ["left", "peace", "rest", "tended"],
+      stirs: { rest: -3, tended: -3 },
+      truce: 1440,
+      // minutes that those you have joined leave you alone
+      cool: { great: 12, other: 40, laid: 4e3 },
+      // steps before one you got away from comes at you again
+      wants: {
+        beast: [
+          {
+            id: "iron",
+            see: "It favours one shoulder, and licks at it. Something is broken off in there.",
+            tale: '"Somebody put a spear in it, the year it first came. Before that it took a sheep in spring and no more. It is the iron that makes it what it is."',
+            label: "Draw the iron out of its shoulder",
+            gaps: [1, 2],
+            base: 0.5,
+            stat: { str: 0.03, wis: 0.04 },
+            act: { smash: -0.15, spring: -0.15, strike: -0.15 },
+            times: 1,
+            last: "You get both hands round the shaft, and pull. It screams. Then it is quiet, and lays its head against you, and goes.",
+            no: "You have your hands on it, and it throws you off."
+          },
+          {
+            id: "hunger",
+            see: "You can count its ribs. It turns over the same few bones, one after another.",
+            tale: '"It is too old to catch anything that runs. My mother left it a bone at the wood\u2019s edge every seventh night, and it never touched us. Then she died."',
+            label: "Give it {food}",
+            needs: "food",
+            hint: "costs {food}",
+            gaps: [1, 2, 3, 4],
+            base: 0.72,
+            act: { smash: -0.1, spring: -0.1, strike: -0.1 },
+            times: 2,
+            yes: "You throw it {food}. It eats like something that has forgotten how, and looks to see if that was all.",
+            last: "It takes {food} out of your hand, as gently as a dog. Then it gets up, and goes to look for a better country.",
+            no: "You throw it {food}. It does not see it for looking at you."
+          },
+          {
+            id: "sleep",
+            see: "It lies down, and gets up, and lies down again. It has not slept for a very long time.",
+            tale: '"It cannot sleep. That is all that is wrong with it. You would be the same. Somebody ought to sing to it, but who would go up there and sing?"',
+            label: "Sing it to sleep",
+            base: 0.5,
+            stat: { cha: 0.06 },
+            flags: { sings: 0.25, dark: 0.06 },
+            act: { smash: -0.15, spring: -0.15, strike: -0.15 },
+            times: 2,
+            yes: "You sing, not well. Its head goes down as if somebody had cut a string.",
+            last: "You sing until you have no more verses. It sleeps. There will be grass growing on it before it wakes.",
+            no: "You sing, and it opens one eye."
+          },
+          {
+            id: "home",
+            see: "It keeps looking at one place on the skyline. It does not belong here, and knows it.",
+            tale: '"It came down with the great snow, and the pass shut behind it. It has been trying to go home ever since, and we have been throwing stones at it."',
+            label: "Show it the way home",
+            gaps: [2, 3, 4],
+            base: 0.52,
+            stat: { int: 0.04, wis: 0.04 },
+            flags: { high: 0.12, hill: 0.06, storm: -0.15 },
+            act: { smash: -0.15, spring: -0.15, strike: -0.15 },
+            times: 2,
+            yes: "You walk a little way, and point, and look round. It has come after you, and is looking where you point.",
+            last: "You point. It looks for a long time. Then it goes by you, without hurry, the way you showed it.",
+            no: "You point. It looks at your hand."
+          },
+          {
+            id: "answer",
+            see: "It calls, once, and stops to listen. Nothing answers. It has the look of something that is used to that.",
+            tale: '"There were two of them. They shot the other. You can hear it at night, calling, and then it is quiet, as if it was waiting."',
+            label: "Answer its call",
+            gaps: [2, 3, 4],
+            base: 0.5,
+            stat: { cha: 0.04, wis: 0.04 },
+            flags: { sings: 0.12, dark: 0.08 },
+            times: 2,
+            yes: "You call back, as near to it as you can get. It stands quite still.",
+            last: "You call, and it answers, and goes off over the hill to look for whoever that was. It sounds happy.",
+            no: "You call. That was not it at all."
+          }
+        ],
+        person: [
+          {
+            id: "heard",
+            see: "They begin to say something to the others, and are not listened to, and stop.",
+            tale: '"Nobody ever let that one finish a sentence, not from a child. I am not saying it is an excuse."',
+            label: "Hear them out, to the end",
+            base: 0.55,
+            stat: { wis: 0.05, cha: 0.02 },
+            act: { rush: -0.2, hack: -0.2, hurl: -0.1 },
+            times: 2,
+            yes: "You put down your pack and ask how it began. They tell you. It takes some time, and they are not angry in the middle.",
+            last: "They come to the end, and find that there was nothing after it. \u201CWell,\u201D they say. \u201CThat was all, really.\u201D",
+            no: "You sit down to listen. They think that you are laughing at them."
+          },
+          {
+            id: "pardon",
+            see: "They are washing their hands again. They look at them for a long time afterwards.",
+            tale: '"That one would come home tomorrow, if there were a home to come to. They think we would hang them. We might have, once."',
+            label: "Tell them they can go home",
+            base: 0.46,
+            stat: { cha: 0.06 },
+            flags: { angry: -0.05 },
+            act: { rush: -0.2, hack: -0.2, hurl: -0.1 },
+            times: 2,
+            yes: "\u201CThey want you back,\u201D you say. \u201CThey told me so.\u201D They tell you to be quiet, and not as if they meant it.",
+            last: "You tell them which lamp is still lit for them, and in whose window. They put it all down on the ground, and go.",
+            no: "\u201CYou are lying,\u201D they say. You are not sure that you are not."
+          },
+          {
+            id: "gold",
+            see: "They count what is in the chest, and count it again, and it is not enough.",
+            tale: '"It is debts. It was always debts. There is a man in another town who owns that one, down to the boots."',
+            label: "Pay what they owe",
+            hint: "15 coin",
+            needs: "coin15",
+            base: 0.86,
+            act: { rush: -0.2, hack: -0.2 },
+            times: 1,
+            last: "You count it out on a flat stone. They look at it as if it might fly away, and then they laugh, and are ten years younger.",
+            no: "You count it out. They sweep it off the stone. \u201CWith what interest?\u201D they say."
+          },
+          {
+            id: "title",
+            see: "They have hung a cracked mirror on a pole, and are standing in front of it with their chin up.",
+            tale: '"All that one ever wanted was for somebody to take their hat off. We laughed. We should have taken our hats off."',
+            label: "Bow, and call them by their title",
+            base: 0.52,
+            stat: { cha: 0.06, int: 0.02 },
+            mood: { warning: 0.08 },
+            act: { rush: -0.15, hack: -0.15 },
+            times: 2,
+            yes: "You bow so low that you can see your own knees. There is a silence. \u201CYou may rise,\u201D they say.",
+            last: "You ask them, on one knee, for what they have, as a gift to the people. Nobody has ever asked them for a gift. They give it, and leave like a king.",
+            no: "You bow. You bow a little too low, and they see it."
+          },
+          {
+            id: "water",
+            see: "Their lips are split, and the skins on the pegs are flat. They are too proud to send for water.",
+            tale: '"There is no water where they are. We know it, and we wait. I do not like it, if you want to know."',
+            label: "Share your water with them",
+            hint: "1 water",
+            needs: "water1",
+            base: 0.7,
+            act: { rush: -0.2, hack: -0.15 },
+            times: 2,
+            yes: "You hold out a full skin at arm\u2019s length. They drink, and look away while they do it.",
+            last: "You give them the skin, and tell them where the spring is. You cannot very well fight somebody after that, and neither can they.",
+            no: "You hold out a skin, and they strike it out of your hand."
+          }
+        ]
+      },
+      flaws: {
+        beast: [
+          {
+            id: "eye",
+            sign: "It has walked into the same stone more than once, always with its left side: there is hair on it, and old blood. It does not see on that side.",
+            label: "Keep to its blind side",
+            base: 0.62,
+            stat: { dex: 0.05 },
+            yes: "You go round to the left, and it turns its good eye the wrong way. Its whole side is open to you.",
+            no: "You go round to the left. It can hear on that side."
+          },
+          {
+            id: "leg",
+            sign: "Three deep prints and one that drags. It has a bad leg, and turns on the other three.",
+            label: "Make it turn on its bad leg",
+            base: 0.6,
+            stat: { dex: 0.04, int: 0.02 },
+            yes: "You go round it, faster than it can turn. The leg gives, and it is down on one side.",
+            no: "You go round it. It has learned to turn the other way."
+          },
+          {
+            id: "breath",
+            sign: "It has lain down here, and there, and there again: every hundred steps it stops to get its breath.",
+            label: "Let it wear itself out",
+            base: 0.6,
+            stat: { str: 0.02, wis: 0.04 },
+            yes: "You are always one step further off than it thought. It stands with its head down, and heaves for air.",
+            no: "You give a step, and another. It is not tired yet."
+          },
+          {
+            id: "throat",
+            sign: "Something it has shed, as thick as a boot sole, and worn through at one place: under the jaw, there is nothing there to stop a blade.",
+            label: "Get in under its jaw",
+            gaps: [1, 2],
+            base: 0.52,
+            stat: { dex: 0.05 },
+            hurt: 3,
+            yes: "You go in under the jaw, where there is nothing to stop a blade, and it rears back with all of that bare to you.",
+            no: "You go in under the jaw, and the jaw comes down."
+          }
+        ],
+        person: [
+          {
+            id: "men",
+            sign: "Two sets of boots left this place in the night, and did not come back. The others do not love whoever leads here.",
+            label: "Talk past them, to the others",
+            gaps: [2, 3, 4],
+            base: 0.55,
+            stat: { cha: 0.06 },
+            yes: "\u201CWhat has this one ever done for you?\u201D you call out, over their shoulder. It goes very quiet back there. They have to turn round.",
+            no: "You call out to the others. It goes quiet back there, and stays quiet."
+          },
+          {
+            id: "drink",
+            sign: "Empty jars, and more empty jars. Somebody here is seldom sober after noon.",
+            label: "Keep them turning",
+            base: 0.62,
+            stat: { dex: 0.05 },
+            yes: "You go round, and round the other way. They put out a hand for something to hold on to.",
+            no: "You go round. They are drunk, but not so drunk as that."
+          },
+          {
+            id: "knee",
+            sign: "One boot worn down on the outside, and a crutch thrown away in the bushes. Somebody here has a bad knee, and hides it.",
+            label: "Kick at the bad knee",
+            gaps: [1, 2],
+            base: 0.58,
+            stat: { dex: 0.03, str: 0.03 },
+            hurt: 2,
+            yes: "You kick, low and hard. The leg goes, and all of them after it.",
+            no: "You kick at it. They have had years to learn to stand so that you miss."
+          },
+          {
+            id: "omen",
+            sign: "Charms on every bush, and salt across the path. Somebody here is afraid of every shadow.",
+            label: "Look over their shoulder, and gasp",
+            base: 0.56,
+            stat: { cha: 0.05 },
+            flags: { dark: 0.12 },
+            yes: "You look past them, and let your mouth fall open. They have to turn and see. Of course they do.",
+            no: "You look past them, and gasp. They have seen a play before."
+          }
+        ]
+      },
+      // the common part of every answer above
+      // what those who lead may do, and those who follow, where it is not as for everybody (content/foes.js)
+      shows: {
+        leader: {
+          warning: { far: ["halt", "hurl", "signal"], close: ["level", "jab", "rush"], near: ["shove", "hack"] },
+          wary: { far: ["weigh", "signal", "hurl"], close: ["weigh", "level", "jab"], near: ["jab", "shove"] },
+          curious: { far: ["weigh"], close: ["weigh", "ease", "feint"], near: ["ease", "jab"] }
+        },
+        post: {
+          warning: { far: ["halt", "halt", "signal"], close: ["level", "jab"], near: ["shove", "jab"] },
+          wary: { far: ["weigh", "halt"], close: ["weigh", "level"], near: ["weigh", "shove"] }
+        }
+      },
+      notBelow: { shake: "drum" },
+      // there are no trees to tear up under the ground
+      patience: { great: 4, leader: 3, post: 3 },
+      // turns of warning before it has warned you enough
+      grant: { worth: 1.4, wears: 0.06, will: -1.5 },
+      flaw: { worth: 1.05, wears: 0.14, will: -1.4 },
+      study: {
+        id: "study",
+        label: "Look it over, and think",
+        person: "Look them over, and think",
+        base: 0.6,
+        stat: { wis: 0.05, int: 0.03 },
+        gap: { 1: -0.2, 2: -0.08 },
+        act: { smash: -0.15, spring: -0.15, strike: -0.15, rush: -0.15, hack: -0.1 },
+        yes: { study: 1, text: "You make yourself look at it, all of it, as if you had the whole day." },
+        no: { text: "You look, and see teeth." },
+        noPerson: "You look, and see nothing but the blade.",
+        yesPerson: "You make yourself look at them, all of them, as if you had the whole day.",
+        worth: 0.72,
+        wears: 0.12
+      },
+      ends: {
+        left: "The {it} has had enough of this place. It goes, and does not look round. It will not be back.",
+        back: "You leave the {it} its ground, and are back where you came from.",
+        away: "You have put the {it} behind you. It will not come far from where it lies.",
+        door: "The {it} stops, and goes back to where it lies.",
+        treed: "The {it} looks up at you for {time}, and goes back to where it lies.",
+        fooled: "The {it} goes off after it. You have the place to yourself, for a while.",
+        paid: "The {it} is content with that, and lets you by.",
+        fed: "The {it} carries it off into a corner. You have the place to yourself, for a while.",
+        passed: "You leave the {it} behind you, and go on the way you were going.",
+        peace: "The {it} is gone. Nobody will hear it here again.",
+        ford: "The {it} stops at the water, and goes back to where it lies.",
+        weary: "The {it} is tired of this. It turns its back on you, and lies down."
+      },
+      // ordinary creatures, below ground
+      below: {
+        left: "The {it} turns away into the dark. It has had enough of you.",
+        back: "You leave the {it} its corner, and are back where you came from.",
+        away: "You have put a bend and a wall between you and the {it}. Keep moving.",
+        door: "The {it} does not come on to the stair after you.",
+        fooled: "The {it} goes off after it, down the wrong passage.",
+        fed: "The {it} carries it off into a corner."
+      },
+      xp: { left: 1, peace: 1.3, spared: 1.2, bought: 0.7, sent: 0.8, joined: 0.8, robbed: 0.1 },
+      says: {
+        fear: "It {fear}.",
+        flaw: "You know where to get at it.",
+        enough: { beast: "It has warned you enough.", person: "They have told you enough times." },
+        grudge: "It knows you again.",
+        grudgePerson: "They know you again.",
+        ask: "Ask about {name}",
+        asked: "nobody goes there for pleasure",
+        watch: "Watch {name} from here",
+        trace: "Look for signs of what lies near",
+        near: {
+          beast: "Nothing sings here, and nothing has grazed. Something large lies to the {way}, and it has left its signs all about.",
+          person: "Boot marks, and a cold fire. There are people to the {way} who would rather not be found."
+        },
+        truce: "By now they will have noticed that you are not one of them."
+      }
+    }
+  };
+
+  // src/content/foes.js
+  var foes_default = {
+    foes: {
+      person: {
+        yield: 0.35,
+        one: "armed traveller",
+        unseen: "You did not see them until now.",
+        wills: ["", "They have almost had enough.", "They are of two minds.", "They mean it.", "They are set on this."],
+        beaten: ["spare", "strike", "back"],
+        // all there is to do with one who has given up
+        moods: {
+          curious: "They have put the weapon down on its point, and lean on it.",
+          wary: "They are listening, with one hand still where it was.",
+          warning: "They stand in the way, and mean you to see it.",
+          hunting: "They have looked at your pack, and at the empty road behind you.",
+          angry: "The talking is over.",
+          afraid: "They look over their shoulder, and wish somebody else had come.",
+          beaten: "They are down on one knee, with an open hand held out."
+        },
+        meets: {
+          warning: { far: ["halt", "halt", "signal"], close: ["level", "halt"], near: ["shove"] },
+          hunting: { far: ["hurl", "close", "signal"], close: ["rush", "feint"], near: ["hack", "jab", "shove"] },
+          angry: { far: ["hurl", "close", "signal"], close: ["rush", "feint"], near: ["hack", "jab", "shove"] },
+          wary: { far: ["weigh"], close: ["weigh"], near: ["weigh"] },
+          curious: { far: ["weigh"], close: ["ease"], near: ["ease"] },
+          afraid: { far: ["edge"], close: ["edge"], near: ["jab"] },
+          beaten: { far: ["kneel"], close: ["kneel"], near: ["kneel"] }
+        },
+        acts: {
+          halt: { text: "One hand goes up: \u201CThat is far enough. What do you want here?\u201D", does: {}, said: "\u201CWell?\u201D" },
+          level: {
+            text: "The weapon comes down until it points at your chest. They would rather not have to.",
+            does: { bluff: 1 },
+            said: "The point stops a hand\u2019s breadth from you, and stays there."
+          },
+          signal: {
+            text: "They are feeling for the horn on their belt: they mean to call the others.",
+            does: { will: 1.5 },
+            said: "The horn goes. Somebody answers it, not very far away, and they stand straighter."
+          },
+          close: { text: "They are coming on, slowly, with the light behind them.", does: { in: 1 }, said: "They are nearer now." },
+          hurl: { text: "One arm goes back, with a stone in the hand.", does: { blow: 0, far: 1 }, said: "They throw." },
+          rush: {
+            text: "The weight goes on to the front foot, and the breath goes in: they are about to rush you.",
+            does: { in: 9, blow: 1, charge: 1 },
+            said: "They rush you."
+          },
+          feint: {
+            text: "The shoulder says left and the feet say right: a blow is coming that is not where you will look for it.",
+            does: { in: 1, flank: 1 },
+            said: "You look left. They are on your right."
+          },
+          hack: {
+            text: "Both hands go up and back, for one great swing.",
+            does: { blow: 2, wound: "arm" },
+            said: "The great swing comes down."
+          },
+          jab: {
+            text: "The elbow is in and the point is low: a quick one, at your legs.",
+            does: { blow: 0, wound: "leg" },
+            said: "A quick one, low."
+          },
+          shove: {
+            text: "The shoulder drops: it will be the shield, and not the blade.",
+            does: { blow: 0, wound: "ribs" },
+            said: "The shield takes you in the chest."
+          },
+          weigh: {
+            text: "They are weighing you up, and what you said.",
+            does: { will: -0.5 },
+            said: "They have not made up their mind."
+          },
+          ease: {
+            text: "They mean to come over and talk, with the weapon the wrong way round.",
+            does: { will: -1.5 },
+            said: "They ask where you are from. They have never been there."
+          },
+          edge: { text: "They are looking past you for a way out of this.", does: { out: 1, will: -1 }, said: "They back away." },
+          kneel: {
+            text: "\u201CEnough,\u201D they say. \u201CTake it. Take it, and let me go.\u201D",
+            does: {},
+            said: "They wait to hear what you will do."
+          }
+        },
+        // what everybody can do: how it differs when it is a person. What is false is not to be tried.
+        answers: {
+          back: {
+            add: 0.05,
+            yes: { text: "You go back a step at a time with your hands open, and they let you." },
+            no: { text: "You go back a step, and they come with you." }
+          },
+          run: {
+            add: 0.12,
+            no: { text: "You run. So do they, and they know the ground." },
+            yes: { text: "You run until nobody is shouting any more." }
+          },
+          door: { no: { text: "They are there before you." } },
+          ford: {
+            yes: { text: "You wade in to the waist and out on the far side." },
+            no: { text: "They get between you and the water." }
+          },
+          rocks: {
+            yes: { text: "You scramble up on to a boulder. They have to look up at you now." }
+          },
+          pack: {
+            add: 0.12,
+            yes: { gap: 2, will: -1, text: "You throw down {spare}. They stop to see what it is worth, and you go." },
+            no: { text: "You throw down {spare}. \u201CAnd the rest,\u201D they say." }
+          },
+          aside: {
+            yes: { text: "You step aside, and they go by you, all elbows." },
+            no: { text: "You step aside, and they have done this before." }
+          },
+          set: {
+            yes: { text: "You drop to one knee and set the {spear}. They run on to the point." },
+            no: { text: "You set the {spear}, and they come in past the point." }
+          },
+          fire: {
+            label: "Swing fire at them",
+            yes: { text: "You swing the flame between you. They give ground, white in the face." },
+            no: { text: "You swing the flame. They wait for it to pass." }
+          },
+          stones: {
+            yes: { text: "You crack two stones together. It is the sound that they dream of." },
+            no: { text: "You crack two stones together. They look at you with pity." }
+          },
+          splash: {
+            label: "Throw water in their face",
+            yes: { text: "You empty a skin in their face, and they scream as if it burned." },
+            no: { text: "You empty a skin in their face. \u201CThank you,\u201D they say." }
+          },
+          dead: {
+            yes: { text: "You lie down like the dead. They make a sign with two fingers, and will not come near." },
+            no: { gap: -1, text: "You lie down like the dead. They come to go through your pockets." }
+          },
+          tall: false,
+          food: false,
+          metal: false,
+          tree: false,
+          herd: false,
+          still: false,
+          cloak: false,
+          kick: false,
+          slip: { no: { text: "They have not taken their eyes off you." } }
+        },
+        own: [
+          {
+            id: "ask",
+            label: "Ask them what this is about",
+            base: 0.46,
+            stat: { cha: 0.06, wis: 0.02 },
+            mood: { warning: 0.14, wary: 0.12, curious: 0.25, afraid: 0.2, hunting: -0.1 },
+            flags: { angry: -0.12, leader: -0.1 },
+            act: { rush: -0.2, hack: -0.2, hurl: -0.1, halt: 0.1 },
+            yes: {
+              will: -1.2,
+              mood: { angry: "warning", hunting: "warning", warning: "wary", wary: "curious" },
+              text: "\u201CNobody has asked us that before,\u201D they say, and tell you, at some length."
+            },
+            no: { text: "You ask. \u201CIt is about you being here,\u201D they say." },
+            worth: 0.9,
+            wears: 0.09
+          },
+          {
+            id: "pay",
+            label: "Offer them 8 coin",
+            hint: "8 coin",
+            needs: "coin8",
+            when: "post",
+            base: 0.5,
+            stat: { cha: 0.03 },
+            mood: { wary: 0.1, curious: 0.15, afraid: 0.1, hunting: 0.05 },
+            act: { rush: -0.2, hack: -0.2 },
+            yes: { end: "bought", text: "They bite each coin. \u201CWe were never here,\u201D they say." },
+            no: { text: "They take the 8 coin. \u201CThat is for the asking,\u201D they say." },
+            worth: 1,
+            wears: 0.1
+          },
+          {
+            id: "sent",
+            label: "Say that their captain sent you",
+            when: "post",
+            base: 0.4,
+            stat: { cha: 0.05, int: 0.04 },
+            mood: { warning: 0.1, wary: 0.15, afraid: 0.2, hunting: -0.12 },
+            flags: { dark: 0.08, cloak: 0.08, angry: -0.2 },
+            yes: { end: "sent", text: "\u201CYou are relieved,\u201D you say. They look at you, and at the sky, and pick up their bedding." },
+            no: {
+              mood: { wary: "angry", warning: "angry", curious: "warning" },
+              text: "\u201CDid he,\u201D they say. \u201CWhat is his name, then?\u201D"
+            },
+            worth: 0.95,
+            wears: 0.35
+          },
+          {
+            id: "join",
+            label: "Say you would sooner be one of them",
+            when: "post",
+            base: 0.34,
+            stat: { cha: 0.06 },
+            mood: { wary: 0.15, curious: 0.32, hunting: -0.05, angry: -0.2 },
+            yes: {
+              end: "joined",
+              text: "They laugh, and make room at the fire. Until this time tomorrow you are one of them."
+            },
+            no: { text: "\u201CYou?\u201D they say." },
+            worth: 0.9,
+            wears: 0.2
+          },
+          {
+            id: "town",
+            label: "Say the whole town is behind you on the road",
+            base: 0.4,
+            stat: { cha: 0.04, str: 0.02 },
+            mood: { afraid: 0.35, wary: 0.12, hunting: -0.06 },
+            flags: { dark: 0.12, hidden: 0.1, day: -0.04 },
+            yes: {
+              gap: 1,
+              will: -2.4,
+              mood: { wary: "afraid", warning: "afraid" },
+              text: "They look down the road for a long moment, and count."
+            },
+            no: { mood: { wary: "warning", warning: "angry" }, text: "They look at the road behind you. There is nobody on it." },
+            worth: 0.85,
+            wears: 0.25
+          },
+          {
+            id: "purse",
+            label: "Hand over your purse",
+            hint: "half your coin",
+            needs: "coin2",
+            base: 0.93,
+            flags: { angry: -0.1 },
+            act: { hack: -0.1, rush: -0.1 },
+            yes: { half: 1, end: "robbed", text: "They weigh it in one hand. \u201CGo on, then,\u201D they say. \u201CNot that way. That way.\u201D" },
+            no: { half: 1, text: "They take it, and look at your boots." },
+            worth: 0.42,
+            wears: 0.2
+          },
+          {
+            id: "parry",
+            label: "Knock the weapon aside",
+            gaps: [1],
+            onAct: "bite",
+            base: 0.55,
+            stat: { dex: 0.05, str: 0.03 },
+            flags: { spear: 0.08 },
+            act: { shove: -0.15, jab: 0.06 },
+            yes: { will: -1.2, opening: 1, text: "You knock it wide, and for a moment there is nothing between you." },
+            no: { text: "You knock at it, and it was not there." },
+            worth: 0.82,
+            wears: 0.07
+          },
+          {
+            id: "behind",
+            label: "Get behind something",
+            gaps: [2, 3, 4],
+            onAct: "far",
+            base: 0.62,
+            stat: { dex: 0.04 },
+            flags: { woods: 0.25, hill: 0.2, below: 0.15, storm: 0.1 },
+            yes: { will: -0.5, text: "The stone goes by. They have to look for another." },
+            no: { text: "There is nothing to get behind." },
+            worth: 0.8,
+            wears: 0.05
+          },
+          {
+            id: "horn",
+            label: "Shout before they can blow",
+            hint: "\u201CWe know about the others!\u201D",
+            onAct: "will",
+            base: 0.6,
+            stat: { cha: 0.05 },
+            yes: { will: -1.5, text: "\u201CWe know about the others,\u201D you call. The horn stays where it is." },
+            no: { text: "You shout. It is a loud horn." },
+            worth: 0.8,
+            wears: 0.15
+          },
+          {
+            id: "spare",
+            label: "Take what they hold, and let them go",
+            when: "beaten",
+            base: 1,
+            least: 1,
+            yes: { end: "spared", text: "You hold out your hand for it, and step out of the way." },
+            worth: 2,
+            wears: 0
+          }
+        ],
+        ends: {
+          left: "The {it} has had enough. They walk off without their things, and do not look round.",
+          away: "You have put the {it} behind you. Keep moving.",
+          back: "You leave the {it} to it, and are back where you came from.",
+          fooled: "The {it} goes off to see about it. It will take them a while.",
+          passed: "You leave the {it} behind you, and go on the way you were going.",
+          ford: "The {it} stands on the bank and shouts at you. They are wearing the wrong boots for it.",
+          door: "The {it} stops outside, and spits, and goes.",
+          paid: "The {it} counts it twice, and lets you by.",
+          bought: "The {it} packs up and goes home, or says so. That post is empty.",
+          sent: "The {it} goes off to find somebody to complain to. That post is empty.",
+          joined: "Nobody here will lift a hand against you for a day.",
+          robbed: "The {it} lets you go, a good deal lighter.",
+          spared: "The {it} looks back once from the edge of the light. They will not be here again.",
+          peace: "The {it} is gone by morning. Nobody will see them here again.",
+          tended: "The {it} lets you see to it, and is ashamed, and goes.",
+          weary: "The {it} has shouted enough. They turn their back on you, and go and sit down.",
+          rest: "The {it} climbs out of it on the far side, and keeps on walking."
+        },
+        seals: ["left", "bought", "sent", "spared", "peace", "tended", "rest"],
+        callings: {
+          order: {
+            yes: { text: "One step back, blade out, and another. They find no way in." },
+            no: { text: "They come in under the blade, but the blade is there." }
+          },
+          warnshot: {
+            label: "Put a shot at their feet",
+            yes: { text: "It stands quivering between their boots. They look at it, and at you." },
+            no: { text: "\u201CMissed,\u201D they say." }
+          },
+          slip: { yes: { text: "You are there, and then you are not." }, no: { text: "They have not taken their eyes off you." } },
+          voice: {
+            add: 0.1,
+            yes: { text: "Somebody shouts their name from the dark behind them, and sounds hurt. They go to see." }
+          },
+          ward: {
+            add: -0.12,
+            yes: { text: "You draw a ring round you. They have been told about rings." },
+            no: { text: "You draw a ring. They step over it." }
+          },
+          double: {
+            label: "Send your likeness the other way",
+            yes: { text: "You run off to the left, looking anxious. They go after you. You stay where you are." }
+          },
+          glow: {
+            label: "Put a light behind them",
+            yes: { text: "A light goes up behind them. They turn round to see who has come." },
+            no: { text: "A light goes up behind them. \u201CThat is an old one,\u201D they say." }
+          },
+          god: {
+            yes: { text: "You say the name. They have an oath on that name themselves, from before all this." },
+            no: { text: "You say the name. They have not kept a feast day in years." }
+          },
+          kneel: {
+            label: "Kneel, and let them judge",
+            add: 0.08,
+            yes: {
+              text: "You kneel and lay down your staff. They look at each other: nobody has told them what to do about this."
+            },
+            no: { text: "You kneel. It saves them the trouble of reaching." }
+          },
+          tripline: {
+            label: "String your rope across their way",
+            yes: { text: "You pull the rope tight at the right moment. It is a long way down, in mail." },
+            no: { text: "They step over the rope. They have strung a few themselves." }
+          },
+          wide: {
+            label: "Go wide round them",
+            yes: { text: "You know how far a sentry looks, and how far they walk. You go round the edge of that." },
+            no: { text: "You go wide, and they go wider." }
+          },
+          gate: {
+            yes: { text: "You set your feet and do not give an inch. They have met walls that were easier." }
+          },
+          roar: {
+            label: "Roar in their face",
+            yes: { text: "You throw your arms wide and roar. They are not paid enough for this." },
+            no: { text: "You roar. They look at the state of your teeth." }
+          },
+          breath: {
+            yes: { text: "You let go of being afraid, and then of the rest. They have nobody there to be angry with." },
+            no: { text: "You breathe out, and think of your purse." }
+          },
+          read: {
+            label: "Read how they stand",
+            yes: { text: "The weight, the hands, what they look at and what they will not look at. You have hunted worse." },
+            no: { text: "You are still looking when they move." }
+          },
+          ahead: {
+            label: "Be where they will not step",
+            yes: { text: "You know their next step before they do, and are not there." },
+            no: { text: "They have learned something since the last one." }
+          },
+          lullaby: {
+            label: "Give them a song",
+            add: 0.05,
+            yes: { text: "You sing the one about the road home. Somebody joins in, badly. Nobody is looking at you." },
+            no: { text: "You sing. They know a ruder version." }
+          },
+          patter: {
+            add: 0.1,
+            yes: {
+              text: "You have something for sore feet, and a cousin in their village. They are still thinking about it when you have gone by."
+            },
+            no: { text: "You talk. They have been sold to before." }
+          },
+          vanish: {
+            yes: { text: "They look away for as long as a blink takes, and that is long enough." },
+            no: { text: "They do not blink." }
+          },
+          leaves: {
+            label: "Throw pepper-leaf at them",
+            yes: { text: "You crush the leaves and throw them. They have both hands to their eyes." }
+          },
+          tend: {
+            label: "See to what ails them",
+            yes: {
+              text: "You know what that cough is, and what is good for it. They let you, though they do not put the knife down."
+            },
+            no: { text: "You reach out, and they knock the hand away." }
+          },
+          roadsong: {
+            yes: { text: "You say the words and look at the road. They take their hats off, before they know it." },
+            no: { text: "You walk on. They stand where the road goes." }
+          },
+          tongue: {
+            label: "Talk to them of weather and lambs",
+            add: -0.06,
+            yes: {
+              text: "You ask how the lambing went, at home. They tell you. It is a while before they remember what they were at."
+            },
+            no: { text: "You talk of lambs. They never had any." }
+          },
+          smoke: {},
+          rockfall: {
+            yes: { text: "You knock out the one stone that held the others. They leave the place where those are going." }
+          },
+          dance: {
+            label: "Lead them a dance",
+            yes: { text: "You are on their left, and on their right, and behind them. They are getting tired of this." }
+          },
+          grave: {
+            label: "Tell them the day they will die",
+            yes: { text: "You lean close, and tell them the day. It is sooner than they thought, and it could be sooner still." },
+            no: { text: "You tell them the day. \u201CAs late as that?\u201D they say." }
+          },
+          hex: {
+            label: "Hex them",
+            yes: { text: "You point two fingers. Every buckle they have comes undone." },
+            no: { text: "You point two fingers. They have a charm for that, on a string." }
+          },
+          spring: {
+            yes: { text: "You strike the ground, and it opens like an eye. There is water between you, and mud to the knee." }
+          },
+          flare: {
+            label: "Open the lamp in their eyes",
+            yes: { text: "You throw the shutter open. Everything is white, and they are stumbling about in the middle of it." },
+            no: { text: "You throw the shutter open, and they had their head down." }
+          },
+          earth: {
+            label: "Throw earth in their eyes",
+            yes: { text: "You put a spadeful of earth between their eyes. They stand and claw at it." },
+            no: { text: "The earth goes over their shoulder." }
+          },
+          hole: {
+            yes: { text: "You are under the sods in the time it takes to say so. They walk over the top of you." },
+            no: { text: "You have dug down as far as your knees when they get there." }
+          }
+        }
+      }
+    }
+  };
+
   // src/content/encounters.js
   var encounters_default = {
     encounters: {
@@ -8145,7 +8960,9 @@
         [0, "a long shot"]
       ],
       untried: "untried",
+      guess: "as you read it",
       gaps: ["", "at arm\u2019s length", "a few steps off", "a stone\u2019s throw off", "well off"],
+      unseen: "You did not see it until now.",
       wills: ["", "It has almost had enough.", "It is of two minds.", "It means it.", "It is set on this."],
       acts: {
         watch: { text: "It stands and watches what you will do.", does: { will: -0.5 }, said: "It has not moved." },
@@ -12074,13 +12891,434 @@
     ]
   };
 
+  // src/content/felinegreat.js
+  var felinegreat_default = {
+    exact: {
+      // the dogs' committee: how they feel
+      "armed traveller": "dog with a stick",
+      "They have put the weapon down on its point, and lean on it.": "They have put the stick down, and are sitting on it.",
+      "They are listening, with one hand still where it was.": "They are listening, head on one side, stick still in mouth.",
+      "They stand in the way, and mean you to see it.": "They stand in the way, stick crosswise. Nobody can get by. Not even them.",
+      "They have looked at your pack, and at the empty road behind you.": "They have looked at your treats, and at the empty hall behind you.",
+      "The talking is over.": "The woofing is over. This is the big BOOF.",
+      "They look over their shoulder, and wish somebody else had come.": "They look over their shoulder, and wish Mum had come.",
+      "They are down on one knee, with an open hand held out.": "They have rolled over. That is a tummy.",
+      // what they are about to do
+      "One hand goes up: \u201CThat is far enough. What do you want here?\u201D": "One paw goes up: \u201CWoof! This is OUR hedge. State your sniff.\u201D",
+      "\u201CWell?\u201D": "\u201CWoof?\u201D",
+      "The weapon comes down until it points at your chest. They would rather not have to.": "The stick comes down until it points at your chest fluff. They would rather play fetch.",
+      "The point stops a hand\u2019s breadth from you, and stays there.": "The stick stops a whisker from you, and drips.",
+      "They are feeling for the horn on their belt: they mean to call the others.": "They are filling their lungs: they mean to set off every dog in the street.",
+      "The horn goes. Somebody answers it, not very far away, and they stand straighter.": "WOOF. Somebody woofs back, two gardens away, and they stand taller.",
+      "They are coming on, slowly, with the light behind them.": "They are coming on, slowly, tail going.",
+      "They are nearer now.": "They are nearer now. You can smell biscuit.",
+      "One arm goes back, with a stone in the hand.": "The head goes back, with a squeaky toy in it.",
+      "They throw.": "Squeak. Bonk.",
+      "The weight goes on to the front foot, and the breath goes in: they are about to rush you.": "Bottom up, elbows down: they are about to bounce you.",
+      "They rush you.": "They bounce you.",
+      "The shoulder says left and the feet say right: a blow is coming that is not where you will look for it.": "The nose says left and the tail says right: that lick is not coming from where you will look for it.",
+      "You look left. They are on your right.": "You look left. There is a tongue in your right ear.",
+      "Both hands go up and back, for one great swing.": "Both front paws go up, for one great BELLY FLOP.",
+      "The great swing comes down.": "The dog comes down.",
+      "The elbow is in and the point is low: a quick one, at your legs.": "The nose is low: a quick one, at your ankles.",
+      "A quick one, low.": "Boop, low.",
+      "The shoulder drops: it will be the shield, and not the blade.": "The shoulder drops: it will be the bottom, and not the nose.",
+      "The shield takes you in the chest.": "You are bumped off the sofa by a bottom.",
+      "They are weighing you up, and what you said.": "They are thinking about what you said. You can hear it.",
+      "They have not made up their mind.": "They are still thinking. One ear is up.",
+      "They mean to come over and talk, with the weapon the wrong way round.": "They mean to come over and be friends, stick first.",
+      "They ask where you are from. They have never been there.": "They ask where you nap. They have never been allowed up there.",
+      "They are looking past you for a way out of this.": "They are looking past you for the dog flap.",
+      "They back away.": "They back away, and pretend to sniff a post.",
+      "\u201CEnough,\u201D they say. \u201CTake it. Take it, and let me go.\u201D": "\u201CMercy,\u201D they say. \u201CTake the ball. Take it, and do not tell.\u201D",
+      "They wait to hear what you will do.": "They wait, on their back, paws folded.",
+      // what you do about it
+      "You go back a step at a time with your hands open, and they let you.": "You leave backwards, tail up, and they let you.",
+      "You go back a step, and they come with you.": "You go back a step, and they think this is a walk. They LOVE walks.",
+      "You run. So do they, and they know the ground.": "You run. So do they. This is the best day of their life.",
+      "You run until nobody is shouting any more.": "You run until nobody is woofing any more.",
+      "They are there before you.": "They are there before you, wagging.",
+      "You wade in to the waist and out on the far side.": "You go through the BATH and out on the far side. Nobody must know.",
+      "They get between you and the water.": "They are in the bath already. They like it. Dogs.",
+      "You scramble up on to a boulder. They have to look up at you now.": "Up on the wardrobe. They have to look up at you now, as is right.",
+      "You step aside, and they go by you, all elbows.": "You step aside, and they go by you, all ears, into the wall.",
+      "You step aside, and they have done this before.": "You step aside, and so do they. Oh. You are dancing.",
+      "Swing fire at them": "Wave the glow-mouse at them",
+      "You swing the flame between you. They give ground, white in the face.": "You wave the glow-mouse. They back off, and look for it on the ceiling.",
+      "You swing the flame. They wait for it to pass.": "You wave the glow-mouse. They wait for you to throw it.",
+      "You crack two stones together. It is the sound that they dream of.": "CLACK. It is the sound of the gate. They have to go and see.",
+      "You crack two stones together. They look at you with pity.": "Clack. They look at you with pity, and wag.",
+      "Throw water in their face": "Tip the water bowl on their face",
+      "You empty a skin in their face, and they scream as if it burned.": "Splosh. They think it is BATH DAY, and scream.",
+      "You empty a skin in their face. \u201CThank you,\u201D they say.": "Splosh. They lick it all off. \u201CThank you,\u201D they say.",
+      "You lie down like the dead. They make a sign with two fingers, and will not come near.": "You nap, extremely. They tiptoe round you. Never wake a sleeping cat; they learned that.",
+      "You lie down like the dead. They come to go through your pockets.": "You nap, extremely. They come to lick you better.",
+      "They have not taken their eyes off you.": "They have not taken their nose off you.",
+      "Ask them what this is about": "Ask them who is a good boy",
+      "\u201CNobody has asked us that before,\u201D they say, and tell you, at some length.": "\u201CIs it me?\u201D they say. \u201CIS IT ME?\u201D They tell you all about it, at some length.",
+      "You ask. \u201CIt is about you being here,\u201D they say.": "You ask. \u201CIt is not you,\u201D they say.",
+      "Offer them 8 coin": "Offer them 8 treats",
+      "8 coin": "8 treats",
+      "They bite each coin. \u201CWe were never here,\u201D they say.": "Crunch, crunch, crunch. \u201CWe were never here,\u201D they say, with crumbs.",
+      "They take the 8 coin. \u201CThat is for the asking,\u201D they say.": "Crunch. All 8. \u201CWhat treats?\u201D they say.",
+      "Say that their captain sent you": "Say that Mum is calling them in",
+      "\u201CYou are relieved,\u201D you say. They look at you, and at the sky, and pick up their bedding.": "\u201CDINNER,\u201D you say. They look at you, and at the sun, and are gone, basket and all.",
+      "\u201CDid he,\u201D they say. \u201CWhat is his name, then?\u201D": "\u201CIs she,\u201D they say. \u201CWhat does she smell of, then?\u201D",
+      "Say you would sooner be one of them": "Say \u201Cwoof\u201D",
+      "They laugh, and make room at the fire. Until this time tomorrow you are one of them.": "They sniff you, and make room in the basket. Until this time tomorrow you are a dog. Tell no one.",
+      "\u201CYou?\u201D they say.": "\u201CWoof,\u201D you say. \u201CYour accent is terrible,\u201D they say.",
+      "Say the whole town is behind you on the road": "Say every cat in the street is behind you",
+      "They look down the road for a long moment, and count.": "They look along the fence for a long moment, and count tails.",
+      "They look at the road behind you. There is nobody on it.": "They look along the fence. There is one pigeon on it.",
+      "Hand over your purse": "Hand over the treats",
+      "half your coin": "half your treats",
+      "They weigh it in one hand. \u201CGo on, then,\u201D they say. \u201CNot that way. That way.\u201D": "Crunch. \u201CGo on, then,\u201D they say. \u201CNot that way. That is where we buried it.\u201D",
+      "They take it, and look at your boots.": "Crunch. They look at your toe beans.",
+      "Knock the weapon aside": "Bap the stick away",
+      "You knock it wide, and for a moment there is nothing between you.": "BAP. The stick flies off, and for a moment they can think of nothing else.",
+      "You knock at it, and it was not there.": "You bap at it, and miss, and wash a paw as if you had meant to.",
+      "Get behind something": "Get behind the curtain",
+      "The stone goes by. They have to look for another.": "The toy goes by. They have to fetch it themselves.",
+      "There is nothing to get behind.": "Your tail is sticking out.",
+      "Shout before they can blow": "Meow before they can woof",
+      "\u201CWe know about the others!\u201D": "\u201CWe know about the shoes!\u201D",
+      "\u201CWe know about the others,\u201D you call. The horn stays where it is.": "\u201CWe know who ate the shoes,\u201D you call. The woof stays where it is.",
+      "You shout. It is a loud horn.": "You meow. It is a loud dog.",
+      "Take what they hold, and let them go": "Take the ball, and let them go",
+      "You hold out your hand for it, and step out of the way.": "You put one paw on the ball, and look the other way.",
+      "Nobody here will lift a hand against you for a day.": "Nobody here will sniff you for a day. You are family.",
+      // how each calling's own answers go with them
+      "One step back, blade out, and another. They find no way in.": "One sideways hop, claws out, and another. They cannot find the front of you.",
+      "They come in under the blade, but the blade is there.": "They come in under the claws, but there are more claws there.",
+      "Put a shot at their feet": "Launch a hairball at their feet",
+      "It stands quivering between their boots. They look at it, and at you.": "SPLAT, between their paws. They look at it, and want to eat it.",
+      "\u201CMissed,\u201D they say.": "\u201CAgain!\u201D they say.",
+      "You are there, and then you are not.": "You are there, and then you are liquid.",
+      "You draw a ring round you. They have been told about rings.": "You sit down in a ring. They have been told not to go in there.",
+      "You draw a ring. They step over it.": "You sit down in a ring. They sit down in it too.",
+      "Somebody shouts their name from the dark behind them, and sounds hurt. They go to see.": "Somebody calls \u201CWALKIES\u201D from behind the shed. They are gone.",
+      "Send your likeness the other way": "Send your shadow the other way",
+      "You run off to the left, looking anxious. They go after you. You stay where you are.": "You run off to the left, all tail. They go after you. You stay where you are, and wash.",
+      "Put a light behind them": "Put a red dot behind them",
+      "A light goes up behind them. They turn round to see who has come.": "A red dot, on the wall. Dogs may not know what it is, but they know that it is wrong.",
+      "A light goes up behind them. \u201CThat is an old one,\u201D they say.": "A red dot, on the wall. \u201CThat is a cat thing,\u201D they say.",
+      "You say the name. They have an oath on that name themselves, from before all this.": "You say the name. They have a biscuit shaped like that one.",
+      "You say the name. They have not kept a feast day in years.": "You say the name. \u201CIs it food?\u201D they say.",
+      "Kneel, and let them judge": "Loaf, and let them judge",
+      "You kneel and lay down your staff. They look at each other: nobody has told them what to do about this.": "You loaf. They look at each other: nobody has told them what to do about a loaf.",
+      "You kneel. It saves them the trouble of reaching.": "You loaf. It saves them the trouble of bending down to lick.",
+      "String your rope across their way": "String your wool across their way",
+      "You pull the rope tight at the right moment. It is a long way down, in mail.": "You pull the wool tight at the right moment. It is a long way down, for that many legs.",
+      "They step over the rope. They have strung a few themselves.": "They step over the wool. They are on a lead every day.",
+      "Go wide round them": "Go round by the fence",
+      "You know how far a sentry looks, and how far they walk. You go round the edge of that.": "You know how long the lead is. You go round the edge of that, slowly, tail up.",
+      "You go wide, and they go wider.": "You go round by the fence. There is no lead.",
+      "You set your feet and do not give an inch. They have met walls that were easier.": "You sit down in the doorway. They have met doors that were easier.",
+      "Roar in their face": "Yowl in their face",
+      "You throw your arms wide and roar. They are not paid enough for this.": "You yowl from the bottom of your tail. They do not get enough biscuits for this.",
+      "You roar. They look at the state of your teeth.": "You yowl. They can smell what you had for lunch.",
+      "You let go of being afraid, and then of the rest. They have nobody there to be angry with.": "You purr at nothing. There is nobody there to woof at, only a warm patch.",
+      "You breathe out, and think of your purse.": "You breathe out, and think of tuna.",
+      "Read how they stand": "Read their tail",
+      "The weight, the hands, what they look at and what they will not look at. You have hunted worse.": "High, left, wagging in circles. Dogs write everything on their tail.",
+      "You are still looking when they move.": "You are still reading when the tail knocks you over.",
+      "Be where they will not step": "Be on top of something",
+      "You know their next step before they do, and are not there.": "They bounce. You are on the shelf by then.",
+      "They have learned something since the last one.": "They have learned about shelves.",
+      "Give them a song": "Sing them the four-in-the-morning song",
+      "You sing the one about the road home. Somebody joins in, badly. Nobody is looking at you.": "You sing. Somebody howls along, badly. Nobody is looking at you.",
+      "You sing. They know a ruder version.": "You sing. Next door throws a slipper at you, and they fetch it.",
+      "You have something for sore feet, and a cousin in their village. They are still thinking about it when you have gone by.": "You have a very fine bone, back at the shop, half price. They are still dribbling when you have gone by.",
+      "You talk. They have been sold to before.": "You talk. They are sniffing the bag.",
+      "They look away for as long as a blink takes, and that is long enough.": "They look away for as long as a blink takes, and you are behind the curtain.",
+      "They do not blink.": "They do not blink. There is a crumb on you.",
+      "Throw pepper-leaf at them": "Throw catnip at them",
+      "You crush the leaves and throw them. They have both hands to their eyes.": "ACHOO. And again. ACHOO. Their ears turn inside out.",
+      "See to what ails them": "See to their paw",
+      "You know what that cough is, and what is good for it. They let you, though they do not put the knife down.": "It is a thorn. It is always a thorn. They let you, though they keep the stick in their mouth.",
+      "You reach out, and they knock the hand away.": "You reach out. That is the ticklish paw.",
+      "You say the words and look at the road. They take their hats off, before they know it.": "You say the words and look at the path. They sit, before they know it. GOOD dogs.",
+      "You walk on. They stand where the road goes.": "You stroll on. They are lying where the path goes.",
+      "Talk to them of weather and lambs": "Talk to them of squirrels",
+      "You ask how the lambing went, at home. They tell you. It is a while before they remember what they were at.": "You ask about the squirrel. They tell you. It is a while before they remember what they were at.",
+      "You talk of lambs. They never had any.": "You talk of squirrels. \u201CWHERE?\u201D they say, much too loudly.",
+      "You knock out the one stone that held the others. They leave the place where those are going.": "You push the one vase that held the others. They leave the place where those are going.",
+      "Lead them a dance": "Lead them round the sofa",
+      "You are on their left, and on their right, and behind them. They are getting tired of this.": "Left of the sofa, right of the sofa, on the sofa. Their tongue is hanging out.",
+      "Tell them the day they will die": "Tell them the day of the vet",
+      "You lean close, and tell them the day. It is sooner than they thought, and it could be sooner still.": "You lean close, and whisper it. It is Thursday. They go quite pale under the fur.",
+      "You tell them the day. \u201CAs late as that?\u201D they say.": "You tell them the day. \u201CShe gives BISCUITS,\u201D they say.",
+      "Hex them": "Give them the Evil Eye",
+      "You point two fingers. Every buckle they have comes undone.": "You stare. The collar falls off. They have never been so naked.",
+      "You point two fingers. They have a charm for that, on a string.": "You stare. They think you want to play.",
+      "You strike the ground, and it opens like an eye. There is water between you, and mud to the knee.": "You bap the tap. There is a puddle between you, and they must roll in it.",
+      "Open the lamp in their eyes": "Flash the big light at them",
+      "You throw the shutter open. Everything is white, and they are stumbling about in the middle of it.": "CLICK. Everything is white, and they are bumping about in the middle of it.",
+      "You throw the shutter open, and they had their head down.": "CLICK. They had their ears over their eyes.",
+      "Throw earth in their eyes": "Kick litter in their eyes",
+      "You put a spadeful of earth between their eyes. They stand and claw at it.": "You kick, back paws, full tray. They stand and sneeze.",
+      "The earth goes over their shoulder.": "The litter goes over their shoulder. You will be asked about that.",
+      "You are under the sods in the time it takes to say so. They walk over the top of you.": "You are under the rug in the time it takes to say so. They walk over the lump.",
+      "You have dug down as far as your knees when they get there.": "Your bottom is still sticking out of the rug when they get there.",
+      // the great ones: what they want
+      "It favours one shoulder, and licks at it. Something is broken off in there.": "It rattles on one side. There is a sock stuck in there.",
+      '"Somebody put a spear in it, the year it first came. Before that it took a sheep in spring and no more. It is the iron that makes it what it is."': '"It ate a sock, the year it first came. Before that it was quite a quiet one. It is the sock that makes it howl like that."',
+      "Draw the iron out of its shoulder": "Pull the sock out of it",
+      "You get both hands round the shaft, and pull. It screams. Then it is quiet, and lays its head against you, and goes.": "Both paws, and PULL. Out comes the sock, and then the other sock. It sighs, leans on you, and goes home.",
+      "You have your hands on it, and it throws you off.": "You have hold of the sock. It has hold of the other end.",
+      "You can count its ribs. It turns over the same few bones, one after another.": "Its bowl is empty. You can see the BOTTOM of the bowl. It is showing you.",
+      '"It is too old to catch anything that runs. My mother left it a bone at the wood\u2019s edge every seventh night, and it never touched us. Then she died."': '"It has never been fed. It says. It said so to my mother every evening, and she fed it every evening, and it never touched us."',
+      "You throw it {food}. It eats like something that has forgotten how, and looks to see if that was all.": "You drop it {food}. Gone. It looks at the bowl, and at you, and at the bowl.",
+      "It lies down, and gets up, and lies down again. It has not slept for a very long time.": "It goes round and round and cannot find how to lie. It has had no nap. NONE. Since breakfast.",
+      '"It cannot sleep. That is all that is wrong with it. You would be the same. Somebody ought to sing to it, but who would go up there and sing?"': '"It has missed its nap. That is all that is wrong with it. You would be the same. Somebody ought to purr at it, but who would go up there and purr?"',
+      "Sing it to sleep": "Purr it to sleep",
+      "You sing, not well. Its head goes down as if somebody had cut a string.": "You purr, like a small tractor. Its head goes down. Plop.",
+      "You sing until you have no more verses. It sleeps. There will be grass growing on it before it wakes.": "You purr until your chin buzzes. It sleeps. It will be a rug by the time it wakes.",
+      "You sing, and it opens one eye.": "You purr, and it opens one eye.",
+      "It keeps looking at one place on the skyline. It does not belong here, and knows it.": "It keeps looking at one cupboard. That is where it belongs, and it knows it.",
+      '"It came down with the great snow, and the pass shut behind it. It has been trying to go home ever since, and we have been throwing stones at it."': '"Somebody left it out, and the cupboard shut behind it. It has been trying to go home ever since, and we have been hissing at it."',
+      "Show it the way home": "Show it to its cupboard",
+      "You walk a little way, and point, and look round. It has come after you, and is looking where you point.": "You trot a little way, tail up, and look round. It is trundling after you.",
+      "You point. It looks for a long time. Then it goes by you, without hurry, the way you showed it.": "You sit down by the cupboard, and look at the door. It rolls past you, in among the brooms, and is home.",
+      "You point. It looks at your hand.": "You point. It looks at your paw. Everybody does.",
+      "It calls, once, and stops to listen. Nothing answers. It has the look of something that is used to that.": "It goes \u201Cmrow?\u201D, once, at a closed door, and listens. Nobody comes.",
+      '"There were two of them. They shot the other. You can hear it at night, calling, and then it is quiet, as if it was waiting."': '"There were two of them, and the other moved away. You can hear it at four in the morning, calling, and then it is quiet, as if it was waiting."',
+      "Answer its call": "Meow back",
+      "You call back, as near to it as you can get. It stands quite still.": "\u201CMrow,\u201D you say. It stands quite still.",
+      "You call, and it answers, and goes off over the hill to look for whoever that was. It sounds happy.": "\u201CMrow.\u201D \u201CMROW!\u201D It goes off over the garden wall to look for whoever that was. It sounds happy.",
+      "You call. That was not it at all.": "You meow. That was rude, apparently.",
+      // what the leaders want
+      "They begin to say something to the others, and are not listened to, and stop.": "They begin a woof, and are not listened to, and it ends as a \u201Cwuff\u201D.",
+      '"Nobody ever let that one finish a sentence, not from a child. I am not saying it is an excuse."': '"Nobody ever let that one finish a woof, not from a puppy. \u201CQUIET, REX.\u201D I am not saying it is an excuse."',
+      "Hear them out, to the end": "Let them woof, to the end",
+      "You put down your pack and ask how it began. They tell you. It takes some time, and they are not angry in the middle.": "You sit down and fold your paws. They woof it all, from the postman on. In the middle they are not even cross.",
+      "They come to the end, and find that there was nothing after it. \u201CWell,\u201D they say. \u201CThat was all, really.\u201D": "They come to the last woof, and there is none after it. \u201CWell,\u201D they say. \u201CThat was all, really.\u201D",
+      "You sit down to listen. They think that you are laughing at them.": "You sit down to listen. That is just how your face looks, but try telling them.",
+      "They are washing their hands again. They look at them for a long time afterwards.": "They have the Guilty Look: ears down, eyes up, bits of cushion all round.",
+      '"That one would come home tomorrow, if there were a home to come to. They think we would hang them. We might have, once."': '"That one would come home tomorrow. They think we are still cross about the cushion. We were, once."',
+      "Tell them they can go home": "Tell them nobody minds about the cushion",
+      "\u201CThey want you back,\u201D you say. \u201CThey told me so.\u201D They tell you to be quiet, and not as if they meant it.": "\u201CNobody is cross,\u201D you say. One ear comes up, and goes down again.",
+      "You tell them which lamp is still lit for them, and in whose window. They put it all down on the ground, and go.": "You tell them that the basket is still there, with the blanket in it. They put it all down, and go home, wagging lower than they need to.",
+      "\u201CYou are lying,\u201D they say. You are not sure that you are not.": "\u201CIt was a very good cushion,\u201D they say, and cannot look at you.",
+      "They count what is in the chest, and count it again, and it is not enough.": "They dig up all their bones, and count them, and there is one missing.",
+      '"It is debts. It was always debts. There is a man in another town who owns that one, down to the boots."': '"It is bones. It was always bones. There is a bulldog two streets off who owns that one, down to the collar."',
+      "Pay what they owe": "Pay the bulldog for them",
+      "15 coin": "15 treats",
+      "You count it out on a flat stone. They look at it as if it might fly away, and then they laugh, and are ten years younger.": "You push the treats across, one at a time, with one paw. They look at them as if they might fly away, and then they are a puppy again.",
+      "You count it out. They sweep it off the stone. \u201CWith what interest?\u201D they say.": "You push the treats across. Crunch. \u201CAnd the bulldog\u2019s?\u201D they say.",
+      "They have hung a cracked mirror on a pole, and are standing in front of it with their chin up.": "They are wearing a cone, and have decided that it is a crown.",
+      '"All that one ever wanted was for somebody to take their hat off. We laughed. We should have taken our hats off."': '"All that one ever wanted was to win the show. Best in Class, one time. We laughed. We should have clapped."',
+      "Bow, and call them by their title": "Bow, and call them Best in Show",
+      "You bow so low that you can see your own knees. There is a silence. \u201CYou may rise,\u201D they say.": "You do your longest stretch, chin on the floor. There is a silence. \u201CYou may get up,\u201D they say.",
+      "You ask them, on one knee, for what they have, as a gift to the people. Nobody has ever asked them for a gift. They give it, and leave like a king.": "You ask them, very politely, for the ball, as a gift to the street. Nobody has ever asked. They give it, and leave like a champion.",
+      "You bow. You bow a little too low, and they see it.": "You bow. Your bottom wiggles, and they see it.",
+      "Their lips are split, and the skins on the pegs are flat. They are too proud to send for water.": "Their bowl is dry, and they are lying next to it, sighing. They are too proud to bark for it.",
+      '"There is no water where they are. We know it, and we wait. I do not like it, if you want to know."': '"There is nothing in their bowl. We know it, and we sit here washing. I do not like it, if you want to know."',
+      "Share your water with them": "Share your bowl with them",
+      "1 water": "1 bowl",
+      "You hold out a full skin at arm\u2019s length. They drink, and look away while they do it.": "You push the bowl over with your nose. They slurp, and look away while they do it.",
+      "You give them the skin, and tell them where the spring is. You cannot very well fight somebody after that, and neither can they.": "You give them the bowl, and tell them which tap drips. You cannot very well hiss at somebody after that, and they cannot woof.",
+      "You hold out a skin, and they strike it out of your hand.": "You push the bowl over. They tip it over. That is YOUR trick.",
+      // the flaws
+      "It has walked into the same stone more than once, always with its left side: there is hair on it, and old blood. It does not see on that side.": "It has gone into the same table leg more than once, always with its left side: there is paint on it. It does not see on that side.",
+      "Keep to its blind side": "Sit where it cannot see you",
+      "You go round to the left, and it turns its good eye the wrong way. Its whole side is open to you.": "You go round to the left, and it looks for you on the right. Its whole side is there to be bapped.",
+      "You go round to the left. It can hear on that side.": "You go round to the left. Your bell tinkles.",
+      "Three deep prints and one that drags. It has a bad leg, and turns on the other three.": "Three straight tracks and one that wobbles. It has a bad wheel.",
+      "Make it turn on its bad leg": "Make it turn on its bad wheel",
+      "You go round it, faster than it can turn. The leg gives, and it is down on one side.": "Round, and round, and round. The wheel squeaks, and comes off.",
+      "You go round it. It has learned to turn the other way.": "Round you go. You are the one who gets dizzy.",
+      "It has lain down here, and there, and there again: every hundred steps it stops to get its breath.": "It has stopped here, and there, and there again: its bag is full, and it has no puff.",
+      "Let it wear itself out": "Let it run down",
+      "You are always one step further off than it thought. It stands with its head down, and heaves for air.": "You are always one cushion further off than it thought. It goes vrrr, vrr, vr.",
+      "You give a step, and another. It is not tired yet.": "You give a cushion, and another. It is not tired yet. You are.",
+      "Something it has shed, as thick as a boot sole, and worn through at one place: under the jaw, there is nothing there to stop a blade.": "A bit of its outside, thick as a doormat, and thin at one place: under the chin. Everybody has a spot there.",
+      "Get in under its jaw": "Get in under its chin",
+      "You go in under the jaw, where there is nothing to stop a blade, and it rears back with all of that bare to you.": "You get The Spot, under the chin. Its eyes close. One leg begins to thump.",
+      "You go in under the jaw, and the jaw comes down.": "You go for the chin, and get the teeth.",
+      "Two sets of boots left this place in the night, and did not come back. The others do not love whoever leads here.": "Two sets of paws went home in the night, and did not come back. The others do not love whoever is top dog here.",
+      "Talk past them, to the others": "Meow past them, at the others",
+      "\u201CWhat has this one ever done for you?\u201D you call out, over their shoulder. It goes very quiet back there. They have to turn round.": "\u201CWho ALWAYS gets the ball?\u201D you call out, over their shoulder. It goes very quiet back there. They have to turn round.",
+      "You call out to the others. It goes quiet back there, and stays quiet.": "You call out to the others. They are asleep.",
+      "Empty jars, and more empty jars. Somebody here is seldom sober after noon.": "Chewed mint, and more chewed mint. Somebody here has been at the catnip, and is not even a cat.",
+      "Keep them turning": "Keep them chasing their tail",
+      "You go round, and round the other way. They put out a hand for something to hold on to.": "You go round, and round the other way. They see their tail, and that is that.",
+      "You go round. They are drunk, but not so drunk as that.": "You go round. They know about that tail.",
+      "One boot worn down on the outside, and a crutch thrown away in the bushes. Somebody here has a bad knee, and hides it.": "Three paw prints and a dot. Somebody here is holding up a paw, for sympathy, and forgets which.",
+      "Kick at the bad knee": "Bap the bad paw",
+      "You kick, low and hard. The leg goes, and all of them after it.": "Bap. \u201COW,\u201D they say, and sit down on it.",
+      "You kick at it. They have had years to learn to stand so that you miss.": "You bap at it. It was the other paw today.",
+      "Charms on every bush, and salt across the path. Somebody here is afraid of every shadow.": "Blankets with somebody\u2019s nose print on the inside. Somebody here is afraid of thunder. And of balloons.",
+      "Look over their shoulder, and gasp": "Stare at the empty corner",
+      "You look past them, and let your mouth fall open. They have to turn and see. Of course they do.": "You stare at the empty corner, eyes like saucers. They have to turn and see. Of course they do.",
+      "You look past them, and gasp. They have seen a play before.": "You stare at the empty corner. They have lived with a cat before.",
+      // looking, watching, asking
+      "Look it over, and think": "Sit, and stare at it, and think",
+      "Look them over, and think": "Sit, and stare at them, and think",
+      "You did not see them until now.": "They were behind the bin.",
+      "They have almost had enough.": "They are thinking about dinner.",
+      "They are of two minds.": "One ear is up and one is down.",
+      "They mean it.": "They mean it. The tail has stopped.",
+      "They are set on this.": "They are as set on this as on a stick.",
+      "You make yourself look at it, all of it, as if you had the whole day.": "You sit, tail round your paws, and stare at all of it. You do have the whole day.",
+      "You look, and see teeth.": "You look, and forget what you were looking for.",
+      "You look, and see nothing but the blade.": "You look, and see nothing but the stick.",
+      "You make yourself look at them, all of them, as if you had the whole day.": "You sit, tail round your paws, and stare at every one of them. They begin to feel uncomfortable.",
+      "It has bared the place where it can be got at.": "There is the spot. Bap it NOW.",
+      "You know where to get at it.": "You know where its spot is.",
+      "It has warned you enough.": "It has grumbled enough.",
+      "They have told you enough times.": "They have woofed at you enough times.",
+      "It knows you again.": "It knows you again. You are that cat.",
+      "They know you again.": "They know you again. You are THAT cat.",
+      "nobody goes there for pleasure": "nobody naps there for pleasure",
+      "Look for signs of what lies near": "Sniff out what lies near",
+      "as you read it": "as you sniffed it",
+      "By now they will have noticed that you are not one of them.": "By now they will have noticed that you did not fetch it."
+    },
+    // the {names} have been filled in by the time these are read
+    lines: [
+      [
+        "You leave the (.+) to it, and are back where you came from\\.",
+        "You leave the $1 to it, and are back where you came from. You had seen enough."
+      ],
+      ["Give it (.+)", "Drop it $1"],
+      [
+        "You throw it (.+)\\. It eats like something that has forgotten how, and looks to see if that was all\\.",
+        "You drop it $1. Gone. It looks at the bowl, and at you, and at the bowl."
+      ],
+      [
+        "It takes (.+) out of your hand, as gently as a dog\\. Then it gets up, and goes to look for a better country\\.",
+        "It takes $1 out of your paw, as gently as a lady. Then it goes to look for a house with a better kitchen."
+      ],
+      [
+        "You throw it (.+)\\. It does not see it for looking at you\\.",
+        "You drop it $1. It sniffs, and scratches the floor to bury it."
+      ],
+      ["You throw down (.+)\\. They stop to see what it is worth, and you go\\.", "You drop $1. They stop to chew it, and you go."],
+      ["You throw down (.+)\\. \u201CAnd the rest,\u201D they say\\.", "You drop $1. They bring it back. \u201CAgain!\u201D they say."],
+      [
+        "You drop to one knee and set the (.+)\\. They run on to the point\\.",
+        "You sit down behind the $1. They run on to the pointy end, and yelp."
+      ],
+      ["You set the (.+), and they come in past the point\\.", "You sit down behind the $1, and they fetch it."],
+      ["Watch (.+) from here", "Stare at $1 from under something"],
+      [
+        "Nothing sings here, and nothing has grazed\\. Something large lies to the (.+), and it has left its signs all about\\.",
+        "No birds at the window, and the carpet is flat. Something large lives to the $1, and it has shed all over the place."
+      ],
+      [
+        "Boot marks, and a cold fire\\. There are people to the (.+) who would rather not be found\\.",
+        "Muddy paws, and a chewed slipper. There are dogs to the $1 who are pretending to be a bush."
+      ],
+      // how it ends: the great ones
+      [
+        "The (.+) has had enough of this place\\. It goes, and does not look round\\. It will not be back\\.",
+        "The $1 has had enough of this house. It goes, and leaves the door open. It will not be back."
+      ],
+      [
+        "You leave the (.+) its ground, and are back where you came from\\.",
+        "You leave the $1 its cushion, and are back where you came from. You did not want it anyway."
+      ],
+      [
+        "You have put the (.+) behind you\\. It will not come far from where it lies\\.",
+        "You have put the $1 behind you. It is plugged in, and will not come far."
+      ],
+      ["The (.+) stops, and goes back to where it lies\\.", "The $1 stops, and goes back to its corner."],
+      [
+        "The (.+) looks up at you for (.+), and goes back to where it lies\\.",
+        "The $1 looks up at you for $2, and goes back to its corner. You were only looking at the view."
+      ],
+      [
+        "The (.+) goes off after it\\. You have the place to yourself, for a while\\.",
+        "The $1 goes off after it. You have the whole sofa, for a while."
+      ],
+      [
+        "The (.+) is content with that, and lets you by\\.",
+        "The $1 is content with that, and lets you by. You did not say thank you."
+      ],
+      [
+        "The (.+) carries it off into a corner\\. You have the place to yourself, for a while\\.",
+        "The $1 carries it off under the bed. You have the whole sofa, for a while."
+      ],
+      [
+        "The (.+) is gone\\. Nobody will hear it here again\\.",
+        "The $1 is gone. The house is so quiet that you can hear the fridge."
+      ],
+      [
+        "The (.+) stops at the water, and goes back to where it lies\\.",
+        "The $1 stops at the bath, and goes back to its corner. Sensible."
+      ],
+      [
+        "The (.+) is tired of this\\. It turns its back on you, and lies down\\.",
+        "The $1 is tired of this. It turns its back on you, and washes."
+      ],
+      // below ground
+      [
+        "The (.+) turns away into the dark\\. It has had enough of you\\.",
+        "The $1 goes back under the bed. It has had enough of you."
+      ],
+      [
+        "You leave the (.+) its corner, and are back where you came from\\.",
+        "You leave the $1 its box, and are back where you came from."
+      ],
+      [
+        "You have put a bend and a wall between you and the (.+)\\. Keep moving\\.",
+        "You have put a sofa and a door between you and the $1. Keep the tail moving."
+      ],
+      ["The (.+) does not come on to the stair after you\\.", "The $1 does not do stairs."],
+      ["The (.+) goes off after it, down the wrong passage\\.", "The $1 goes off after it, behind the wrong sofa."],
+      ["The (.+) carries it off into a corner\\.", "The $1 carries it off under the bed."],
+      // the dogs' committee
+      [
+        "The (.+) has had enough\\. They walk off without their things, and do not look round\\.",
+        "The $1 has had enough. They walk off without the ball, and do not look round."
+      ],
+      [
+        "The (.+) goes off to see about it\\. It will take them a while\\.",
+        "The $1 goes off to sniff about it. It will take them a while."
+      ],
+      [
+        "The (.+) stands on the bank and shouts at you\\. They are wearing the wrong boots for it\\.",
+        "The $1 stands on the bath mat and woofs at you. They have only just been dried."
+      ],
+      ["The (.+) stops outside, and spits, and goes\\.", "The $1 does not fit through the cat flap."],
+      ["The (.+) counts it twice, and lets you by\\.", "The $1 sniffs it twice, and lets you by."],
+      [
+        "The (.+) packs up and goes home, or says so\\. That post is empty\\.",
+        "The $1 picks up the basket and goes home, or says so. That hedge is free."
+      ],
+      [
+        "The (.+) goes off to find somebody to complain to\\. That post is empty\\.",
+        "The $1 goes off to stand by an empty bowl. That hedge is free."
+      ],
+      ["The (.+) lets you go, a good deal lighter\\.", "The $1 lets you go, a good many treats lighter."],
+      [
+        "The (.+) looks back once from the edge of the light\\. They will not be here again\\.",
+        "The $1 looks back once from the gate, one ear up. They will not be here again."
+      ],
+      [
+        "The (.+) is gone by morning\\. Nobody will see them here again\\.",
+        "The $1 is gone by breakfast. Nobody will step in anything here again."
+      ],
+      ["The (.+) lets you see to it, and is ashamed, and goes\\.", "The $1 lets you lick it better, and is embarrassed, and goes."],
+      [
+        "The (.+) has shouted enough\\. They turn their back on you, and go and sit down\\.",
+        "The $1 has woofed enough. They go round three times, and lie down."
+      ],
+      [
+        "The (.+) climbs out of it on the far side, and keeps on walking\\.",
+        "The $1 climbs out of it on the far side, shakes, and keeps on walking."
+      ]
+    ]
+  };
+
   // src/content/feline.js
   var feline_default = {
     themes: [
       {
         id: "feline",
         name: "Super Feline Mode",
-        lines: felinebeasts_default.lines.concat(felinegame_default.lines, felinecallings_default.lines, felinepacks_default.lines, felinevoice_default.lines),
+        lines: felinebeasts_default.lines.concat(felinegame_default.lines, felinecallings_default.lines, felinepacks_default.lines, felinegreat_default.lines, felinevoice_default.lines),
         // whole lines in a cat's own words (felinevoice.js)
         quips: felinevoice_default.quips,
         // the cat's inner monologue, shown by the view
@@ -12128,6 +13366,7 @@
           ...felinegame_default.exact,
           ...felinecallings_default.exact,
           ...felinepacks_default.exact,
+          ...felinegreat_default.exact,
           "Far Beacon": "Far Red Dot",
           // meetings with creatures (C12): the buttons, what the foe shows, its moods, and what it leaves
           "Back away slowly": "Leave backwards, as if it was your idea",
@@ -13388,6 +14627,8 @@
     residents_default,
     beasts_default,
     packs_default,
+    great_default,
+    foes_default,
     encounters_default,
     callings_default,
     kinds_default,
@@ -13456,7 +14697,12 @@
     if (s.log.length > 80) s.log.shift();
   });
   var say = (s, msg, tone2) => emit(s, "log", { msg, tone: tone2 });
-  var aOrAn = (word2, cap3) => /^the /i.test(word2) ? (cap3 ? "T" : "t") + word2.slice(1) : ((/^[aeiou]/i.test(word2) ? "an " : "a ") + word2).replace(/^a/, cap3 ? "A" : "a");
+  var theName = (word2, cap3) => {
+    if (C.plots.proper.includes(word2)) return word2;
+    const t2 = /^the /i.test(word2) ? word2 : "the " + word2;
+    return cap3 ? "T" + t2.slice(1) : "t" + t2.slice(1);
+  };
+  var aOrAn = (word2, cap3) => C.plots.proper.includes(word2) ? word2 : /^the /i.test(word2) ? (cap3 ? "T" : "t") + word2.slice(1) : ((/^[aeiou]/i.test(word2) ? "an " : "a ") + word2).replace(/^a/, cap3 ? "A" : "a");
   function clock(s) {
     const m = START + s.time;
     const mod = m % 1440;
@@ -13757,8 +15003,8 @@
     return out;
   }
   function coolDown(s) {
-    const near3 = nearIds(s);
-    for (const id in s.areas) if (!near3.has(id) && s.areas[id].map) freezeMap(s.areas[id].map);
+    const near4 = nearIds(s);
+    for (const id in s.areas) if (!near4.has(id) && s.areas[id].map) freezeMap(s.areas[id].map);
   }
   function enterArea(s, id, rec, at2) {
     if (!s.areas[id]) s.areas[id] = Object.assign({ id }, rec);
@@ -13907,6 +15153,7 @@
   var MEETINGS = [];
   var ANSWERS = [];
   var SHOWS = [];
+  var TALK_MORE = [];
   var SWITCHES = [];
   var liveOff = (off) => {
     const o = {};
@@ -14494,8 +15741,8 @@
   }
   function speciesFor(s, biomeId) {
     if (!s.speciesByBiome[biomeId]) {
-      const made2 = makeSpecies(s, stream(s.seed, "species:" + biomeId), biomeId);
-      s.speciesByBiome[biomeId] = made2.map((sp) => s.species.push(sp) - 1);
+      const made3 = makeSpecies(s, stream(s.seed, "species:" + biomeId), biomeId);
+      s.speciesByBiome[biomeId] = made3.map((sp) => s.species.push(sp) - 1);
     }
     return s.speciesByBiome[biomeId];
   }
@@ -14577,9 +15824,10 @@
     o = o || {};
     const c = foe(s), sp = spOf(s, c), wp = weaponOf(s), sc = scores(s.char), ab = wp.w.finesse || o.ranged ? Math.max(amod(sc.dex), amod(sc.str)) : amod(sc.str), d20 = roll(s, 1, 20), tot = d20 + prof(s) + ab + stat(s, "hit", 0) + (o.hit || 0);
     if (d20 === 1 || d20 !== 20 && tot < c.ac) {
-      clog(s, "You miss the " + sp.name + ".");
+      clog(s, "You miss " + theName(sp.name) + ".");
       return false;
     }
+    if (s.combat.open === 2) o.double = true;
     let dmg = Math.max(1, roll(s, wp.w.dice[0], wp.w.dice[1]) + ab + stat(s, "dmg", 0) + (o.dmg || 0));
     if (d20 === 20) dmg += roll(s, wp.w.dice[0], wp.w.dice[1]);
     if (o.double) dmg *= 2;
@@ -14587,7 +15835,7 @@
       s,
       c,
       dmg,
-      (d20 === 20 ? "A perfect blow: you hit" : o.double ? "You strike from its blind side:" : "You hit") + " the " + sp.name
+      (d20 === 20 ? "A perfect blow: you hit" : o.double ? "You strike from its blind side:" : "You hit") + " " + theName(sp.name)
     );
     return true;
   }
@@ -14598,7 +15846,7 @@
     if (c.hp > 0 && spc.fleesAt && c.hp < c.hpMax * spc.fleesAt && !c.key && !c.warden) {
       s.combat = null;
       gone(s, c);
-      say(s, lead + " for " + dmg + ". The " + sp.name + " turns tail and is gone.", "good");
+      say(s, lead + " for " + dmg + ". " + theName(sp.name, true) + " turns tail and is gone.", "good");
       gainXp(s, Math.round(formOf(s, c).xp * c.tier / 2));
       return;
     }
@@ -14610,7 +15858,7 @@
     s.combat = null;
     emit(s, "killed", { sp: c.sp, tier: c.tier, c });
     gone(s, c);
-    say(s, lead + " for " + dmg + ". The " + sp.name + " is dead. " + xp + " experience.", "good");
+    say(s, lead + " for " + dmg + ". " + theName(sp.name, true) + " is dead. " + xp + " experience.", "good");
     if (c.game) return gainXp(s, xp);
     if (sp.rare === "gilded" || srand(s) < 0.25) {
       const it2 = genItem(s, sp.rare === "gilded" ? { relic: true, noConsumables: true } : { onlyConsumables: true });
@@ -14620,19 +15868,22 @@
     const n = c.tier * roll(s, 1, 6) + (spc.coin || 0);
     s.player.coin += n;
     say(s, "You find " + n + " coin on it.");
+    spoils(s, c, "is dead");
+    gainXp(s, xp);
+  }
+  function spoils(s, c, how) {
     if (c.key) {
       const k = makeItem(s, "key", null, null, true);
       k.label = "Key to the " + s.quest.vault.name;
       depotHere(s, true).items.push(k);
       say(s, "In its lair lies the key to the " + s.quest.vault.name + ". Open Pack to take it.", "good");
     }
-    if (c.warden)
+    if (c.warden && areaRec(s).kind === "vault")
       say(
         s,
-        "The warden of the " + s.quest.vault.name + " is dead. Nothing stands between you and the " + s.quest.relic + ".",
+        "The warden of the " + s.quest.vault.name + " " + how + ". Nothing stands between you and the " + s.quest.relic + ".",
         "good"
       );
-    gainXp(s, xp);
   }
   var met = (s) => s.combat && s.combat.enc ? MEETINGS[0] : null;
   function enemyTurn(s) {
@@ -14644,7 +15895,7 @@
     if (!c || s.over) return;
     if (s.combat.cowed > 0) {
       s.combat.cowed--;
-      clog(s, "The " + spOf(s, c).name + " keeps its distance.");
+      clog(s, theName(spOf(s, c).name, true) + " keeps its distance.");
       return;
     }
     const spc = specialOf(s, spOf(s, c));
@@ -14655,7 +15906,7 @@
   function enemyBlow(s, c) {
     const spc = specialOf(s, spOf(s, c)), sp = spOf(s, c), f2 = formOf(s, c), p = s.player, d20 = roll(s, 1, 20);
     if (d20 === 1 || d20 !== 20 && d20 + c.hit + (s.combat && s.combat.sure || 0) < playerAC(s)) {
-      clog(s, "The " + sp.name + " misses you.");
+      clog(s, theName(sp.name, true) + " misses you.");
       return;
     }
     let dmg = Math.max(1, roll(s, f2.dice[0], f2.dice[1]) + c.add) + (s.combat && s.combat.extra || 0);
@@ -14690,10 +15941,10 @@
       p.hp = 0;
       s.over = { won: false, cause: "slain", by: sp.name };
       s.combat = null;
-      say(s, "The " + sp.name + " hits you for " + dmg + ". You fall.", "bad");
+      say(s, theName(sp.name, true) + " hits you for " + dmg + ". You fall.", "bad");
       return;
     }
-    clog(s, "The " + sp.name + " hits you for " + dmg + "." + extra, "bad");
+    clog(s, theName(sp.name, true) + " hits you for " + dmg + "." + extra, "bad");
   }
   var turn = (s, fn) => {
     if (!s.combat || s.over) return false;
@@ -14725,7 +15976,7 @@
     p.mana -= 2;
     const d20 = roll(s, 1, 20);
     if (d20 === 1 || d20 + prof(s) + im + 2 < c.ac) clog(s, "Your firebolt goes wide.");
-    else hurt(s, c, roll(s, 2, 6) + Math.max(0, im), "Your firebolt burns the " + sp.name);
+    else hurt(s, c, roll(s, 2, 6) + Math.max(0, im), "Your firebolt burns " + theName(sp.name));
   });
   var smite = (s) => turn(s, () => {
     const p = s.player, c = foe(s);
@@ -14778,10 +16029,10 @@
     if (srand(s) < ch) {
       c.cool = 5;
       s.combat = null;
-      say(s, "You break away from the " + sp.name + ". Keep moving.", "good");
+      say(s, "You break away from " + theName(sp.name) + ". Keep moving.", "good");
       return true;
     }
-    clog(s, "You cannot shake the " + sp.name + ".", "bad");
+    clog(s, "You cannot shake " + theName(sp.name) + ".", "bad");
     s.combat.round++;
     enemyTurn(s);
     return true;
@@ -14817,7 +16068,7 @@
         if (sp.rare === "docile") {
           if (!c.greeted) {
             c.greeted = true;
-            say(s, "The " + sp.name + " lets you pass within arm's reach.");
+            say(s, theName(sp.name, true) + " lets you pass within arm's reach.");
           }
         } else startCombat(s, c, moved);
       }
@@ -15129,7 +16380,7 @@
       };
     if (q.key === "beast") {
       const b = beastOf(s);
-      return b ? { text: "Kill the " + spOf(s, b.c).name + ", which has the key", dir: toWorld(b) } : { text: "Take the key from the lair", dir: null };
+      return b ? { text: "Get the key from " + theName(spOf(s, b.c).name), dir: toWorld(b) } : { text: "Take the key from the lair", dir: null };
     }
     if (q.key === "ruin") return { text: "Search the ruin where the key lies", dir: toWorld(keyRuin(s)) };
     return { text: "Find the key to the " + vaultName, dir: null };
@@ -17148,14 +18399,14 @@
     return false;
   }
   function tryErrand(s) {
-    const pick = (a) => a[Math.floor(srand(s) * a.length)], X20 = E(), home = s.areas[townArea(s)] || s.world.home, near3 = [];
+    const pick = (a) => a[Math.floor(srand(s) * a.length)], X20 = E(), home = s.areas[townArea(s)] || s.world.home, near4 = [];
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
         const id = ensureRegion(s, wrap(home.cx + dx, s.world.cols), wrap(home.cy + dy, s.world.rows)).id;
-        if (id !== townArea(s) && mapOf2(s, id) && !near3.includes(id)) near3.push(id);
+        if (id !== townArea(s) && mapOf2(s, id) && !near4.includes(id)) near4.push(id);
       }
-    if (!near3.length) return false;
-    const kind2 = pick(X20.kinds), area = pick(near3), m = mapOf2(s, area), rec = s.areas[area], liar = srand(s) < X20.liarChance, giver = pick(X20.givers) + (liar ? " " + pick(X20.tells) : ""), reward = kind2.reward[0] + Math.floor(srand(s) * (kind2.reward[1] - kind2.reward[0] + 1)), e = { kind: kind2.id, area, liar, giver, reward, done: false };
+    if (!near4.length) return false;
+    const kind2 = pick(X20.kinds), area = pick(near4), m = mapOf2(s, area), rec = s.areas[area], liar = srand(s) < X20.liarChance, giver = pick(X20.givers) + (liar ? " " + pick(X20.tells) : ""), reward = kind2.reward[0] + Math.floor(srand(s) * (kind2.reward[1] - kind2.reward[0] + 1)), e = { kind: kind2.id, area, liar, giver, reward, done: false };
     let fill5 = { region: byId(C.biomes, rec.biome).name, reward };
     if (kind2.id === "slay") {
       const live3 = m.creatures.filter((c2) => !s.species[c2.sp].rare || s.species[c2.sp].rare !== "docile");
@@ -17522,7 +18773,7 @@
   NOTES.push(
     (s) => s.species.filter((sp) => sp.unique && sp.met).map((sp) => ({
       label: "The " + sp.name,
-      text: sp.dead ? "Dead. Its hoard was in its cave." : "The only one of its kind, lying on a hoard in a cave."
+      text: sp.dead ? "Gone. Its hoard was in its cave." : "The only one of its kind, lying on a hoard in a cave."
     }))
   );
 
@@ -17627,7 +18878,7 @@
         }
       }
     lots.sort((a, b) => a.dist - b.dist || (a.arm === "N" ? -1 : 0));
-    const names = byId(C.races, s.town.race).names.slice(), taken = /* @__PURE__ */ new Set([s.town.elder, s.town.merchant]), nameOf = () => {
+    const names = byId(C.races, s.town.race).names.slice(), taken = /* @__PURE__ */ new Set([s.town.elder, s.town.merchant]), nameOf2 = () => {
       const free2 = names.filter((n2) => !taken.has(n2)), n = free2.length ? pick(free2) : pick(names) + " the Younger";
       taken.add(n);
       return n;
@@ -17642,7 +18893,7 @@
       { kind: "elder" },
       { kind: "inn" },
       { kind: "shop" },
-      ...s.town.services.map((id) => ({ kind: id, name: nameOf(), role: byId(X20.services, id).role }))
+      ...s.town.services.map((id) => ({ kind: id, name: nameOf2(), role: byId(X20.services, id).role }))
     ];
     let li = 0;
     for (const q of queue) if (order[li]) build2(order[li++], q);
@@ -17662,7 +18913,7 @@
       let nearDoor = false;
       for (const key3 in sites) if (Math.abs(key3 % W - x) + Math.abs(Math.floor(key3 / W) - y) <= 1) nearDoor = true;
       if (nearDoor) continue;
-      sites[k] = { kind: "folk", seen: true, name: nameOf(), role: pick(X20.folkRoles) };
+      sites[k] = { kind: "folk", seen: true, name: nameOf2(), role: pick(X20.folkRoles) };
       n++;
     }
     if (walled) {
@@ -18042,10 +19293,10 @@
       } else if (k === "table") {
         const seat = o.grade >= 1 ? "chair" : "stool", across = ry === 0 ? [0, 1] : [1, 0];
         for (const sg of [-1, 1]) {
-          const nx = t2.x + across[0] * sg, ny = t2.y + across[1] * sg, nk = idx(nx, ny), near3 = nx >= 0 && ny >= 0 && nx < W && ny < H && room.tiles.includes(nk) && !used.has(nk) && !room.wallSide(nk);
-          if (near3) used.add(nk);
-          const off = near3 ? -(1 - (0.375 + 0.3) / ts) * sg : (0.375 + 0.25) / ts * sg;
-          put5(seat, near3 ? nk : tile, across[0] * off, across[1] * off, 0, Math.atan2(-across[0] * sg, -across[1] * sg));
+          const nx = t2.x + across[0] * sg, ny = t2.y + across[1] * sg, nk = idx(nx, ny), near4 = nx >= 0 && ny >= 0 && nx < W && ny < H && room.tiles.includes(nk) && !used.has(nk) && !room.wallSide(nk);
+          if (near4) used.add(nk);
+          const off = near4 ? -(1 - (0.375 + 0.3) / ts) * sg : (0.375 + 0.25) / ts * sg;
+          put5(seat, near4 ? nk : tile, across[0] * off, across[1] * off, 0, Math.atan2(-across[0] * sg, -across[1] * sg));
         }
       }
     }
@@ -18212,8 +19463,8 @@
   }
   ACTIONS.push((s, st, a) => {
     if (s.combat) return;
-    const near3 = thingsInReach(s);
-    for (const t2 of near3.slice(0, 3)) {
+    const near4 = thingsInReach(s);
+    for (const t2 of near4.slice(0, 3)) {
       const kd = kindOf2(t2.k);
       a.push({ id: "takeThing", arg: t2.id, label: "Take the " + plainName(t2.k, t2, peopleName(s)), hint: kd.wt + " wt" });
     }
@@ -18239,7 +19490,7 @@
     return U().buildings[kind2] || X3().buildings[kind2] || X3().buildings.house;
   }
   function furnishByUse(s, spec, room, o, out) {
-    const r = o.r, ts = o.ts, used = /* @__PURE__ */ new Set(), surf = [], slot2 = {}, inRoom = new Set(room.tiles), door = room.door !== void 0 && room.door !== null ? room.door : room.tiles[0], dx0 = door % W, dy0 = Math.floor(door / W), far = (k) => Math.abs(k % W - dx0) + Math.abs(Math.floor(k / W) - dy0), G4 = U().groups, NEAR = U().near, FLOORISH = new Set(U().floor), gone2 = o.abandoned ? U().abandoned.gone : 0;
+    const r = o.r, ts = o.ts, used = /* @__PURE__ */ new Set(), surf = [], slot2 = {}, inRoom = new Set(room.tiles), door = room.door !== void 0 && room.door !== null ? room.door : room.tiles[0], dx0 = door % W, dy0 = Math.floor(door / W), far = (k) => Math.abs(k % W - dx0) + Math.abs(Math.floor(k / W) - dy0), G5 = U().groups, NEAR = U().near, FLOORISH = new Set(U().floor), gone2 = o.abandoned ? U().abandoned.gone : 0;
     for (const k of room.tiles) if (far(k) <= 1) used.add(k);
     const put5 = (k, tile, px, pz, h, ry, extra) => {
       const n2 = slot2[tile] = (slot2[tile] || 0) + 1, kd = kindOf2(k), t2 = {
@@ -18404,7 +19655,7 @@
       }
     }
     for (const t2 of placed.slice()) {
-      for (const [k, ch, where] of G4[t2.k] || []) {
+      for (const [k, ch, where] of G5[t2.k] || []) {
         if (!(r() < ch)) continue;
         if (o.abandoned && k === "icon") continue;
         const tk = kindOf2(k);
@@ -19965,7 +21216,7 @@
       indoors: interiorsOn(s, townId2)
     }, bs = buildingsOf(s, townId2), race = byId(C.races, t2.race), names = race.names.concat(X6().names[HARD.some((h) => t2.race.includes(h)) ? "hard" : "soft"]), taken = /* @__PURE__ */ new Set([t2.elder, t2.merchant]), site = (b) => b.door && map.sites[idx(b.door.ox, b.door.oy)] || {};
     for (const b of bs) if (site(b).name) taken.add(site(b).name);
-    const nameOf = () => {
+    const nameOf2 = () => {
       for (let i = 0; i < 40; i++) {
         const n = pick(names);
         if (!taken.has(n)) return taken.add(n), n;
@@ -19989,12 +21240,12 @@
     const lived = bs.filter((b) => b.kind === "house" && (!F2.indoors || !houseLayout(s, townId2, b).empty)), free2 = lived.slice(), ROOMY = ["elder", "inn", "healer", "shop", "trainer"];
     for (const b of bs) {
       if (b.kind === "house" || !X6().keepers[b.kind]) continue;
-      const roomy = ROOMY.includes(b.kind), home = roomy || free2.length < 2 ? b : free2.shift(), name = b.kind === "elder" ? t2.elder : b.kind === "shop" ? t2.merchant : site(b).name || nameOf(), job = X6().keepers[b.kind];
+      const roomy = ROOMY.includes(b.kind), home = roomy || free2.length < 2 ? b : free2.shift(), name = b.kind === "elder" ? t2.elder : b.kind === "shop" ? t2.merchant : site(b).name || nameOf2(), job = X6().keepers[b.kind];
       family(home, { name, age: b.kind === "elder" ? "old" : "grown", job, keeper: b.kind, work: b.id, role: job.name });
     }
     for (const b of free2) {
       const job = trade();
-      family(b, { name: nameOf(), age: "grown", job, role: job.name });
+      family(b, { name: nameOf2(), age: "grown", job, role: job.name });
     }
     function family(home, head) {
       const h = add(home, 0, head), small = head.keeper && head.keeper !== "inn" && home.id === head.work;
@@ -20003,7 +21254,7 @@
       if (r() < (small ? 0.35 : 0.8)) {
         const job = head.keeper === "inn" ? head.job : trade();
         add(home, i++, {
-          name: nameOf(),
+          name: nameOf2(),
           age: h.age,
           rel: "spouse",
           job,
@@ -20012,10 +21263,10 @@
       }
       if (h.age !== "old")
         for (let n = small ? Math.floor(r() * 2) : Math.floor(r() * 3.2); n > 0; n--)
-          add(home, i++, { name: nameOf(), age: "child", rel: "child", job: null, role: "a child" });
+          add(home, i++, { name: nameOf2(), age: "child", rel: "child", job: null, role: "a child" });
       if (r() < (small ? 0.12 : 0.34))
         add(home, i++, {
-          name: nameOf(),
+          name: nameOf2(),
           age: "old",
           rel: "parent",
           job: X6().elders[0],
@@ -20082,10 +21333,10 @@
         );
       } else if (t2.k === "cot") out.beds.push(from(t2, 0, 0, { h: 0.45, ry: t2.ry, pose: "lie" }));
       else if (["chair", "stool", "bench"].includes(t2.k)) {
-        const tx = t2.x + t2.px, tz = t2.y + t2.pz, tb = tables.map((b) => [Math.hypot(b.x + b.px - tx, b.y + b.pz - tz), b]).sort((a, b) => a[0] - b[0])[0], near3 = tb && tb[0] < 2.2, ry = near3 ? t2.k === "bench" ? t2.ry + (Math.sin(t2.ry) * (tb[1].x + tb[1].px - tx) + Math.cos(t2.ry) * (tb[1].y + tb[1].pz - tz) < 0 ? Math.PI : 0) : t2.ry : t2.ry, h = kindOf2(t2.k).top;
+        const tx = t2.x + t2.px, tz = t2.y + t2.pz, tb = tables.map((b) => [Math.hypot(b.x + b.px - tx, b.y + b.pz - tz), b]).sort((a, b) => a[0] - b[0])[0], near4 = tb && tb[0] < 2.2, ry = near4 ? t2.k === "bench" ? t2.ry + (Math.sin(t2.ry) * (tb[1].x + tb[1].px - tx) + Math.cos(t2.ry) * (tb[1].y + tb[1].pz - tz) < 0 ? Math.PI : 0) : t2.ry : t2.ry, h = kindOf2(t2.k).top;
         const at2 = (a) => from(t2, 0, a, { h, ry, pose: "sit" });
         const list2 = t2.k === "bench" ? [at2(0.3), at2(-0.3)] : [at2(0)];
-        (near3 ? out.table : out.hearth).push(...list2);
+        (near4 ? out.table : out.hearth).push(...list2);
       } else if (t2.k === "hearth" || t2.k === "stove") {
         for (const a of [0.55, -0.55]) {
           const q = from(t2, 1.15, a, { pose: "warm" });
@@ -20555,7 +21806,6 @@
     const sp = (s.species || []).filter((x) => !x.named && x.rare !== "docile");
     return sp.length ? pickBy(sp, hash(p.seed, "beast")).name : "wolves";
   };
-  var TALK_MORE = [];
   var WITH = null;
   var withWhom = (s) => {
     if (!WITH || WITH.time !== s.time || WITH.area !== s.area) return null;
@@ -21358,7 +22608,7 @@
     buildArea(s, s.areas[n.id]);
     return s.areas[n.id].map;
   }
-  function spot(m, r, hw, hd, near3) {
+  function spot(m, r, hw, hd, near4) {
     let best = null;
     for (let t2 = 0; t2 < 600; t2++) {
       const x = 3 + hw + Math.floor(r() * (W - 6 - 2 * hw)), y = 3 + hw + Math.floor(r() * (H - 6 - hw - hd));
@@ -21369,8 +22619,8 @@
           if (m.sites[k] || inner2 && (m.terrain[k] === 2 || m.terrain[k] >= 4)) ok = false;
         }
       if (ok) {
-        if (!near3) return { x, y };
-        if (!best || Math.abs(x - near3.x) + Math.abs(y - near3.y) < Math.abs(best.x - near3.x) + Math.abs(best.y - near3.y))
+        if (!near4) return { x, y };
+        if (!best || Math.abs(x - near4.x) + Math.abs(y - near4.y) < Math.abs(best.x - near4.x) + Math.abs(best.y - near4.y))
           best = { x, y };
       }
     }
@@ -21386,8 +22636,8 @@
     m.creatures = m.creatures.filter((c) => Math.max(Math.abs(c.x - x), Math.abs(c.y - y)) > hw + 3);
   }
   on("worldBorn", (s, d) => {
-    const r = stream(s.seed, "plot"), near3 = neighbours(s);
-    if (!near3.length) return;
+    const r = stream(s.seed, "plot"), near4 = neighbours(s);
+    if (!near4.length) return;
     const side2 = (c) => [
       [1, 0],
       [-1, 0],
@@ -21401,10 +22651,10 @@
     let prev2 = s.world.home;
     for (let n = 0; n < 4; n++) {
       const fresh3 = (list2) => list2.filter((o) => o.id !== HOME && !chain2.some((c) => c.id === o.id));
-      let opts = fresh3(side2(prev2)).filter((o) => near3.some((n2) => n2.id === o.id));
+      let opts = fresh3(side2(prev2)).filter((o) => near4.some((n2) => n2.id === o.id));
       if (!opts.length) opts = fresh3(side2(prev2));
-      if (!opts.length) opts = fresh3(near3);
-      if (!opts.length) opts = near3;
+      if (!opts.length) opts = fresh3(near4);
+      if (!opts.length) opts = near4;
       const pick = opts[Math.floor(r() * opts.length)];
       chain2.push(pick);
       prev2 = pick;
@@ -21524,10 +22774,10 @@
         for (let i = -rad; i <= rad; i++) {
           const x = x0 + i, y = y0 + j, k = idx(x, y);
           if (x < 2 || y < 2 || x > W - 3 || y > H - 3 || m.sites[k] || m.terrain[k] === 2 || m.terrain[k] >= 4) continue;
-          let near3 = false;
+          let near4 = false;
           for (const key3 in m.sites)
-            if (m.sites[key3].kind === "town" && Math.abs(key3 % W - x) <= 3 && Math.abs(Math.floor(key3 / W) - y) <= 4) near3 = true;
-          if (near3) continue;
+            if (m.sites[key3].kind === "town" && Math.abs(key3 % W - x) <= 3 && Math.abs(Math.floor(key3 / W) - y) <= 4) near4 = true;
+          if (near4) continue;
           m.sites[k] = { kind: "spring", foul: false, known: known2, sure: true, seen: known2 };
           if (known2) {
             for (let b = -1; b <= 1; b++)
@@ -21539,13 +22789,13 @@
 
   // src/rules/moretowns.js
   var M = () => C.moreTowns;
-  function addTown(s, cx, cy, r, near3) {
+  function addTown(s, cx, cy, r, near4) {
     const rec = ensureRegion(s, cx, cy);
     if (rec.id === HOME || rec.id === s.area || townInRegion(s, rec.id)) return null;
     const m = rec.map, keeps = (p2) => !m.creatures.some((c) => (c.key || c.lair) && Math.max(Math.abs(c.x - p2.x), Math.abs(c.y - p2.y)) <= 7);
     let p = null;
     for (let tries = 0; tries < 4 && !p; tries++) {
-      p = spot(m, r, 2, 3, near3 || null);
+      p = spot(m, r, 2, 3, near4 || null);
       if (p && !keeps(p)) p = null;
     }
     if (!p) return null;
@@ -21756,9 +23006,9 @@
             if (m.sites[i] || (town ? t2 !== FLOOR : t2 === 2 || t2 >= 4)) continue;
             if (town && ![idx(x + 1, y), idx(x - 1, y), idx(x, y + 1), idx(x, y - 1)].some((j) => m.terrain[j] === WALL)) continue;
             if (town && Math.abs(x - 18) <= 7 && Math.abs(y - 18) <= 7) continue;
-            let near3 = false;
-            for (let j = -2; j <= 2 && !near3; j++) for (let q = -2; q <= 2; q++) if (m.sites[idx(x + q, y + j)]) near3 = true;
-            if (!near3) free2.push(i);
+            let near4 = false;
+            for (let j = -2; j <= 2 && !near4; j++) for (let q = -2; q <= 2; q++) if (m.sites[idx(x + q, y + j)]) near4 = true;
+            if (!near4) free2.push(i);
           }
         if (!free2.length) continue;
         k = free2[Math.floor(r() * free2.length)];
@@ -22080,15 +23330,17 @@
     const d = deepById(s, rec.deep);
     return d && d.x !== void 0 ? { area: d.area, x: d.x, y: d.y, act: "enterDeep" } : null;
   });
-  on("killed", (s, ev) => {
+  function heartGone(s, ev) {
     const c = ev.c;
     if (!c || !c.heart) return;
     const d = deepById(s, c.heart);
     if (!d) return;
     d.cleared = true;
     gainXp(s, 40 * d.depth);
-    say(s, "The heart of " + d.name + " is dead. " + themeOf(d).prize, "good");
-  });
+    say(s, "The heart of " + d.name + (ev.how ? " is gone. " : " is dead. ") + themeOf(d).prize, "good");
+  }
+  on("killed", heartGone);
+  on("quit", heartGone);
   SOURCES.push({
     id: "deeps",
     fn(s, out) {
@@ -23394,10 +24646,10 @@
     for (const t2 of list2) {
       let i = far;
       if (t2.where === "near") {
-        const near3 = open2.filter(
+        const near4 = open2.filter(
           (j) => Math.abs(j % W - far % W) <= 3 && Math.abs(Math.floor(j / W) - Math.floor(far / W)) <= 3 && j !== far && !busy(j)
         );
-        if (near3.length) i = near3[Math.floor(r() * near3.length)];
+        if (near4.length) i = near4[Math.floor(r() * near4.length)];
       } else if (t2.where === "any") {
         const free2 = open2.filter((j) => d[j] > 5 && !busy(j));
         if (free2.length) i = free2[Math.floor(r() * free2.length)];
@@ -23521,10 +24773,10 @@
         const x = 4 + Math.floor(r() * (W - 8)), y = 4 + Math.floor(r() * (H - 8)), i = idx(x, y), g = m.terrain[i];
         if (g === 2 || g >= 4 || m.sites[i]) continue;
         if (town && Math.max(Math.abs(town.x - x), Math.abs(town.y - y)) < 5) continue;
-        let near3 = false;
-        for (let j = -2; j <= 2 && !near3; j++)
-          for (let k = -2; k <= 2; k++) if (m.sites[idx(clamp(x + k, 0, W - 1), clamp(y + j, 0, H - 1))]) near3 = true;
-        if (near3) continue;
+        let near4 = false;
+        for (let j = -2; j <= 2 && !near4; j++)
+          for (let k = -2; k <= 2; k++) if (m.sites[idx(clamp(x + k, 0, W - 1), clamp(y + j, 0, H - 1))]) near4 = true;
+        if (near4) continue;
         const sc = (m.road && m.road[i] ? 20 : 0) - Math.abs(x - 18) - Math.abs(y - 18) + r() * 6;
         if (sc > bs) {
           bs = sc;
@@ -24372,7 +25624,7 @@
     if (!h) return false;
     const { p, st } = h, person2 = st.who && p.roles[st.who];
     if (st.do === "free") {
-      if (st.clear && p.roles[st.clear].left > 0) {
+      if (st.clear && p.roles[st.clear].left > 0 && !oneOf(s, p.id)) {
         say(s, "Not while the " + p.roles[st.clear].name + " still stand guard.", "bad");
         return false;
       }
@@ -24399,7 +25651,8 @@
     }
     return false;
   }
-  on("killed", (s, d) => {
+  var oneOf = (s, plot) => !!s.truce && s.truce.plot === plot && s.truce.until > s.time;
+  function fallen(s, d) {
     const c = d.c;
     if (!c || !c.plot) return;
     const p = plotById(s, c.plot);
@@ -24418,7 +25671,9 @@
     }
     const st = stepOf(p);
     if (st && st.do === "kill" && p.roles[st.what].left <= 0) finishStep(s, p);
-  });
+  }
+  on("killed", fallen);
+  on("quit", fallen);
   on("did", (s) => {
     for (const p of plotsOf(s)) {
       const st = stepOf(p);
@@ -24893,6 +26148,10 @@
       }
     return [...out];
   }
+  function confirmWeak(s, spi) {
+    const b = peek(s);
+    for (const n in b.n || {}) for (const l of b.n[n].l) if (l.weak === spi) agree(s, tokens(l));
+  }
   var canPay = (s, w) => Object.keys(w.cost).every((k) => s.player[k] >= w.cost[k]);
   ACTIONS.push((s, st, a) => {
     if (!s.combat) return;
@@ -24917,8 +26176,7 @@
       const id0 = c.id;
       emit(s, "scared", { sp: c.sp, id });
       hurt(s, c, Math.max(1, Math.round(c.hpMax * X14().cowed.share)), it2(w.does) + " It is hurt");
-      const b = peek(s);
-      for (const n in b.n) for (const l of b.n[n].l) if (l.weak === c.sp) agree(s, tokens(l));
+      confirmWeak(s, c.sp);
       gainXp(s, 10);
       return id0;
     });
@@ -25170,7 +26428,15 @@
     if (!sp || sp.named || sp.unique || sp.rare === "docile" || c.key || c.lair || c.plot || c.warden || c.bound) return null;
     return C.kinds[sp.form] || null;
   }
-  var kindFor = (s, c) => C.kinds[spOf(s, c).form];
+  var ask = (part2, s, c) => {
+    for (const w of SHOWS) {
+      const v = w[part2] && w[part2](s, c);
+      if (v) return v;
+    }
+    return null;
+  };
+  var formFor = (s, c) => ask("form", s, c) || spOf(s, c).form;
+  var kindFor = (s, c) => C.kinds[formFor(s, c)] || C.foes[formFor(s, c)];
   var livesWild = (s, c) => !!kindOf6(s, c);
   var livingIn = (s, id) => {
     const m = id === s.area ? s : s.areas[id].map, g = s.areas[id].game;
@@ -25194,6 +26460,8 @@
     return k[0] + Math.floor(stream(s.seed, "pack:" + area + ":" + c.id)() * (k[1] - k[0] + 1));
   };
   function whyOf(s, c, area) {
+    const other = ask("why", s, c);
+    if (other) return other;
     if (c.fed > 1) return "play";
     const t2 = spOf(s, c).temper, w = (kindFor(s, c).whys || {})[t2] || X15().whys[t2] || X15().whys.skittish;
     return pickBy2(w, stream(s.seed, "why:" + (area || s.area) + ":" + c.id + ":" + dayOf2(s.time))());
@@ -25583,7 +26851,7 @@
     if (!c.on) engage(s, c, moodFor(s, c));
     startCombat(s, c, true);
   }
-  STEPPERS.push((s, c) => livesWild(s, c));
+  STEPPERS.push((s, c) => inOverworld(s) && livesWild(s, c));
   function holdsPrint(s, i) {
     const t2 = s.terrain[i], Ho = X15().holds;
     if (s.road[i]) return Ho.road;
@@ -25616,13 +26884,13 @@
   var wayOf = (dx, dy) => (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8 + 8) % 8;
   function signsAt(s, x, y) {
     if (!inOverworld(s)) return [];
-    const i = idx(x, y), keep = holdsPrint(s, i), out = [];
-    if (!keep) return out;
+    const i = idx(x, y), keep2 = holdsPrint(s, i), out = [];
+    if (!keep2) return out;
     for (const c of living(s)) {
       if (!livesWild(s, c) || !c.den) continue;
       const g = tracksOf(s, c).get(i), age = g ? (s.time - g.t) / HM2 : 1e9;
       if (g && g.doing === "walk" && kindFor(s, c).flies) continue;
-      if (age <= keep && (c.x !== x || c.y !== y)) out.push({ c, t: g.t, age, dir: g.dir, doing: g.doing });
+      if (age <= keep2 && (c.x !== x || c.y !== y)) out.push({ c, t: g.t, age, dir: g.dir, doing: g.doing });
     }
     return out.sort((a, b) => a.age - b.age);
   }
@@ -25753,7 +27021,7 @@
   });
   NOTES.push((s) => {
     const kn = peekWild(s).know;
-    return Object.keys(kn).filter((n) => kn[n].day || kn[n].fear || kn[n].den).map((n) => ({
+    return Object.keys(kn).filter((n) => !kn[n].great && (kn[n].day || kn[n].fear || kn[n].den)).map((n) => ({
       label: "The " + n,
       text: [
         kn[n].day ? cap(X15().habits[kn[n].day].text) + "." : "",
@@ -25766,10 +27034,11 @@
 
   // src/rules/encounters.js
   var X16 = () => C.encounters;
-  var plays = (s, c) => inOverworld(s) && !!kindOf6(s, c) && !!kindFor(s, c).meets;
+  var wild2 = (s, c) => inOverworld(s) && !!kindOf6(s, c);
+  var plays = (s, c) => (wild2(s, c) || SHOWS.some((w) => w.takes && w.takes(s, c))) && !!kindFor(s, c).meets;
   function actOf(s, id) {
     for (const w of SHOWS) {
-      const a = w.act && w.act(s, spOf(s, foe(s)).form, id);
+      const a = w.act && w.act(s, formFor(s, foe(s)), id);
       if (a) return a;
     }
     return kindFor(s, foe(s)).acts[id] || X16().acts[id];
@@ -25777,7 +27046,7 @@
   var each = (part2, ...args) => SHOWS.forEach((w) => w[part2] && w[part2](...args));
   var LISTS = {};
   function listOf(s) {
-    const calm = !!s.combat.calm, form = spOf(s, foe(s)).form, more = ANSWERS.flatMap((f2) => f2(s, form, calm)), gone2 = more.map((a) => a.instead).filter(Boolean);
+    const calm = !!s.combat.calm, form = formFor(s, foe(s)), more = ANSWERS.flatMap((f2) => f2(s, form, calm)), gone2 = more.map((a) => a.instead).filter(Boolean);
     return (calm ? X16().calm : answersTo(form)).filter((a) => !gone2.includes(a.id)).concat(more);
   }
   function differ(a, d) {
@@ -25791,7 +27060,7 @@
   function answersTo(form) {
     if (form === "calm") return X16().calm;
     if (LISTS[form]) return LISTS[form];
-    const K2 = C.kinds[form];
+    const K2 = C.kinds[form] || C.foes[form];
     return LISTS[form] = X16().answers.flatMap((a) => differ(a, (K2.answers || {})[a.id]) || []).concat(K2.own || []);
   }
   var FOODS = ["bone", "hide"];
@@ -25839,8 +27108,9 @@
     const t2 = s.terrain[idx(x, y)];
     return t2 === 9 || t2 === 4 && !!biomeOf(s).river.wet;
   };
+  var inTheDark = (s) => (inOverworld(s) ? !clock(s).isDay : isDark(s)) && !(s.lightUntil > s.time) && stat(s, "nightSight", 0) <= 0;
   function around(s) {
-    const p = s.player, b = biomeOf(s), g = groundHere(s), t2 = s.terrain[idx(p.x, p.y)], lit = s.lightUntil > s.time, has2 = (id) => p.items.some((i) => i.base === id && i.eq), c = foe(s), sp = spOf(s, c), dark3 = !clock(s).isDay && !lit && stat(s, "nightSight", 0) <= 0, w = weaponOf(s), tree = b.forest && b.forest.tree;
+    const p = s.player, b = biomeOf(s), g = groundHere(s), t2 = s.terrain[idx(p.x, p.y)], lit = s.lightUntil > s.time, has2 = (id) => p.items.some((i) => i.base === id && i.eq), c = foe(s), sp = spOf(s, c), dark3 = inTheDark(s), w = weaponOf(s), tree = b.forest && b.forest.tree;
     const f2 = {
       trees: t2 === 3 && !!tree && tree.h[1] >= 4.5,
       rocks: (t2 === 1 || t2 === 2) && !s.combat.high,
@@ -25904,9 +27174,9 @@
   var isSort = (D3, sort) => sort === "bite" ? D3.blow !== void 0 && !D3.charge && !D3.far : D3[sort] !== void 0;
   function canTry(s, a, f2) {
     const e = s.combat;
-    if (a.gaps && !a.gaps.includes(e.gap)) return false;
+    if (a.gaps && !a.gaps.includes(e.gap) || f2.only && !f2.only.includes(a.id)) return false;
     if (a.cls && s.char.cls !== a.cls) return false;
-    if (a.needs && !f2[a.needs]) return false;
+    if (a.needs && !f2[a.needs] || a.when && !f2[a.when]) return false;
     for (const k in a.cost || {}) if ((s.player[k] || 0) < a.cost[k]) return false;
     return !a.onAct || isSort(actOf(s, e.act).does, a.onAct);
   }
@@ -25939,18 +27209,24 @@
       if (!canTry(s, a, f2)) continue;
       const { p: p2, sure, guess } = chanceOf(s, a, f2), cost = a.hint ? ", " + fill3(a.hint, s, f2) : "";
       add(
-        { id: "answer", arg: a.id, label: fill3(a.label, s, f2), hint: (sure ? word(p2) : X16().untried) + cost, own: !!a.cls },
-        sure ? p2 : guess,
+        {
+          id: "answer",
+          arg: a.id,
+          label: fill3(a.label, s, f2),
+          hint: (sure ? word(p2) : a.fear && seenKind(s, c).guess === a.fear ? X16().guess : X16().untried) + cost,
+          own: !!a.cls
+        },
+        sure ? p2 : a.fear && seenKind(s, c).guess === a.fear ? 0.9 : guess,
         a.worth,
         a.fear
       );
     }
-    const near3 = e.gap === 1, after2 = e.m === "hunting" || e.m === "angry", D3 = actOf(s, e.act).does, harm = D3.blow !== void 0 || !!D3.in || !!D3.flank || !!D3.chill || !!D3.daze || !!D3.to, blows = e.calm ? 0.05 : after2 ? 1 : 0.6, weak = after2 && c.hp <= 4 ? 0.3 : 0, calm = !!e.calm;
-    if (near3)
+    const near4 = e.gap === 1, after2 = e.m === "hunting" || e.m === "angry", D3 = actOf(s, e.act).does, harm = D3.blow !== void 0 || !!D3.in || !!D3.flank || !!D3.chill || !!D3.daze || !!D3.to, blows = e.calm ? 0.05 : after2 ? 1 : 0.6, weak = after2 && c.hp <= 4 ? 0.3 : 0, bare2 = e.open === 2 ? 0.6 : 0, calm = !!e.calm;
+    if (near4)
       add(
         { id: "attack", label: X16().strike.label, hint: word(hitChance(s, c)) + " to hit" },
         hitChance(s, c),
-        X16().strike.worth * blows + weak
+        X16().strike.worth * blows + weak + bare2
       );
     else if (s.char.cls === "ranger")
       add(
@@ -25960,14 +27236,14 @@
       );
     const p = s.player, cl = s.char.cls;
     if (calm) return sorted(out);
-    if (cl === "fighter" && near3 && p.stamina >= 6)
+    if (cl === "fighter" && near4 && p.stamina >= 6)
       add(
         { id: "power", label: "Power strike", hint: word(hitChance(s, c)) + ", 6 stamina" },
         hitChance(s, c),
         0.65 * blows + weak
       );
     if (cl === "wizard" && p.mana >= 2) add({ id: "firebolt", label: "Firebolt", hint: "2d6, 2 mana" }, 0.7, 0.85 * blows);
-    if (cl === "cleric" && near3 && p.mana >= 2)
+    if (cl === "cleric" && near4 && p.mana >= 2)
       add({ id: "smite", label: "Smite", hint: word(hitChance(s, c)) + ", 2 mana" }, hitChance(s, c), 0.7 * blows + weak);
     if (cl === "cleric" && p.mana >= 3 && p.hp < p.hpMax)
       add({ id: "mend", label: "Mend", hint: "heal, 3 mana" }, 1, p.hp < p.hpMax / 2 ? 0.7 : 0.1);
@@ -25975,7 +27251,7 @@
     for (const m of MOVES_AT(s)) {
       if (taken.includes(m.id)) continue;
       const cost = m.cost || {}, short = Object.keys(cost).some((k) => k === "hp" ? p.hp <= cost.hp : (p[k] || 0) < cost[k]), far = m.strike && m.strike.ranged;
-      if (short || m.strike && !far && !near3 || m.ward && !m.strike && D3.blow === void 0) continue;
+      if (short || m.strike && !far && !near4 || m.ward && !m.strike && D3.blow === void 0) continue;
       const worth = m.flee ? 0.95 : m.stun ? harm ? 0.85 : 0.5 : m.heal ? p.hp < p.hpMax / 2 ? 0.7 : 0.1 : m.ward ? 0.6 : 0.7 * blows + weak;
       add({ id: "classMove", arg: m.id, label: m.label, hint: m.hint }, m.strike ? hitChance(s, c, far) : 0.9, worth);
     }
@@ -25999,7 +27275,7 @@
   function start(s, c, first) {
     if (!plays(s, c)) return false;
     if (first === "calm") return startCalm(s, c);
-    const sp = spOf(s, c), m = c.on ? c.on.m : moodFor(s, c), why = C.beasts.reasons[whyOf(s, c)], g = groundHere(s), unseen = s.weather.storm || g.blind || !clock(s).isDay && stat(s, "nightSight", 0) <= 0, know2 = seenKind(s, c), warned = TAMELY.withYou && TAMELY.withYou(s);
+    const sp = spOf(s, c), m = c.on ? c.on.m : moodFor(s, c), why = C.beasts.reasons[whyOf(s, c)], g = groundHere(s), unseen = inOverworld(s) && (s.weather.storm || g.blind) || inTheDark(s), know2 = seenKind(s, c), warned = TAMELY.withYou && TAMELY.withYou(s);
     let will = why.will + ((c.n || 1) - 1) * 0.5 + (c.tier - 1) * 0.5 + (sp.rare === "elder" ? 1 : 0);
     if (c.hp < c.hpMax / 2) will -= 1.5;
     if (know2.beat) will -= 0.5;
@@ -26013,9 +27289,10 @@
     const n = c.n || 1;
     clog(
       s,
-      (n > 1 ? ["", "", "Two of them", "Three of them", "Four of them"][n] + ", one in front. " : "") + moodText(s, c, s.combat.m) + (warned ? " You had been told." : unseen ? " You did not see it until now." : ""),
+      (n > 1 ? ["", "", "Two of them", "Three of them", "Four of them"][n] + ", one in front. " : "") + moodText(s, c, s.combat.m) + (warned ? " You had been told." : unseen ? " " + (kindFor(s, c).unseen || X16().unseen) : ""),
       s.combat.m === "curious" || s.combat.m === "afraid" ? "" : "bad"
     );
+    each("begun", s, c);
     return true;
   }
   function startCalm(s, c) {
@@ -26039,7 +27316,7 @@
   }
   var it = (s, c) => spOf(s, c).name;
   function finish(s, how) {
-    const c = foe(s), E3 = X16().ends[how], p = s.player, know2 = seenKind(s, c), day = clock(s).day, spoke = s.combat.spoke;
+    const c = foe(s), E3 = Object.assign({ xp: 0.5, low: 0, tone: "good" }, X16().ends[how], ...SHOWS.map((w) => w.end && w.end(s, c, how))), p = s.player, know2 = seenKind(s, c), day = clock(s).day, spoke = s.combat.spoke;
     let time = "";
     const calm = s.combat.calm || how === "bolted";
     if (how === "treed") {
@@ -26069,10 +27346,10 @@
       engage(s, c, "afraid");
       away(s, c);
     }
-    if (kindOf6(s, c) && (!calm || how === "bolted")) letGo(s, c, E3.low);
+    if (wild2(s, c) && (!calm || how === "bolted")) letGo(s, c, E3.low);
     if (s.over) return;
-    const words = kindOf6(s, c) && kindFor(s, c).ends && kindFor(s, c).ends[how] || E3.text;
-    say(s, words.replace("{it}", it(s, c)).replace("{time}", time), E3.tone);
+    const words = wild2(s, c) && kindFor(s, c).ends && kindFor(s, c).ends[how] || E3.text;
+    say(s, words.replace(/([Tt])he \{it\}/g, (m, t2) => theName(it(s, c), t2 === "T")).replace("{time}", time), E3.tone);
     if (spoke && how === "left") parting(s, c);
     if (how === "tamed") TAMELY.tamed(s, c);
     emit(s, "metEnd", { how, c });
@@ -26142,9 +27419,10 @@
     if (e.dazed > 0) e.dazed--;
     each("turned", s);
     e.round++;
-    if (e.round > 8 && !e.calm) e.will -= 1;
+    if (e.lasts && e.round > e.lasts) return finish(s, "weary");
+    if (e.round > 8 && !e.calm && !e.lasts) e.will -= 1;
     if (e.will <= 0) return finish(s, "left");
-    if (e.will <= 1 && e.m !== "curious" && e.gap > 1) e.m = "afraid";
+    if (e.will <= 1 && e.m !== "curious" && e.m !== "beaten" && e.gap > 1) e.m = "afraid";
     e.hp = c.hp;
     nextAct(s);
   }
@@ -26157,7 +27435,10 @@
     if (!e || !e.enc || s.over) return false;
     const a = listOf(s).find((q) => q.id === id), f2 = around(s);
     if (!a || !canTry(s, a, f2)) return false;
-    const c = foe(s), p = s.player, { p: chance } = chanceOf(s, a, f2), ok = srand(s) < chance, R2 = ok ? a.yes : a.no, text = fill3(R2.text, s, f2);
+    const c = foe(s), p = s.player, { p: chance } = chanceOf(s, a, f2), ok = srand(s) < chance;
+    let R2 = ok ? a.yes : a.no;
+    for (const w of SHOWS) if (w.comes) R2 = w.comes(s, a, ok, R2) || R2;
+    const text = fill3(R2.text, s, f2);
     emit(s, "answered", { id, ok, chance, c, m: e.m, why: whyOf(s, c) });
     e.used[id] = (e.used[id] || 0) + 1;
     pay(s, a, f2);
@@ -26168,6 +27449,7 @@
       else if (!feared) k.not = [...new Set((k.not || []).concat(a.fear))];
     }
     if (R2.gain) gainOf(s, R2.gain);
+    if (R2.half) p.coin = Math.floor(p.coin / 2);
     if (R2.end) {
       finish(s, R2.end);
       return true;
@@ -26175,7 +27457,7 @@
     if (R2.mood && R2.mood[e.m]) e.m = R2.mood[e.m];
     if (R2.flags) e[R2.flags] = 1;
     if (R2.fire) e.fire = R2.fire;
-    if (R2.opening) e.open = 1;
+    if (R2.opening) e.open = R2.opening;
     if (R2.hold) e.hold = R2.hold + 1;
     if (R2.spoke) e.spoke = 1;
     if (R2.ward) e.ward = R2.ward;
@@ -26184,7 +27466,7 @@
     if (R2.fed) c.fed = (c.fed || 0) + R2.fed;
     if (R2.scatter) TAMELY.scatter(s);
     if (R2.douse) s.lightUntil = s.time;
-    if (R2.will) e.will += R2.will;
+    if (R2.will) e.will += R2.will * (R2.will < 0 ? SHOWS.reduce((q, w) => q * (w.soft ? w.soft(s, a) : 1), 1) : 1);
     if (ok) delete e.flank, delete e.held;
     each("answered", s, R2);
     if (R2.tear && srand(s) < R2.tear) {
@@ -26204,16 +27486,17 @@
       return true;
     }
     e.gap = clamp(e.gap, 1, 4);
-    const keep = e.open;
+    const keep2 = e.open;
     turn2(s, ok, !ok);
-    if (s.combat && keep) e.open = 1;
+    if (s.combat && keep2) e.open = keep2;
     return true;
   }
   function learnFear(s, c) {
     const k = seenKind(s, c);
     if (k.fear) return;
     k.fear = weakOf(s, c.sp).id;
-    say(s, "The " + it(s, c) + " " + weakOf(s, c.sp).says + ". You will remember that.", "good");
+    confirmWeak(s, c.sp);
+    say(s, theName(it(s, c), true) + " " + weakOf(s, c.sp).says + ". You will remember that.", "good");
   }
   function gainOf(s, g) {
     const p = s.player;
@@ -26234,7 +27517,7 @@
       p.items = p.items.filter((i) => i !== f2.spare);
       depotHere(s, true).items.push(f2.spare);
     } else if (a.needs === "water1") p.water = Math.max(0, p.water - 1);
-    else if (a.needs === "coin2" || a.needs === "coin4") p.coin -= +a.needs.slice(4);
+    else if (/^coin\d+$/.test(a.needs)) p.coin -= +a.needs.slice(4);
     else if (a.needs === "stamina5") p.stamina = Math.max(0, p.stamina - 5);
     else if (a.needs === "fire" && !f2.lit) {
       if (p.fuel >= 1) p.fuel -= 1;
@@ -26279,12 +27562,12 @@
       m: e.m,
       gap: e.gap,
       act: e.act,
-      mood: e.m === "angry" ? "angry" : C.beasts.moods[m].word,
+      mood: e.m === "angry" ? "angry" : (C.beasts.moods[m] || {}).word || m,
       where: X16().gaps[e.gap],
       round: SHOWS.map((w) => w.where ? w.where(s) : "").filter(Boolean).join(" "),
       // who is not in front of you
       tell: actOf(s, e.act).text,
-      will: e.calm ? "" : X16().wills[clamp(Math.ceil(e.will), 1, 4)],
+      will: e.calm || e.m === "beaten" ? "" : (kindFor(s, c).wills || X16().wills)[clamp(Math.ceil(e.will), 1, 4)],
       calm: !!e.calm
     };
   }
@@ -26513,28 +27796,28 @@
     return true;
   }
   function lieWithHerd(s) {
-    const c = free(s) && herdHere(s), p = s.player, G4 = X17().herd;
+    const c = free(s) && herdHere(s), p = s.player, G5 = X17().herd;
     if (!c) return false;
-    for (let m = 0; m < G4.mins && !s.over; m += 15) {
+    for (let m = 0; m < G5.mins && !s.over; m += 15) {
       const was = p.warmth;
       advance(s, 15, "rest");
-      p.warmth = Math.min(100, Math.max(was, p.warmth) + G4.warmth * 15 / G4.mins);
+      p.warmth = Math.min(100, Math.max(was, p.warmth) + G5.warmth * 15 / G5.mins);
     }
     if (s.over) return true;
-    p.stamina = Math.min(100, p.stamina + G4.stamina);
+    p.stamina = Math.min(100, p.stamina + G5.stamina);
     say(s, "You sleep with your back against something large and warm. It never stops chewing.", "good");
     return true;
   }
   function climbHill(s) {
-    const c = free(s) && hillHere(s), p = s.player, G4 = X17().hill;
+    const c = free(s) && hillHere(s), p = s.player, G5 = X17().hill;
     if (!c) return false;
     const day = clock(s).day;
-    advance(s, G4.mins, "rest");
+    advance(s, G5.mins, "rest");
     if (s.over) return true;
-    p.warmth = Math.min(100, p.warmth + G4.warmth);
-    p.stamina = Math.min(100, p.stamina + G4.stamina);
+    p.warmth = Math.min(100, p.warmth + G5.warmth);
+    p.stamina = Math.min(100, p.stamina + G5.stamina);
     const pool = c.pool !== day;
-    if (pool) c.pool = day, p.water = Math.min(Math.max(p.water, waterCap(s)), p.water + G4.water);
+    if (pool) c.pool = day, p.water = Math.min(Math.max(p.water, waterCap(s)), p.water + G5.water);
     const w = whereBeast(s, s.area, c, s.time), moved = cheb(w, p) === 1 && passable(s, w.x, w.y);
     if (moved) p.x = w.x, p.y = w.y;
     c.x = w.x;
@@ -26593,7 +27876,7 @@
   var LISTS2 = {};
   function callingAnswers(cls, form, calm) {
     const key3 = cls + "|" + form + "|" + (calm ? 1 : 0);
-    return LISTS2[key3] = LISTS2[key3] || C.callings[calm ? "calm" : "answers"].filter((a) => a.cls === cls).flatMap((a) => differ(a, (a.kinds || {})[form]) || []);
+    return LISTS2[key3] = LISTS2[key3] || C.callings[calm ? "calm" : "answers"].filter((a) => a.cls === cls).flatMap((a) => differ(a, (a.kinds || {})[form] || ((C.foes[form] || {}).callings || {})[a.id]) || []);
   }
   ANSWERS.push((s, form, calm) => s.off.callings ? [] : callingAnswers(s.char.cls, form, calm));
   var callingSays = (s, cls) => s.off.callings ? "" : C.callings.says[cls] || "";
@@ -26676,6 +27959,317 @@
     if (!s.off.packs && d.c && !d.c.game && d.c.n > 1 && kindOf6(s, d.c)) say(s, X18().fell, "good");
   });
 
+  // src/rules/great.js
+  SWITCHES.push(["great", "Great beasts and human foes: meetings, and ends that are not killings"]);
+  var G2 = () => C.great;
+  var plotOf = (s, c) => c.plot && (s.plots || []).find((p) => p.id === c.plot) || null;
+  var kindOfPlot = (p) => byId(C.plots.kinds, p.kind);
+  var roleOf = (s, c) => {
+    const p = plotOf(s, c);
+    return p ? kindOfPlot(p).roles[c.role] : null;
+  };
+  function sortOf(s, c) {
+    if (s.off.great || !c || c.game) return null;
+    const sp = s.species[c.sp], r = roleOf(s, c);
+    if (!sp || sp.rare === "docile") return null;
+    if (r && r.people) return r.kind === "guards" ? "post" : "leader";
+    if (r || sp.named || sp.unique || c.key || c.lair || c.warden) return "great";
+    return inOverworld(s) ? null : "plain";
+  }
+  var isGreat = (s, c) => ["great", "leader"].includes(sortOf(s, c));
+  function natureOf2(s, name, person2) {
+    const r = stream(s.seed, "nature:" + name), k = person2 ? "person" : "beast", W2 = G2().wants[k], F2 = G2().flaws[k];
+    return { want: W2[Math.floor(r() * W2.length)], flaw: F2[Math.floor(r() * F2.length)] };
+  }
+  var nature = (s, c) => natureOf2(s, spOf(s, c).name, sortOf(s, c) === "leader");
+  var nameOf = (s, c, cap3) => theName(spOf(s, c).name, cap3);
+  var knows = (s, c) => {
+    const k = seenKind(s, c);
+    k.great = 1;
+    return k;
+  };
+  var peekKnow = (s, name) => peekWild(s).know[name] || {};
+  var OWN = ["grant", "flaw", "study", "spare"];
+  function willOf(s, c) {
+    const S5 = sortOf(s, c), full = G2().will[S5 === "leader" ? "leader" : S5 === "post" ? "post" : "beast"] + (S5 === "great" ? (c.tier - 1) * 0.5 : 0);
+    return c.grit === void 0 ? full : clamp(c.grit + G2().mends * (s.time - c.gritAt) / 1440, 1, full);
+  }
+  var keep = (s) => {
+    const c = foe(s);
+    if (c && isGreat(s, c)) c.grit = Math.round(s.combat.will * 10) / 10, c.gritAt = Math.round(s.time);
+  };
+  SHOWS.push({
+    takes: (s, c) => !!sortOf(s, c),
+    form: (s, c) => c.plot && ["leader", "post"].includes(sortOf(s, c)) ? "person" : null,
+    why(s, c) {
+      const S5 = sortOf(s, c);
+      if (S5 === "great") return nature(s, c).want.id === "hunger" ? "hungry" : "ground";
+      if (S5 === "leader") return "ground";
+      if (S5 === "post") return G2().posts[Math.floor(stream(s.seed, "post:" + c.plot + ":" + c.id)() * G2().posts.length)];
+      return null;
+    },
+    begin(s, c) {
+      const S5 = sortOf(s, c), e = s.combat;
+      if (!S5 || S5 === "plain") return;
+      e.will = willOf(s, c);
+      e.lasts = G2().lasts;
+      if (S5 === "post") return;
+      const k = knows(s, c);
+      for (const [id, sure] of known(s)) if (!k.fear) sure && weakOf(s, c.sp).id === id ? k.fear = id : k.guess = id;
+    },
+    begun(s, c) {
+      const S5 = sortOf(s, c);
+      if (!isGreat(s, c)) return;
+      const k = knows(s, c), T7 = G2().says, out = [];
+      if (c.grit !== void 0) out.push(S5 === "leader" ? T7.grudgePerson : T7.grudge);
+      if (k.flaw) out.push(T7.flaw);
+      if (k.want) out.push(nature(s, c).want.see);
+      if (out.length) clog(s, out.join(" "));
+    },
+    list(s, c, mood, at2, list2) {
+      const S5 = sortOf(s, c);
+      const l = ((G2().shows[S5] || {})[mood] || {})[at2] || list2;
+      return inOverworld(s) ? l : l.map((a) => G2().notBelow[a] || a);
+    },
+    answered(s, R2) {
+      const c = foe(s);
+      if (R2.study && c) learnNext(s, c);
+      keep(s);
+    },
+    turned(s) {
+      const e = s.combat, c = foe(s), K2 = C.foes.person;
+      keep(s);
+      const S5 = sortOf(s, c);
+      if (e.m === "warning" && G2().patience[S5] && (e.warned = (e.warned || 0) + 1) > G2().patience[S5]) {
+        e.m = "angry";
+        clog(s, G2().says.enough[S5 === "great" ? "beast" : "person"], "bad");
+      }
+      if (formFor(s, c) === "person" && c.hp <= c.hpMax * K2.yield && e.m !== "beaten") {
+        e.m = "beaten";
+        clog(s, K2.moods.beaten, "good");
+      }
+    },
+    flags(s, f2) {
+      const e = s.combat, S5 = sortOf(s, foe(s)), p = s.player, out = {
+        post: S5 === "post",
+        leader: S5 === "leader",
+        angry: e.m === "angry",
+        beaten: e.m === "beaten",
+        only: e.m === "beaten" ? C.foes.person.beaten : null,
+        coin8: p.coin >= 8,
+        coin15: p.coin >= 15
+      };
+      if (S5 === "great" && siteHere(s) && siteHere(s).kind === "cave") out.door = null;
+      if (inOverworld(s)) return out;
+      const st = nearStair(s);
+      return Object.assign(out, {
+        below: 1,
+        dark: inTheDark(s),
+        day: !isDark(s),
+        cold: isDark(s),
+        door: st ? { name: st } : null,
+        fire: f2.lit || p.fuel >= 1 || p.items.some((i) => i.base === "torch"),
+        trees: false,
+        rocks: false,
+        stream: false,
+        storm: false,
+        slow: false,
+        woods: false,
+        hidden: false,
+        hill: false,
+        plain: false,
+        herd: 0,
+        upwind: false,
+        downwind: false
+      });
+    },
+    fare(s, id) {
+      if (!isGreat(s, foe(s)) || OWN.includes(id)) return 0;
+      return (G2().leave[id] || 0) - (FEARS().includes(id) ? 0 : G2().hard);
+    },
+    soft: (s, a) => isGreat(s, foe(s)) && !OWN.includes(a.id) && !a.fear ? G2().soft : 1,
+    comes(s, a, ok, R2) {
+      const c = foe(s), person2 = formFor(s, c) === "person";
+      if (!ok) return a.id === "study" && person2 ? { text: a.noPerson } : null;
+      if (a.id === "study") return person2 ? Object.assign({}, R2, { text: a.yesPerson }) : null;
+      if (a.id === "grant") {
+        c.granted = (c.granted || 0) + 1;
+        return c.granted >= a.times ? { end: "peace", text: a.last } : R2;
+      }
+      if (isGreat(s, c) && G2().stirs[R2.end]) return Object.assign({}, R2, { end: null, will: G2().stirs[R2.end] });
+      return null;
+    },
+    end(s, c, how) {
+      const S5 = sortOf(s, c);
+      if (!S5) return null;
+      const words = S5 === "plain" ? G2().below[how] : formFor(s, c) === "person" ? C.foes.person.ends[how] || G2().ends[how] : G2().ends[how], out = { low: 0 };
+      if (words) out.text = words;
+      if (S5 !== "plain" && G2().xp[how] !== void 0) out.xp = G2().xp[how];
+      if (how === "robbed") out.tone = "bad";
+      return out;
+    }
+  });
+  var FEARS = () => C.encounters.answers.filter((a) => a.fear).map((a) => a.id);
+  function nearStair(s) {
+    const p = s.player, N3 = { stairsUp: "the stair", stairsDown: "the stair down", exit: "the way out" };
+    for (let y = p.y - 1; y <= p.y + 1; y++)
+      for (let x = p.x - 1; x <= p.x + 1; x++) {
+        const st = s.sites[idx(x, y)];
+        if (st && N3[st.kind]) return N3[st.kind];
+      }
+    return null;
+  }
+  var MADE = /* @__PURE__ */ new Map();
+  function made(id, q, person2) {
+    const key3 = id + (person2 ? ":p:" : ":b:") + (q ? q.id : "");
+    if (MADE.has(key3)) return MADE.get(key3);
+    let a;
+    if (id === "grant") {
+      const D3 = G2().grant, yes = {
+        will: D3.will,
+        text: q.yes || q.last,
+        mood: { angry: "warning", hunting: "warning", warning: "wary", wary: "curious" }
+      };
+      a = Object.assign({}, D3, q, { id, yes, no: { text: q.no } });
+    } else if (id === "flaw") {
+      const D3 = G2().flaw;
+      a = Object.assign({}, D3, q, { id, yes: { will: D3.will, opening: 2, text: q.yes, blow: q.hurt }, no: { text: q.no } });
+    } else a = Object.assign({}, G2().study, person2 ? { label: G2().study.person } : {});
+    MADE.set(key3, a);
+    return a;
+  }
+  ANSWERS.push((s, form, calm) => {
+    const c = foe(s);
+    if (calm || !isGreat(s, c)) return [];
+    const k = seenKind(s, c), n = nature(s, c), person2 = form === "person", out = [];
+    if (k.want) out.push(made("grant", n.want, person2));
+    if (k.flaw) out.push(made("flaw", n.flaw, person2));
+    if (!k.want || !k.flaw) out.push(made("study", null, person2));
+    return out;
+  });
+  function learnFlaw(s, c) {
+    knows(s, c).flaw = 1;
+    say(s, nature(s, c).flaw.sign, "good");
+  }
+  function learnWant(s, c) {
+    knows(s, c).want = 1;
+    say(s, nature(s, c).want.see, "good");
+  }
+  function learnNext(s, c) {
+    const k = knows(s, c);
+    if (!k.flaw) return learnFlaw(s, c);
+    if (!k.want) learnWant(s, c);
+  }
+  var near3 = (s, d) => s.creatures.filter((c) => isGreat(s, c) && cheb(c, s.player) <= d).sort((a, b) => cheb(a, s.player) - cheb(b, s.player))[0] || null;
+  var inSight = (s, c) => inOverworld(s) ? canSee(s, c) : lineOfSight(s, s.player.x, s.player.y, c.x, c.y) && (!inTheDark(s) || cheb(c, s.player) <= 1);
+  function toWatch(s) {
+    const c = near3(s, G2().watch.to);
+    return c && cheb(c, s.player) >= G2().watch.from && inSight(s, c) && !peekKnow(s, spOf(s, c).name).want ? c : null;
+  }
+  function toTrace(s) {
+    const c = near3(s, G2().signs);
+    return c && !peekKnow(s, spOf(s, c).name).flaw ? c : null;
+  }
+  function watchGreat(s) {
+    const c = toWatch(s);
+    if (!c || s.over || s.combat) return false;
+    advance(s, G2().watch.mins, "rest");
+    if (s.over) return true;
+    c.seen = true;
+    learnWant(s, c);
+    return true;
+  }
+  function traceGreat(s) {
+    const c = toTrace(s);
+    if (!c || s.over || s.combat) return false;
+    advance(s, G2().trace, "rest");
+    if (!s.over) learnFlaw(s, c);
+    return true;
+  }
+  ACTIONS.push((s, st, a) => {
+    if (s.combat || s.off.great || s.player.aloft || !inOverworld(s) && !s.creatures.length) return;
+    const w = toWatch(s), t2 = toTrace(s);
+    if (w) a.push({ id: "watchGreat", label: G2().says.watch.replace("{name}", nameOf(s, w)), hint: G2().watch.mins + " min" });
+    if (t2) a.push({ id: "traceGreat", label: G2().says.trace, hint: G2().trace + " min" });
+  });
+  on("did", (s, d) => {
+    if (d.id !== "move" || s.over || s.combat || s.off.great || s.player.aloft) return;
+    const c = toTrace(s);
+    if (c && !told(s, "great:" + spOf(s, c).name, 1e6))
+      say(s, G2().says.near[formFor(s, c) === "person" ? "person" : "beast"].replace("{way}", dirTo(s, c.x, c.y)), "bad");
+  });
+  function talkedOf(s) {
+    const out = [];
+    if (s.off.great) return out;
+    for (const p of s.plots || []) {
+      if (!p.roles || !p.known || p.done || p.failed) continue;
+      const R2 = kindOfPlot(p).roles;
+      for (const key3 in R2)
+        if (R2[key3].creature && R2[key3].kind === "beast" && p.roles[key3] && p.roles[key3].left > 0)
+          out.push([p.roles[key3].name, !!R2[key3].people]);
+    }
+    if (s.quest.told && s.quest.key === "beast") {
+      const id = s.quest.beast, m = s.area === "overworld" ? s : (s.areas.overworld || {}).map, c = m && m.creatures && m.creatures.find((q) => q.id === id && q.key);
+      if (c) out.push([s.species[c.sp].name, false]);
+    }
+    return out.filter(([n]) => !peekKnow(s, n).want).slice(0, 2);
+  }
+  TALK_MORE.push({
+    options: (s, p, lv) => lv < 2 || p.age === "child" ? [] : talkedOf(s).map(([name]) => ({
+      id: "askGreat",
+      arg: name,
+      label: G2().says.ask.replace("{name}", theName(name)),
+      go: "Ask",
+      note: G2().says.asked
+    })),
+    use(s, p, id, arg) {
+      const q = id === "askGreat" && talkedOf(s).find(([n]) => n === arg);
+      if (!q) return null;
+      const w = s.wild = s.wild || { know: {}, marks: [], told: {} }, k = w.know[arg] = w.know[arg] || {};
+      k.great = k.want = 1;
+      return natureOf2(s, arg, q[1]).want.tale;
+    }
+  });
+  NOTES.push((s) => {
+    const kn = peekWild(s).know, T7 = G2().says;
+    return Object.keys(kn).filter((n) => kn[n].great && (kn[n].want || kn[n].flaw || kn[n].fear)).map((n) => {
+      const q = natureOf2(s, n, peopleNames().includes(n));
+      return {
+        label: theName(n, true),
+        text: [
+          kn[n].want ? q.want.see : "",
+          kn[n].flaw ? q.flaw.sign : "",
+          kn[n].fear ? T7.fear.replace("{fear}", byId(C.carvings.weak, kn[n].fear).says) : ""
+        ].filter(Boolean).join(" ")
+      };
+    });
+  });
+  var peopleNames = () => C.plots.kinds.flatMap((k) => Object.values(k.roles || {})).flatMap((r) => r.people && r.kind === "beast" ? r.names : []);
+  function depart(s, c, how) {
+    gone(s, c);
+    emit(s, "quit", { sp: c.sp, tier: c.tier, c, how });
+    spoils(s, c, "is gone");
+  }
+  on("metEnd", (s, { how, c }) => {
+    const S5 = sortOf(s, c);
+    if (!S5 || s.over) return;
+    c.cool = G2().cool[isGreat(s, c) ? "great" : how === "rest" || how === "tended" ? "laid" : "other"];
+    if (S5 === "plain") return;
+    if (how === "joined") s.truce = { plot: c.plot, until: s.time + G2().truce };
+    const seals = S5 === "great" ? G2().seals : C.foes.person.seals;
+    if (seals.includes(how)) depart(s, c, how);
+  });
+  STEPPERS.push((s, c) => !!c.plot && oneOf(s, c.plot) && sortOf(s, c) === "post");
+  SYSTEMS.push({
+    id: "truce",
+    fn(s) {
+      if (s.truce && s.truce.until <= s.time) {
+        delete s.truce;
+        say(s, G2().says.truce, "bad");
+      }
+    }
+  });
+
   // src/rules/ties.js
   var X19 = () => C.ties;
   var keyOf = (t2) => t2 && t2.id || "town";
@@ -26685,12 +28279,12 @@
     (s.ties[t2.id] = s.ties[t2.id] || {})[f2] = 1;
   };
   var at = (k) => ({ x: k % W, y: Math.floor(k / W) });
-  var MADE = /* @__PURE__ */ new Map();
+  var MADE2 = /* @__PURE__ */ new Map();
   function tiesIn(s, town) {
     if (!s.areas[town]) return [];
     const t2 = allTowns(s).find((q) => keyOf(q) === town), map = t2 && mapOf(s, town);
     if (!t2 || !map || !map.terrain || !interiorsOn(s, town)) return [];
-    const key3 = [s.seed, s.realm || "", town, Object.values(s.civ).join()].join("|"), have = MADE.get(key3);
+    const key3 = [s.seed, s.realm || "", town, Object.values(s.civ).join()].join("|"), have = MADE2.get(key3);
     if (have && have.T === map.terrain) return have.list;
     const r = stream(s.seed, "ties:" + town), M4 = X19().most, n = town === "town" ? M4.town : r() < (t2.size === "hamlet" ? M4.hamlet : M4.other) ? 1 : 0, kinds = Object.keys(MAKE), list2 = [], used = /* @__PURE__ */ new Set();
     for (let i = kinds.length - 1; i > 0; i--) {
@@ -26707,8 +28301,8 @@
       for (const w of tie.who) used.add(personById(s, town, w).home);
       list2.push(tie);
     }
-    if (MADE.size > 30) MADE.delete(MADE.keys().next().value);
-    MADE.set(key3, { T: map.terrain, list: list2 });
+    if (MADE2.size > 30) MADE2.delete(MADE2.keys().next().value);
+    MADE2.set(key3, { T: map.terrain, list: list2 });
     return list2;
   }
   var homesOf = (s, town, used) => buildingsOf(s, town).filter((b) => b.kind === "house" && !used.has(b.id) && peopleOf(s, town).some((p) => p.home === b.id));
@@ -26948,10 +28542,10 @@
       return "\u201C" + v.text + "\u201D " + fill4(s, t2, v.done, o);
     },
     grave(s, t2, p, what) {
-      const G4 = X19().grave;
+      const G5 = X19().grave;
       if (what === "ask") {
         flag(s, t2, "asked");
-        return fill4(s, t2, pickBy3(G4.ask, p.seed, "grave") + " " + G4.uncle, { way: wayFrom(s, t2, t2.area, t2.stone) });
+        return fill4(s, t2, pickBy3(G5.ask, p.seed, "grave") + " " + G5.uncle, { way: wayFrom(s, t2, t2.area, t2.stone) });
       }
       flag(s, t2, "done");
       warm(s, t2, 6);
@@ -26961,7 +28555,7 @@
       it2.known = true;
       d.items.push(it2);
       mark(s, at(t2.ruin).x, at(t2.ruin).y, t2.area);
-      return fill4(s, t2, G4.done, { who: p.name, name: nameWords(s, t2) }) + " The place is on your map.";
+      return fill4(s, t2, G5.done, { who: p.name, name: nameWords(s, t2) }) + " The place is on your map.";
     },
     stone(s, t2, p, what, lv) {
       const S5 = X19().stone, o = { who: p.name };
@@ -27267,6 +28861,14 @@
 
   // src/rules/index.js
   var api = {
+    isGreat,
+    natureOf: natureOf2,
+    oneOf,
+    sortOf,
+    talkedOf,
+    traceGreat,
+    watchGreat,
+    formFor,
     bandOf,
     behindOf,
     kindFor,
@@ -27650,6 +29252,8 @@
     "amends",
     "talkUse",
     "watchBeast",
+    "watchGreat",
+    "traceGreat",
     "readPrints",
     "approach",
     "lieWithHerd",
@@ -27733,14 +29337,14 @@
   }
   var INDOOR_TS = 4;
   var TOWN_TS = (2 * R.TOWN_R + 1) * TS2 / R.W;
-  var G2 = { ts: TS2, half: HALF };
+  var G3 = { ts: TS2, half: HALF };
   function setGeometry(kind2) {
-    G2.ts = kind2 === "town" ? TOWN_TS : kind2 === "house" ? TOWN_TS / 3 : kind2 === "vault" ? INDOOR_TS : TS2;
-    G2.half = R.W * G2.ts / 2;
+    G3.ts = kind2 === "town" ? TOWN_TS : kind2 === "house" ? TOWN_TS / 3 : kind2 === "vault" ? INDOOR_TS : TS2;
+    G3.half = R.W * G3.ts / 2;
   }
   var FR = { x: 0, y: 0, z: 0 };
-  var tileX = (tx) => (tx + 0.5) * G2.ts - G2.half;
-  var toTile = (x) => clamp2(Math.floor((x + G2.half) / G2.ts), 0, R.W - 1);
+  var tileX = (tx) => (tx + 0.5) * G3.ts - G3.half;
+  var toTile = (x) => clamp2(Math.floor((x + G3.half) / G3.ts), 0, R.W - 1);
 
   // src/view/quality.js
   var KEY2 = "farbeacon.settings";
@@ -28436,15 +30040,39 @@
     "hill:asleep": { low: 0.75, stiff: 1 },
     "hill:unaware": { pace: 0.12 }
   });
-  var SIZE = { wight: 0.85, grazer: 1.25, fox: 1.15, boar: 1.2, bird: 1.3, lantern: 1.3, hill: 1.5 };
-  var SHADE = { hound: 0.9, brute: 1.4, wight: 0.7, serpent: 1.1, bird: 0.3, fox: 0.45, hill: 3 };
+  Object.assign(STANCE, {
+    "person:hunting": { lean: 0.1, pace: 0.3, one: 0.6 },
+    "person:angry": { lean: 0.1, pace: 0.3, one: 0.9, shake: 0.3 },
+    "person:warning": { lean: -0.03, one: 1.1, stiff: 1 },
+    "person:wary": { stiff: 1, tilt: 0.04 },
+    "person:curious": { lean: 0.05, tilt: 0.07 },
+    "person:afraid": { lean: -0.12, arms: 0.5, sway: 0.35, shake: 0.4 },
+    beaten: { low: 0.42, lean: 0.14, one: 1, stiff: 1 },
+    kneel: { low: 0.42, lean: 0.14, one: 1, stiff: 1 },
+    halt: { one: 1.5, stiff: 1 },
+    level: { lean: 0.1, one: 1.35, stiff: 1 },
+    signal: { one: 2.7, tilt: 0.05 },
+    close: { lean: 0.12, pace: 0.5, one: 0.7 },
+    hurl: { lean: -0.18, one: 2.5, stiff: 1 },
+    rush: { lean: 0.24, low: 0.1, pace: 0.7, one: 1.7 },
+    feint: { lean: 0.06, sway: 0.8, pace: 0.4, one: 1.2 },
+    hack: { lean: -0.12, one: 2.7, stiff: 1, shake: 0.3 },
+    jab: { lean: 0.16, one: 1.45, low: 0.08 },
+    shove: { lean: 0.22, arms: 1.45 },
+    weigh: { tilt: 0.08, stiff: 1 },
+    ease: { lean: 0.04, tilt: 0.05 },
+    edge: { lean: -0.12, sway: 0.7, pace: 0.3, arms: 0.4 }
+  });
+  var SIZE = { person: 1.12, wight: 0.85, grazer: 1.25, fox: 1.15, boar: 1.2, bird: 1.3, lantern: 1.3, hill: 1.5 };
+  var SHADE = { person: 0.5, hound: 0.9, brute: 1.4, wight: 0.7, serpent: 1.1, bird: 0.3, fox: 0.45, hill: 3 };
   var LONG = ["serpent", "hound", "grazer", "boar", "fox", "lantern"];
   var GAPS = [0, 4.2, 7, 11, 17];
-  var TALL = { brute: 1.6, wight: 1.25, fox: 0.55, boar: 0.85, grazer: 0.9, lantern: 1.9 };
+  var TALL = { person: 1.15, brute: 1.6, wight: 1.25, fox: 0.55, boar: 0.85, grazer: 0.9, lantern: 1.9 };
   var leapt = "";
   function looksOf(s, id, c) {
-    if (!R.livesWild(s, c)) return null;
-    const e = s.combat && s.combat.enc && s.combat.cid === c.id ? s.combat : null, w = e ? null : R.whereBeast(s, id, c, s.time), kind2 = R.spOf(s, c).form, mood = e ? e.m : c.on ? c.on.m : w.doing === "sleep" ? "asleep" : w.doing === "drink" || w.doing === "bask" ? w.doing : "unaware";
+    const e = s.combat && s.combat.enc && s.combat.cid === c.id ? s.combat : null;
+    if (!e && !R.livesWild(s, c)) return null;
+    const w = e ? null : R.whereBeast(s, id, c, s.time), kind2 = R.formFor(s, c), mood = e ? e.m : c.on ? c.on.m : w.doing === "sleep" ? "asleep" : w.doing === "drink" || w.doing === "bask" ? w.doing : "unaware";
     const st = e && STANCE[e.act] || STANCE[kind2 + ":" + mood] || STANCE[mood] || STANCE.unaware, roam = mood === "unaware" ? 8 : 0, young = R.whyOf(s, c) === "young";
     return {
       mood,
@@ -28465,7 +30093,15 @@
     if (!e || !e.enc) return null;
     const key3 = e.cid + ":" + e.round + ":" + s.time, d = e.did, leap = d && d.done && d.act !== "lure" && leapt !== key3 ? d.act === "bluff" ? "bluff" : d.blow ? "blow" : null : null;
     leapt = key3;
-    return { d: GAPS[e.gap] * (TALL[R.spOf(s, R.foe(s)).form] || 1), side: e.flank ? 0.24 : 0, leap };
+    let far = GAPS[e.gap] * (TALL[R.formFor(s, R.foe(s))] || 1);
+    if (!R.inOverworld(s)) {
+      far *= 0.7;
+      let open2 = 1.6;
+      while (open2 < far && R.passable(s, toTile(P3.x - Math.sin(P3.yaw) * (open2 + 1)), toTile(P3.z - Math.cos(P3.yaw) * (open2 + 1))))
+        open2 += 0.4;
+      far = Math.min(far, open2);
+    }
+    return { d: far, side: e.flank && R.inOverworld(s) ? 0.24 : 0, leap };
   }
   function matePlace(s, k, d) {
     const e = s.combat, side2 = k % 2 ? 1 : -1;
@@ -28651,7 +30287,7 @@
     }
     return out.children.length ? out : null;
   }
-  var HIGH = { brute: 2.9, wight: 2.4, serpent: 1.5, grazer: 1.7, fox: 0.7, boar: 1.1, lantern: 3.4 };
+  var HIGH = { brute: 2.9, wight: 2.4, serpent: 1.5, grazer: 1.7, fox: 0.7, boar: 1.1, lantern: 3.4, person: 1.8 };
 
   // src/view/terrain.js
   var PAD = { town: 102, vault: 11, beacon: 9, spring: 6, hamlet: 10, camp: 8, siege: 8, stone: 7, den: 9 };
@@ -30308,15 +31944,15 @@ celBump += (M.g - 0.5) * (0.2 * w1.w + 0.16 * w1.y + 0.06);`
     return d.indexOf(Math.max(...d));
   }
   function whole(geo) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone(), p = g.attributes.position.array, n = p.length / 9, same2 = (a, b) => p[a] === p[b] && p[a + 1] === p[b + 1] && p[a + 2] === p[b + 2], keep = [];
+    const g = geo.index ? geo.toNonIndexed() : geo.clone(), p = g.attributes.position.array, n = p.length / 9, same2 = (a, b) => p[a] === p[b] && p[a + 1] === p[b + 1] && p[a + 2] === p[b + 2], keep2 = [];
     for (let t2 = 0; t2 < n; t2++) {
       const o = t2 * 9;
-      if (!same2(o, o + 3) && !same2(o + 3, o + 6) && !same2(o, o + 6)) keep.push(t2);
+      if (!same2(o, o + 3) && !same2(o + 3, o + 6) && !same2(o, o + 6)) keep2.push(t2);
     }
-    if (keep.length === n) return g;
+    if (keep2.length === n) return g;
     for (const k of Object.keys(g.attributes)) {
-      const a = g.attributes[k], w = a.itemSize * 3, out = new a.array.constructor(keep.length * w);
-      keep.forEach((t2, i) => out.set(a.array.subarray(t2 * w, (t2 + 1) * w), i * w));
+      const a = g.attributes[k], w = a.itemSize * 3, out = new a.array.constructor(keep2.length * w);
+      keep2.forEach((t2, i) => out.set(a.array.subarray(t2 * w, (t2 + 1) * w), i * w));
       g.setAttribute(k, new THREE.BufferAttribute(out, a.itemSize, a.normalized));
     }
     return g;
@@ -37675,7 +39311,7 @@ if (uv.x > ${SKIN.fire - 400}.0) transformed.x += sin(windTime * 9.0 + position.
     const pos = [], uv = [], cl = [], S5 = [], s = (i, j) => i < 0 || j < 0 || i >= nu || j >= nv ? -1 : S5[j * nu + i];
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) S5.push(solid(i, j));
     const pt = (i, j, d) => {
-      const near3 = [s(i - 1, j - 1), s(i, j - 1), s(i - 1, j), s(i, j)], torn = near3.includes(0) && j > 0;
+      const near4 = [s(i - 1, j - 1), s(i, j - 1), s(i - 1, j), s(i, j)], torn = near4.includes(0) && j > 0;
       const u = i * du + (torn && i > 0 && i < nu ? (hash4(i, j, seed2) - 0.5) * 0.55 * du : 0), v = j * dv + (torn ? (hash4(i, j, seed2 + 5) - 0.6) * 0.7 * dv : 0);
       return [at2(u, v, d), u, v];
     }, c = new THREE.Color(), quad2 = (q, across, up, back) => {
@@ -37919,8 +39555,8 @@ ${rich3 ? `// the sun's road: bright shapes where the waves would throw it back
   function setWaterSky(c) {
     SKY.value.copy(c);
   }
-  function* waterMesh(T7, g, sink, hollow, keep, colourAt) {
-    const W2 = T7.water, n = g.n, N1 = n + 1, idx2 = new Int32Array(N1 * N1).fill(-1), m = new Float32Array(N1 * N1), pos = [], wa = [], shore = [], col = [], tri = [], c = new THREE.Color(), inner2 = (x, z) => Math.abs(x) < keep && Math.abs(z) < keep;
+  function* waterMesh(T7, g, sink, hollow, keep2, colourAt) {
+    const W2 = T7.water, n = g.n, N1 = n + 1, idx2 = new Int32Array(N1 * N1).fill(-1), m = new Float32Array(N1 * N1), pos = [], wa = [], shore = [], col = [], tri = [], c = new THREE.Color(), inner2 = (x, z) => Math.abs(x) < keep2 && Math.abs(z) < keep2;
     for (let iz = 0; iz <= n; iz++) {
       for (let ix = 0; ix <= n; ix++) m[iz * N1 + ix] = W2.mask(-g.half + ix * g.cell, -g.half + iz * g.cell);
       if ((iz & 15) === 15) yield;
@@ -39691,7 +41327,7 @@ diffuseColor *= texture2D(map, vec2(pc.x * cos(vTurn) - pc.y * sin(vTurn), -pc.x
     const { cx, cz, kind: kind2, w, d } = b;
     if (st.roof === "dome") return tents2(K2, st, r, b);
     choose(K2, st, r);
-    const made2 = K2.wall.cur.split(":")[0], storeys = kind2 === "elder" ? 2 : kind2 ? Math.max(1, r.pick(st.storeys)) : r.pick(st.storeys), wallH = storeys * FH + 0.4, wcol = r.pick(st.wall), trim = st.trim, paint = r.pick(PAINT[st.climate] || PAINT.temperate), petals = r.pick(PETALS), roofCol = r.pick(st.roofCol), wopt = { uv: 3, jitter: 0.04 }, doorOff = b.doorOff || 0;
+    const made3 = K2.wall.cur.split(":")[0], storeys = kind2 === "elder" ? 2 : kind2 ? Math.max(1, r.pick(st.storeys)) : r.pick(st.storeys), wallH = storeys * FH + 0.4, wcol = r.pick(st.wall), trim = st.trim, paint = r.pick(PAINT[st.climate] || PAINT.temperate), petals = r.pick(PETALS), roofCol = r.pick(st.roofCol), wopt = { uv: 3, jitter: 0.04 }, doorOff = b.doorOff || 0;
     if (!b.open) K2.stone.add(P4.box(w + 0.3, 0.6, d + 0.3), st.plinth, { x: cx, y: 0.3, z: cz }, { uv: 2 });
     else {
       for (const sz of [-1, 1])
@@ -39727,9 +41363,9 @@ diffuseColor *= texture2D(map, vec2(pc.x * cos(vTurn) - pc.y * sin(vTurn), -pc.x
         }
       }
     }
-    if (made2 === "logs") logEnds(K2, cx, cz, w, d, wallH, wcol);
-    if (st.timber && made2 === "plaster") timbers(K2, st, cx, cz, w, d, wallH, storeys);
-    else if (made2 !== "logs") corners2(K2, st, cx, cz, w, d, wallH, made2);
+    if (made3 === "logs") logEnds(K2, cx, cz, w, d, wallH, wcol);
+    if (st.timber && made3 === "plaster") timbers(K2, st, cx, cz, w, d, wallH, storeys);
+    else if (made3 !== "logs") corners2(K2, st, cx, cz, w, d, wallH, made3);
     const lite2 = Q.lite, hot = st.climate === "hot", faces = [
       ["s", 0, d / 2, w, 0],
       ["n", 0, -d / 2, w, Math.PI],
@@ -39747,7 +41383,7 @@ diffuseColor *= texture2D(map, vec2(pc.x * cos(vTurn) - pc.y * sin(vTurn), -pc.x
             trim,
             lit: r() < 0.72 ? r.pick(["#ffcf80", "#ffc266", "#ffd998"]) : null,
             lattice: hot,
-            stone: made2 === "stone" || made2 === "brick" || made2 === "rubble" ? st.plinth : null,
+            stone: made3 === "stone" || made3 === "brick" || made3 === "rubble" ? st.plinth : null,
             shutter: !lite2 && (st.climate === "temperate" || st.climate === "cold" || st.climate === "wet") && n < 8 ? paint : null,
             flowers: st.flowers && s === 0 ? petals : null
           });
@@ -39799,9 +41435,9 @@ diffuseColor *= texture2D(map, vec2(pc.x * cos(vTurn) - pc.y * sin(vTurn), -pc.x
           put5(K2.wood, P4.box(0.2, 1.75, 0.14), t2, e * (len / 2 - 0.62), s * FH + 2.55, 0, { rz: e * -0.62 }, { uv: 2 });
     }
   }
-  function corners2(K2, st, cx, cz, w, d, wallH, made2) {
-    if (Q.lite || made2 === "plaster" || made2 === "adobe") return;
-    const wood = made2 === "wood", n = wood ? 1 : Math.round(wallH / 0.62);
+  function corners2(K2, st, cx, cz, w, d, wallH, made3) {
+    if (Q.lite || made3 === "plaster" || made3 === "adobe") return;
+    const wood = made3 === "wood", n = wood ? 1 : Math.round(wallH / 0.62);
     for (const sx of [-1, 1])
       for (const sz of [-1, 1]) {
         const x = cx + sx * w / 2, z = cz + sz * d / 2;
@@ -39826,11 +41462,11 @@ diffuseColor *= texture2D(map, vec2(pc.x * cos(vTurn) - pc.y * sin(vTurn), -pc.x
       [fw / 2, 0, fd, Math.PI / 2],
       [-fw / 2, 0, fd, Math.PI / 2]
     ]) {
-      const put5 = face(b.cx + x, b.cz + z, ry), near3 = b.doorAt && Math.hypot(b.cx + x - b.doorAt.x, b.cz + z - b.doorAt.z) < 0.6 + Math.max(b.w, b.d) / 2 && Math.abs(Math.cos(ry - b.doorAt.ry)) > 0.9, [gx] = near3 ? turn5(b.doorAt.x - b.cx - x, b.doorAt.z - b.cz - z, -ry) : [1e9], rail = (p, q) => {
+      const put5 = face(b.cx + x, b.cz + z, ry), near4 = b.doorAt && Math.hypot(b.cx + x - b.doorAt.x, b.cz + z - b.doorAt.z) < 0.6 + Math.max(b.w, b.d) / 2 && Math.abs(Math.cos(ry - b.doorAt.ry)) > 0.9, [gx] = near4 ? turn5(b.doorAt.x - b.cx - x, b.doorAt.z - b.cz - z, -ry) : [1e9], rail = (p, q) => {
         if (q - p > 0.1)
           for (const y of [0.3, 0.72]) put5(K2.wood, P4.box(q - p, 0.08, 0.06), st.trim, (p + q) / 2, y, 0, null, { uv: 1.5 });
       };
-      if (near3) rail(-len / 2, gx - 0.9), rail(gx + 0.9, len / 2);
+      if (near4) rail(-len / 2, gx - 0.9), rail(gx + 0.9, len / 2);
       else rail(-len / 2, len / 2);
       for (let i = 0, n = Math.round(len / (Q.lite ? 1.6 : 0.42)); i <= n; i++) {
         const o = -len / 2 + i * len / n;
@@ -40542,7 +42178,7 @@ diffuseColor *= texture2D(map, vec2(pc.x * cos(vTurn) - pc.y * sin(vTurn), -pc.x
           }
       return y;
     };
-    const near3 = (x, z) => {
+    const near4 = (x, z) => {
       let best = 12;
       for (let j = -1; j <= 1; j++)
         for (let i = -1; i <= 1; i++) {
@@ -40552,7 +42188,7 @@ diffuseColor *= texture2D(map, vec2(pc.x * cos(vTurn) - pc.y * sin(vTurn), -pc.x
       return best;
     };
     const bridges = spans.filter((b) => b.pts.length > 2).map((b) => ({ pts: b.pts, w: KINDS2[b.kind].w, stone: b.kind !== "track" }));
-    return { group: group2, near: near3, deck, bridges, lines: lines2.length };
+    return { group: group2, near: near4, deck, bridges, lines: lines2.length };
   }
   var smooth01 = (t2) => t2 * t2 * (3 - 2 * t2);
   var MATS3 = {};
@@ -41164,11 +42800,11 @@ if (lum > 0.5) diffuseColor.rgb *= (0.5 + (lum - 0.5) * 0.4) / lum;`
     };
     return MATS4[key3] = m;
   }
-  var parting2 = (m, near3, leafy) => patch(m, "part" + near3 + leafy, (sh) => {
+  var parting2 = (m, near4, leafy) => patch(m, "part" + near4 + leafy, (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace(
       "#include <map_fragment>",
       `#include <map_fragment>
-if ( length( vViewPosition ) < ${near3.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) * 1.6" : ""} ) discard;`
+if ( length( vViewPosition ) < ${near4.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) * 1.6" : ""} ) discard;`
     );
   });
   var partLine = (sh) => {
@@ -41387,7 +43023,7 @@ if ( length( vViewPosition ) < ${near3.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
       }
     },
     cactus(T7, r) {
-      const G4 = 6263896, fold = (n) => (a, b, e) => 1 + 0.1 * Math.cos(Math.atan2(e, a) * n), col = (x, z, rr, y0, y1) => T7.p(
+      const G5 = 6263896, fold = (n) => (a, b, e) => 1 + 0.1 * Math.cos(Math.atan2(e, a) * n), col = (x, z, rr, y0, y1) => T7.p(
         sculpt(18, 9, (a, b, e) => {
           const q = fold(9)(a, b, e), t2 = (b + 1) / 2, k = Math.min(1, Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(t2 * 2 - 1), 6))));
           return [
@@ -41396,7 +43032,7 @@ if ( length( vViewPosition ) < ${near3.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
             e / Math.max(0.05, Math.hypot(a, e)) * rr * k * q
           ];
         }),
-        G4,
+        G5,
         { x, z },
         { edge: 0 }
       );
@@ -41414,7 +43050,7 @@ if ( length( vViewPosition ) < ${near3.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
             ],
             { seg: 9, smooth: 3 }
           ),
-          G4,
+          G5,
           {},
           { edge: 0 }
         );
@@ -42603,8 +44239,8 @@ if ( length( vViewPosition ) < ${near3.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
     );
     return g;
   }
-  var MADE2 = /* @__PURE__ */ new Map();
-  function made(name, v, o) {
+  var MADE3 = /* @__PURE__ */ new Map();
+  function made2(name, v, o) {
     const key3 = [
       name,
       v,
@@ -42621,7 +44257,7 @@ if ( length( vViewPosition ) < ${near3.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
       o.roofed || "",
       linesOn()
     ].join("|");
-    let m = MADE2.get(key3);
+    let m = MADE3.get(key3);
     if (m) return m;
     const wall = kit(), prop = kit(), T7 = tools(prop), r = mulberry2(v * 7919 + name.length * 101 + name.charCodeAt(0));
     T7.weed = (g, c) => prop.add(g, c, {}, { skin: 1400, edge: 0, ink: 0 });
@@ -42632,8 +44268,8 @@ if ( length( vViewPosition ) < ${near3.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
       PANELS[name]((g, c, x, y, z, more) => wall.add(g, c, { x, y, z }, Object.assign({ uv: o.uv || 2 }, more)), T7, o);
     else if (PARTS2[name]) PARTS2[name](T7, r, o);
     m = { wall: wall.empty ? null : wall.build(), prop: prop.empty ? null : prop.build() };
-    MADE2.set(key3, m);
-    if (MADE2.size > 260) MADE2.delete(MADE2.keys().next().value);
+    MADE3.set(key3, m);
+    if (MADE3.size > 260) MADE3.delete(MADE3.keys().next().value);
     return m;
   }
   var levelMat = (o, f2) => celMat(o, Object.assign({ surf: !!o.map, edge: linesOn() ? 0.02 : 0 }, f2));
@@ -42701,7 +44337,7 @@ if ( length( vViewPosition ) < ${near3.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
         down: 1,
         net: 1,
         anchor: 1
-      }[name] || (PANELS[name] ? 1 : 4), m = made(name, Math.floor(r() * few2), o), b = block(x, y), e = { x: px, y: 0, z: pz, ry: ry || 0 };
+      }[name] || (PANELS[name] ? 1 : 4), m = made2(name, Math.floor(r() * few2), o), b = block(x, y), e = { x: px, y: 0, z: pz, ry: ry || 0 };
       if (m.wall) b.wall.push(Object.assign({ g: m.wall }, e));
       if (m.prop) b.prop.push(Object.assign({ g: m.prop }, e));
     };
@@ -42719,12 +44355,12 @@ if ( length( vViewPosition ) < ${near3.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
     for (let y = 0; y < R.H; y++)
       for (let x = 0; x < W2; x++) {
         if (!isWall(x, y)) continue;
-        const near3 = SIDES.filter(([dx, dy]) => !isWall(x + dx, y + dy));
-        if (near3.length === 4 && !D3.rock && !D3.house && !D3.boards) {
+        const near4 = SIDES.filter(([dx, dy]) => !isWall(x + dx, y + dy));
+        if (near4.length === 4 && !D3.rock && !D3.house && !D3.boards) {
           put5("pillar", x, y, at2(x), at2(y), 0);
           continue;
         }
-        for (const [dx, dy, ry] of near3)
+        for (const [dx, dy, ry] of near4)
           faces.push({ x, y, dx, dy, ry, px: at2(x) + dx * ts / 2, pz: at2(y) + dy * ts / 2, fx: x + dx, fy: y + dy });
       }
     const low = D3.low ? 2.4 : H2 + (roof2 ? 0.5 : -0.6), wide = D3.low ? 2 : 3, tall = Q.lite ? 2 : D3.low ? 2 : 4;
@@ -42936,17 +44572,17 @@ if ( length( vViewPosition ) < ${near3.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
       for (let tries = 0; n > 0 && tries < n * 6; tries++) {
         const list2 = from || [against, corners3, middles][Math.floor(r() * 3)];
         if (!list2.length) continue;
-        const [x, y, near3] = list2[Math.floor(r() * list2.length)], i = y * W2 + x, soft2 = where === "roof" || FLATS.includes(name);
+        const [x, y, near4] = list2[Math.floor(r() * list2.length)], i = y * W2 + x, soft2 = where === "roof" || FLATS.includes(name);
         if (taken.has(i) && !soft2) continue;
         let px = at2(x), pz = at2(y), ry = r() * 6.28;
-        if (where !== "floor" && (where === "roof" || soft2 || where !== "wall" && where !== "corner" && !near3.length)) {
+        if (where !== "floor" && (where === "roof" || soft2 || where !== "wall" && where !== "corner" && !near4.length)) {
           px += (r() - 0.5) * ts * 0.7;
           pz += (r() - 0.5) * ts * 0.7;
         }
-        if (!soft2 && near3.length) {
-          const [dx, dy] = near3[0], deep = { burrow: 0.05, ore: 0.1, tools: 0.35, net: 0.4, anchor: 0.45 }[name];
-          px = at2(x) + dx * (ts / 2 - (deep === void 0 ? 1.05 : deep)) + (near3[1] ? near3[1][0] * (ts / 2 - 1.15) : dy * (r() - 0.5) * 1.6);
-          pz = at2(y) + dy * (ts / 2 - (deep === void 0 ? 1.05 : deep)) + (near3[1] ? near3[1][1] * (ts / 2 - 1.15) : dx * (r() - 0.5) * 1.6);
+        if (!soft2 && near4.length) {
+          const [dx, dy] = near4[0], deep = { burrow: 0.05, ore: 0.1, tools: 0.35, net: 0.4, anchor: 0.45 }[name];
+          px = at2(x) + dx * (ts / 2 - (deep === void 0 ? 1.05 : deep)) + (near4[1] ? near4[1][0] * (ts / 2 - 1.15) : dy * (r() - 0.5) * 1.6);
+          pz = at2(y) + dy * (ts / 2 - (deep === void 0 ? 1.05 : deep)) + (near4[1] ? near4[1][1] * (ts / 2 - 1.15) : dx * (r() - 0.5) * 1.6);
           ry = Math.atan2(-dx, -dy);
           if (["orecart", "crates", "barrels"].includes(name)) ry += name === "orecart" ? Math.PI / 2 : 0;
         }
@@ -43246,7 +44882,7 @@ void main(){
     return m;
   }
   function levelModel(name, v) {
-    const g = new THREE.Group(), house2 = /^house/.test(name), wood = ["boards", "port", "ribs"].includes(name), m = made(name, v || 0, {
+    const g = new THREE.Group(), house2 = /^house/.test(name), wood = ["boards", "port", "ribs"].includes(name), m = made2(name, v || 0, {
       ts: 4,
       h: 5,
       c: house2 ? 15788760 : wood ? 10122320 : 10130568,
@@ -49264,6 +50900,27 @@ if (vFace.z > 0.0) {
       trainer: { outfit: "armour", hatKind: "helm", hat: 8292244, sword: 1, build: "broad", cloak: 1, cloakColor: cloth2 },
       smith: { outfit: "apron", leather: 1, build: "broad", hammer: 1, grip: 1, hatKind: 0, cloak: 0, beard: bust ? 0 : 2 },
       mapmaker: { outfit: "coat", hatKind: "beret", scrolls: 1, cloak: 0, map: 1, grip: 1 },
+      // foes (C12)
+      foe: {
+        outfit: pick(33, ["vest", "coat", "armour"]),
+        hatKind: pick(34, ["hood", "cap", "helm"]),
+        sword: 1,
+        scarf: 8006180,
+        belted: 1
+      },
+      foelead: { outfit: "armour", hatKind: "helm", sword: 1, build: "broad", cloak: 1, cloakColor: cloth2, belted: 1 },
+      cult: { outfit: "robe", hatKind: "hood", hat: cloth2, shoes: 1, cloak: 0, beard: 0, trim: 12099672 },
+      cultlead: {
+        outfit: "robe",
+        hatKind: "hood",
+        hat: cloth2,
+        shoes: 1,
+        staff: 1,
+        grip: 1,
+        stole: 14200912,
+        cloak: 1,
+        cloakColor: cloth2
+      },
       stable: { outfit: "vest", hatKind: "straw", hat: 14202984, cloak: 0, fork: 1, grip: 1 }
     }[what];
     if (L4.skin < 10518528 && !old) L4.hair = pick(5, [2760218, 1841696, 3810844]);
@@ -49581,7 +51238,7 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
     }
     if (!live2.length) return;
     for (const [, l] of LAST2) l.claimed = false;
-    const keep = /* @__PURE__ */ new Map();
+    const keep2 = /* @__PURE__ */ new Map();
     for (const a of live2) {
       const g = a.g;
       if (a.roam && !still3) {
@@ -49618,12 +51275,12 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
       const u = a.u, t2 = clock2 + a.seed;
       u.aPhase.value = a.phase;
       u.aSwing.value = still3 ? 0 : a.swing;
-      const tx = px - g.position.x, tz = pz - g.position.z, near3 = Math.hypot(tx, tz) < 18, look2 = near3 ? Math.max(-1, Math.min(1, angDiff(a.yaw, Math.atan2(tx, tz)))) : Math.sin(t2 * 0.37) * Math.sin(t2 * 0.21) * 0.8;
+      const tx = px - g.position.x, tz = pz - g.position.z, near4 = Math.hypot(tx, tz) < 18, look2 = near4 ? Math.max(-1, Math.min(1, angDiff(a.yaw, Math.atan2(tx, tz)))) : Math.sin(t2 * 0.37) * Math.sin(t2 * 0.21) * 0.8;
       u.aHead.value += (look2 - u.aHead.value) * Math.min(1, dt * 4);
       if (u.aBlink) {
         const bl = (t2 * 0.27 + Math.sin(t2 * 0.13) * 0.4) % 1;
         u.aBlink.value = still3 ? 0 : Math.max(0, 1 - Math.abs(bl - 0.5) / 0.022, 1 - Math.abs(bl - 0.58) / 0.022 - Math.floor(t2 * 0.27) % 3);
-        u.aGaze.value.set(Math.max(-0.045, Math.min(0.045, (look2 - u.aHead.value) * 0.12)), near3 ? 4e-3 : 0);
+        u.aGaze.value.set(Math.max(-0.045, Math.min(0.045, (look2 - u.aHead.value) * 0.12)), near4 ? 4e-3 : 0);
       }
       const po = a.pose && (!moving || a.pose.walk) ? a.pose : NOPOSE, pv = u.aPose.value;
       if (!st && (a.pose || pv.x + pv.y + pv.z + pv.w > 1e-3)) {
@@ -49696,7 +51353,7 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
       if (a.pose && a.pose.lie && !moving) {
         a.mesh.position.set(0, a.high - 0.06 + Math.sin(t2 * 1.1) * 6e-3, 0.84 * a.mesh.scale.y);
         a.mesh.rotation.x = -Math.PI / 2;
-        if (a.key) keep.set(a.key, { pos: g.position.clone(), yaw: a.yaw, phase: a.phase });
+        if (a.key) keep2.set(a.key, { pos: g.position.clone(), yaw: a.yaw, phase: a.phase });
         continue;
       }
       if (a.high && !moving) bob += (a.high - 0.82 * a.mesh.scale.y) * u.aPose.value.x;
@@ -49718,9 +51375,9 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
         a.mesh.rotation.z = l.r + tilt;
       }
       a.mesh.rotation.x = lean;
-      if (a.key) keep.set(a.key, { pos: g.position.clone(), yaw: a.yaw, phase: a.phase, air: a.air });
+      if (a.key) keep2.set(a.key, { pos: g.position.clone(), yaw: a.yaw, phase: a.phase, air: a.air });
     }
-    for (const [k, v] of keep) LAST2.set(k, v);
+    for (const [k, v] of keep2) LAST2.set(k, v);
     if (LAST2.size > 300) for (const k of [...LAST2.keys()].slice(0, LAST2.size - 300)) LAST2.delete(k);
   }
 
@@ -50536,7 +52193,7 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
     if (S5.combat) {
       const foe2 = R.foe(S5);
       if (S5.combat.calm) return "land";
-      return foe2 && (foe2.lair || foe2.boss || foe2.named) ? "fight:boss" : "fight";
+      return foe2 && (foe2.lair || foe2.boss || foe2.named || R.isGreat(S5, foe2)) ? "fight:boss" : "fight";
     }
     const rec = R.areaRec(S5);
     for (const f2 of KEYS) {
@@ -51297,6 +52954,23 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
     g.add(blob(0.5));
     return g;
   }
+  var FOES = {
+    raiders: [6965812, 3816e3],
+    siege: [8007210, 8292244],
+    tyrant: [3817304, 8292244],
+    cult: [4860494, 2760240]
+  };
+  function foeActor(s, c) {
+    const p = s.plots.find((q) => q.id === c.plot), lead = R.sortOf(s, c) === "leader", [cloth2, hat] = FOES[p && p.kind] || FOES[/cult/.test(p && p.kind) ? "cult" : "raiders"];
+    return personActor(
+      cloth2,
+      hat,
+      hashStr(R.spOf(s, c).name) + c.id * 31,
+      null,
+      (/cult/.test(p && p.kind) ? "cult" : "foe") + (lead ? "lead" : ""),
+      climateOf2(R.biomeOf(s))
+    );
+  }
   function tentModel(col, s) {
     const K2 = { cloth: kit(), wood: kit(), plain: kit() }, g = new THREE.Group();
     tent(K2, 0, 0, 0, 0, col, s);
@@ -51313,7 +52987,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
     return g;
   }
   function part(name, more) {
-    const g = new THREE.Group(), look2 = R.levelLook(V.S), m = made(
+    const g = new THREE.Group(), look2 = R.levelLook(V.S), m = made2(
       name,
       0,
       Object.assign({ ts: 4, h: 5, c: look2 ? dk(look2.stone, 1.4) : 10787980, wood: !!look2 && look2.kit === "planks" }, more)
@@ -51401,7 +53075,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
       setGeometry("vault");
       FR.x = FR.y = FR.z = 0;
       V.base = V.terrain = FLAT;
-      staticGroup.add(interiorGroup(V.S, R.areaRec(V.S), G2.ts));
+      staticGroup.add(interiorGroup(V.S, R.areaRec(V.S), G3.ts));
       usePools(V.S, R.areaRec(V.S));
       return;
     }
@@ -51570,7 +53244,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
       return c;
     };
     const ground = function* (g, sink, hollow) {
-      const n = g.n, N1 = n + 1, cnt = N1 * N1, P5 = new Float32Array(cnt * 3), UV = new Float32Array(cnt * 2), col = new Float32Array(cnt * (Q.lite ? 4 : 3)), keep = HALF - g.cell * 1.5, inner2 = (x, z) => Math.abs(x) < keep && Math.abs(z) < keep;
+      const n = g.n, N1 = n + 1, cnt = N1 * N1, P5 = new Float32Array(cnt * 3), UV = new Float32Array(cnt * 2), col = new Float32Array(cnt * (Q.lite ? 4 : 3)), keep2 = HALF - g.cell * 1.5, inner2 = (x, z) => Math.abs(x) < keep2 && Math.abs(z) < keep2;
       const NR = new Float32Array(cnt * 3), SF = new Float32Array(cnt * 4), SF2 = new Float32Array(cnt * 4), k8 = new Float32Array(8), H3 = (ix, iz) => g.h[clampI(iz, n) * N1 + clampI(ix, n)];
       for (let iz = 0; iz <= n; iz++) {
         const z = -g.half + iz * g.cell;
@@ -51581,7 +53255,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
           P5[k * 3 + 2] = z;
           UV[k * 2] = ix / n;
           UV[k * 2 + 1] = 1 - iz / n;
-          if (hollow && Math.abs(x) < keep - g.cell && Math.abs(z) < keep - g.cell) continue;
+          if (hollow && Math.abs(x) < keep2 - g.cell && Math.abs(z) < keep2 - g.cell) continue;
           const c2 = colourAt(x, z);
           let shade = 1;
           const hx = H3(ix + 1, iz) - H3(ix - 1, iz), hz = H3(ix, iz + 1) - H3(ix, iz - 1), d = 2 * g.cell, nl = Math.hypot(hx, d, hz);
@@ -51741,15 +53415,15 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
           const px = x0 + r() * TS2, pz = z0 + r() * TS2, hgt = tr.h[0] + r() * (tr.h[1] - tr.h[0]), wd = tr.w * (0.7 + r() * 0.6), ry = r() * 6.28;
           if (nearSite(px, pz) || T7.roadNear && T7.roadNear(px, pz) < 4) continue;
           if (Math.hypot(px - x0 - ARRIVE[0], pz - z0 - ARRIVE[1]) < 6) continue;
-          const lean = (r() - 0.5) * 0.08, band = Math.ceil(Q.treeNear / TS2), near3 = Q.treeNear > 0 && x >= -band && y >= -band && x < R.W + band && y < R.H + band, shade = 0.85 + r() * 0.3;
+          const lean = (r() - 0.5) * 0.08, band = Math.ceil(Q.treeNear / TS2), near4 = Q.treeNear > 0 && x >= -band && y >= -band && x < R.W + band && y < R.H + band, shade = 0.85 + r() * 0.3;
           e.set(lean, ry, -lean);
           q.setFromEuler(e);
           sc.set(wd, hgt, wd);
           v.set(px, T7.height(px, pz) - 0.3, pz);
           m.compose(v, q, sc);
-          const list2 = near3 ? treesNear2[bi] : trees[bi];
+          const list2 = near4 ? treesNear2[bi] : trees[bi];
           for (let i = 0; i < 16; i++) list2.push(m.elements[i]);
-          (near3 ? tints[bi].n : tints[bi].f).push(shade, shade * (0.95 + r() * 0.1), shade * 0.95);
+          (near4 ? tints[bi].n : tints[bi].f).push(shade, shade * (0.95 + r() * 0.1), shade * 0.95);
         }
       }
     }
@@ -51802,8 +53476,8 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
         const id = st.town || "town", tw = towns.find((t2) => t2.id === id);
         if (!S5.areas[id] || !R.mapOf(S5, id) || !tw) return null;
         if (!MODELS6.has(modelKey(townKey2(id)))) {
-          const made2 = yield* townG(R.mapOf(S5, id), id, TOWN_TS);
-          cachedModel(townKey2(id), () => made2);
+          const made3 = yield* townG(R.mapOf(S5, id), id, TOWN_TS);
+          cachedModel(townKey2(id), () => made3);
           yield;
         }
         const g2 = interiorGroup(R.mapOf(S5, id), S5.areas[id], TOWN_TS, id);
@@ -51967,7 +53641,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
     }
   }
   function drawArea(id, kind2, nb, L4) {
-    const map = R.mapOf(V.S, id), current = id === V.S.area, indoor = kind2 !== "region", ts = kind2 === "town" ? TOWN_TS : kind2 === "house" ? HT : kind2 === "vault" ? G2.ts : TS2, half = R.W * ts / 2, off = indoor ? ts / 28 : 1;
+    const map = R.mapOf(V.S, id), current = id === V.S.area, indoor = kind2 !== "region", ts = kind2 === "town" ? TOWN_TS : kind2 === "house" ? HT : kind2 === "vault" ? G3.ts : TS2, half = R.W * ts / 2, off = indoor ? ts / 28 : 1;
     const at2 = (k, dx, dz) => {
       let x = (k % R.W + 0.5) * ts - half + (dx || 0) + (nb ? nb.x : 0), z = (Math.floor(k / R.W) + 0.5) * ts - half + (dz || 0) + (nb ? nb.z : 0), y = 0;
       if (kind2 === "town") {
@@ -52059,13 +53733,13 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
         const [cx, , cz] = at2(c.y * R.W + c.x);
         if (Math.hypot(cx - P3.x, cz - P3.z) > 360) continue;
       }
-      const sp = R.spOf(V.S, c), g = new THREE.Group(), col = sp.rare === "gilded" ? 14263584 : sp.rare === "docile" ? 8367738 : R.biomeOf(V.S).creatureTint, k = (sp.rare === "elder" ? 1.45 : 1) * (0.9 + c.tier * 0.12), wild2 = kind2 === "region" ? looksOf(V.S, id, c) : null, place = fighting ? meetingPlace(V.S) : null, eye = new THREE.MeshBasicMaterial({
-        color: wild2 ? wild2.eye : sp.rare === "docile" ? 10478495 : sp.temper === "hunter" ? 16726831 : sp.temper === "skittish" ? 16769130 : 16751146,
+      const sp = R.spOf(V.S, c), g = new THREE.Group(), col = sp.rare === "gilded" ? 14263584 : sp.rare === "docile" ? 8367738 : R.biomeOf(V.S).creatureTint, k = (sp.rare === "elder" ? 1.45 : 1) * (0.9 + c.tier * 0.12), form = R.formFor(V.S, c), man = form === "person" && !feline(), wild3 = kind2 === "region" || fighting && V.S.combat.enc ? looksOf(V.S, id, c) : null, place = fighting ? meetingPlace(V.S) : null, eye = new THREE.MeshBasicMaterial({
+        color: wild3 ? wild3.eye : sp.rare === "docile" ? 10478495 : sp.temper === "hunter" ? 16726831 : sp.temper === "skittish" ? 16769130 : 16751146,
         fog: false
       });
-      g.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form), sp.cut));
-      g.add(blob(SHADE[sp.form] || 1));
-      g.scale.setScalar(k * (SIZE[sp.form] || 1.1));
+      g.add(man ? foeActor(V.S, c) : creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form), sp.cut));
+      g.add(blob(SHADE[man ? form : sp.form] || 1));
+      g.scale.setScalar(man ? SIZE.person * (R.sortOf(V.S, c) === "leader" ? 1.08 : 1) : k * (SIZE[sp.form] || 1.1));
       let x, y, z;
       if (fighting) {
         const far = place ? place.d : indoor ? 3 : 7.5, to = P3.yaw + (place ? place.side : 0);
@@ -52086,10 +53760,10 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
           [0, -1.2]
         ])
           y = Math.min(y, footing(x + ox2, z + oz));
-      const long = LONG.includes(sp.form);
+      const long = !man && LONG.includes(sp.form);
       if (long && !indoor) y = footing(x, z);
       g.position.set(x, y, z);
-      if (place) V.meetY = y, V.meetD = place.d, V.meetH = HIGH[sp.form] || 1.4;
+      if (place) V.meetY = y, V.meetD = place.d, V.meetH = HIGH[man ? form : sp.form] || 1.4;
       dynGroup.add(g);
       const hurt3 = HP.has(c.id) && c.hp < HP.get(c.id);
       HP.set(c.id, c.hp);
@@ -52097,21 +53771,21 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
         key: "c:" + c.id,
         speed: 4.5,
         fight: fighting && !place,
-        stance: wild2 && wild2.stance,
+        stance: wild3 && wild3.stance,
         leap: place && place.leap,
         reach: place ? place.d : 0,
         watch: !!place,
         within: place ? 9 : 0,
         hurt: hurt3,
-        roam: wild2 ? wild2.roam : indoor ? 0.8 : 7,
+        roam: wild3 ? wild3.roam : indoor ? 0.8 : 7,
         // outdoors its feet keep to the ground as it goes (the lowest point under its body, as when it stands)
         ground: indoor ? null : long ? footing : (gx, gz) => Math.min(footing(gx + 1.2, gz), footing(gx - 1.2, gz), footing(gx, gz + 1.2), footing(gx, gz - 1.2)),
         lies: long && !indoor
       });
-      for (let k2 = 1; wild2 && Q.label !== "Fallback" && k2 < (c.n || 1); k2++) {
+      for (let k2 = 1; wild3 && Q.label !== "Fallback" && k2 < (c.n || 1); k2++) {
         const m = new THREE.Group(), a = c.id * 2.1 + k2 * 2.4, by = place ? matePlace(V.S, k2, place.d) : null, mx = by ? P3.x - Math.sin(P3.yaw + by.a) * by.r : x + Math.cos(a) * 4.5, mz = by ? P3.z - Math.cos(P3.yaw + by.a) * by.r : z + Math.sin(a) * 4.5;
         if (place && !by) continue;
-        const mate = wild2.mate(k2);
+        const mate = wild3.mate(k2);
         m.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form), sp.cut));
         m.add(blob((SHADE[sp.form] || 1) * 0.95));
         m.scale.setScalar(g.scale.x * mate.size);
@@ -52246,7 +53920,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
     depthTest: false,
     depthWrite: false
   });
-  var G3 = {
+  var G4 = {
     sat: { value: 1.1 },
     contrast: { value: 1.06 },
     liftT: { value: new THREE.Vector3(0.97, 0.99, 1.05) },
@@ -52262,7 +53936,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
       glow: { value: null },
       strength: { value: 0.8 }
     },
-    G3
+    G4
   );
   var finish4 = new THREE.ShaderMaterial({
     uniforms: FU,
@@ -52289,23 +53963,23 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
   };
   function grade(lk) {
     if (!lk) {
-      G3.sat.value = 1.1;
-      G3.contrast.value = 1.06;
-      G3.liftT.value.set(0.97, 0.99, 1.05);
-      G3.gainT.value.set(1.04, 1, 0.95);
-      G3.liftC.value.set(0, 0, 0);
-      G3.vignette.value = 0.55;
-      G3.wash.value = 0;
+      G4.sat.value = 1.1;
+      G4.contrast.value = 1.06;
+      G4.liftT.value.set(0.97, 0.99, 1.05);
+      G4.gainT.value.set(1.04, 1, 0.95);
+      G4.liftC.value.set(0, 0, 0);
+      G4.vignette.value = 0.55;
+      G4.wash.value = 0;
       return;
     }
-    G3.sat.value = lk.sat;
-    G3.contrast.value = lk.contrast;
-    tint(G3.liftT.value, lk.lift, 0.1);
-    tint(G3.gainT.value, lk.gain, 0.45);
-    G3.liftC.value.set(lk.lift[0], lk.lift[1], lk.lift[2]).multiplyScalar(0.35);
-    G3.vignette.value = lk.vignette;
-    G3.gainC.value.set(lk.gain[0], lk.gain[1], lk.gain[2]);
-    G3.wash.value = lk.wash || 0;
+    G4.sat.value = lk.sat;
+    G4.contrast.value = lk.contrast;
+    tint(G4.liftT.value, lk.lift, 0.1);
+    tint(G4.gainT.value, lk.gain, 0.45);
+    G4.liftC.value.set(lk.lift[0], lk.lift[1], lk.lift[2]).multiplyScalar(0.35);
+    G4.vignette.value = lk.vignette;
+    G4.gainC.value.set(lk.gain[0], lk.gain[1], lk.gain[2]);
+    G4.wash.value = lk.wash || 0;
   }
   function targets(renderer2) {
     const size2 = renderer2.getDrawingBufferSize(new THREE.Vector2()), w = size2.x, h = size2.y;
@@ -53513,9 +55187,9 @@ void main() {
     }
   }
   function stepAside() {
-    const near3 = (v, t2) => clamp2(v, tileX(t2) - G2.ts / 2 + 3, tileX(t2) + G2.ts / 2 - 3);
-    P3.x = near3(P3.x, V.S.player.x);
-    P3.z = near3(P3.z, V.S.player.y);
+    const near4 = (v, t2) => clamp2(v, tileX(t2) - G3.ts / 2 + 3, tileX(t2) + G3.ts / 2 - 3);
+    P3.x = near4(P3.x, V.S.player.x);
+    P3.z = near4(P3.z, V.S.player.y);
   }
   function act(fn) {
     if (!V.S || V.S.over) return;
@@ -53560,7 +55234,7 @@ void main() {
       mag = 1;
     }
     const sn = Math.sin(P3.yaw), cs = Math.cos(P3.yaw), dx = -sn * fy + cs * fx, dz = -cs * fy - sn * fx, mc = R.moveCost(V.S, V.S.player.x, V.S.player.y), indoor = R.indoors(V.S), sp = VIEW.speed * (indoor ? 0.65 : clamp2(mc.base / mc.mins, 0.3, 1.15));
-    const inTown2 = R.areaRec(V.S).kind === "town", open2 = R.inOverworld(V.S) || inTown2, lim = open2 ? G2.half + 1 : G2.half - 1, tileOf = open2 ? (x) => Math.floor((x + G2.half) / G2.ts) : toTile;
+    const inTown2 = R.areaRec(V.S).kind === "town", open2 = R.inOverworld(V.S) || inTown2, lim = open2 ? G3.half + 1 : G3.half - 1, tileOf = open2 ? (x) => Math.floor((x + G3.half) / G3.ts) : toTile;
     let nx = clamp2(P3.x + dx * sp * dt, -lim, lim), nz = clamp2(P3.z + dz * sp * dt, -lim, lim);
     if (indoor) {
       const tx0 = toTile(P3.x), tz0 = toTile(P3.z), standable = R.passable(V.S, tx0, tz0) || R.doorAt(V.S, tx0, tz0), far = Math.abs(tx0 - V.S.player.x) > 1 || Math.abs(tz0 - V.S.player.y) > 1;
@@ -53614,9 +55288,9 @@ void main() {
         buildStaticSoon(Math.floor(tx / R.W), Math.floor(tz / R.H));
         shown.area = V.S.area;
         shown.land = landKey();
-        nx -= Math.floor(tx / R.W) * 2 * G2.half;
-        nz -= Math.floor(tz / R.H) * 2 * G2.half;
-        shiftActors(-Math.floor(tx / R.W) * 2 * G2.half, -Math.floor(tz / R.H) * 2 * G2.half);
+        nx -= Math.floor(tx / R.W) * 2 * G3.half;
+        nz -= Math.floor(tz / R.H) * 2 * G3.half;
+        shiftActors(-Math.floor(tx / R.W) * 2 * G3.half, -Math.floor(tz / R.H) * 2 * G3.half);
       }
       sync();
       buildDynamic();
@@ -54253,12 +55927,12 @@ void main() {
   function marketRows(t2, re) {
     const rows = R.market(V.S);
     if (!rows.length) return [];
-    const made2 = rows.filter((m2) => m2.made), tip = made2.length ? R.bestMarket(V.S, made2[0].id) : null, m = V.S.player.mats || {}, mats2 = (R.C.crafting ? R.C.crafting.mats : []).filter((x) => m[x.id] > 0);
+    const made3 = rows.filter((m2) => m2.made), tip = made3.length ? R.bestMarket(V.S, made3[0].id) : null, m = V.S.player.mats || {}, mats2 = (R.C.crafting ? R.C.crafting.mats : []).filter((x) => m[x.id] > 0);
     return [
       el("h3", { text: "Market" }),
       el("p", {
         cls: "note",
-        text: (made2.length ? t2.name + " makes " + made2.map((x) => x.name.toLowerCase()).join(" and ") + ", and sells it cheap." : t2.name + " makes nothing to trade, and pays well for what others make.") + (tip && tip.t !== t2 ? " " + t2.merchant + ': "' + made2[0].name + " fetch the most in " + tip.t.name + '."' : "")
+        text: (made3.length ? t2.name + " makes " + made3.map((x) => x.name.toLowerCase()).join(" and ") + ", and sells it cheap." : t2.name + " makes nothing to trade, and pays well for what others make.") + (tip && tip.t !== t2 ? " " + t2.merchant + ': "' + made3[0].name + " fetch the most in " + tip.t.name + '."' : "")
       }),
       el(
         "ul",
@@ -54353,8 +56027,8 @@ void main() {
     act(() => R.meet(V.S, id));
     openService(null, "", R.talkInfo, R.talkUse);
   }
-  function openService(said, lastTitle, ask, use) {
-    const info = (ask || R.serviceInfo)(V.S), words = (said || []).map((d) => el("p", { cls: "said " + (d.tone || ""), text: d.msg }));
+  function openService(said, lastTitle, ask2, use) {
+    const info = (ask2 || R.serviceInfo)(V.S), words = (said || []).map((d) => el("p", { cls: "said " + (d.tone || ""), text: d.msg }));
     if (!info) {
       if (words.length) openModal(lastTitle || "", [...words, el("div", { cls: "row" }, [btn2("Go on", closeModal, "primary")])]);
       else closeModal();
@@ -54376,7 +56050,7 @@ void main() {
                 o.price ? o.price + " coin" : o.go || "Yes",
                 () => {
                   const said2 = listening(() => (use || R.useService)(V.S, o.id, o.arg));
-                  if (!V.S.over) openService(said2, info.title, ask, use);
+                  if (!V.S.over) openService(said2, info.title, ask2, use);
                 },
                 "small" + (o.price && V.S.player.coin >= o.price ? " sel" : "")
               )
@@ -54630,7 +56304,7 @@ void main() {
       }
     const gm = R.goalMark(V.S);
     if (gm) goalAt(g, (gm.x + 0.5) * ts, (gm.y + 0.5) * ts);
-    youAt(g, (P3.x + G2.half) / G2.ts * ts, (P3.z + G2.half) / G2.ts * ts);
+    youAt(g, (P3.x + G3.half) / G3.ts * ts, (P3.z + G3.half) / G3.ts * ts);
   }
   var dotOf = (c) => c.game && !R.kindFor(V.S, c).whys.territorial ? "#e8d8a0" : "#e0302a";
   function goalAt(g, px, py) {
@@ -54724,7 +56398,7 @@ void main() {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.fillStyle = "#10151d";
     g.fillRect(0, 0, css, css);
-    const wp = R.worldPos(S5), fx = R.inOverworld(S5) ? (P3.x + G2.half) / G2.ts - S5.player.x : 0.5, fy = R.inOverworld(S5) ? (P3.z + G2.half) / G2.ts - S5.player.y : 0.5, youX = wp.x + fx, youY = wp.y + fy, x0 = youX + mapView.dx - n / 2, y0 = youY + mapView.dy - n / 2;
+    const wp = R.worldPos(S5), fx = R.inOverworld(S5) ? (P3.x + G3.half) / G3.ts - S5.player.x : 0.5, fy = R.inOverworld(S5) ? (P3.z + G3.half) / G3.ts - S5.player.y : 0.5, youX = wp.x + fx, youY = wp.y + fy, x0 = youX + mapView.dx - n / 2, y0 = youY + mapView.dy - n / 2;
     mapView.last = { x0, y0, ts };
     const regions = {};
     const regionAt = (gx, gy) => {

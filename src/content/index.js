@@ -49,6 +49,8 @@ import script from './script.js';
 import residents from './residents.js';
 import beasts from './beasts.js';
 import packs from './packs.js';
+import great from './great.js';
+import foes from './foes.js';
 import encounters from './encounters.js';
 import callings from './callings.js';
 import kinds from './kinds/index.js';
@@ -106,6 +108,8 @@ export const CONTENT = Object.assign(
   residents,
   beasts,
   packs,
+  great,
+  foes,
   encounters,
   callings,
   kinds,

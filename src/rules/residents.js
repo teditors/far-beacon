@@ -16,7 +16,7 @@
 import { C, FLOOR, H, W, WALL, byId, emit, idx, on, say, srand, stream } from './core.js';
 import { allTowns, areaRec, curTown, inTown, mapOf, townById } from './areas.js';
 import { buildingsOf, houseLayout, interiorsOn } from './houses.js';
-import { ACTIONS, LAST_ACTIONS, NOTES } from './hooks.js';
+import { ACTIONS, LAST_ACTIONS, NOTES, TALK_MORE } from './hooks.js';
 import { itemName } from './items.js';
 import { gainXp } from './progress.js';
 import { advance } from './systems.js';
@@ -857,8 +857,6 @@ const beastName = (s, p) => {
   const sp = (s.species || []).filter((x) => !x.named && x.rare !== 'docile');
   return sp.length ? pickBy(sp, hash(p.seed, 'beast')).name : 'wolves';
 };
-// More to ask of people, from other pieces: { options(s, p, level) -> [...], use(s, p, id, arg, level) -> words or null }.
-const TALK_MORE = [];
 // The person the window is open on: not part of the world, forgotten as soon as you move.
 let WITH = null;
 const withWhom = (s) => {
@@ -1113,8 +1111,8 @@ NOTES.push((s) => {
   return out;
 });
 
+export { TALK_MORE };
 export {
-  TALK_MORE,
   nameIn,
   lines as sayingsOf,
   livedIn,

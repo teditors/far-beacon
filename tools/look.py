@@ -246,6 +246,11 @@ MEET = """/*ui*/ Rules.setGodMode(S, false); Rules.travelTo(S, 'overworld', 18, 
 C12_SHOTS = [
     ('pack-parts', 5, {}, MEET % ("sp.form === 'hound' && Rules.livesWild(S, c) && c.n === 3", DAY, "e.m = 'hunting'; e.gap = 3; e.act = 'part';")),
     ('pack-behind', 5, {}, MEET % ("sp.form === 'hound' && Rules.livesWild(S, c) && c.n === 3", DAY, "e.m = 'hunting'; e.gap = 2; e.behind = 1; e.act = 'lure';")),
+    ('great-beast', 5, {}, MEET % ("Rules.sortOf(S, c) === 'great' && sp.form !== 'serpent' && S.areas[id].kind === 'region'", DAY, "S.wild.know[Rules.spOf(S, c).name].want = 1; e.m = 'warning'; e.gap = 3; e.act = 'drum';")),
+    ('leader', 10, {}, MEET % ("Rules.sortOf(S, c) === 'leader'", DAY, "const k = S.wild.know[Rules.spOf(S, c).name]; k.want = k.flaw = 1; e.m = 'warning'; e.gap = 2; e.act = 'level';")),
+    ('brigand-kneels', 10, {}, MEET % ("Rules.sortOf(S, c) === 'post'", DAY, "e.m = 'beaten'; e.gap = 1; e.act = 'kneel'; c.hp = 2;")),
+    ('below', 5, {}, """/*ui*/ const pl = Rules.places(S).find((p) => /^(deep|vault)/.test(p.id)); Rules.jumpTo(S, pl.id); Rules.setGodMode(S, false); const c = S.creatures.find((q) => Rules.sortOf(S, q)); if (!c) return false;
+      S.player.x = c.x; S.player.y = c.y; S.player.fuel = 5; g.refresh(); g.buildStatic(); g.refresh(); await wait(600); Rules.startMeeting(S, c, true); const e = S.combat; e.m = 'hunting'; e.gap = 2; g.refresh(); await wait(1600); """),
 ]
 if SET == 'c12': SHOTS = C12_SHOTS
 async def main():
