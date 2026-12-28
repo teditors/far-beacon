@@ -1,5 +1,5 @@
 /* People with plans (commission 12): somebody who needs you at once, and somebody who follows you until you sleep. Content:
-   content/plans.js. Switch: `plans`. Which day brings which follows from the seed; whether they find you at a good moment
+   content/plans.js. Which day brings which follows from the seed; whether they find you at a good moment
    is up to perils.js, so that troubles take turns.
 
    s.plan = { id: 'need' | 'thief', t: when it began, day,
@@ -9,7 +9,7 @@ import { C, H, W, biomeOf, byId, clock, idx, on, say, srand, stream } from './co
 import { inOverworld, inTownBlock } from './areas.js';
 import { blindBy } from './astray.js';
 import { hazardAt } from './hazards.js';
-import { ACTIONS, NOTES, SWITCHES } from './hooks.js';
+import { ACTIONS, NOTES } from './hooks.js';
 import { itemName } from './items.js';
 import { DIRS, passable, siteHere } from './map.js';
 import { ENDS, FILL, startMoment } from './moments.js';
@@ -19,9 +19,8 @@ import { teach } from './roadlore.js';
 import { sleep } from './actions.js';
 import { SYSTEMS, advance } from './systems.js';
 
-SWITCHES.push(['plans', 'People with plans: a thief who follows, somebody who needs you']);
 const X = () => C.plans;
-const planOf = (s, id) => (!s.off.plans && s.plan && (!id || s.plan.id === id) ? s.plan : null);
+const planOf = (s, id) => (s.plan && (!id || s.plan.id === id) ? s.plan : null);
 const dayAt = (t) => Math.floor((t + 360) / 1440);
 BUSY.push((s) => !!planOf(s));
 
@@ -255,7 +254,7 @@ function tiePack(s) {
 
 /* ---------- as you go ---------- */
 on('did', (s, d) => {
-  if (s.off.plans || s.over || !s.player || !s.char) return;
+  if (s.over || !s.player || !s.char) return;
   if (d.id === 'nextTraveller') return void (s.plan = null);
   const q = planOf(s);
   if (!q) return void (d.id === 'move' && inOverworld(s) && !s.player.aloft && wanted(s));

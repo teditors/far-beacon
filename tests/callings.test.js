@@ -1,6 +1,5 @@
 // Commission 12: every calling's own way in a meeting. Each class has at least one answer that is not a blow, none of them
-// is good against everything, each does what its words promise (what it costs, what it teaches, what it gives), and with
-// the switch off a class has its fight moves back and nothing else.
+// is good against everything, and each does what its words promise (what it costs, what it teaches, what it gives).
 const { Rules: R } = require('./lib');
 const errs = [],
   done = [];
@@ -56,12 +55,11 @@ for (let seed = 1; Object.keys(lands).length < MEETERS.length && seed < 80; seed
 need(Object.keys(lands).length === MEETERS.length, 'no land for every kind: ' + Object.keys(lands));
 let a0 = 99;
 const rnd = () => ((a0 = (a0 * 16807) % 2147483647) - 1) / 2147483646;
-function meet(form, cls, k, off) {
+function meet(form, cls, k) {
   const s = (lands[form].s = lands[form].s || R.deserialize(lands[form].text).state),
     c = R.living(s).find((q) => q.id === lands[form].id);
   s.over = null;
   s.combat = null;
-  s.off = off || {};
   s.wild = undefined;
   const ch = R.makeChar(rnd, s);
   ch.cls = cls;
@@ -171,23 +169,6 @@ done.push(tries + ' tried');
   s.wild.know[R.spOf(s, c).name] = { fear: R.weakOf(s, c.sp).id };
   need(!has('read') && has('ahead'), 'a hunter who knows its fear still has to read it');
 }
-// with the switch off: no answers of a calling's own, and the moves are back
-for (const [cls, move] of [
-  ['bard', 'lullaby'],
-  ['scout', 'vanish'],
-  ['witch', 'hex'],
-]) {
-  const { s } = meet('hound', cls, 2, { callings: true }),
-    all = R.actions(s);
-  need(
-    all.some((b) => b.id === 'classMove' && b.arg === move),
-    move + ' is gone with the switch off',
-  );
-  need(!all.some((b) => b.own && b.arg !== 'slip'), cls + ' has an answer of its own with the switch off');
-  need(R.callingSays(s, cls) === '', 'the screens speak of callings with the switch off');
-}
-done.push('the switch');
-
 if (errs.length) {
   console.log('callings problems:\n  ' + errs.join('\n  '));
   process.exit(1);

@@ -1,6 +1,5 @@
 /* The great ones, and people who mean you harm (commission 12): meetings with great beasts, with those who guard something,
-   with a trouble's foes, and with whatever lives below ground. Content: content/great.js and content/foes.js. Switch:
-   `great` (off, all of them have the old fight).
+   with a trouble's foes, and with whatever lives below ground. Content: content/great.js and content/foes.js.
 
    Each great one has a nature, worked out from the seed and its name: what it wants, where its flaw is, and what it fears
    (carvings.js). None of it need be known to meet it, and all of it can be found out: from the signs round the place where it
@@ -18,12 +17,11 @@ import { cheb, canSee, formFor, kindOf, seenKind, peekWild, told } from './beast
 import { known, weakOf } from './carvings.js';
 import { clog, foe, gone, spOf, spoils } from './combat.js';
 import { inTheDark } from './encounters.js';
-import { ACTIONS, ANSWERS, NOTES, SHOWS, STEPPERS, SWITCHES, TALK_MORE } from './hooks.js';
+import { ACTIONS, ANSWERS, NOTES, SHOWS, STEPPERS, TALK_MORE } from './hooks.js';
 import { oneOf } from './plots.js';
 import { dirTo, lineOfSight, siteHere } from './map.js';
 import { SYSTEMS, advance } from './systems.js';
 
-SWITCHES.push(['great', 'Great beasts and human foes: meetings, and ends that are not killings']);
 const G = () => C.great;
 
 /* ---------- who they are ---------- */
@@ -36,7 +34,7 @@ const roleOf = (s, c) => {
 /* great: a beast there is one of   leader, post: people, one who leads and those who follow   plain: an ordinary creature
    below ground   null: it lives wild (or is docile), and has its meetings already */
 function sortOf(s, c) {
-  if (s.off.great || !c || c.game) return null;
+  if (!c || c.game) return null;
   const sp = s.species[c.sp],
     r = roleOf(s, c);
   if (!sp || sp.rare === 'docile') return null;
@@ -287,7 +285,7 @@ function traceGreat(s) {
   return true;
 }
 ACTIONS.push((s, st, a) => {
-  if (s.combat || s.off.great || s.player.aloft || (!inOverworld(s) && !s.creatures.length)) return;
+  if (s.combat || s.player.aloft || (!inOverworld(s) && !s.creatures.length)) return;
   const w = toWatch(s),
     t = toTrace(s);
   if (w) a.push({ id: 'watchGreat', label: G().says.watch.replace('{name}', nameOf(s, w)), hint: G().watch.mins + ' min' });
@@ -295,7 +293,7 @@ ACTIONS.push((s, st, a) => {
 });
 // Told once, as you come near.
 on('did', (s, d) => {
-  if (d.id !== 'move' || s.over || s.combat || s.off.great || s.player.aloft) return;
+  if (d.id !== 'move' || s.over || s.combat || s.player.aloft) return;
   const c = toTrace(s);
   if (c && !told(s, 'great:' + spOf(s, c).name, 1e6))
     say(s, G().says.near[formFor(s, c) === 'person' ? 'person' : 'beast'].replace('{way}', dirTo(s, c.x, c.y)), 'bad');
@@ -304,7 +302,6 @@ on('did', (s, d) => {
    the key: [name, is it a person]. */
 function talkedOf(s) {
   const out = [];
-  if (s.off.great) return out;
   for (const p of s.plots || []) {
     if (!p.roles || !p.known || p.done || p.failed) continue;
     const R = kindOfPlot(p).roles;

@@ -1,6 +1,6 @@
 /* Meetings with creatures (commission 12): a meeting begins at a distance, the creature shows its mood and what it is about
    to do, and you choose an answer to that. Content: content/encounters.js, and
-   content/kinds/ for what each kind of creature does and minds. Switch: `encounters` (off, the old fight).
+   content/kinds/ for what each kind of creature does and minds.
 
    The one rule: if your answer works, what the creature was about to do does not happen. A blow (an attack, a spell, a
    class's fight move) lands or not, and then it does what it had in mind all the same.

@@ -1167,7 +1167,7 @@ function drawWorldMap(cv) {
       my = wrapN((rec.cy - w.home.cy) * R.H + y + 0.5 - y0, HH);
     return mx > n || my > n ? null : [mx * ts, my * ts];
   };
-  for (const k in (S.haz && !S.off.hazards && S.haz.seen) || {}) {
+  for (const k in (S.haz && S.haz.seen) || {}) {
     if (S.haz.way[k]) continue;
     const [id, i] = k.split(':'),
       q = onMap(id, i % R.W, Math.floor(i / R.W));

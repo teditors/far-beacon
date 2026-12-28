@@ -1,5 +1,5 @@
 /* What the land can do to you (commission 12): thin ice, soft ground, loose rock, rivers in flood, grass fires. Content:
-   content/hazards.js. Switch: `hazards`.
+   content/hazards.js.
 
    Nothing runs while you are away and nothing is stored about the land: where the ground is bad, when a river rises and
    where a fire is at any minute all follow from the seed and the clock (hazardAt), so a sign is always true. From the next
@@ -11,14 +11,13 @@
 import { C, H, TERR, W, biomeOf, byId, emit, idx, on, say, stream } from './core.js';
 import { inOverworld, mapOf } from './areas.js';
 import { VEC, windAt, windWord } from './beasts.js';
-import { ACTIONS, NOTES, SWITCHES } from './hooks.js';
+import { ACTIONS, NOTES } from './hooks.js';
 import { dirTo, groundHere, siteHere } from './map.js';
 import { ENDS, startMoment } from './moments.js';
 import { fogNow } from './astray.js';
 import { climate } from './perils.js';
 import { SYSTEMS, advance } from './systems.js';
 
-SWITCHES.push(['hazards', 'The land: thin ice, soft ground, rockfall, floods and grass fires']);
 const X = () => C.hazards.kinds;
 const hz = (s) => (s.haz = s.haz || { seen: {}, way: {}, done: [], told: {} });
 const keyOf = (area, i) => area + ':' + i;
@@ -150,7 +149,6 @@ const scorched = (f, i, t) => f.reach.has(i) && t >= f.reach.get(i) + X().fire.b
 
 /* ---------- what is wrong with a tile ---------- */
 function hazardAt(s, area, i, t) {
-  if (s.off.hazards) return null;
   const m = mapOf(s, area),
     fire = fireNow(s, area, t);
   if (fire && alight(fire, i, t)) return { kind: 'fire', id: 'fire:' + fire.id + ':' + i };
@@ -167,7 +165,7 @@ function hazardAt(s, area, i, t) {
 function hazardsNear(s, far) {
   const out = [],
     p = s.player;
-  if (s.off.hazards || !inOverworld(s)) return out;
+  if (!inOverworld(s)) return out;
   for (let y = Math.max(0, p.y - far); y <= Math.min(H - 1, p.y + far); y++)
     for (let x = Math.max(0, p.x - far); x <= Math.min(W - 1, p.x + far); x++) {
       const h = hazardAt(s, s.area, idx(x, y), s.time);
@@ -305,7 +303,7 @@ const ENDED = (s, over, d, R) => {
 };
 for (const id of ['ice', 'sand', 'rock', 'flood', 'fire']) ENDS[id] = ENDED;
 on('did', (s, d) => {
-  if (s.off.hazards || s.over || !s.player || s.godMode || d.id === 'answerMoment') return;
+  if (s.over || !s.player || s.godMode || d.id === 'answerMoment') return;
   if (!inOverworld(s) || s.player.aloft) return;
   const p = s.player,
     Z = hz(s),
@@ -321,7 +319,7 @@ on('did', (s, d) => {
 });
 // Out of it again: look about you at once, for the next step may be as bad.
 on('momentEnd', (s) => {
-  if (s.off.hazards || s.over || !s.player || !inOverworld(s) || s.player.aloft) return;
+  if (s.over || !s.player || !inOverworld(s) || s.player.aloft) return;
   hz(s).now = [s.area, s.player.x, s.player.y];
   if (!siteHere(s)) look(s);
 });
@@ -365,13 +363,13 @@ function watchFire(s) {
   return true;
 }
 ACTIONS.push((s, st, a) => {
-  if (s.combat || s.moment || s.off.hazards || !inOverworld(s) || s.player.aloft) return;
+  if (s.combat || s.moment || !inOverworld(s) || s.player.aloft) return;
   const f = fireNow(s, s.area, s.time),
     q = f && nearestFlame(s, f);
   if (q && q.d <= 7) a.push({ id: 'watchFire', label: C.hazards.look.label, hint: C.hazards.look.hint });
 });
 NOTES.push((s) => {
-  if (s.off.hazards || !s.haz) return [];
+  if (!s.haz) return [];
   const n = {};
   for (const k in s.haz.seen) if (k.startsWith(s.area + ':')) n[s.haz.seen[k]] = (n[s.haz.seen[k]] || 0) + 1;
   const parts = Object.keys(n).map((k) => X()[k].known + ' (' + n[k] + ')');

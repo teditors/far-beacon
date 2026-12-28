@@ -1,6 +1,6 @@
 /* Losing your way (commission 12). In fog, in a storm, in a thick wood, at night under cloud or among hills with iron in
    them you grow less sure of your way with every step that has nothing to hold on to; and after a while you do not know
-   where you are. The map then shows where you think you are. Content: content/astray.js. Switch: `astray`.
+   where you are. The map then shows where you think you are. Content: content/astray.js.
 
    Fog follows from the seed and the day (fogOf): nothing is kept of it but what has been said.
    Kept in s.way: doubt  how unsure you are   sure [area, x, y] where you last knew it   warned   told  what fog you were told of
@@ -10,7 +10,7 @@ import { C, H, TERR, W, biomeOf, clock, emit, idx, on, say, srand, stream } from
 import { inOverworld, mapOf, nearIds, townInRegion } from './areas.js';
 import { gainXp } from './progress.js';
 import { packGrid, unpackGrid } from './grids.js';
-import { ACTIONS, NOTES, SIGHTS, SKY_WORDS, SWITCHES } from './hooks.js';
+import { ACTIONS, NOTES, SIGHTS, SKY_WORDS } from './hooks.js';
 import { groundHere, inShelter, siteHere } from './map.js';
 import { BUSY, climate, ended } from './perils.js';
 import { restHour } from './actions.js';
@@ -18,10 +18,9 @@ import { markHere } from './script.js';
 import { SOURCES, stat } from './stats.js';
 import { SYSTEMS, advance } from './systems.js';
 
-SWITCHES.push(['astray', 'Fog, and losing your way']);
 const X = () => C.astray;
 const way = (s) => (s.way = s.way || { doubt: 0 });
-const lostNow = (s) => (!s.off.astray && s.way && s.way.lost) || null;
+const lostNow = (s) => (s.way && s.way.lost) || null;
 const dayAt = (t) => Math.floor((t + 360) / 1440);
 const at = (day, hour) => day * 1440 - 360 + hour * 60;
 
@@ -36,25 +35,24 @@ function fogOf(s, day) {
   return { from: at(day, from), to: at(day, to) };
 }
 function fogNow(s, t = s.time) {
-  if (s.off.astray || s.weather.storm || !inOverworld(s)) return false;
+  if (s.weather.storm || !inOverworld(s)) return false;
   const f = fogOf(s, dayAt(t));
   return !!f && t >= f.from && t < f.to;
 }
-const fogTomorrow = (s) =>
-  !s.off.astray && !s.weather.storm && inOverworld(s) && clock(s).hour >= 17 && !!fogOf(s, dayAt(s.time) + 1);
+const fogTomorrow = (s) => !s.weather.storm && inOverworld(s) && clock(s).hour >= 17 && !!fogOf(s, dayAt(s.time) + 1);
 const skyWord = (s) => (fogNow(s) ? 'Fog' : fogTomorrow(s) ? 'Still and damp' : null);
 SKY_WORDS.push(skyWord);
 SIGHTS.push((s, r) => (fogNow(s) ? Math.min(r, X().fog.sight) : r));
 SOURCES.push({
   id: 'fog',
   fn(s, out) {
-    if (!s.off.astray && s.way && s.way.foggy && inOverworld(s)) out.push({ stat: 'cold', op: 'add', value: X().fog.cold });
+    if (s.way && s.way.foggy && inOverworld(s)) out.push({ stat: 'cold', op: 'add', value: X().fog.cold });
   },
 });
 SYSTEMS.push({
   id: 'fog',
   fn(s) {
-    if (s.off.astray || !inOverworld(s)) return;
+    if (!inOverworld(s)) return;
     const G = way(s),
       now = fogNow(s),
       d = dayAt(s.time);
@@ -146,7 +144,7 @@ function recognise(s) {
     if (s.sites[k].kind === 'beacon' && Math.hypot((k % W) - p.x, Math.floor(k / W) - p.y) <= 12) return putRight(s, 'beacon');
 }
 on('did', (s, d) => {
-  if (s.off.astray || s.over || !s.player || !s.char) return;
+  if (s.over || !s.player || !s.char) return;
   if (d.id === 'nextTraveller') return void (s.way = { doubt: 0 });
   const G = way(s),
     p = s.player;
@@ -195,7 +193,7 @@ const believed = (s) => {
 };
 // How fast you turn without knowing it, in radians a second, walking with nothing to see (0 when you can see your way).
 function veer(s) {
-  if (s.off.astray || !s.char || !inOverworld(s) || !blindBy(s) || guide(s) || compass(s)) return 0;
+  if (!s.char || !inOverworld(s) || !blindBy(s) || guide(s) || compass(s)) return 0;
   return X().veer * (stream(s.seed, 'veer:' + Math.floor(s.time / 200))() < 0.5 ? -1 : 1) * (keen(s) ? 0.4 : 1);
 }
 
@@ -275,7 +273,7 @@ function waitOut(s) {
   return true;
 }
 ACTIONS.push((s, st, a) => {
-  if (s.combat || s.moment || s.off.astray || !inOverworld(s) || s.player.aloft) return;
+  if (s.combat || s.moment || !inOverworld(s) || s.player.aloft) return;
   const W1 = X().ways,
     word = (p) => C.encounters.odds.find(([q]) => p >= q)[1],
     why = blindBy(s);
@@ -301,7 +299,7 @@ ACTIONS.push((s, st, a) => {
 NOTES.push((s) => (lostNow(s) ? [{ label: X().unsure, text: X().note }] : []));
 // Told the first time you stand among hills with iron in them, with a compass in your hand.
 on('did', (s, d) => {
-  if (d.id !== 'move' || s.off.astray || s.over || !s.char || !inOverworld(s) || blindBy(s) !== 'stone') return;
+  if (d.id !== 'move' || s.over || !s.char || !inOverworld(s) || blindBy(s) !== 'stone') return;
   const G = way(s);
   if ((G.iron = G.iron || []).includes(s.area)) return;
   G.iron.push(s.area);

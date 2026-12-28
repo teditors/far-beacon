@@ -1,13 +1,17 @@
 # Commission 12
 
+**On merging the rest (v0.24):** Andrew merged all of it. The eight switches (`callings`, `packs`, `great`, `hazards`, `ills`, `astray`,
+`plans`, `roadlore`) went, with every check of them and the tests of them off; 94 worlds played at random are the same, step for step. An
+old save with one switched off has it on again, and one saved in the middle of an old fight finishes that fight. The numbers below with a switch
+off, and the brief itself (`COMMISSION.md`), can be had from the commit `146d277`.
+
 **On merging the first part (v0.23):** Andrew merged what was finished: C12.1 to C12.3. The three switches (`beasts`,
 `encounters`, `wildlife`) went, with every check of them; sixty worlds played at random are the same, step for step. The old
 fight stays, for great beasts, guardians, a trouble's foes and everything below ground, until they get their own piece. An
-old save with one switched off has it on again. The rest of the brief is still to do, and the brief itself is on the branch
-`commission/12` (`COMMISSION.md`), so that branch should be kept until it is finished.
+old save with one switched off has it on again. The rest came with v0.24.
 
 The brief (COMMISSION.md): the wild answers back. Danger with depth: creatures with days, signs and moods; meetings that are
-decisions; a journey that changes. Finished; not merged yet from C12.4 on. Pieces, newest first.
+decisions; a journey that changes. Finished and merged. Pieces, newest first.
 
 ## Summary
 
@@ -21,10 +25,10 @@ lists the rival and the creditor are left out; C12.7 says why.
 | C12.1 The hound: a day, prints, senses, a meeting | merged in v0.23 | `2e67e93` |
 | C12.2 The brute, the serpent, the wight | merged in v0.23 | `4c4d8bb` |
 | C12.3 Herds, birds, a scrounger, the impossible | merged in v0.23 | `4c4d8bb` |
-| C12.4 An answer of its own for every class | `callings` | `eba1454` |
-| C12.5 Packs split up, warnings follow you | `packs` | `d502e23` |
-| C12.6 The great beasts, and people who mean you harm | `great` | `8a9460b` |
-| C12.7 The troubles of the journey | `hazards` `ills` `astray` `plans` `roadlore` | `163757d` and the next |
+| C12.4 An answer of its own for every class | `callings`, merged in v0.24 | `eba1454` |
+| C12.5 Packs split up, warnings follow you | `packs`, merged in v0.24 | `d502e23` |
+| C12.6 The great beasts, and people who mean you harm | `great`, merged in v0.24 | `8a9460b` |
+| C12.7 The troubles of the journey | `hazards` `ills` `astray` `plans` `roadlore`, merged in v0.24 | `163757d`, `146d277` |
 
 **Before and after**
 
@@ -49,12 +53,6 @@ guess until you have.
 
 **Next**: play it, and turn the `chance` of each trouble up or down (`content/plans.js`, `hazards.js`, `astray.js`). Then a rival who is after the same thing: `s.plan` and the moments are ready for one. Then the home and
 companions, from `TAMELY.friend`.
-
-**The row for the CHANGELOG at the merge**
-
-| Version | What it added |
-| --- | --- |
-| v0.24 | Commission 12, the rest: the wild answers back, and so does the road. Every class has answers of its own in a meeting; packs split up and get behind you; great beasts, captains and cultists each want something, have a flaw and fear something, so any trouble can be ended without a killing. What you learn about water by doing stays with you, and other troubles take turns: thin ice, soft ground, loose rock, floods and grass fires that you can see coming, fog and losing your way (the map shows where you think you are), illness that changes how you travel, a thief who follows you, and people who need you now. All of it in Super Feline Mode too. See `JOURNAL.md` |
 
 ### Three meetings, move by move
 
@@ -87,7 +85,7 @@ It was lost at the first choice, where the good answers were on the buttons and 
 
 ## C12.7 The troubles of the journey
 
-Commits: `163757d`, and the one after it (balance, the places on the road, a trap mended). Switches: `hazards`, `ills`, `astray`, `plans`, `roadlore`. Pictures: `dark-ice.jpg`, `grass-fire.jpg`, `flood.jpg`,
+Commits: `163757d`, `146d277` (balance, the places on the road, a trap mended). Switches: `hazards`, `ills`, `astray`, `plans`, `roadlore`. Pictures: `dark-ice.jpg`, `grass-fire.jpg`, `flood.jpg`,
 `thin-ice-moment.jpg`, `who-follows.jpg`, `cart-in-the-mud.jpg`, `lost-map.jpg`, `raccoon.jpg` in `docs/look/c12/`. Their menus: five sections of the Almanac, from "What the road teaches".
 
 **What it changes in play**

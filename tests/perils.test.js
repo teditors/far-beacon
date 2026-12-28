@@ -1,6 +1,6 @@
 // Commission 12, part three: the troubles of the journey. Signs are true, the odds told in words are the odds, nothing
-// kills somebody who came to it whole, there is always a way out, what is drawn follows from the seed, a save in the
-// middle of any of it loads, and with their switches off nothing of them is left.
+// kills somebody who came to it whole, there is always a way out, what is drawn follows from the seed, and a save
+// in the middle of any of it loads.
 const { Rules: R } = require('./lib');
 const errs = [],
   done = [];
@@ -12,8 +12,8 @@ let heardOf = () => {},
   begins = () => {};
 R.on('momentAnswered', (s, d) => heardOf(d));
 R.on('momentBegun', (s, d) => begins(d));
-const fresh = (seed, off) => {
-  const s = R.newGame(seed, off || {});
+const fresh = (seed) => {
+  const s = R.newGame(seed);
   R.setCharacter(s, R.makeChar(rnd, s));
   return s;
 };
@@ -141,7 +141,7 @@ for (const id in MOMENTS) {
     right = 0,
     fogs = 0;
   for (let k = 0; k < 16; k++) {
-    const s = fresh(300 + k, { plans: true, encounters: true });
+    const s = fresh(300 + k);
     let last = 0,
       begun = null;
     begins = (d) => (begun = d);
@@ -320,8 +320,8 @@ for (const id in MOMENTS) {
   let robbed = 0,
     backAgain = 0,
     saved = 0;
-  for (let k = 0; k < 36; k++) {
-    const s = fresh(700 + k, { hazards: true, astray: true, ills: true });
+  for (let k = 0; k < 90; k++) {
+    const s = fresh(700 + k);
     s.player.coin = 60;
     for (let n = 0; n < 260 && !s.over; n++) {
       const p = s.player;
@@ -413,35 +413,6 @@ for (const id in MOMENTS) {
   done.push(n + ' things to learn');
 }
 
-// 8. With the switches off there is nothing of it.
-{
-  const off = { astray: true, hazards: true, ills: true, plans: true, roadlore: true };
-  let began = 0;
-  begins = () => began++;
-  for (let k = 0; k < 5; k++) {
-    const s = fresh(40 + k, off);
-    for (let n = 0; n < 300 && !s.over; n++) {
-      Object.assign(s.player, { water: 5, warmth: 90, stamina: 90, hp: s.player.hpMax });
-      s.combat = null;
-      if (!R.inOverworld(s) && !R.leaveTown(s)) break;
-      R.move(
-        s,
-        ...[
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ][Math.floor(rnd() * 4)],
-      );
-    }
-    need(
-      !R.lostNow(s) && !R.fogNow(s) && !R.illsOf(s).length && !s.plan && !R.hazardsNear(s, 9).length,
-      'something is left with the switches off',
-    );
-  }
-  need(!began, 'a moment began with the switches off');
-  done.push('the switches');
-}
 if (errs.length) {
   console.log('perils problems:\n  ' + errs.join('\n  '));
   process.exit(1);

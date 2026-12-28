@@ -2,18 +2,12 @@
 // hour. Two of them: one always attacks, the other presses the best of the buttons it is shown. Prints who dies of it,
 // which answers are used and how they turn out, by the creature's mood and by the ground, and whether the odds told in
 // words are the odds. Usage: node tests/meets.js [meetings]. `--check` fails if what must hold does not.
-// `--classes`: every class in turn, as many meetings for each, and how each one's own answers do. NO=callings: without them.
+// `--classes`: every class in turn, as many meetings for each, and how each one's own answers do.
 const { Rules: R } = require('./lib');
 let CALM = false;
 const N = +process.argv.find((a) => /^\d+$/.test(a)) || 2400,
   CHECK = process.argv.includes('--check'),
-  CLASSES = process.argv.includes('--classes'),
-  NO = Object.fromEntries(
-    (process.env.NO || '')
-      .split(',')
-      .filter(Boolean)
-      .map((k) => [k, true]),
-  );
+  CLASSES = process.argv.includes('--classes');
 let a0 = 777 + (+process.env.OFF || 0); // OFF=<n>: other meetings
 const rnd = () => {
   a0 = (a0 + 0x6d2b79f5) | 0;
@@ -54,7 +48,7 @@ const WORLDS = new Map(),
 function setUp(k) {
   const w = 1 + (k % 36) * 7;
   if (!WORLDS.has(w)) {
-    const s0 = R.newGame(w, NO);
+    const s0 = R.newGame(w);
     WORLDS.set(w, { s: s0, text: keep(s0) });
   }
   const s = WORLDS.get(w).s;
@@ -380,7 +374,7 @@ if (CHECK) {
       if (all > 300 && a[k][0] > all * 0.45) errs.push('one answer for every ' + f + ': ' + k + ', ' + pc(a[k][0], all));
   }
   // each class reaches for its own ways, and never for one of them only; what is bad on one kind is good on another
-  if (CLASSES && !NO.callings)
+  if (CLASSES)
     for (const { id } of R.C.classes) {
       const o = ownShare(id),
         [turns, shown] = seenOwn[id],

@@ -1,5 +1,5 @@
 /* What the road teaches: water and cold, from hard questions to ones you have an answer to (commission 12).
-   Content: content/roadlore.js. Switch: `roadlore`.
+   Content: content/roadlore.js.
 
    Kept in s.lore (it belongs to the world: it is all in your notebook, so the next traveller has it):
      k     what you know, by id: the day you learned it          n     deeds that count toward it, by name
@@ -8,7 +8,7 @@
      roots places where you have been at the roots     hole  { a, i, until } the hole you have dug yourself */
 import { C, H, TERR, W, biomeOf, clock, idx, on, say } from './core.js';
 import { inOverworld, mapOf } from './areas.js';
-import { ACTIONS, NOTES, SHELTERS, SWITCHES } from './hooks.js';
+import { ACTIONS, NOTES, SHELTERS } from './hooks.js';
 import { DIRS, dirTo, groundHere, here, inShelter, siteHere } from './map.js';
 import { topUp } from './actions.js';
 import { TALK_MORE } from './residents.js';
@@ -18,18 +18,16 @@ import { gainXp } from './progress.js';
 import { SOURCES, waterCap } from './stats.js';
 import { SYSTEMS, advance } from './systems.js';
 
-SWITCHES.push(['roadlore', 'What the road teaches: water and cold can be learned']);
 const X = () => C.roadlore;
 const byLore = (id) => X().lore.find((q) => q.id === id);
 const lore = (s) => (s.lore = s.lore || { k: {}, n: {}, been: [] });
-const knows = (s, id) => !s.off.roadlore && !!(s.lore && s.lore.k[id]);
+const knows = (s, id) => !!(s.lore && s.lore.k[id]);
 const placeKey = (s) => s.area + ':' + here(s);
 const gotOf = (s, q) => (q.got[climate(s)] === undefined ? q.got[''] : q.got[climate(s)]);
 const dayNow = (s) => clock(s).day;
 
 /* ---------- learning ---------- */
 function count(s, deed) {
-  if (s.off.roadlore) return;
   const L = lore(s);
   L.n[deed] = (L.n[deed] || 0) + 1;
   for (const q of X().lore) {
@@ -44,7 +42,6 @@ function count(s, deed) {
 }
 // Somebody who knows teaches you the next thing you do not: its name in words, or null if you know it all.
 function teach(s) {
-  if (s.off.roadlore) return null;
   const L = lore(s),
     q = X().lore.find((k) => !L.k[k.id]);
   if (!q) return null;
@@ -53,7 +50,7 @@ function teach(s) {
 }
 const DUG = ['dig', 'melt', 'digLow'];
 on('did', (s, d) => {
-  if (s.off.roadlore || s.over || !s.player) return;
+  if (s.over || !s.player) return;
   if (d.id === 'fill' || d.id === 'boil' || d.id === 'strain') {
     const st = siteHere(s),
       L = lore(s),
@@ -107,7 +104,7 @@ SOURCES.push({
   },
 });
 SHELTERS.push((s) => {
-  const h = !s.off.roadlore && s.lore && s.lore.hole;
+  const h = s.lore && s.lore.hole;
   return !!h && h.a === s.area && h.i === here(s) && h.until > s.time;
 });
 // The next traveller sets out in their own coat.
@@ -158,7 +155,7 @@ function lowAt(s, px, py) {
   }
   return false;
 }
-const outside = (s) => !s.over && !s.combat && !s.off.roadlore && inOverworld(s) && !s.player.aloft;
+const outside = (s) => !s.over && !s.combat && inOverworld(s) && !s.player.aloft;
 const room = (s) => waterCap(s) - s.player.water > 0.3;
 const CAN = {
   dew: (s) =>
@@ -304,7 +301,7 @@ function townSpring(s, town) {
 }
 TALK_MORE.push({
   options: (s, p, lv) =>
-    s.off.roadlore || p.age === 'child' || lv < X().ask.level || lore(s).asked === p.town + dayNow(s)
+    p.age === 'child' || lv < X().ask.level || lore(s).asked === p.town + dayNow(s)
       ? []
       : [{ id: 'water', label: X().ask.label, go: 'Ask' }],
   use(s, p, id) {
@@ -321,7 +318,7 @@ TALK_MORE.push({
   },
 });
 NOTES.push((s) =>
-  s.off.roadlore || !s.lore
+  !s.lore
     ? []
     : X()
         .lore.filter((q) => s.lore.k[q.id])

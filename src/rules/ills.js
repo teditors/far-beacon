@@ -1,22 +1,21 @@
 /* Illness and injury (commission 12): the sun in your head, frozen feet, a fever, a turned ankle. They change how you
-   travel, are told in words, and never come without a sign. Content: content/ills.js. Switch: `ills`.
+   travel, are told in words, and never come without a sign. Content: content/ills.js.
 
    They are kept with the wounds a bite leaves: s.player.wounds [{ id, until }]. What you have been exposed to so far is
    s.player.ex, by kind, in minutes; and `ex.told` which signs you have had. */
 import { C, biomeOf, clock, on, say } from './core.js';
 import { inOverworld } from './areas.js';
-import { ACTIONS, SIGHTS, SWITCHES } from './hooks.js';
+import { ACTIONS, SIGHTS } from './hooks.js';
 import { inShelter, siteHere } from './map.js';
 import { climate } from './perils.js';
 import { stat } from './stats.js';
 import { SYSTEMS, advance } from './systems.js';
 
-SWITCHES.push(['ills', 'Illness: sun, frost, fever and turned ankles']);
 const X = () => C.ills;
 const illsOf = (s) => ((s.player && s.player.wounds) || []).filter((w) => X().list[w.id]);
 const has = (s, id) => illsOf(s).some((w) => w.id === id);
 function fallIll(s, id) {
-  if (s.off.ills || s.over) return;
+  if (s.over) return;
   const p = s.player,
     q = X().list[id];
   p.wounds = (p.wounds || []).filter((w) => w.id !== id);
@@ -34,7 +33,7 @@ const ex = (s) => (s.player.ex = s.player.ex || { told: {} });
 function expose(s, kind, mins) {
   const e = ex(s),
     K = X().exposure[kind];
-  if (s.off.ills || has(s, K.ill)) return;
+  if (has(s, K.ill)) return;
   e[kind] = Math.max(0, (e[kind] || 0) + mins);
   if (e[kind] < K.at * 0.25) delete e.told[kind];
   if (mins <= 0) return;
@@ -98,7 +97,7 @@ SYSTEMS.push({
 });
 const foulNow = (st) => !!st && ((st.kind === 'spring' && st.foul) || (st.kind === 'ruin' && st.foulWater));
 on('did', (s, d) => {
-  if (s.off.ills || s.over || !s.player) return;
+  if (s.over || !s.player) return;
   if (d.id === 'fill' && foulNow(siteHere(s)) && stat(s, 'foulSafe', 0) <= 0)
     expose(s, 'foul', siteHere(s).known === true ? 55 : 0);
   if (d.id === 'fire') for (const w of illsOf(s)) if (X().list[w.id].fire) getWell(s, w.id);
@@ -145,7 +144,7 @@ function lieUp(s) {
   return true;
 }
 ACTIONS.push((s, st, a) => {
-  if (s.combat || s.off.ills || !s.player) return;
+  if (s.combat || !s.player) return;
   const T = X().treat;
   if (canBrew(s)) a.push({ id: 'brewHerbs', label: T.brew.label, hint: T.brew.hint });
   if (hot(s) && s.player.water >= 1.2) a.push({ id: 'soakHead', label: T.soak.label, hint: T.soak.hint });

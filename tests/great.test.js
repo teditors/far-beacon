@@ -1,6 +1,6 @@
 // Commission 12: the great ones and human foes. Each has a nature that never changes and can be found out in four ways;
 // there is always an end that is not a killing, and it counts for whoever asked you, for the key and for the heart of a
-// dungeon; those you have joined leave you alone for a day; and with the switch off the old fight is as it was.
+// dungeon; those you have joined leave you alone for a day; and an old fight in a save goes on as one.
 const { Rules: R } = require('./lib');
 const errs = [],
   tally = {};
@@ -165,25 +165,26 @@ need(keys > 2, 'no beast with a key tried');
   need(joined, 'nobody could join them');
 }
 
-// off, everything that had the old fight has it still; and an old fight in a save goes on as one
+// an old fight in a save goes on as one
+let old = 0;
 for (let seed = 1; seed <= 12; seed++) {
-  const s = R.newGame(seed, Object.assign({ great: true }, OFF));
-  for (const c of s.creatures) {
-    need(R.sortOf(s, c) === null, 'the switch leaves something of it on');
-    if (R.livesWild(s, c) || c.bound || R.spOf(s, c).rare === 'docile') continue;
-    s.combat = null;
-    strong(s);
-    R.startCombat(s, c, true);
-    need(s.combat && !s.combat.enc, 'with the switch off it is still a meeting');
-    s.off = OFF;
-    const t = R.deserialize(R.serialize(s)).state;
-    strong(t);
-    R.attack(t);
-    need(!t.combat || !t.combat.enc, 'an old fight turned into a meeting half way');
-    s.off = { great: true };
-    break;
-  }
+  const s = R.newGame(seed),
+    c = s.creatures.find((q) => !q.bound && !q.plot && s.species[q.sp].rare !== 'docile');
+  if (!c) continue;
+  c.lair = 1; // a great one now
+  strong(s);
+  s.combat = { cid: c.id, lines: [], round: 0 };
+  const t = R.deserialize(R.serialize(s)).state;
+  strong(t);
+  need(
+    R.actions(t).some((b) => b.id === 'attack'),
+    'an old fight has no attack',
+  );
+  R.attack(t);
+  need(!t.combat || !t.combat.enc, 'an old fight turned into a meeting half way');
+  old++;
 }
+need(old > 3, 'hardly an old fight to try: ' + old);
 if (errs.length) {
   console.log('great problems:\n  ' + errs.join('\n  '));
   process.exit(1);

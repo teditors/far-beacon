@@ -12,13 +12,13 @@ const findSeed = (fn, from = 1) => {
   return null;
 };
 
-// Pieces merged for good have no switch: one an old save (or a caller) had turned off is on again; the switches left
-// are the ones listed: Super Feline Mode's, and those of the pieces on trial (commission 12).
+// Pieces merged for good have no switch: one an old save (or a caller) had turned off is on again; the only
+// switch left is Super Feline Mode's.
 {
   need(
     R.SWITCHES.map(([id]) => id)
       .sort()
-      .join() === 'astray,callings,felineroll,great,hazards,ills,packs,plans,roadlore',
+      .join() === 'felineroll',
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
   const all = {
@@ -32,6 +32,14 @@ const findSeed = (fn, from = 1) => {
       beasts: true,
       encounters: true,
       wildlife: true,
+      callings: true,
+      packs: true,
+      great: true,
+      hazards: true,
+      ills: true,
+      astray: true,
+      plans: true,
+      roadlore: true,
       felineroll: true,
     },
     s = R.newGame(5, all);

@@ -1,6 +1,6 @@
 // Commission 12: packs that split up, and warnings that come after you. What the panel tells about who is behind you is so,
-// a blow from behind only comes when somebody is there, every answer of the piece does what it says, and with the switch
-// off a pack is one body again.
+// a blow from behind only comes when somebody is there, and every answer of the piece
+// does what it says.
 const { Rules: R } = require('./lib');
 const errs = [],
   done = [];
@@ -33,14 +33,14 @@ for (let seed = 1; Object.keys(lands).length < 5 && seed < 120; seed++) {
     if (R.livesWild(s, c)) for (const k in want) if (!lands[k] && want[k](s, c)) lands[k] = { text: R.serialize(s), id: c.id };
 }
 need(Object.keys(lands).length === 5, 'not every sort was found: ' + Object.keys(lands));
-function meet(k, i, off) {
+function meet(k, i) {
   const L = lands[k],
     alive = () => L.s && R.living(L.s).find((q) => q.id === L.id);
   if (!alive()) L.s = R.deserialize(L.text).state; // (killed last time)
   const s = L.s,
     c = alive(),
     p = s.player;
-  Object.assign(s, { over: null, combat: null, off: off || {}, wild: undefined, time: 3000 + 131 * i });
+  Object.assign(s, { over: null, combat: null, wild: undefined, time: 3000 + 131 * i });
   s.weather.storm = false;
   if (i % 3 === 0) R.setCharacter(s, R.makeChar(rnd, s));
   Object.assign(p, { stamina: 90, water: 3, fuel: 2, warmth: 100, wounds: [], xp: -1e6 });
@@ -105,20 +105,6 @@ for (const a of X.answers) need(worked[a.id] && failed[a.id], a.id + ' never wor
 need(rear > 10, 'hardly a bite from behind: ' + rear);
 done.push(turns + ' turns, ' + rear + ' bites from behind');
 
-// off: one body, and nothing of this
-for (let i = 0; i < 40; i++) {
-  const { s } = meet('three', i, { packs: true });
-  for (let t = 0; t < 8 && s.combat && !s.over; t++) {
-    const btn = R.actions(s);
-    need(!X.acts[s.combat.act], 'with the switch off it shows ' + s.combat.act);
-    need(!btn.some((b) => X.answers.some((a) => a.id === b.arg)), 'with the switch off there is an answer of this piece');
-    const b = btn[Math.floor(rnd() * btn.length)];
-    R[b.id](s, b.arg);
-    s.player.hp = 60;
-  }
-  s.combat = null;
-}
-done.push('the switch');
 if (errs.length) {
   console.log('packs problems:\n  ' + errs.join('\n  '));
   process.exit(1);

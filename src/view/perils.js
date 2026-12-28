@@ -143,7 +143,7 @@ function perilsMesh(s, at, ground, roadPlace) {
     if (h.kind === 'fire') burning.push(i);
     else lay(h.kind, i);
   }
-  const f = !s.off.hazards && R.fireNow(s, s.area, s.time);
+  const f = R.fireNow(s, s.area, s.time);
   if (f) {
     // the front of it, seen from far off by its smoke; near by, by its flames; and behind it the black land
     const all = [...f.reach.keys()].filter((i) => R.alight(f, i, s.time)),
@@ -220,7 +220,7 @@ function veerNow(s) {
 }
 // Whether anything burns within hearing, for the sound: 0 to 1.
 function roar(s) {
-  if (s.off.hazards || !R.inOverworld(s)) return 0;
+  if (!R.inOverworld(s)) return 0;
   const f = R.fireNow(s, s.area, s.time);
   if (!f) return 0;
   let d = 99;

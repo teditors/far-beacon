@@ -1125,7 +1125,7 @@
       if (!window.THREE)
         document.getElementById('log').innerHTML =
           '<li class="bad new">The 3D library did not load. Check your connection and reload the page.</li>';
-      var GAME_VERSION = 'v0.23';
+      var GAME_VERSION = 'v0.24';
       var INTRO_EXTRA = 'Your goal is on the top panel. Stores are in Pack; controls and past messages are in Menu.';
     </script>
     <script>
@@ -30036,19 +30036,16 @@
   };
 
   // src/rules/callings.js
-  SWITCHES.push(["callings", "Callings: what each class can do in a meeting"]);
   var LISTS2 = {};
   function callingAnswers(cls, form, calm) {
     const key3 = cls + "|" + form + "|" + (calm ? 1 : 0);
     return LISTS2[key3] = LISTS2[key3] || C.callings[calm ? "calm" : "answers"].filter((a) => a.cls === cls).flatMap((a) => differ(a, (a.kinds || {})[form] || ((C.foes[form] || {}).callings || {})[a.id]) || []);
   }
-  ANSWERS.push((s, form, calm) => s.off.callings ? [] : callingAnswers(s.char.cls, form, calm));
-  var callingSays = (s, cls) => s.off.callings ? "" : C.callings.says[cls] || "";
+  ANSWERS.push((s, form, calm) => callingAnswers(s.char.cls, form, calm));
+  var callingSays = (s, cls) => C.callings.says[cls] || "";
 
   // src/rules/packs.js
-  SWITCHES.push(["packs", "Packs: hounds split up, and a warning can follow you"]);
   var X18 = () => C.packs;
-  var onHere = (s) => !s.off.packs && inOverworld(s);
   var bandOf = (s) => s.combat && s.combat.band || 0;
   var behindOf = (s) => s.combat && s.combat.behind || 0;
   SHOWS.push({
@@ -30059,7 +30056,7 @@
     },
     // what it may do next, in place of the list its kind has for this mood and distance
     list(s, c, mood, at4, list2) {
-      if (!onHere(s) || !kindOf6(s, c)) return list2;
+      if (!inOverworld(s) || !kindOf6(s, c)) return list2;
       const e = s.combat, form = spOf(s, c).form;
       if (e.band > 0) {
         const q = ((X18().shows[form] || {})[mood] || {})[at4], l = q && q[e.behind ? "split" : "lone"];
@@ -30073,7 +30070,7 @@
     },
     begin(s, c) {
       const e = s.combat;
-      if (!onHere(s) || !kindOf6(s, c) || e.calm || !X18().shows[spOf(s, c).form]) return;
+      if (!inOverworld(s) || !kindOf6(s, c) || e.calm || !X18().shows[spOf(s, c).form]) return;
       e.band = (c.n || 1) - 1;
       e.behind = 0;
     },
@@ -30099,7 +30096,6 @@
     },
     flags(s, f2) {
       const e = s.combat;
-      if (s.off.packs) return {};
       const back = f2.trees ? "a tree" : f2.rocks || f2.hill ? "a rock" : f2.door ? f2.door.name : f2.woods ? "a trunk" : null;
       return {
         band: bandOf(s) > 0,
@@ -30113,18 +30109,16 @@
     // how a common answer fares against what these creatures are about to do
     fare(s, id) {
       const e = s.combat;
-      if (s.off.packs) return 0;
       return ((X18().fare[id] || {})[e.act] || 0) + (id === "back" && e.cut ? X18().cutoff : 0);
     },
     where: (s) => X18().where[Math.min(3, behindOf(s) >= 2 && behindOf(s) === bandOf(s) ? 3 : behindOf(s))]
   });
-  ANSWERS.push((s, form, calm) => calm || s.off.packs || !(X18().shows[form] || X18().dares[form]) ? [] : X18().answers);
+  ANSWERS.push((s, form, calm) => calm || !(X18().shows[form] || X18().dares[form]) ? [] : X18().answers);
   on("killed", (s, d) => {
-    if (!s.off.packs && d.c && !d.c.game && d.c.n > 1 && kindOf6(s, d.c)) say(s, X18().fell, "good");
+    if (d.c && !d.c.game && d.c.n > 1 && kindOf6(s, d.c)) say(s, X18().fell, "good");
   });
 
   // src/rules/great.js
-  SWITCHES.push(["great", "Great beasts and human foes: meetings, and ends that are not killings"]);
   var G2 = () => C.great;
   var plotOf = (s, c) => c.plot && (s.plots || []).find((p) => p.id === c.plot) || null;
   var kindOfPlot = (p) => byId(C.plots.kinds, p.kind);
@@ -30133,7 +30127,7 @@
     return p ? kindOfPlot(p).roles[c.role] : null;
   };
   function sortOf(s, c) {
-    if (s.off.great || !c || c.game) return null;
+    if (!c || c.game) return null;
     const sp = s.species[c.sp], r = roleOf(s, c);
     if (!sp || sp.rare === "docile") return null;
     if (r && r.people) return r.kind === "guards" ? "post" : "leader";
@@ -30351,20 +30345,19 @@
     return true;
   }
   ACTIONS.push((s, st, a) => {
-    if (s.combat || s.off.great || s.player.aloft || !inOverworld(s) && !s.creatures.length) return;
+    if (s.combat || s.player.aloft || !inOverworld(s) && !s.creatures.length) return;
     const w = toWatch(s), t2 = toTrace(s);
     if (w) a.push({ id: "watchGreat", label: G2().says.watch.replace("{name}", nameOf(s, w)), hint: G2().watch.mins + " min" });
     if (t2) a.push({ id: "traceGreat", label: G2().says.trace, hint: G2().trace + " min" });
   });
   on("did", (s, d) => {
-    if (d.id !== "move" || s.over || s.combat || s.off.great || s.player.aloft) return;
+    if (d.id !== "move" || s.over || s.combat || s.player.aloft) return;
     const c = toTrace(s);
     if (c && !told(s, "great:" + spOf(s, c).name, 1e6))
       say(s, G2().says.near[formFor(s, c) === "person" ? "person" : "beast"].replace("{way}", dirTo(s, c.x, c.y)), "bad");
   });
   function talkedOf(s) {
     const out = [];
-    if (s.off.great) return out;
     for (const p of s.plots || []) {
       if (!p.roles || !p.known || p.done || p.failed) continue;
       const R2 = kindOfPlot(p).roles;
@@ -30443,12 +30436,11 @@
   var quiet = (s) => !s.over && !s.combat && !s.moment && s.time - peril(s).last >= REST && !BUSY.some((f2) => f2(s));
 
   // src/rules/ills.js
-  SWITCHES.push(["ills", "Illness: sun, frost, fever and turned ankles"]);
   var X19 = () => C.ills;
   var illsOf = (s) => (s.player && s.player.wounds || []).filter((w) => X19().list[w.id]);
   var has2 = (s, id) => illsOf(s).some((w) => w.id === id);
   function fallIll(s, id) {
-    if (s.off.ills || s.over) return;
+    if (s.over) return;
     const p = s.player, q = X19().list[id];
     p.wounds = (p.wounds || []).filter((w) => w.id !== id);
     p.wounds.push({ id, until: s.time + q.hours * 60 });
@@ -30463,7 +30455,7 @@
   var ex = (s) => s.player.ex = s.player.ex || { told: {} };
   function expose(s, kind2, mins) {
     const e = ex(s), K2 = X19().exposure[kind2];
-    if (s.off.ills || has2(s, K2.ill)) return;
+    if (has2(s, K2.ill)) return;
     e[kind2] = Math.max(0, (e[kind2] || 0) + mins);
     if (e[kind2] < K2.at * 0.25) delete e.told[kind2];
     if (mins <= 0) return;
@@ -30517,7 +30509,7 @@
   });
   var foulNow = (st) => !!st && (st.kind === "spring" && st.foul || st.kind === "ruin" && st.foulWater);
   on("did", (s, d) => {
-    if (s.off.ills || s.over || !s.player) return;
+    if (s.over || !s.player) return;
     if (d.id === "fill" && foulNow(siteHere(s)) && stat(s, "foulSafe", 0) <= 0)
       expose(s, "foul", siteHere(s).known === true ? 55 : 0);
     if (d.id === "fire") {
@@ -30564,7 +30556,7 @@
     return true;
   }
   ACTIONS.push((s, st, a) => {
-    if (s.combat || s.off.ills || !s.player) return;
+    if (s.combat || !s.player) return;
     const T8 = X19().treat;
     if (canBrew(s)) a.push({ id: "brewHerbs", label: T8.brew.label, hint: T8.brew.hint });
     if (hot(s) && s.player.water >= 1.2) a.push({ id: "soakHead", label: T8.soak.label, hint: T8.soak.hint });
@@ -30572,16 +30564,14 @@
   });
 
   // src/rules/roadlore.js
-  SWITCHES.push(["roadlore", "What the road teaches: water and cold can be learned"]);
   var X20 = () => C.roadlore;
   var byLore = (id) => X20().lore.find((q) => q.id === id);
   var lore = (s) => s.lore = s.lore || { k: {}, n: {}, been: [] };
-  var knows2 = (s, id) => !s.off.roadlore && !!(s.lore && s.lore.k[id]);
+  var knows2 = (s, id) => !!(s.lore && s.lore.k[id]);
   var placeKey = (s) => s.area + ":" + here(s);
   var gotOf = (s, q) => q.got[climate(s)] === void 0 ? q.got[""] : q.got[climate(s)];
   var dayNow = (s) => clock(s).day;
   function count(s, deed) {
-    if (s.off.roadlore) return;
     const L5 = lore(s);
     L5.n[deed] = (L5.n[deed] || 0) + 1;
     for (const q of X20().lore) {
@@ -30595,7 +30585,6 @@
     }
   }
   function teach(s) {
-    if (s.off.roadlore) return null;
     const L5 = lore(s), q = X20().lore.find((k) => !L5.k[k.id]);
     if (!q) return null;
     L5.k[q.id] = dayNow(s);
@@ -30603,7 +30592,7 @@
   }
   var DUG = ["dig", "melt", "digLow"];
   on("did", (s, d) => {
-    if (s.off.roadlore || s.over || !s.player) return;
+    if (s.over || !s.player) return;
     if (d.id === "fill" || d.id === "boil" || d.id === "strain") {
       const st = siteHere(s), L5 = lore(s), k = placeKey(s);
       if (st && (st.foul || st.foulWater) && st.known !== false) count(s, "foul");
@@ -30652,7 +30641,7 @@
     }
   });
   SHELTERS.push((s) => {
-    const h = !s.off.roadlore && s.lore && s.lore.hole;
+    const h = s.lore && s.lore.hole;
     return !!h && h.a === s.area && h.i === here(s) && h.until > s.time;
   });
   on("did", (s, d) => {
@@ -30696,7 +30685,7 @@
     }
     return false;
   }
-  var outside = (s) => !s.over && !s.combat && !s.off.roadlore && inOverworld(s) && !s.player.aloft;
+  var outside = (s) => !s.over && !s.combat && inOverworld(s) && !s.player.aloft;
   var room = (s) => waterCap(s) - s.player.water > 0.3;
   var CAN = {
     dew: (s) => knows2(s, "dew") && outside(s) && room(s) && !s.weather.storm && clock(s).hour >= 4 && clock(s).hour < 9 && s.lore.dew !== dayNow(s),
@@ -30802,7 +30791,7 @@
     return best;
   }
   TALK_MORE.push({
-    options: (s, p, lv) => s.off.roadlore || p.age === "child" || lv < X20().ask.level || lore(s).asked === p.town + dayNow(s) ? [] : [{ id: "water", label: X20().ask.label, go: "Ask" }],
+    options: (s, p, lv) => p.age === "child" || lv < X20().ask.level || lore(s).asked === p.town + dayNow(s) ? [] : [{ id: "water", label: X20().ask.label, go: "Ask" }],
     use(s, p, id) {
       if (id !== "water") return null;
       const t2 = [s.town].concat(s.towns || []).find((q) => (q.id || "town") === p.town), f2 = townSpring(s, t2);
@@ -30816,7 +30805,7 @@
     }
   });
   NOTES.push(
-    (s) => s.off.roadlore || !s.lore ? [] : X20().lore.filter((q) => s.lore.k[q.id]).map((q) => ({ label: "What the road has taught you: " + q.name.toLowerCase(), text: q.text }))
+    (s) => !s.lore ? [] : X20().lore.filter((q) => s.lore.k[q.id]).map((q) => ({ label: "What the road has taught you: " + q.name.toLowerCase(), text: q.text }))
   );
 
   // src/rules/moments.js
@@ -30988,10 +30977,9 @@
   MOMENTS.actions = momentActions;
 
   // src/rules/astray.js
-  SWITCHES.push(["astray", "Fog, and losing your way"]);
   var X21 = () => C.astray;
   var way = (s) => s.way = s.way || { doubt: 0 };
-  var lostNow = (s) => !s.off.astray && s.way && s.way.lost || null;
+  var lostNow = (s) => s.way && s.way.lost || null;
   var dayAt = (t2) => Math.floor((t2 + 360) / 1440);
   var at = (day, hour) => day * 1440 - 360 + hour * 60;
   function fogOf(s, day) {
@@ -31001,24 +30989,24 @@
     return { from: at(day, from), to: at(day, to) };
   }
   function fogNow(s, t2 = s.time) {
-    if (s.off.astray || s.weather.storm || !inOverworld(s)) return false;
+    if (s.weather.storm || !inOverworld(s)) return false;
     const f2 = fogOf(s, dayAt(t2));
     return !!f2 && t2 >= f2.from && t2 < f2.to;
   }
-  var fogTomorrow = (s) => !s.off.astray && !s.weather.storm && inOverworld(s) && clock(s).hour >= 17 && !!fogOf(s, dayAt(s.time) + 1);
+  var fogTomorrow = (s) => !s.weather.storm && inOverworld(s) && clock(s).hour >= 17 && !!fogOf(s, dayAt(s.time) + 1);
   var skyWord = (s) => fogNow(s) ? "Fog" : fogTomorrow(s) ? "Still and damp" : null;
   SKY_WORDS.push(skyWord);
   SIGHTS.push((s, r) => fogNow(s) ? Math.min(r, X21().fog.sight) : r);
   SOURCES.push({
     id: "fog",
     fn(s, out) {
-      if (!s.off.astray && s.way && s.way.foggy && inOverworld(s)) out.push({ stat: "cold", op: "add", value: X21().fog.cold });
+      if (s.way && s.way.foggy && inOverworld(s)) out.push({ stat: "cold", op: "add", value: X21().fog.cold });
     }
   });
   SYSTEMS.push({
     id: "fog",
     fn(s) {
-      if (s.off.astray || !inOverworld(s)) return;
+      if (!inOverworld(s)) return;
       const G5 = way(s), now2 = fogNow(s), d = dayAt(s.time);
       if (now2 && !G5.foggy) say(s, X21().fog.comes, "bad");
       if (!now2 && G5.foggy && !s.weather.storm) say(s, X21().fog.goes, "good");
@@ -31095,7 +31083,7 @@
       if (s.sites[k].kind === "beacon" && Math.hypot(k % W - p.x, Math.floor(k / W) - p.y) <= 12) return putRight(s, "beacon");
   }
   on("did", (s, d) => {
-    if (s.off.astray || s.over || !s.player || !s.char) return;
+    if (s.over || !s.player || !s.char) return;
     if (d.id === "nextTraveller") return void (s.way = { doubt: 0 });
     const G5 = way(s), p = s.player;
     if (!inOverworld(s) || p.aloft) {
@@ -31137,7 +31125,7 @@
     return L5 && inOverworld(s) ? { dx: L5.dx, dy: L5.dy, r: Math.min(7, 3 + L5.steps / 4) } : null;
   };
   function veer(s) {
-    if (s.off.astray || !s.char || !inOverworld(s) || !blindBy(s) || guide(s) || compass(s)) return 0;
+    if (!s.char || !inOverworld(s) || !blindBy(s) || guide(s) || compass(s)) return 0;
     return X21().veer * (stream(s.seed, "veer:" + Math.floor(s.time / 200))() < 0.5 ? -1 : 1) * (keen(s) ? 0.4 : 1);
   }
   function chances(s) {
@@ -31205,7 +31193,7 @@
     return true;
   }
   ACTIONS.push((s, st, a) => {
-    if (s.combat || s.moment || s.off.astray || !inOverworld(s) || s.player.aloft) return;
+    if (s.combat || s.moment || !inOverworld(s) || s.player.aloft) return;
     const W1 = X21().ways, word3 = (p) => C.encounters.odds.find(([q]) => p >= q)[1], why = blindBy(s);
     if (lostNow(s)) {
       if (!lostNow(s).tried.includes(spot2(s)))
@@ -31228,7 +31216,7 @@
   });
   NOTES.push((s) => lostNow(s) ? [{ label: X21().unsure, text: X21().note }] : []);
   on("did", (s, d) => {
-    if (d.id !== "move" || s.off.astray || s.over || !s.char || !inOverworld(s) || blindBy(s) !== "stone") return;
+    if (d.id !== "move" || s.over || !s.char || !inOverworld(s) || blindBy(s) !== "stone") return;
     const G5 = way(s);
     if ((G5.iron = G5.iron || []).includes(s.area)) return;
     G5.iron.push(s.area);
@@ -31236,7 +31224,6 @@
   });
 
   // src/rules/hazards.js
-  SWITCHES.push(["hazards", "The land: thin ice, soft ground, rockfall, floods and grass fires"]);
   var X22 = () => C.hazards.kinds;
   var hz = (s) => s.haz = s.haz || { seen: {}, way: {}, done: [], told: {} };
   var keyOf = (area, i) => area + ":" + i;
@@ -31331,7 +31318,6 @@
   var alight = (f2, i, t2) => f2.reach.has(i) && t2 >= f2.reach.get(i) && t2 < f2.reach.get(i) + X22().fire.burns;
   var scorched = (f2, i, t2) => f2.reach.has(i) && t2 >= f2.reach.get(i) + X22().fire.burns;
   function hazardAt(s, area, i, t2) {
-    if (s.off.hazards) return null;
     const m = mapOf(s, area), fire3 = fireNow(s, area, t2);
     if (fire3 && alight(fire3, i, t2)) return { kind: "fire", id: "fire:" + fire3.id + ":" + i };
     if (TERR[m.terrain[i]] === "river" && !m.sites[i] && !(m.road && m.road[i])) {
@@ -31345,7 +31331,7 @@
   }
   function hazardsNear(s, far) {
     const out = [], p = s.player;
-    if (s.off.hazards || !inOverworld(s)) return out;
+    if (!inOverworld(s)) return out;
     for (let y = Math.max(0, p.y - far); y <= Math.min(H2 - 1, p.y + far); y++)
       for (let x = Math.max(0, p.x - far); x <= Math.min(W - 1, p.x + far); x++) {
         const h = hazardAt(s, s.area, idx(x, y), s.time);
@@ -31449,7 +31435,7 @@
   };
   for (const id of ["ice", "sand", "rock", "flood", "fire"]) ENDS2[id] = ENDED;
   on("did", (s, d) => {
-    if (s.off.hazards || s.over || !s.player || s.godMode || d.id === "answerMoment") return;
+    if (s.over || !s.player || s.godMode || d.id === "answerMoment") return;
     if (!inOverworld(s) || s.player.aloft) return;
     const p = s.player, Z2 = hz(s), was = Z2.now;
     if (d.id === "move") Z2.at = was;
@@ -31462,7 +31448,7 @@
     smell(s);
   });
   on("momentEnd", (s) => {
-    if (s.off.hazards || s.over || !s.player || !inOverworld(s) || s.player.aloft) return;
+    if (s.over || !s.player || !inOverworld(s) || s.player.aloft) return;
     hz(s).now = [s.area, s.player.x, s.player.y];
     if (!siteHere(s)) look(s);
   });
@@ -31496,12 +31482,12 @@
     return true;
   }
   ACTIONS.push((s, st, a) => {
-    if (s.combat || s.moment || s.off.hazards || !inOverworld(s) || s.player.aloft) return;
+    if (s.combat || s.moment || !inOverworld(s) || s.player.aloft) return;
     const f2 = fireNow(s, s.area, s.time), q = f2 && nearestFlame(s, f2);
     if (q && q.d <= 7) a.push({ id: "watchFire", label: C.hazards.look.label, hint: C.hazards.look.hint });
   });
   NOTES.push((s) => {
-    if (s.off.hazards || !s.haz) return [];
+    if (!s.haz) return [];
     const n = {};
     for (const k in s.haz.seen) if (k.startsWith(s.area + ":")) n[s.haz.seen[k]] = (n[s.haz.seen[k]] || 0) + 1;
     const parts3 = Object.keys(n).map((k) => X22()[k].known + " (" + n[k] + ")");
@@ -31509,9 +31495,8 @@
   });
 
   // src/rules/plans.js
-  SWITCHES.push(["plans", "People with plans: a thief who follows, somebody who needs you"]);
   var X23 = () => C.plans;
-  var planOf3 = (s, id) => !s.off.plans && s.plan && (!id || s.plan.id === id) ? s.plan : null;
+  var planOf3 = (s, id) => s.plan && (!id || s.plan.id === id) ? s.plan : null;
   var dayAt3 = (t2) => Math.floor((t2 + 360) / 1440);
   BUSY.push((s) => !!planOf3(s));
   var hoursLeft = (m) => m < 75 ? "an hour" : m < 150 ? "two hours" : m < 330 ? "a few hours" : m < 600 ? "half a day" : "most of a day";
@@ -31702,7 +31687,7 @@
     return sleep(s);
   }
   on("did", (s, d) => {
-    if (s.off.plans || s.over || !s.player || !s.char) return;
+    if (s.over || !s.player || !s.char) return;
     if (d.id === "nextTraveller") return void (s.plan = null);
     const q = planOf3(s);
     if (!q) return void (d.id === "move" && inOverworld(s) && !s.player.aloft && wanted(s));
@@ -41950,7 +41935,7 @@ void main() {
       if (h.kind === "fire") burning.push(i);
       else lay(h.kind, i);
     }
-    const f2 = !s.off.hazards && R.fireNow(s, s.area, s.time);
+    const f2 = R.fireNow(s, s.area, s.time);
     if (f2) {
       const all = [...f2.reach.keys()].filter((i) => R.alight(f2, i, s.time)), far = (i) => Math.hypot(i % R.W - p.x, Math.floor(i / R.W) - p.y);
       all.sort((a, b) => far(a) - far(b));
@@ -42012,7 +41997,7 @@ void main() {
     return drift.v;
   }
   function roar(s) {
-    if (s.off.hazards || !R.inOverworld(s)) return 0;
+    if (!R.inOverworld(s)) return 0;
     const f2 = R.fireNow(s, s.area, s.time);
     if (!f2) return 0;
     let d = 99;
@@ -60403,7 +60388,7 @@ void main() {
       const mx = wrapN((rec.cx - w.home.cx) * R.W + x + 0.5 - x0, WW), my = wrapN((rec.cy - w.home.cy) * R.H + y + 0.5 - y0, HH2);
       return mx > n || my > n ? null : [mx * ts, my * ts];
     };
-    for (const k in S5.haz && !S5.off.hazards && S5.haz.seen || {}) {
+    for (const k in S5.haz && S5.haz.seen || {}) {
       if (S5.haz.way[k]) continue;
       const [id, i] = k.split(":"), q = onMap2(id, i % R.W, Math.floor(i / R.W));
       if (q) mapGlyph(g, q[0], q[1], Math.max(3.5, ts * 0.42));
