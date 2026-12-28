@@ -92,34 +92,47 @@ function printsMesh(s, at, ground) {
     p = s.player,
     STEP = 1.5;
   let n = 0;
+  // one print at (px, pz), turned to `yaw`; fade 0 (fresh) to 1 (old)
+  const lay = (px, pz, yaw, fade, big) => {
+    if (n >= MAX || Math.hypot(px - P.x, pz - P.z) > 46) return;
+    N.set(ground(px - 0.4, pz) - ground(px + 0.4, pz), 0.8, ground(px, pz - 0.4) - ground(px, pz + 0.4)).normalize();
+    QU.setFromEuler(E.set(0, yaw, 0)).premultiply(TILT.setFromUnitVectors(UP, N));
+    const k = (1 - fade * 0.35) * (big || 1);
+    mesh.setMatrixAt(n, M.compose(T.set(px, ground(px, pz) + 0.05, pz), QU, S.set(k, 1, k)));
+    mesh.setColorAt(n, C.setRGB(0.1 + fade * 0.3, 0.07 + fade * 0.27, 0.05 + fade * 0.22));
+    n++;
+  };
   for (let y = p.y - REACH; y <= p.y + REACH; y++)
     for (let x = p.x - REACH; x <= p.x + REACH; x++) {
       if (x < 0 || y < 0 || x >= R.W || y >= R.H) continue;
+      const st = s.sites[y * R.W + x],
+        pool = st && st.kind === 'spring' ? 7.2 : 0; // the bare rim of a pool: no prints in the water
       for (const g of R.signsAt(s, x, y).slice(0, 3)) {
-        if (g.dir < 0) continue;
         const [x0, , z0] = at(y * R.W + x),
-          a = (g.dir * Math.PI) / 4,
-          far = 28 * (g.dir % 2 ? Math.SQRT2 : 1),
+          a = (Math.max(0, g.dir) * Math.PI) / 4,
           ux = Math.cos(a),
           uz = Math.sin(a),
           lane = (g.c.id % 5) * 0.9 - 1.8, // each its own line
           fade = Math.min(1, g.age / 20);
-        for (let k = 0; k * STEP < far && n < MAX; k++) {
-          const off = lane + (k % 2 ? 0.24 : -0.24),
-            px = x0 + ux * k * STEP - uz * off,
-            pz = z0 + uz * k * STEP + ux * off;
-          if (Math.hypot(px - P.x, pz - P.z) > 46) continue;
-          const h = ground(px, pz);
-          N.set(ground(px - 0.4, pz) - ground(px + 0.4, pz), 0.8, ground(px, pz - 0.4) - ground(px, pz + 0.4)).normalize();
-          TILT.setFromUnitVectors(UP, N);
-          E.set(0, Math.atan2(-ux, -uz), 0);
-          QU.setFromEuler(E).premultiply(TILT);
-          T.set(px, h + 0.05, pz);
-          const k1 = 1 - fade * 0.35;
-          S.set(k1, 1, k1);
-          mesh.setMatrixAt(n, M.compose(T, QU, S));
-          mesh.setColorAt(n, C.setRGB(0.1 + fade * 0.3, 0.07 + fade * 0.27, 0.05 + fade * 0.22));
-          n++;
+        if (pool && g.doing === 'drink')
+          // where they came down to drink: a trodden stretch of the rim, every print toward the water
+          for (let k = 0; k < 10 + 7 * (g.c.n || 1); k++) {
+            const b = a + Math.sin(k * 2.4) * 0.85,
+              r = pool - 0.4 + (k % 4) * 0.75 + Math.sin(k * 5.1) * 0.25;
+            lay(
+              x0 + Math.cos(b) * r,
+              z0 + Math.sin(b) * r,
+              Math.atan2(Math.cos(b), Math.sin(b)) + Math.sin(k * 3.3) * 0.5,
+              fade,
+              1.1,
+            );
+          }
+        if (g.dir < 0) continue;
+        const far = 28 * (g.dir % 2 ? Math.SQRT2 : 1);
+        for (let k = 0; k * STEP < far; k++) {
+          if (pool && k * STEP < pool) continue;
+          const off = lane + (k % 2 ? 0.24 : -0.24);
+          lay(x0 + ux * k * STEP - uz * off, z0 + uz * k * STEP + ux * off, Math.atan2(-ux, -uz), fade);
         }
       }
     }

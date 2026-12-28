@@ -5,7 +5,7 @@ decisions; a journey that changes. Under way, one piece at a time; pieces, newes
 
 ## C12.1 The hound: a thin slice
 
-Commit: the one that adds this entry. Switches: `beasts` (days, prints, senses) and `encounters` (meetings); each works
+Commit: `2e67e93`. Pictures: `docs/look/c12/`. Switches: `beasts` (days, prints, senses) and `encounters` (meetings); each works
 without the other, and with both off the game is as it was. Only hounds so far, in every country that has them.
 
 **What it changes in play**
@@ -53,6 +53,12 @@ without the other, and with both off the game is as it was. Only hounds so far, 
   smell on the wind, and deciding to go round.
 - Weak: a creature that warns you off is still mostly answered by backing away (nine times in ten); packs only make it
   harder, they do not act as a pack; classes other than the rogue have only their old fight moves as answers of their own.
+
+**Next, in the brief's order**
+1. The other forms (brute, serpent, wight) by the same two content files, and new kinds: grazers in herds that run, birds that
+   give things away, something that follows you for scraps. Then the rest of the deaths by creature go the way of the hound's.
+2. An answer for each class that is not a blow; packs that split and circle; the warning made harder to walk away from.
+3. The great beasts and human foes. 4. The perils of the journey. 5. Poses, calls, the Almanac's bestiary, cat versions.
 
 # Commission 11
 
