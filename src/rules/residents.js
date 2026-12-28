@@ -16,7 +16,7 @@
 import { C, FLOOR, H, W, WALL, byId, emit, idx, on, say, srand, stream } from './core.js';
 import { allTowns, areaRec, curTown, inTown, mapOf, townById } from './areas.js';
 import { buildingsOf, houseLayout, interiorsOn } from './houses.js';
-import { ACTIONS, LAST_ACTIONS, NOTES, TALK_MORE } from './hooks.js';
+import { ABSENT, ACTIONS, LAST_ACTIONS, NOTES, TALK_MORE } from './hooks.js';
 import { itemName } from './items.js';
 import { gainXp } from './progress.js';
 import { advance } from './systems.js';
@@ -639,7 +639,23 @@ function watchWay(s, F) {
   return (F.watch = out.length ? out : [idx(18, 20)]);
 }
 // Where a person is now: their day, but nobody stays out in a storm.
+// Somewhere else altogether: on the road with you (company.js).
+const gone = (s, p) => ABSENT.some((f) => f(s, p));
+const AWAY = {
+  area: null,
+  x: 18,
+  y: H - 1,
+  px: 0,
+  pz: 0,
+  h: 0,
+  ry: 0,
+  pose: 'stand',
+  doing: 'away',
+  awake: true,
+  walking: false,
+};
 function nowAt(s, p) {
+  if (gone(s, p)) return AWAY;
   const w = whereIs(s, p, s.time);
   if (s.woken && s.woken.who === p.town + '|' + p.id && s.time < s.woken.until && !w.awake)
     return Object.assign({}, atHome(s, p, 'home'), { woken: 1 });
@@ -666,7 +682,15 @@ function peopleIn(s, area) {
         ? area.slice(2, area.lastIndexOf(':'))
         : null;
   if (!townId) return [];
-  const key = [s.seed, s.realm || '', townId, s.time, s.weather && s.weather.storm, s.woken ? s.woken.until : ''].join('|');
+  const key = [
+    s.seed,
+    s.realm || '',
+    townId,
+    s.time,
+    s.weather && s.weather.storm,
+    s.woken ? s.woken.until : '',
+    s.company && s.company.length ? s.company[0].id : '',
+  ].join('|');
   if (!LAST || LAST.key !== key || LAST.T !== (townFolk(s, townId) || {}).T)
     LAST = { key, T: (townFolk(s, townId) || {}).T, all: peopleOf(s, townId).map((p) => ({ p, w: nowAt(s, p) })) };
   return LAST.all.filter((e) => e.w.area === area);
@@ -861,7 +885,8 @@ const beastName = (s, p) => {
 let WITH = null;
 const withWhom = (s) => {
   if (!WITH || WITH.time !== s.time || WITH.area !== s.area) return null;
-  return personById(s, WITH.town, WITH.id);
+  const p = personById(s, WITH.town, WITH.id);
+  return p && !gone(s, p) ? p : null;
 };
 const same = (s) => WITH && ((WITH.time = s.time), (WITH.area = s.area));
 // Come up to somebody: the first time in a day it warms them a little to you.

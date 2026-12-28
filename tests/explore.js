@@ -68,6 +68,23 @@ for (let w = 0; w < 12; w++) {
           continue;
         }
         const act = acts[Math.floor(rnd() * acts.length)];
+        if (act.id === 'townAsk' && act.section === 'home') {
+          // a home, or a place that could be one (commission 13): whatever its window offers
+          R.homePage(rnd() < 0.5 ? 'shelf' : 'main');
+          s.player.fuel += 2;
+          const opts = R.homeInfo(s).options.filter((o) => !o.off);
+          if (opts.length) {
+            const o = opts[Math.floor(rnd() * opts.length)];
+            R.homeUse(s, o.id, o.arg);
+          }
+          continue;
+        }
+        if (act.id === 'townAsk' && act.section === 'company') {
+          const opts = R.companyInfo(s).options;
+          s.player.coin = 500;
+          R.companyUse(s, opts[Math.floor(rnd() * opts.length)].id);
+          continue;
+        }
         if (act.id === 'townAsk') {
           // the dialog the button opens: read it, and take one of its options
           const info = act.section === 'elder' ? (R.talkElder(s), null) : R.serviceInfo(s);

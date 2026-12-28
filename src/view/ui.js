@@ -1,4 +1,5 @@
 /* HUD, panels and screens, input and start-up. */
+import { MATE } from './company.js';
 import { mapGlyph, whoIsHere } from './perils.js';
 import { GAPS } from './beasts.js';
 import { gallery } from './gallery.js';
@@ -385,7 +386,7 @@ function itemRow(it, side) {
           },
         ),
       );
-    if (!it.known && !it.thing && R.atCamp(V.S))
+    if (!it.known && !it.thing && R.atFire(V.S))
       acts.push(
         btn('Study ' + f1(2 * R.stat(V.S, 'studyTime', 1)) + ' h', () => {
           act(() => R.study(V.S, it.id));
@@ -647,14 +648,16 @@ function openService(said, lastTitle, ask, use) {
         el('li', { cls: 'item' }, [
           el('div', null, [el('strong', { text: o.label }), o.note ? el('p', { text: o.note }) : null]),
           el('div', { cls: 'row' }, [
-            btn(
-              o.price ? o.price + ' coin' : o.go || 'Yes',
-              () => {
-                const said = listening(() => (use || R.useService)(V.S, o.id, o.arg));
-                if (!V.S.over) openService(said, info.title, ask, use);
-              },
-              'small' + (o.price && V.S.player.coin >= o.price ? ' sel' : ''),
-            ),
+            o.off
+              ? null
+              : btn(
+                  o.price ? o.price + ' coin' : o.go || 'Yes',
+                  () => {
+                    const said = listening(() => (use || R.useService)(V.S, o.id, o.arg));
+                    if (!V.S.over) openService(said, info.title, ask, use);
+                  },
+                  'small' + (o.price && V.S.player.coin >= o.price ? ' sel' : ''),
+                ),
           ]),
         ]),
       ),
@@ -663,6 +666,8 @@ function openService(said, lastTitle, ask, use) {
 }
 function openTown(section) {
   if (section.startsWith('person:')) return openPerson(section.slice(7));
+  if (section === 'company') return openService(null, '', R.companyInfo, R.companyUse);
+  if (section === 'home') return R.homePage(), openService(null, '', R.homeInfo, R.homeUse); // commission 13
   if (!['elder', 'inn', 'shop'].includes(section)) return openService();
   const t = R.curTown(V.S);
   if (section === 'elder' && (!V.S.quest.told || t !== V.S.town)) act(() => R.talkElder(V.S));
@@ -956,6 +961,25 @@ function openMap() {
 }
 // A creature on the map: red, or the colour of dry grass if it means no harm (C12).
 const dotOf = (c) => (c.game && !R.kindFor(V.S, c).whys.territorial ? '#e8d8a0' : '#e0302a');
+// Your home on the map: a lit house.
+function houseAt(g, x, y) {
+  g.beginPath();
+  g.moveTo(x - 9, y - 1);
+  g.lineTo(x, y - 10);
+  g.lineTo(x + 9, y - 1);
+  g.lineTo(x + 6, y - 1);
+  g.lineTo(x + 6, y + 8);
+  g.lineTo(x - 6, y + 8);
+  g.lineTo(x - 6, y - 1);
+  g.closePath();
+  g.lineWidth = 2;
+  g.strokeStyle = '#141a22';
+  g.fillStyle = '#c8683a';
+  g.stroke();
+  g.fill();
+  g.fillStyle = '#ffd880';
+  g.fillRect(x - 2.5, y + 0.5, 5, 5);
+}
 // The next place the goal line points to: a gold ring.
 function goalAt(g, px, py) {
   g.beginPath();
@@ -1126,6 +1150,12 @@ function drawWorldMap(cv) {
         g.fill();
       }
     }
+  // home (commission 13): a small house with a light in it, on whatever map, seen or not
+  const home = R.homeOf(S);
+  if (home && !S.realm) {
+    const at = R.homeSpot(S);
+    houseAt(g, wrapN(at.x + 0.5 - x0, WW) * ts, wrapN(at.y + 0.5 - y0, HH) * ts);
+  }
   // creatures you can see, near you
   if (R.inOverworld(S))
     for (const c of R.living(S))
@@ -1937,6 +1967,7 @@ function stepDown() {
 }
 autoQuality(stepDown);
 window.__g = {
+  MATE, // who walks with you, where they are drawn
   gallery, // any model alone, for tools/gallery.py
   get S() {
     return V.S;

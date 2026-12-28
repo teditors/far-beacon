@@ -37,6 +37,8 @@ import { catBed, cardboard } from './catworld.js';
 import { FURS } from './catkit.js';
 import { bridgeMesh } from './bridges.js';
 import { curledCat } from './catfoes.js';
+import { homeAt, homeGroup, homeLight } from './homestead.js';
+import { drawMate } from './company.js';
 import { HOUSE_TS, houseGroup, houseOrigin } from './rooms.js';
 
 /* ---------- scene ---------- */
@@ -826,8 +828,9 @@ function* buildLand(S, timed) {
   group.add(fd.group);
   T.inField = fd.inField;
   if (fd.lods.length) group.userData.lods = (group.userData.lods || []).concat(fd.lods);
+  const home = homeAt(S, land); // nothing grows through a home (commission 13)
   const nearSite = (x, z) => {
-    if (fd.inField(x, z)) return true;
+    if (fd.inField(x, z) || (home && Math.hypot(home.x - x, home.z - z) < 8)) return true;
     for (const t of towns) if (Math.abs(x - t.x) < townHalf + 4 && Math.abs(z - t.z) < townHalf + 4) return true;
     const site = land.siteAt[T.etile(x, z)];
     return site && Math.hypot(centre(site.x) - x, centre(site.y) - z) < (PAD[site.st.kind] || 8) + 3;
@@ -902,7 +905,7 @@ function* buildLand(S, timed) {
     group,
     T,
     pal.map((p) => p.lush),
-    towns,
+    home ? towns.concat({ x: home.x, z: home.z, half: 4.4 }) : towns,
     townHalf,
     S.seed,
   );
@@ -1068,6 +1071,7 @@ function buildDynamic() {
   else {
     const rec = R.outdoorRec(V.S);
     drawArea(rec.id, 'region');
+    drawHome();
     if (V.townAt && V.townId && V.S.areas[V.townId]) drawArea(V.townId, 'town');
     if (V.townAt && V.townId) drawHouses(); // inside a building, and the rooms seen through the open doors near you (C7)
     // the creatures of the regions round about, near the borders (built ahead by the rules; never built here)
@@ -1079,8 +1083,29 @@ function buildDynamic() {
           drawArea(nid, 'region', { x: dx * 2 * HALF, z: dy * 2 * HALF });
       }
   }
+  if (!R.isLevel(V.S)) {
+    const T = V.base && V.terrain === V.base ? V.base : null;
+    drawMate(dynGroup, (x, z) =>
+      Math.max(
+        V.terrain.height(x, z),
+        T && T.waterAt ? T.waterAt(x, z) - 0.5 : -Infinity,
+        T && T.deck ? T.deck(x, z) : -Infinity,
+      ),
+    );
+  }
   facet(dynGroup);
   settleActors(dynGroup);
+}
+// Your home, wherever it stands in sight: in this region or over the border in the next (commission 13).
+function drawHome() {
+  const at = homeAt(V.S);
+  if (!at || !V.base) return;
+  const y = V.base.height(at.x, at.z);
+  for (const g of [homeGroup(V.S, at.h), homeLight()]) {
+    g.position.set(at.x - FR.x, y - FR.y, at.z - FR.z);
+    g.rotation.y = at.ry;
+    dynGroup.add(g);
+  }
 }
 // nb: for a neighbouring region, its offset in metres; only its creatures near the border are drawn, so that they are
 // already there, and walking, when the border is crossed.

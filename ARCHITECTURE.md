@@ -41,6 +41,8 @@ src/
     ills.js       illness and injury, and what ends them
     plans.js      a thief who follows you, somebody who needs you now
     roadlore.js   what the road teaches about water and cold
+    home.js       a place on the land made your own: where, its steps, its shelf, its light, coming back to it
+    company.js    somebody from a town who comes with you for some days
     wildlife.js   the game of the land: herds, birds, scroungers, boars, and the impossible ones
     quest.js      the rolled quest, the town, the locked place
     character.js  rolling characters, setting out, the next traveller
@@ -332,6 +334,25 @@ fought in the old way (`kindOf`).
 - **Ills** stand in `player.wounds` with an `ill`, so all that reads or heals wounds knows them. `expose(s, kind, mins)` is how they come on.
 - **One plan at a time** in `s.plan`; `planMark(s)` is where it wants you.
 - `s.lore` is what has been learned, kept by the world and not the traveller, as the notebook is.
+
+**A home** (commission 13; `rules/home.js`, `content/home.js`, `view/homestead.js`)
+- `s.homes` is a list, though there is only ever one yet; ask `homeOf(s)` and `homeHere(s)`. Its record holds the area and tile, the
+  steps that are built (`parts`), what has been laid by for the next (`laid`) and the shelf, whose items are whole items. **Nothing here is
+  ever taken away by the rules**: not by death, time or weather. `item.got` is [region, day], where a thing was first picked up.
+- A step is an entry in `C.home.steps`: what it wants (each need has one or more ways to meet it) and what it gives. What it *does* is
+  a source, a hook or a listener in `home.js` that asks `has(h, 'bed')`.
+- It is a fire and a shelter through two lists in hooks.js, `HEARTHS` and `SHELTERS`. Ask `atFire(s)` or `inShelter(s)`, not whether there is a camp.
+- `GUIDES` (hooks.js) is asked at every step before you can go astray, and puts you right if you have: a lit window, somebody who knows the way.
+- What went on while you were away is chosen in `comeIn` when you come back, from `C.home.away`; nothing is simulated.
+- The rules know only the tile. `homeAt(S)` says where on it the house stands, clear of what the place already has; `homeWall` is what
+  one walks into. The far light is a sprite of its own, since the house itself is only drawn from the next region.
+
+**Company** (`rules/company.js`, `content/company.js`, `view/company.js`)
+- `s.company` holds one person, or none: a resident of a town (`town`, `id`), who is away from there while they walk with you
+  (`ABSENT` in hooks.js). **They have no position in the rules**, so they cannot be lost or stuck. `mateHere(s)` is null where they do not
+  go (below ground, other worlds, the air), and `mateOf(s)` is whoever it is, wherever.
+- Where they are seen to walk is worked out each frame in the view and saved nowhere: ahead and to one side, or along your own steps where a wall is in the way.
+- A calling is an entry in `C.company.callings`; what it sees to is one function in `SKILL`.
 
 The view asks `meetView(s)` for the panel, and `view/beasts.js` turns mood and act into a stance (how low, which way it
 leans, whether it shakes), the colour of the eyes, and the prints on the ground (one instanced mesh, none on Fallback).

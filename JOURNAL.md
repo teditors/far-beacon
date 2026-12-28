@@ -1,3 +1,86 @@
+# Commission 13
+
+The brief (COMMISSION.md): a place to come back to. A home, company on the road, and reasons to stay. On the branch
+`commission/13`; not finished. Pieces, newest first.
+
+| Piece | Switch | State |
+| --- | --- | --- |
+| C13.2 Company: somebody from a town for a few days | `company` | the thin slice |
+| C13.1 A home: a hearth, a roof and a bed | `home` | the thin slice |
+
+**Before and after**
+
+| | v0.24 | now |
+| --- | --- | --- |
+| Wins of 150 worlds, three sets (a bot that has no home and asks nobody) | 72, 61, 57 | 72, 61, 57 |
+| A frame with the finished home and company in sight, against the same view without: Fallback / Low / Medium | | +0% / +2% / +0% |
+| The page | 2459 KB | 2531 KB |
+
+(Also put right on the way: two ways the browser test could fail by chance, both older than this commission. A trouble on the road that began just as
+it left the town moved its traveller, and in a hot world a long meeting let them die of
+thirst. And a third failure that was a real old bug: about one traveller in 300, a small and weak one, set out carrying more than they could and could not
+take a step. They now leave a little wood at home.)
+
+There is no settling bot yet, so what a home and company do for the odds is not measured.
+
+**Next**: widen the home (well or cistern, garden, workbench, tower, shrine, stable; moving it, and more than one place), then company
+(what they fear, being hurt or lost, staying at your home, beasts and carts), then the reasons to stay. The list is in the brief.
+
+## C13.2 Company on the road (switch `company`)
+
+**What it is.** Talk to a goatherd, carter, mason, hunter or fisher in any town, and you can ask them to come with you. They name their terms
+(three days; coin by how well they know you, nothing from a friend; and something they would like to see) and come. You see them walk a
+little ahead of you.
+
+**What it changes.** How you travel, not how you fight:
+
+| Who | On the road |
+| --- | --- |
+| Goatherd, carter | you do not lose your way, and hills are easier |
+| Mason | ruins searched in half the time, and a sign you did not know at each one you search together |
+| Hunter | names a creature, where it is and what it is about, before it has seen you |
+| Fisher | tells sweet water from foul by looking |
+
+They drink a quarter as much again as you do alone, and you rest a little better with somebody by. Each has a kind of country they do not
+care for, says so, and stays a little less long for it. If you pass what they wanted to see, they stay a day more and like you better. When
+their time is up they part from you at the next town, or a day later wherever you are.
+
+**Choices made.**
+- They have no place in the rules, only with you, so there is nothing to manage and nobody to lose behind a rock. The view finds them somewhere
+  to walk: ahead and to one side, or in your own footsteps where a wall is in the way.
+- Nobody comes below ground, into the air, or to another world. They wait at the door, and are glad to see you.
+- While they are with you they are missing from their own town.
+- Only callings that belong out of doors will come. Of 132 towns in 20 worlds, 16 have nobody who would.
+- They cannot be hurt yet, and do not fight. That comes when company is widened.
+
+**Verdict.** Seen in pictures and in long walks by the tests, not yet played for an evening by a person. I expect the hunter to be the best of them:
+somebody says quietly where the brute is before you have seen it. The goatherd is the most useful and has the least to say.
+
+## C13.1 A home (switch `home`)
+
+**What it is.** Rest or look about you anywhere sensible (open ground, a wood, a hill, a cave, a ruin, a spring, a well, a shelter) and you can make a
+home there. Before you decide, the land tells you what is good and bad about the place. Then three steps: **a hearth** (a fire that
+stays in), **a roof and walls** (shelter, a shelf, a lamp in the window), **a bed** (you wake whole, and the next day's walking is easier).
+What you lack can be brought a piece at a time. It is built in the style of its country, and it is on the map.
+
+**What it changes.**
+- A night at home is felt on the road for most of a day after it: cold bites less, and with a bed the walking costs less.
+- After dark its light is seen from far off, from a hill further still, and it sets you right if you had lost your way.
+- What you find can stand on the shelf, and is seen there. The first thing from each other country teaches you a little. That is the
+  only thing a home ever pays, and it is paid for travelling.
+- When you come back, something has gone on: snow against the door, prints once round the house, a bird under the roof, a note with news in it.
+- When you die it stays. The next traveller is told of a house with the lamp left lit, and whose it was.
+
+**Choices made.**
+- No grid and no list of buildings: one next step at a time, and it is fitted for you.
+- Never on a road, in a town, or on the place of the quest's key; at a cave or a spring it stands beside it and leaves everything there as it was.
+- Nothing decays, and nothing has to be kept up.
+- Half a cave or ruin is a house already: it wants only a roof. That is why one might live in a worse place.
+- One home for now; the state is a list, so that there can be more.
+
+**Verdict.** Coming over the snow in the dark to a lit window is what the brief asked for, and the pictures of it have that feeling (`docs/look/c13/`). Whether it lasts, only playing it will say. Three steps are
+soon done: eight wood and four hides are enough for all of it. The wider home should want things from further off.
+
 # Commission 12
 
 **On merging the rest (v0.24):** Andrew merged all of it. The eight switches (`callings`, `packs`, `great`, `hazards`, `ills`, `astray`,

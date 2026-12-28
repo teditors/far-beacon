@@ -18,7 +18,7 @@ const findSeed = (fn, from = 1) => {
   need(
     R.SWITCHES.map(([id]) => id)
       .sort()
-      .join() === 'felineroll',
+      .join() === 'company,felineroll,home', // home and company are on trial (commission 13)
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
   const all = {

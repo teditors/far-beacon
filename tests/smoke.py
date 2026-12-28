@@ -60,9 +60,10 @@ async def main():
             await pg.wait_for_timeout(150)
         async def press(text):
             await pg.locator('#actions button', has_text=text).first.click(); await pg.wait_for_timeout(200)
-        # this walk is about the town: the road is kept quiet for it (its troubles have a step of their own below, C12)
+        # this walk is about the town: the road is kept quiet for it (its troubles have a step of their own below, C12), and the
+        # traveller left where they were: a refresh alone puts them down at the tile's usual spot
         await pg.evaluate("""()=>{window.__quiet=setInterval(()=>{const g=window.__g,S=g.S;if(!S)return;S.plan=null;S.way={doubt:0};
-          if(S.moment){S.moment=null;g.refresh();}},40)}""")
+          if(S.moment){const {x,z,yaw}=g.P;S.moment=null;g.refresh();Object.assign(g.P,{x,z,yaw});}},40)}""")
         # stand below the gate, look at the town from outside, then walk north through the gateway
         await pg.evaluate("()=>{const g=window.__g,S=g.S,d=Rules.townDoor(S);Rules.travelTo(S,Rules.townArea(S),d.x,d.y);S.creatures.forEach(c=>{c.cool=999;if(Math.abs(c.x-d.x)+Math.abs(c.y-d.y)<8){c.x=1;c.y=1}});S.player.x=d.x;S.player.y=d.y;S.player.coin=60;S.player.stamina=100;g.refresh();const t=g.V.townAt;g.P.x=t.x+1.9;g.P.z=t.z+92;g.P.yaw=0;g.P.pitch=0.1;}")
         await pg.wait_for_timeout(400); await shot('3-town-outside')
@@ -191,7 +192,7 @@ async def main():
         await pg.evaluate("()=>{const S=window.__g.S,c=S.creatures.filter(c=>!c.bound&&!c.plot&&S.species[c.sp].rare!=='docile')[1];if(c)c.lair=1}")
         for sort in ['wild', 'great']:
             met = await pg.evaluate("""(sort)=>{const g=window.__g,S=g.S;if(S.over||S.combat)return 'not free';const c=S.creatures.find(c=>sort==='wild'?Rules.livesWild(S,c):Rules.sortOf(S,c)==='great');if(!c)return 'none here';
-              S.player.x=c.x;S.player.y=c.y;S.player.hp=S.player.hpMax=200;Rules.startMeeting(S,c);g.refresh();return ''}""", sort)
+              S.player.x=c.x;S.player.y=c.y;S.player.hp=S.player.hpMax=200;S.player.water=Rules.waterCap(S);S.player.warmth=100;Rules.startMeeting(S,c);g.refresh();return ''}""", sort)
             if met: steps.append(sort + ' meeting (' + met + ')')
             else:
                 await pg.wait_for_timeout(300)
@@ -329,6 +330,32 @@ async def main():
         assert w == [3, 3, 0, False], 'the new world did not follow its settings: %r' % w
         steps.append('new world with settings')  # (a door's other world may hold a town of its own: not counted)
         await pg.reload(); await pg.wait_for_timeout(1200); steps.append('reload')
+        # a home and company (C13): in a quiet world, made with its own buttons; its walls are solid; somebody walks along
+        spot = await pg.evaluate("""()=>{const g=window.__g;g.newWorld(7);document.querySelectorAll('#modal-close').forEach(b=>b.click());const S=g.S,p=S.player;Rules.setTheme(S,null);const c=document.getElementById('catsplash');if(c)c.remove();Rules.setGodMode(S,true);
+          S.weather.storm=false;S.weather.changeAt=1e9;S.time=1440+4*60;S.creatures.length=0;let at=null;
+          for(let y=8;y<28&&!at;y++)for(let x=8;x<28&&!at;x++){let ok=true;for(let q=-2;q<4;q++){const i=(y+q)*36+x;if(S.sites[i]||S.road[i]||S.terrain[i]!==0)ok=false}if(ok)at=[x,y]}
+          p.x=at[0];p.y=at[1];p.fuel=9;p.mats={hide:4};p.goods={timber:1,cloth:1};g.refresh();return at}""")
+        await press('Survey'); await press('Make a home here')
+        for done in ['hearth', 'roof', 'bed']:
+            await pg.locator('#modal-body button', has_text='Make' if done == 'bed' else 'Build').first.click(); await pg.wait_for_timeout(300)
+            assert await pg.evaluate("k=>!!window.__g.S.homes[0].parts[k]", done), 'the %s was not built' % done
+        await pg.click('#modal-close'); await pg.wait_for_timeout(200)
+        # from ten metres off, walking at its back wall gets nowhere near its middle
+        near = await pg.evaluate("""async()=>{const g=window.__g,S=g.S,wait=ms=>new Promise(r=>setTimeout(r,ms)),cx=(S.player.x+.5)*28-504-4,cz=(S.player.y+.5)*28-504-5;
+          g.P.x=cx+8.5;g.P.z=cz-8.5;g.P.yaw=Math.atan2(8.5,-8.5);let d=99;g.input.fy=1;for(let i=0;i<12;i++){await wait(200);d=Math.min(d,Math.hypot(g.P.x-cx,g.P.z-cz))}g.input.fy=0;return d}""")
+        assert near > 1.5, 'walked through the walls of a home: %r' % near
+        steps.append('make a home')
+        far = await pg.evaluate("""async(at)=>{const g=window.__g,S=g.S,wait=ms=>new Promise(r=>setTimeout(r,ms)),w=Rules.peopleOf(S,'town').find(x=>x.age==='grown'&&!x.keeper);
+          S.company=[{town:'town',id:w.id,name:w.name,role:w.role,seed:w.seed,climate:'temperate',call:'way',since:S.time,until:S.time+4000,wish:'shrine',said:{},told:[],lands:[],last:S.time}];
+          S.player.x=at[0];S.player.y=at[1]+2;g.refresh();g.P.yaw=Math.PI;g.input.fy=1;let d=0;for(let i=0;i<12;i++){await wait(250);d=Math.max(d,Math.hypot(g.MATE.x-g.P.x,g.MATE.z-g.P.z))}g.input.fy=0;return g.MATE.a?d:-1}""", spot)
+        assert 0 < far < 15, 'company did not walk along: %r' % far
+        await press('Survey'); await press('Talk to'); assert await pg.locator('#modal-body button', has_text='Part').count() == 1, 'company has no window'
+        await pg.locator('#modal-body button', has_text='Part').click(); await pg.wait_for_timeout(300)
+        assert await pg.evaluate("()=>!window.__g.S.company.length"), 'company did not go home when asked'
+        if await pg.evaluate("()=>!document.getElementById('modal').hidden"): await pg.click('#modal-close')
+        await pg.reload(); await pg.wait_for_timeout(1200)
+        assert await pg.evaluate("()=>Object.keys(window.__g.S.homes[0].parts).length") == 3, 'the home was gone after a reload'
+        steps.append('company on the road')
         # Super Feline Mode (C9): chosen on the new world screen, a splash, cat words everywhere; off again in Settings
         await pg.click('#btn-menu'); await pg.wait_for_timeout(150)
         await pg.locator('#modal-body button', has_text='New world').first.click(); await pg.wait_for_timeout(150)

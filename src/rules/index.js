@@ -61,7 +61,7 @@ import {
 import { aOrAn } from './core.js';
 import { active, equip, slotOf, unequip } from './equipment.js';
 import { describeItem, genItem, isCursed, itemAffixes, itemName, itemWeight, makeItem, weight } from './items.js';
-import { atCamp, bearing, groundHere, inShelter, passable, reveal, siteHere, siteName, terrainInfo } from './map.js';
+import { atCamp, atFire, bearing, groundHere, inShelter, passable, reveal, siteHere, siteName, terrainInfo } from './map.js';
 import {
   areaRec,
   allTowns,
@@ -254,6 +254,8 @@ import { alight, fireNow, floodOf, hazardAt, hazardsNear, scorched, watchFire } 
 import { planMark, planNote, planOf, shakeOff, tiePack, waitFor } from './plans.js';
 import { allTies, bare as stoneBare, copyStone, songOf, tiesIn } from './ties.js';
 import { setTheme, themeById, themeOf, themeRolled, themed } from './theme.js'; // commission 9: words only
+import { canSettle, homeHere, homeInfo, homeOf, homePage, homeSenses, homeSpot, homeSteps, homeUse, lightSeen } from './home.js'; // commission 13
+import { companyInfo, companyUse, mateHere, mateOf } from './company.js';
 
 const api = {
   teachMe: teach,
@@ -572,6 +574,7 @@ const api = {
   siteHere,
   depotHere,
   atCamp,
+  atFire,
   inShelter,
   biomeOf,
   civOf,
@@ -633,6 +636,20 @@ const api = {
   playerAC,
   xpFor,
   weaponOf,
+  companyInfo,
+  companyUse,
+  mateHere,
+  mateOf,
+  canSettle,
+  homeHere,
+  homeInfo,
+  homeOf,
+  homePage,
+  homeSenses,
+  homeSpot,
+  homeSteps,
+  homeUse,
+  lightSeen,
   SWITCHES,
 };
 const ACTIONS = [
@@ -712,6 +729,8 @@ const ACTIONS = [
   'shakeOff',
   'tiePack',
   'waitFor',
+  'homeUse',
+  'companyUse',
 ];
 for (const k of ACTIONS) {
   const fn = api[k];

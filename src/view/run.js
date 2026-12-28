@@ -24,6 +24,8 @@ import { guard } from './oops.js';
 import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
 import { WIND } from './kit.js';
 import { setNight } from './buildings.js';
+import { mateFrame } from './company.js';
+import { homeAt, homeWall } from './homestead.js';
 import { animateActors, forgetActors, shiftActors } from './actors.js';
 import { updateSound } from './sound.js';
 import { catFrame } from './catpov.js';
@@ -113,6 +115,7 @@ function placePlayer() {
   shown.t = V.S.time;
   shown.area = V.S.area;
   shown.land = landKey();
+  shown.home = homeKey();
 }
 // What has to be built to show where the player is: a level of the locked place, or a region (with its town).
 let FAR = 0;
@@ -124,7 +127,8 @@ function seeTo(d) {
   camera.far = d;
   camera.updateProjectionMatrix();
 }
-const landKey = () => (R.isLevel(V.S) ? V.S.area : R.outdoorRec(V.S).id);
+const landKey = () => (R.isLevel(V.S) ? V.S.area : R.outdoorRec(V.S).id),
+  homeKey = () => (R.homeOf(V.S) ? R.homeOf(V.S).id : '');
 function enter(state) {
   V.S = state;
   forgetActors();
@@ -151,6 +155,10 @@ function sync() {
     if (shown.land !== landKey()) buildStatic();
     else applyFrame(); // in or out of the town: the same scene, seen from the other origin
     placePlayer();
+  } else if (shown.home !== homeKey()) {
+    // a home has been made: its ground is levelled and cleared (commission 13)
+    shown.home = homeKey();
+    buildStatic();
   }
 }
 // A button moved you to another tile of the same place (backing away from a creature): just inside it, from where you were.
@@ -264,6 +272,13 @@ function tick(dt, now) {
   if (tm && wall(nx, nz)) {
     if (!wall(nx, P.z)) nz = P.z;
     else if (!wall(P.x, nz)) nx = P.x;
+    else return;
+  }
+  // your own walls (commission 13), unless you are standing in one: then any way out will do
+  const mine = !indoor && homeAt(V.S);
+  if (mine && homeWall(mine, nx, nz) && !homeWall(mine, P.x, P.z)) {
+    if (!homeWall(mine, nx, P.z)) nz = P.z;
+    else if (!homeWall(mine, P.x, nz)) nx = P.x;
     else return;
   }
   enterAt = townTile(nx, nz);
@@ -445,6 +460,7 @@ function frame() {
 function finishFrame() {
   indoorView(R.areaRec(V.S).kind === 'house');
   treesNear();
+  if (!still) guard('company', () => mateFrame(frameDt)); // who walks with you (commission 13)
   animateActors(frameDt, P.x, P.z, still);
   guard('the cat', () => catFrame(frameDt, still)); // C9: whiskers, paw prints (catpov.js)
   guard('sound', () => updateSound(frameDt));

@@ -24,6 +24,7 @@ const steps = [
   ['packs', 'node', ['tests/packs.test.js']],
   ['great', 'node', ['tests/great.test.js']],
   ['perils', 'node', ['tests/perils.test.js']],
+  ['home', 'node', ['tests/home.test.js']],
   ['greats', 'node', ['tests/greats.js', '240', '--check']],
   ['meets', 'node', ['tests/meets.js', '2400', '--check']],
   ['classes', 'node', ['tests/meets.js', '3000', '--classes', '--check']],

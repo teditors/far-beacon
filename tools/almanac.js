@@ -613,6 +613,52 @@ section('Illness and injury', ['ills'], () => {
     Object.entries(C.ills.exposure).map(([k, q]) => [k, C.ills.list[q.ill].name, q.sign]),
   );
 });
+section('A home', ['home'], () => {
+  const X = C.home;
+  line('Commission 13. A place on the land made your own. Rest, sleep or survey anywhere sensible and it is offered.');
+  line();
+  table(
+    ['Step', 'It wants (any one of each)', 'Hours', 'What it gives'],
+    X.steps.map((q) => [
+      q.name,
+      q.needs
+        .map((n) => n.any.map((a) => a.say).join(' or ') + (n.open ? ' (not in ' + X.walled.join(', ') + ')' : ''))
+        .join('; '),
+      q.mins / 60,
+      q.gives,
+    ]),
+  );
+  table(['A good place', 'What the land says'], Object.entries(X.sense.good));
+  table(['A bad place', 'What the land says'], Object.entries(X.sense.bad));
+  table(
+    ['While you were away', 'Days gone', 'Needs', 'Where'],
+    X.away.map((q) => [
+      q.text,
+      q.min + (q.max ? ' to ' + q.max : ' or more'),
+      q.need || q.after || '',
+      (q.climate || ['anywhere']).join(', '),
+    ]),
+  );
+  table(
+    ['Its light', 'What is said'],
+    ['window', 'hearth', 'theirs'].map((k) => [k, X.light[k]]),
+  );
+});
+section('Company on the road', ['company'], () => {
+  const X = C.company;
+  line('Commission 13. Somebody from a town comes with you for ' + X.days + ' days. A day costs, from a stranger to a friend: ' + Object.values(X.wage).join(', ') + ' coin.'); // prettier-ignore
+  line();
+  table(
+    ['Who', 'They', 'Would like to see', 'Do not care for'],
+    X.callings.map((q) => [q.jobs.join(', '), q.does, q.wishes.map((w) => X.wish[w]).join(', '), q.minds]),
+  );
+  table(
+    ['When', 'They say (one of)'],
+    Object.entries(X.says)
+      .filter(([, v]) => Array.isArray(v))
+      .map(([k, v]) => [k, v.join(' / ')]),
+  );
+});
 section('Losing your way', ['astray'], () => {
   const X = C.astray;
   line('Commission 12. Walk blind for long and you are no longer where your map says. Any of these puts it right.');
