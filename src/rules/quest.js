@@ -30,7 +30,7 @@ import {
 import { gainXp, roll } from './progress.js';
 import { stat } from './stats.js';
 import { advance } from './systems.js';
-import { ITEM_VALUES, LEVELS, OBJECTIVES } from './hooks.js';
+import { ITEM_VALUES, LEVELS, OBJECTIVES, SELL_CHECKS } from './hooks.js';
 
 /* Quest, town and vault */
 const hasItem = (s, base) => s.player.items.some((i) => i.base === base);
@@ -417,6 +417,7 @@ function sell(s, id) {
   if (i < 0) return false;
   const it = s.player.items[i],
     price = sellPrice(it, s);
+  if (SELL_CHECKS.some((f) => f(s, it))) return true;
   if (!price) {
     say(s, 'No one here will buy that.');
     return false;

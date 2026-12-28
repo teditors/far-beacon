@@ -414,6 +414,10 @@ export default {
         '"Ask {other} about the signs. Not me. {other} knows a few."',
         '"{other} is kinder than they look. Do not say I said so."',
       ],
+      robbed: [
+        '"Something has gone from our house. We are not saying who."',
+        '"I count the spoons now. I never used to count the spoons."',
+      ],
       knower: ['"{other} knows a sign or two of the old people. Be polite."', '"If it is their marks you want, try {other}."'],
     },
     ask: {
@@ -440,6 +444,34 @@ export default {
     ],
     thanksChild: ['"For ME?"', 'They run off with it, then run back. "Thank you."'],
     wood: ['"Wood! Put it by the fire. You will want paying."', '"That is tonight taken care of. Thank you."'],
+    // theft (rules/crime.js): what is said when you are seen, by how, and when a thing comes home
+    crime: {
+      looking: [
+        '{who} has stopped talking. "Put the {thing} down."',
+        '{who} is looking at your hand, and at the {thing} in it. "That is ours."',
+        '"I was going to offer you supper," says {who}. They are looking at the {thing}.',
+      ],
+      window: [
+        'A knock on the glass. {who} is looking in at you, and at the {thing}.',
+        '{who} has stopped in the street, and is pointing at the {thing} in your hand.',
+        '"Hoy!" It is {who}, at the window. "That {thing} is not yours!"',
+      ],
+      woke: [
+        'A board creaks. {who} sits up in bed and looks at you, and at the {thing}.',
+        '"Who is that?" {who} is awake. You are holding the {thing}.',
+        '{who} opens one eye, then the other. "Put it back," they say, quite calmly.',
+      ],
+      child: [
+        '{who} looks at the {thing} in your hand, and then at you. "Is that yours?"',
+        '"We are not allowed to touch the {thing}," says {who}.',
+        '{who} says nothing, and goes to fetch somebody.',
+      ],
+      back: [
+        '"I wondered where that had got to." A long look. "Thank you for bringing it."',
+        '"Well. You came back with it. Most would not."',
+        'They hold it a while. "We will say it was borrowed."',
+      ],
+    },
     // what a friend tells you at last
     secrets: [
       'the inn waters the ale and everyone knows',

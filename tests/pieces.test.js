@@ -16,7 +16,7 @@ const findSeed = (fn, from = 1) => {
 // are the ones listed.
 {
   need(
-    R.SWITCHES.map(([id]) => id).join() === 'script,residents,felineroll',
+    R.SWITCHES.map(([id]) => id).join() === 'script,residents,crime,felineroll',
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
   const all = { year: true, plots: true, weather: true, thirst: true, interiors: true, felineroll: true },
@@ -998,9 +998,10 @@ const findSeed = (fn, from = 1) => {
   need(!rich || richRooms / rich > 0.8, 'rooms: ' + richRooms + ' of ' + rich + ' rich houses have a dining room or a study');
   need(empties >= 3 && ruined === empties, 'rooms: ' + ruined + ' of ' + empties + ' abandoned houses look abandoned');
 }
-// Theft: in a house where people live, taking a thing is seen and undone; in an empty one it is not.
+// Theft, the old rule (what C11's crime does instead is in residents.test.js): in a house where people live, taking a
+// thing is seen and undone; in an empty one it is not.
 {
-  const s = R.newGame(11);
+  const s = R.newGame(11, { crime: true });
   R.setGodMode(s, true);
   R.jumpTo(s, R.places(s).filter((p) => p.group === 'Houses')[2].id);
   s.godMode = false;

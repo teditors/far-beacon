@@ -135,6 +135,7 @@ import './relics.js';
 import './lairs.js';
 import './farfinds.js';
 import { serviceInfo, useService } from './townlife.js';
+import { amends, answerCaught, crimeOn, eyesOn, eyesWord } from './crime.js';
 import {
   clockHour,
   doorNow,
@@ -334,6 +335,11 @@ const api = {
   beastOf,
   classMove,
   serviceInfo,
+  amends,
+  answerCaught,
+  crimeOn,
+  eyesOn,
+  eyesWord,
   clockHour,
   doorNow,
   kinWord,
@@ -550,6 +556,7 @@ const ACTIONS = [
   'readMarks',
   'liftSlab',
   'knock',
+  'amends',
   'talkUse',
 ];
 for (const k of ACTIONS) {

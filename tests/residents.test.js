@@ -197,6 +197,144 @@ for (let i = 0; i < N; i++) {
   ok(said.size > 150, 'they have little to say (' + said.size + ')');
   count.said = said.size;
 }
+/* ---------- theft (rules/crime.js) ---------- */
+{
+  const fresh = (seed, off) => {
+      const s = R.newGame(seed, off);
+      R.setCharacter(s, Object.assign(R.makeChar(Math.random, s), { cls: 'fighter' }));
+      s.weather = { storm: false, changeAt: 1e9 };
+      s.player.stamina = 100;
+      return s;
+    },
+    enter = (s, b) => {
+      R.setGodMode(s, true);
+      R.jumpTo(s, 'town:town');
+      R.setGodMode(s, false);
+      s.player.x = b.door.ox;
+      s.player.y = b.door.oy;
+      R.move(s, b.door.x - b.door.ox, b.door.y - b.door.oy);
+    },
+    seenBy = { looking: 0, window: 0, asleep: 0, nobody: 0 };
+  let took = null,
+    caught = 0;
+  // every owned thing of three towns at four hours: the button says how it stands, and what happens agrees
+  for (const seed of [11, 30, 40])
+    for (const h of [3, 10.5, 15, 19.5]) {
+      const base = fresh(seed);
+      for (const b of R.buildingsOf(base, 'town').slice(0, 7)) {
+        const s = fresh(seed);
+        s.time = 1440 + ((h - 6 + 24) % 24) * 60;
+        enter(s, b);
+        if (!R.livedIn(s, s.area)) continue;
+        for (const t of R.thingsIn(s, s.area)
+          .filter((x) => x.own && !R.thingKind(x.k).fixed)
+          .slice(0, 4)) {
+          s.player.x = t.x;
+          s.player.y = t.y;
+          s.player.items = [];
+          const e = R.eyesOn(s),
+            a = R.actions(s).find((x) => x.id === 'takeThing' && x.arg === t.id);
+          ok(!a || (/^Steal/.test(a.label) && a.hint === R.eyesWord(e)), seed + ': the button does not say who sees');
+          seenBy[e.see.length ? e.see[0].how : e.asleep.length ? 'asleep' : 'nobody']++;
+          const n = s.stats.caught || 0;
+          R.takeThing(s, t.id);
+          const was = (s.stats.caught || 0) > n,
+            got = s.player.items.length === 1;
+          ok(was !== got, seed + ': neither caught nor away with it');
+          ok(!e.see.length || was, seed + ': seen, and got away with it');
+          ok(e.see.length || e.asleep.length || !was, seed + ': caught with nobody there');
+          if (was) R.answerCaught(s, 'back'), caught++;
+          else {
+            ok(s.player.items[0].thing.from === s.area, 'a stolen thing forgets where it is from');
+            took = took || { s, t };
+          }
+        }
+      }
+    }
+  ok(seenBy.looking && seenBy.nobody && seenBy.asleep, 'not every way of being seen came up: ' + JSON.stringify(seenBy));
+  // the answers, and what they cost
+  const scene = () => {
+    for (let seed = 11; seed < 60; seed++) {
+      const s = fresh(seed);
+      s.time = 1440 + 13.2 * 60;
+      for (const b of R.buildingsOf(s, 'town')) {
+        enter(s, b);
+        if (!R.livedIn(s, s.area)) continue;
+        for (const t of R.thingsIn(s, s.area).filter((x) => x.own && !R.thingKind(x.k).fixed)) {
+          s.player.x = t.x;
+          s.player.y = t.y;
+          if (R.eyesOn(s).see.length) return { s, t };
+        }
+      }
+    }
+  };
+  const name = (s) => (s.name && s.name.town) || 0;
+  for (const how of ['back', 'pay', 'keep']) {
+    const { s, t } = scene();
+    s.player.coin = 500;
+    s.player.items = [];
+    let said = null;
+    R.on('caught', (x, d) => x === s && (said = d));
+    R.takeThing(s, t.id);
+    ok(said && said.text && !/[{}]/.test(said.text) && said.options.some((o) => o.id === how), 'no answer "' + how + '"');
+    R.answerCaught(s, how);
+    ok((s.player.items.length === 1) === (how !== 'back'), how + ': the thing is in the wrong place');
+    ok(how === 'pay' ? s.player.coin < 500 && !name(s) : name(s) < 0, how + ': the wrong price (' + name(s) + ')');
+    ok(!R.answerCaught(s, 'keep'), how + ': answered twice');
+    if (how !== 'keep') continue;
+    // a bad name: dearer goods, wood as before, the elder still there, and three ways back
+    const clean = fresh(s.seed),
+      n0 = name(s);
+    R.jumpTo(clean, 'town:town');
+    s.areas[s.area] && R.setGodMode(s, true);
+    R.jumpTo(s, 'town:town');
+    R.setGodMode(clean, true);
+    R.jumpTo(clean, 'town:town');
+    R.setGodMode(s, false);
+    R.setGodMode(clean, false);
+    ok(R.stat(s, 'town.buy', 1) > R.stat(clean, 'town.buy', 1), 'a bad name costs nothing');
+    ok(R.priceOf(s, 'fuelPrice') === R.priceOf(clean, 'fuelPrice'), 'a bad name makes wood dearer');
+    const e = R.findHere(s, 'elder');
+    s.player.x = e.x;
+    s.player.y = e.y;
+    ok(
+      R.actions(s).some((a) => a.id === 'townAsk' && a.section === 'elder') || R.actions(s).some((a) => a.id === 'knock'),
+      'the elder is closed to a thief',
+    );
+    ok(
+      R.actions(s).some((a) => a.id === 'amends'),
+      'no way to make it right',
+    );
+    const copy = R.deserialize(R.serialize(s)).state;
+    ok(R.amends(copy, 'pay') && !name(copy), 'paying does not clear a name');
+    const w = R.deserialize(R.serialize(s)).state;
+    ok(R.amends(w, 'work') && name(w) > n0 && !w.over, 'work does not mend a name');
+    const f = R.deserialize(R.serialize(s)).state;
+    f.time += 1440 * 20;
+    f.player.water = 9;
+    R.emit(f, 'did', { id: 'rest' });
+    R.emit(f, 'did', { id: 'rest' });
+    f.nameDay -= 20;
+    R.emit(f, 'did', { id: 'rest' });
+    ok(!name(f), 'a bad name never fades');
+  }
+  // switched off, or with nobody at home: seen always, put back always
+  for (const off of [{ crime: true }, { residents: true }]) {
+    const s = fresh(11, off);
+    s.time = 1440 + 21 * 60;
+    enter(
+      s,
+      R.buildingsOf(s, 'town').find((b) => b.kind === 'inn'),
+    );
+    const t = R.thingsIn(s, s.area).find((x) => x.own && !R.thingKind(x.k).fixed);
+    s.player.x = t.x;
+    s.player.y = t.y;
+    const n = s.player.items.length;
+    R.takeThing(s, t.id);
+    ok(s.player.items.length === n && s.stats.caught === 1, 'the old rule does not hold when switched off');
+  }
+  console.log('theft: ' + JSON.stringify(seenBy) + ', caught ' + caught);
+}
 /* off: the old townsfolk stand in the streets, and the streets are the same */
 {
   const a = R.newGame(23),

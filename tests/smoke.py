@@ -1,6 +1,6 @@
 # Browser smoke test: loads the built page, plays through the main screens, and fails on any page error.
 # Usage: python3 tests/smoke.py [--shots]   (screenshots go to build/shots/)
-import asyncio, os, sys
+import re, asyncio, os, sys
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THREE = os.path.join(ROOT, 'node_modules/three/build/three.min.js')
@@ -124,7 +124,7 @@ async def main():
           for(const t of Rules.thingsLeft(S,S.area)){if(Rules.thingKind(t.k).fixed)continue;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const x=t.x+i,y=t.y+j;
             if(Rules.passable(S,x,y)){S.player.x=x;S.player.y=y;g.refresh();return [S.player.items.length,t.id]}}}return null}""")
         assert took, 'nothing in the house to take'
-        await press('Take the'); await pg.wait_for_timeout(300)
+        await press(re.compile('(Take|Steal) the')); await pg.wait_for_timeout(300)
         if await pg.evaluate("()=>!document.getElementById('modal').hidden"): await pg.click('#modal-close')
         n = await pg.evaluate("()=>window.__g.S.player.items.length")
         if n == took[0]:  # seen and made to put it back (the theft piece): it can be taken where no one lives

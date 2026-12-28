@@ -1498,6 +1498,7 @@ What they say, by what is going on:
 | family | 5 |
 | alone | 2 |
 | gossip | 4 |
+| robbed | 2 |
 | knower | 2 |
 
 ## Themes: Super Feline Mode
@@ -2833,6 +2834,11 @@ What they say, by what is going on:
 
 | Line (pattern) | In the cat's own words |
 | --- | --- |
+| `(.+) has stopped talking\. "Put the (.+) down\."` | $1 has stopped purring. "Drop the $2. DROP it." |
+| `A knock on the glass\. (.+) is looking in at you, and at the (.+)\.` | A paw on the glass. $1 is staring in at you, and at the $2. |
+| `A board creaks\. (.+) sits up in bed and looks at you, and at the (.+)\.` | A board creaks. $1 opens one eye at you, and at the $2. |
+| `"Who is there\?" (.+) is sitting up\.` | "Who is there?" $1 is up, and twice the usual size. |
+| `(.+) shouts after you\. By evening all of (.+) will know\.` | $1 hisses after you. By evening all of $2 will have smelled it. |
 | `"Do I know you\?"` | "Do I know you? Hold still. I need to smell your face." |
 | `"You are not from (.+)\."` | "You are not from $1. You smell of OUTSIDE." |
 | `"Another traveller\. Wipe your feet\."` | "Another stray. Lick your paws first." |

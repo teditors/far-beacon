@@ -7397,6 +7397,10 @@
           '"Ask {other} about the signs. Not me. {other} knows a few."',
           '"{other} is kinder than they look. Do not say I said so."'
         ],
+        robbed: [
+          '"Something has gone from our house. We are not saying who."',
+          '"I count the spoons now. I never used to count the spoons."'
+        ],
         knower: ['"{other} knows a sign or two of the old people. Be polite."', '"If it is their marks you want, try {other}."']
       },
       ask: {
@@ -7423,6 +7427,34 @@
       ],
       thanksChild: ['"For ME?"', 'They run off with it, then run back. "Thank you."'],
       wood: ['"Wood! Put it by the fire. You will want paying."', '"That is tonight taken care of. Thank you."'],
+      // theft (rules/crime.js): what is said when you are seen, by how, and when a thing comes home
+      crime: {
+        looking: [
+          '{who} has stopped talking. "Put the {thing} down."',
+          '{who} is looking at your hand, and at the {thing} in it. "That is ours."',
+          '"I was going to offer you supper," says {who}. They are looking at the {thing}.'
+        ],
+        window: [
+          "A knock on the glass. {who} is looking in at you, and at the {thing}.",
+          "{who} has stopped in the street, and is pointing at the {thing} in your hand.",
+          '"Hoy!" It is {who}, at the window. "That {thing} is not yours!"'
+        ],
+        woke: [
+          "A board creaks. {who} sits up in bed and looks at you, and at the {thing}.",
+          '"Who is that?" {who} is awake. You are holding the {thing}.',
+          '{who} opens one eye, then the other. "Put it back," they say, quite calmly.'
+        ],
+        child: [
+          '{who} looks at the {thing} in your hand, and then at you. "Is that yours?"',
+          '"We are not allowed to touch the {thing}," says {who}.',
+          "{who} says nothing, and goes to fetch somebody."
+        ],
+        back: [
+          '"I wondered where that had got to." A long look. "Thank you for bringing it."',
+          '"Well. You came back with it. Most would not."',
+          'They hold it a while. "We will say it was borrowed."'
+        ]
+      },
       // what a friend tells you at last
       secrets: [
         "the inn waters the ale and everyone knows",
@@ -7438,6 +7470,20 @@
   var felinevoice_default = {
     lines: [
       // the people of the towns (C11): what they say to a stranger, to a friend, at their door, at supper
+      ['(.+) has stopped talking\\. "Put the (.+) down\\."', '$1 has stopped purring. "Drop the $2. DROP it."'],
+      [
+        "A knock on the glass\\. (.+) is looking in at you, and at the (.+)\\.",
+        "A paw on the glass. $1 is staring in at you, and at the $2."
+      ],
+      [
+        "A board creaks\\. (.+) sits up in bed and looks at you, and at the (.+)\\.",
+        "A board creaks. $1 opens one eye at you, and at the $2."
+      ],
+      ['"Who is there\\?" (.+) is sitting up\\.', '"Who is there?" $1 is up, and twice the usual size.'],
+      [
+        "(.+) shouts after you\\. By evening all of (.+) will know\\.",
+        "$1 hisses after you. By evening all of $2 will have smelled it."
+      ],
       ['"Do I know you\\?"', '"Do I know you? Hold still. I need to smell your face."'],
       ['"You are not from (.+)\\."', '"You are not from $1. You smell of OUTSIDE."'],
       ['"Another traveller\\. Wipe your feet\\."', '"Another stray. Lick your paws first."'],
@@ -9624,6 +9670,7 @@
   var RUMOURS = [];
   var PLACES = [];
   var COSTS = [];
+  var SELL_CHECKS = [];
   var LOOKS = [];
   var OBJECTIVES = [];
   var ENTRANCES = [];
@@ -10050,9 +10097,9 @@
   if (!C.races.some((r) => r.exotic)) C.races.push(...C.exoticRaces);
   if (!C.classes.some((r) => r.exotic)) C.classes.push(...C.exoticClasses);
   on("worldBorn", (s, d) => {
-    const r = stream(s.seed, "exotics"), X13 = C.exotics, pick = (a) => a[Math.floor(r() * a.length)];
-    if (r() < X13.raceChance) s.offer.races[s.offer.races.length - 1] = pick(C.exoticRaces).id;
-    if (r() < X13.classChance) s.offer.classes[s.offer.classes.length - 1] = pick(C.exoticClasses).id;
+    const r = stream(s.seed, "exotics"), X14 = C.exotics, pick = (a) => a[Math.floor(r() * a.length)];
+    if (r() < X14.raceChance) s.offer.races[s.offer.races.length - 1] = pick(C.exoticRaces).id;
+    if (r() < X14.classChance) s.offer.classes[s.offer.classes.length - 1] = pick(C.exoticClasses).id;
     sworn(s);
   });
   function sworn(s) {
@@ -10198,8 +10245,8 @@
     if (!sp || sp.named) return NONE;
     const key3 = s.seed + ":" + sp.name;
     if (!(key3 in cache)) {
-      const r = stream(s.seed, "special:" + sp.name), X13 = C.specials;
-      cache[key3] = r() < X13.chance ? X13.list[Math.floor(r() * X13.list.length)].id : null;
+      const r = stream(s.seed, "special:" + sp.name), X14 = C.specials;
+      cache[key3] = r() < X14.chance ? X14.list[Math.floor(r() * X14.list.length)].id : null;
     }
     return cache[key3] ? byId(C.specials.list, cache[key3]) : NONE;
   }
@@ -10909,16 +10956,16 @@
     if (s.over || !atTown(s)) return false;
     const t2 = curTown(s), i = t2.stock.findIndex((x) => x.id === id);
     if (i < 0) return false;
-    const price3 = buyPrice(s, t2.stock[i]);
-    if (s.player.coin < price3) {
+    const price4 = buyPrice(s, t2.stock[i]);
+    if (s.player.coin < price4) {
       say(s, "You cannot afford that.");
       return false;
     }
-    s.player.coin -= price3;
+    s.player.coin -= price4;
     const it = t2.stock.splice(i, 1)[0];
     s.player.items.push(it);
     autoEquip(s, it);
-    say(s, "You buy the " + itemName(it) + " for " + price3 + " coin.");
+    say(s, "You buy the " + itemName(it) + " for " + price4 + " coin.");
     return true;
   }
   function buyFuel(s) {
@@ -10938,8 +10985,9 @@
     if (s.over || !atTown(s)) return false;
     const i = s.player.items.findIndex((x) => x.id === id);
     if (i < 0) return false;
-    const it = s.player.items[i], price3 = sellPrice(it, s);
-    if (!price3) {
+    const it = s.player.items[i], price4 = sellPrice(it, s);
+    if (SELL_CHECKS.some((f2) => f2(s, it))) return true;
+    if (!price4) {
       say(s, "No one here will buy that.");
       return false;
     }
@@ -10947,9 +10995,9 @@
     delete it.eq;
     it.known = true;
     curTown(s).stock.push(it);
-    s.player.coin += price3;
+    s.player.coin += price4;
     fitWater(s);
-    say(s, "You sell the " + itemName(it) + " for " + price3 + " coin.");
+    say(s, "You sell the " + itemName(it) + " for " + price4 + " coin.");
     return true;
   }
   function appraise(s, id) {
@@ -12741,7 +12789,7 @@
     return (ra ? s.town.name + " is a town of " + ra.name + ". " + ra.text + " " : "") + "Its people are " + tr.name + ", and " + cu.name + ". " + tr.text + " " + cu.text;
   };
   function rollCulture(s, r) {
-    const pick = (a) => a[Math.floor(r() * a.length)], X13 = T2(), rare = r() < X13.rareChance ? pick(X13.rares) : null, trade = pick(X13.trades), custom = pick(X13.customs.filter((c) => !rare || !c.elder || c.elder !== rare.elder));
+    const pick = (a) => a[Math.floor(r() * a.length)], X14 = T2(), rare = r() < X14.rareChance ? pick(X14.rares) : null, trade = pick(X14.trades), custom = pick(X14.customs.filter((c) => !rare || !c.elder || c.elder !== rare.elder));
     s.townCulture = { trade: trade.id, custom: custom.id, rare: rare ? rare.id : null };
     if (trade.stock)
       for (let i = 0; i < trade.stock.n; i++) s.town.stock.push(makeItem(s, pick(trade.stock.bases), null, null, true));
@@ -12837,14 +12885,14 @@
     return false;
   }
   function tryErrand(s) {
-    const pick = (a) => a[Math.floor(srand(s) * a.length)], X13 = E(), home = s.areas[townArea(s)] || s.world.home, near2 = [];
+    const pick = (a) => a[Math.floor(srand(s) * a.length)], X14 = E(), home = s.areas[townArea(s)] || s.world.home, near2 = [];
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
         const id = ensureRegion(s, wrap(home.cx + dx, s.world.cols), wrap(home.cy + dy, s.world.rows)).id;
         if (id !== townArea(s) && mapOf2(s, id) && !near2.includes(id)) near2.push(id);
       }
     if (!near2.length) return false;
-    const kind2 = pick(X13.kinds), area = pick(near2), m = mapOf2(s, area), rec = s.areas[area], liar = srand(s) < X13.liarChance, giver = pick(X13.givers) + (liar ? " " + pick(X13.tells) : ""), reward = kind2.reward[0] + Math.floor(srand(s) * (kind2.reward[1] - kind2.reward[0] + 1)), e = { kind: kind2.id, area, liar, giver, reward, done: false };
+    const kind2 = pick(X14.kinds), area = pick(near2), m = mapOf2(s, area), rec = s.areas[area], liar = srand(s) < X14.liarChance, giver = pick(X14.givers) + (liar ? " " + pick(X14.tells) : ""), reward = kind2.reward[0] + Math.floor(srand(s) * (kind2.reward[1] - kind2.reward[0] + 1)), e = { kind: kind2.id, area, liar, giver, reward, done: false };
     let fill3 = { region: byId(C.biomes, rec.biome).name, reward };
     if (kind2.id === "slay") {
       const live3 = m.creatures.filter((c2) => !s.species[c2.sp].rare || s.species[c2.sp].rare !== "docile");
@@ -12993,12 +13041,12 @@
       h *= 60;
     }
     h = ((h + deg) % 360 + 360) % 360;
-    const C22 = (1 - Math.abs(2 * l - 1)) * s, X13 = C22 * (1 - Math.abs(h / 60 % 2 - 1)), m = l - C22 / 2, [r1, g1, b1] = h < 60 ? [C22, X13, 0] : h < 120 ? [X13, C22, 0] : h < 180 ? [0, C22, X13] : h < 240 ? [0, X13, C22] : h < 300 ? [X13, 0, C22] : [C22, 0, X13];
+    const C22 = (1 - Math.abs(2 * l - 1)) * s, X14 = C22 * (1 - Math.abs(h / 60 % 2 - 1)), m = l - C22 / 2, [r1, g1, b1] = h < 60 ? [C22, X14, 0] : h < 120 ? [X14, C22, 0] : h < 180 ? [0, C22, X14] : h < 240 ? [0, X14, C22] : h < 300 ? [X14, 0, C22] : [C22, 0, X14];
     const out = Math.round((r1 + m) * 255) << 16 | Math.round((g1 + m) * 255) << 8 | Math.round((b1 + m) * 255);
     return num2 ? out : "#" + out.toString(16).padStart(6, "0");
   }
   function makeBiome(seed2, n) {
-    const r = stream(seed2, "biomegen:" + n), pick = (a) => a[Math.floor(r() * a.length)], X13 = G(), cl = pick(X13.climates), suits = (list2) => list2.filter((e) => e.climates.includes(cl.id)), lf = pick(X13.landforms), wa = pick(suits(X13.waters)), wo = pick(suits(X13.woodlands)), gr = pick(suits(X13.grounds)), rare = r() < X13.rareChance ? pick(X13.rares) : null, copy2 = (o) => JSON.parse(JSON.stringify(o));
+    const r = stream(seed2, "biomegen:" + n), pick = (a) => a[Math.floor(r() * a.length)], X14 = G(), cl = pick(X14.climates), suits = (list2) => list2.filter((e) => e.climates.includes(cl.id)), lf = pick(X14.landforms), wa = pick(suits(X14.waters)), wo = pick(suits(X14.woodlands)), gr = pick(suits(X14.grounds)), rare = r() < X14.rareChance ? pick(X14.rares) : null, copy2 = (o) => JSON.parse(JSON.stringify(o));
     const forest = copy2(wo.forest);
     if (rare && rare.treeMul) {
       forest.tree.h = forest.tree.h.map((h) => h * rare.treeMul);
@@ -13046,11 +13094,11 @@
   }
   SKETCHERS.push((seed2, world2, off) => {
     ensureBiomes(seed2);
-    const r = stream(seed2, "biomegen:sketch"), X13 = G();
+    const r = stream(seed2, "biomegen:sketch"), X14 = G();
     for (let cy = 0; cy < world2.rows; cy++)
       for (let cx = 0; cx < world2.cols; cx++) {
-        const home = cx === world2.home.cx && cy === world2.home.cy, roll3 = r(), which = Math.floor(r() * X13.perWorld);
-        if (roll3 < (home ? X13.homeChance : X13.regionChance))
+        const home = cx === world2.home.cx && cy === world2.home.cy, roll3 = r(), which = Math.floor(r() * X14.perWorld);
+        if (roll3 < (home ? X14.homeChance : X14.regionChance))
           world2.sketch[cy * world2.cols + cx].biome = ofSeed(seed2) + (home ? 0 : which);
       }
   });
@@ -13242,21 +13290,21 @@
   for (const sv of L2().services) SITE_NAME[sv.id] = sv.role.replace(/^the /, "") + "'s door";
   Object.assign(SITE_NAME, { folk: "townsperson", grave: "grave" });
   function rollLife(s, r) {
-    const X13 = L2(), pick = (a) => a[Math.floor(r() * a.length)];
-    let t2 = X13.sizes.reduce((a, e) => a + e.w, 0) * r(), size2 = X13.sizes[0];
-    for (const e of X13.sizes)
+    const X14 = L2(), pick = (a) => a[Math.floor(r() * a.length)];
+    let t2 = X14.sizes.reduce((a, e) => a + e.w, 0) * r(), size2 = X14.sizes[0];
+    for (const e of X14.sizes)
       if ((t2 -= e.w) < 0) {
         size2 = e;
         break;
       }
-    if (s.town.want) size2 = byId(X13.sizes, s.town.want) || size2;
-    const cul = s.townCulture ? Object.values(s.townCulture).filter((v) => typeof v === "string") : [], want = X13.services.filter((sv) => sv.always.some((a) => cul.includes(a))).map((sv) => sv.id), rest2 = SERVICE_IDS().filter((id) => !want.includes(id));
+    if (s.town.want) size2 = byId(X14.sizes, s.town.want) || size2;
+    const cul = s.townCulture ? Object.values(s.townCulture).filter((v) => typeof v === "string") : [], want = X14.services.filter((sv) => sv.always.some((a) => cul.includes(a))).map((sv) => sv.id), rest2 = SERVICE_IDS().filter((id) => !want.includes(id));
     while (want.length < size2.services && rest2.length) want.push(rest2.splice(Math.floor(r() * rest2.length), 1)[0]);
-    const ls = X13.lessons.map((l) => l.id);
+    const ls = X14.lessons.map((l) => l.id);
     s.town.size = size2.id;
     s.town.services = want;
     s.town.lessons = [];
-    while (s.town.lessons.length < X13.lessonsOffered) s.town.lessons.push(ls.splice(Math.floor(r() * ls.length), 1)[0]);
+    while (s.town.lessons.length < X14.lessonsOffered) s.town.lessons.push(ls.splice(Math.floor(r() * ls.length), 1)[0]);
     if (size2.stock < 0) s.town.stock.splice(5, -size2.stock);
     for (let i = 0; i < size2.stock; i++) {
       const b = pick(["sword", "spear", "cloak", "boots", "framepack", "compass", "spyglass", "salve", "tonic", "draught"]);
@@ -13273,7 +13321,7 @@
   GENERATORS.town = (s, rec) => withTown(s, townById(s, rec.id) || s.town, () => lifeTown(s, rec));
   function lifeTown(s, rec) {
     if (!s.town.size) return oldTown(s, rec);
-    const X13 = L2(), size2 = byId(X13.sizes, s.town.size), r = stream(s.seed, "area:town2" + townSfx(s)), rw = stream(s.seed, "town:walls" + townSfx(s)), pick = (a) => a[Math.floor(r() * a.length)], terrain = new Array(W * H).fill(FLOOR), sites = {}, c = 18, big = size2.id === "town" || size2.id === "city", plaza = { hamlet: 3, village: 4, town: 5, city: 6 }[size2.id], walled = rw() < size2.walled, ring3 = (x, y) => big && Math.max(Math.abs(x - c), Math.abs(y - c)) === 12, street = (x, y) => Math.abs(x - c) <= 1 || Math.abs(y - c) <= 1 || ring3(x, y), used = new Array(W * H).fill(0);
+    const X14 = L2(), size2 = byId(X14.sizes, s.town.size), r = stream(s.seed, "area:town2" + townSfx(s)), rw = stream(s.seed, "town:walls" + townSfx(s)), pick = (a) => a[Math.floor(r() * a.length)], terrain = new Array(W * H).fill(FLOOR), sites = {}, c = 18, big = size2.id === "town" || size2.id === "city", plaza = { hamlet: 3, village: 4, town: 5, city: 6 }[size2.id], walled = rw() < size2.walled, ring3 = (x, y) => big && Math.max(Math.abs(x - c), Math.abs(y - c)) === 12, street = (x, y) => Math.abs(x - c) <= 1 || Math.abs(y - c) <= 1 || ring3(x, y), used = new Array(W * H).fill(0);
     if (walled)
       for (let i = 0; i < W; i++)
         for (const [x, y] of [
@@ -13331,7 +13379,7 @@
       { kind: "elder" },
       { kind: "inn" },
       { kind: "shop" },
-      ...s.town.services.map((id) => ({ kind: id, name: nameOf(), role: byId(X13.services, id).role }))
+      ...s.town.services.map((id) => ({ kind: id, name: nameOf(), role: byId(X14.services, id).role }))
     ];
     let li = 0;
     for (const q of queue) if (order[li]) build2(order[li++], q);
@@ -13339,7 +13387,7 @@
       const lot = order[li++], sp = s.species.filter((x) => !x.named), fill4 = (t2) => t2.replace("{storm}", byId(C.biomes, s.biome).storm.name).replace("{species}", sp.length ? pick(sp).name : "wolf").replace("{dir}", pick(["north", "south", "east", "west"])).replace("{site}", pick(["spring", "ruin", "cave"])), nm = byId(C.races, s.town.race).names;
       lot.cells.forEach(([x, y], i) => {
         if ((x + y) % 2 === 0 && i % 2 === 0)
-          sites[idx(x, y)] = { kind: "grave", seen: true, name: pick(nm), text: fill4(pick(X13.epitaphs)) };
+          sites[idx(x, y)] = { kind: "grave", seen: true, name: pick(nm), text: fill4(pick(X14.epitaphs)) };
       });
     }
     const fill3 = { hamlet: 0.35, village: 0.55, town: 0.8, city: 1 }[size2.id];
@@ -13351,7 +13399,7 @@
       let nearDoor = false;
       for (const key3 in sites) if (Math.abs(key3 % W - x) + Math.abs(Math.floor(key3 / W) - y) <= 1) nearDoor = true;
       if (nearDoor) continue;
-      sites[k] = { kind: "folk", seen: true, name: nameOf(), role: pick(X13.folkRoles) };
+      sites[k] = { kind: "folk", seen: true, name: nameOf(), role: pick(X14.folkRoles) };
       n++;
     }
     if (walled) {
@@ -13918,6 +13966,7 @@
     s.taken = s.taken || {};
     (s.taken[s.area] = s.taken[s.area] || []).push(t2.id);
     say(s, "You take the " + name + ".");
+    emit(s, "took", { t: t2, item: it, rec });
     return true;
   }
   ACTIONS.push((s, st, a) => {
@@ -15039,9 +15088,9 @@
     const plan = CACHE2.get(pk), hand2 = HANDS[o.style] || HANDS.sea, ends = ENDS[o.habit] || ENDS.cistern, out = { line: "", fill: "", w: hand2.w };
     const put3 = (strokes, dots, bx) => {
       const T7 = ([x, y]) => {
-        let X13 = (x - 50) * ends.sx * 0.84, Y2 = (y - 50) * ends.sy * 0.84;
-        X13 -= Y2 * hand2.lean;
-        return [50 + X13 * bx[2] + bx[0], 50 + Y2 * bx[3] + bx[1]];
+        let X14 = (x - 50) * ends.sx * 0.84, Y2 = (y - 50) * ends.sy * 0.84;
+        X14 -= Y2 * hand2.lean;
+        return [50 + X14 * bx[2] + bx[0], 50 + Y2 * bx[3] + bx[1]];
       };
       for (const st of strokes) {
         const p = st.p.map(T7), curved = st.s || hand2.curve && p.length > 2;
@@ -15073,8 +15122,8 @@
         }
       }
       for (const [x, y, r] of dots) {
-        const [X13, Y2] = T7([x, y]);
-        out.fill += dot(X13, Y2, r * 0.95 * Math.min(bx[2], bx[3]) + 1.5);
+        const [X14, Y2] = T7([x, y]);
+        out.fill += dot(X14, Y2, r * 0.95 * Math.min(bx[2], bx[3]) + 1.5);
       }
     };
     const plain2 = (id, bx) => {
@@ -15796,7 +15845,7 @@
   }
   function yardOf(s, F2) {
     if (F2.yard) return F2.yard;
-    const m = mapOf(s, F2.town), c = 18, clear = (x, y) => {
+    const m = mapOf(s, F2.town), c = 18, clear2 = (x, y) => {
       const k = idx(x, y);
       if (x < 1 || y < 1 || x > W - 2 || y > H - 2 || m.terrain[k] !== FLOOR) return false;
       const st = m.sites[k];
@@ -15817,7 +15866,7 @@
     const well = [], square = [], street = [], gate2 = [], graves = [];
     for (let y = 1; y < H - 1; y++)
       for (let x = 1; x < W - 1; x++) {
-        if (!clear(x, y)) continue;
+        if (!clear2(x, y)) continue;
         const d = Math.max(Math.abs(x - c), Math.abs(y - c)), q = { x, y, px: 0, pz: 0, h: 0, ry: Math.atan2(c - x, c - y), pose: "stand" };
         if (d === 1) well.push(Object.assign(q, { px: (c - x) * 0.3, pz: (c - y) * 0.3 }));
         else if (d <= 4) square.push(q);
@@ -16151,7 +16200,19 @@
     return t2[p.id] || (t2[p.id] = NEW());
   };
   var recall = (s, p) => s.folk && s.folk[p.town] && s.folk[p.town][p.id] || NEW();
-  var nameIn = (s, townId2) => s.name && s.name[townId2] || 0;
+  function nameIn(s, townId2) {
+    if (!s.name) return 0;
+    const own2 = s.name[townId2] || 0, t2 = townById(s, townId2), a = t2 && s.areas[t2.area || "overworld"];
+    let bad = 0;
+    if (a && a.cx !== void 0)
+      for (const o of allTowns(s)) {
+        const n = s.name[o.id || "town"] || 0, b = n < bad && o !== t2 && s.areas[o.area || "overworld"];
+        if (!b || b.cx === void 0) continue;
+        const way = (d, n2) => Math.min(Math.abs(d), n2 - Math.abs(d));
+        if (Math.max(way(a.cx - b.cx, s.world.cols), way(a.cy - b.cy, s.world.rows)) <= 1) bad = n;
+      }
+    return own2 + Math.ceil(bad / 2);
+  }
   function trustOf(s, p) {
     let t2 = recall(s, p)[0];
     for (const q of p.kin) if (q !== p) t2 += Math.max(-1, Math.min(1, recall(s, q)[0] / 4));
@@ -16201,6 +16262,7 @@
     else if (s.year === "drought") put3(Y2.dry, 1.2);
     else if (["hardwinter", "longnight", "longdark"].includes(s.year)) put3(Y2.frost, 2);
     if (s.quest && s.quest.told) put3(Y2[s.mended ? "mended" : "trouble"], s.mended ? 5 : 1.5);
+    if (!(s.off && s.off.crime) && (s.taken && s.taken[p.home] || []).length) put3(Y2.robbed, 3);
     if (lv >= 3) put3(p.kin.length > 1 ? Y2.family : Y2.alone, 3), put3(Y2.gossip, 2);
     if (scriptOn(s) && !p.signs.length && lv >= 2) put3(Y2.knower, 1.5);
     let q = hash(p.seed, d, m[2], "b") * pool.reduce((a, e) => a + e[1], 0);
@@ -16215,6 +16277,7 @@
     const sp = (s.species || []).filter((x) => !x.named && x.rare !== "docile");
     return sp.length ? pickBy(sp, hash(p.seed, "beast")).name : "wolves";
   };
+  var TALK_MORE = [];
   var WITH = null;
   var withWhom = (s) => {
     if (!WITH || !residentsOn(s) || WITH.time !== s.time || WITH.area !== s.area) return null;
@@ -16258,6 +16321,7 @@
       if (lv >= 4 && grown && s.areas[s.area].kind === "house" && s.area === p.home)
         opt.push({ id: "bed", label: "Ask to sleep here", go: "Ask", note: "a bed for nothing; wake whole" });
     }
+    for (const x of TALK_MORE) opt.push(...x.options(s, p, lv));
     return {
       title: p.name + ", " + p.role,
       note: "They " + trustWord(s, p).text,
@@ -16278,6 +16342,7 @@
     if (!p || s.over) return false;
     const o = talkInfo(s).options.find((x) => x.id === id && (arg === void 0 || x.arg === arg));
     if (!o) return false;
+    let more = null;
     const said = [], m = memo(s, p), d = dayOf(s.time), lv = levelOf(s, p), tell = (t2) => said.push(t2), pick = (list2) => pickBy(list2, hash(p.seed, d, id));
     if (id === "news") {
       m[6] = d;
@@ -16305,6 +16370,8 @@
         tell(pick(p.age === "child" ? X6().thanksChild : X6().thanks));
       }
       feel(s, p, 2);
+    } else if (TALK_MORE.some((x) => more = x.use(s, p, id, arg, lv))) {
+      tell(more);
     } else if (id === "bed") {
       WITH = null;
       return sleepAt(s, p);
@@ -16403,6 +16470,7 @@
     if (d.id === "move") WITH = null;
     if (d.id === "nextTraveller" && s.folk) {
       for (const t2 in s.folk) for (const k in s.folk[t2]) s.folk[t2][k][0] = Math.min(0, s.folk[t2][k][0]), s.folk[t2][k][1] = -1;
+      for (const t2 in s.name || {}) s.name[t2] = Math.max(0, s.name[t2]);
     }
   });
   on("plotDone", (s, d) => {
@@ -16425,12 +16493,282 @@
     return out;
   });
 
+  // src/rules/crime.js
+  var X7 = () => C.residents.crime;
+  SWITCHES.push(["crime", "Theft that can go unseen, and a name to lose"]);
+  var crimeOn = (s) => residentsOn(s) && !(s.off && s.off.crime);
+  var inHome = (s) => crimeOn(s) && areaRec(s).kind === "house" && livedIn(s, s.area);
+  var townKey = (t2) => t2 && t2.id || "town";
+  function clear(L4, ax, ay, bx, by) {
+    const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 2;
+    for (let i = 1; i < n; i++)
+      if (L4.terrain[Math.round(ay + (by - ay) * i / n) * W + Math.round(ax + (bx - ax) * i / n)] === WALL) return false;
+    return true;
+  }
+  var facing = (w, dx, dy) => (Math.sin(w.ry) * dx + Math.cos(w.ry) * dy) / (Math.hypot(dx, dy) || 1) > 0.25;
+  function eyesOn(s) {
+    const out = { see: [], asleep: [] };
+    if (!inHome(s)) return out;
+    const L4 = houseOf(s, s.area), { x, y } = s.player, room = L4.cells[y * W + x], here2 = peopleIn(s, s.area), day = clock(s).isDay, lit = day || stat(s, "nightSight", 0) > 0 || here2.some((e) => e.w.awake && L4.cells[e.w.y * W + e.w.x] === room);
+    for (const { p, w } of here2) {
+      const dx = x - (w.x + w.px), dy = y - (w.y + w.pz), d = Math.hypot(dx, dy);
+      if (!w.awake) {
+        if (L4.cells[w.y * W + w.x] === room) out.asleep.push(p);
+      } else if (clear(L4, w.x, w.y, x, y) && (d < 1.3 || facing(w, dx, dy) && (lit || d < 2.5)))
+        out.see.push({ p, how: "looking" });
+    }
+    if (day) {
+      const tx = L4.ox + (x + 0.5) / HS, ty = L4.oy + (y + 0.5) / HS;
+      for (const { p, w } of peopleIn(s, areaRec(s).town)) {
+        const dx = tx - (w.x + 0.5), dy = ty - (w.y + 0.5);
+        if (Math.hypot(dx, dy) < 2.6 && facing(w, dx, dy)) out.see.push({ p, how: "window" });
+      }
+    }
+    return out;
+  }
+  var eyesWord = (e) => e.see.length ? e.see[0].p.name + (e.see[0].how === "window" ? " is at the window" : " is looking") : e.asleep.length ? e.asleep[0].name + " is asleep" : "nobody sees";
+  function mayWake(s, chance) {
+    const e = eyesOn(s);
+    if (!e.asleep.length || srand(s) >= chance * (1 - Math.min(0.8, stat(s, "quiet", 0)))) return null;
+    const p = e.asleep[0];
+    s.woken = {
+      who: p.town + "|" + p.id,
+      kind: p.keeper || null,
+      until: s.time + 30
+    };
+    return p;
+  }
+  var CAUGHT = null;
+  var LETTING = false;
+  TAKE_CHECKS.unshift((s, t2, rec, name) => {
+    if (!t2.own || LETTING || !inHome(s)) return false;
+    let e = eyesOn(s), who = e.see[0];
+    if (!who) {
+      const p2 = mayWake(s, 0.1);
+      if (!p2) return false;
+      who = { p: p2, how: "woke" };
+    }
+    const p = who.p, lv = levelOf(s, p), worth = Math.max(1, Math.round(thingValue(t2.k, t2))), fine2 = Math.max(2, worth * 2);
+    s.stats.caught = (s.stats.caught || 0) + 1;
+    CAUGHT = {
+      area: s.area,
+      time: s.time,
+      thing: t2.id,
+      who: p.id,
+      town: p.town,
+      name,
+      worth,
+      fine: fine2,
+      lv
+    };
+    feel(s, p, lv >= 4 ? -2 : -1);
+    const line = X7()[p.age === "child" ? "child" : who.how][Math.floor(hash(p.seed, s.stats.caught) * 3) % 3];
+    say(s, p.name + " sees you lift the " + name + ".", "bad");
+    const options = [{ id: "back", label: "Put it back", note: "and say sorry" }];
+    if (s.player.coin >= fine2)
+      options.push({
+        id: "pay",
+        label: "Offer to pay",
+        note: fine2 + " coin, and it is yours"
+      });
+    if (lv >= 4)
+      options.push({
+        id: "friend",
+        label: "Ask them to let it go",
+        note: "you are friends. For now."
+      });
+    options.push({
+      id: "keep",
+      label: "Keep it and go",
+      note: "the whole town will hear"
+    });
+    emit(s, "caught", {
+      title: "Seen",
+      text: line.replace("{who}", p.name).replace("{thing}", name),
+      options
+    });
+    return true;
+  });
+  function answerCaught(s, id) {
+    const c = CAUGHT;
+    CAUGHT = null;
+    if (!c || s.over || c.area !== s.area || c.time !== s.time) return false;
+    const p = personById(s, c.town, c.who), let_ = () => {
+      LETTING = true;
+      try {
+        return takeThing(s, c.thing);
+      } finally {
+        LETTING = false;
+      }
+    };
+    if (!p) return false;
+    if (id === "pay" && s.player.coin >= c.fine) {
+      if (!let_()) return false;
+      s.player.coin -= c.fine;
+      delete s.player.items[s.player.items.length - 1].thing.from;
+      say(s, p.name + " counts it twice. The " + c.name + " is yours.");
+    } else if (id === "friend" && c.lv >= 4) {
+      feel(s, p, -2);
+      say(s, '"Once," says ' + p.name + '. "I will forget it once." You put it back.');
+    } else if (id === "keep") {
+      if (!let_()) return false;
+      feel(s, p, -5);
+      bumpName(s, c.town, c.worth > 15 ? -4 : -3);
+      say(s, p.name + " shouts after you. By evening all of " + curTown(s).name + " will know.", "bad");
+    } else {
+      if (c.lv < 4) bumpName(s, c.town, -1);
+      say(s, "You put the " + c.name + " back where it was. " + p.name + " watches you do it.");
+    }
+    return true;
+  }
+  on("took", (s, { t: t2, item, rec }) => {
+    if (!t2.own || !crimeOn(s) || rec.kind !== "house") return;
+    item.thing.from = s.area;
+    if (LETTING) return;
+    const gone = (s.taken && s.taken[s.area] || []).length;
+    if (gone < 3) return;
+    const p = peopleOf(s, rec.town).find((q) => q.home === s.area || q.work === s.area);
+    if (p) feel(s, p, -2);
+    if (gone === 3) say(s, "That is the third thing gone from here. They will begin to wonder who has been in.", "bad");
+  });
+  on("did", (s, d) => {
+    if (d.id !== "move" || !inHome(s) || s.over) return;
+    const h = hourOf(s.time);
+    if (h > 5.5 && h < 22) return;
+    if (areaRec(s).b.kind === "inn" || peopleIn(s, s.area).some((e) => levelOf(s, e.p) >= 4)) return;
+    const p = mayWake(s, 0.03);
+    if (!p) return;
+    feel(s, p, -1);
+    say(s, '"Who is there?" ' + p.name + " is sitting up.", "bad");
+  });
+  on("did", (s) => {
+    if (!s.name) return;
+    const d = dayOf(s.time);
+    if (s.nameDay === void 0 || s.nameDay > d) s.nameDay = d;
+    while (s.nameDay + 2 <= d) {
+      s.nameDay += 2;
+      for (const k in s.name) if (s.name[k] < 0) s.name[k]++;
+    }
+  });
+  SOURCES.push({
+    id: "crime",
+    label: "your name in town",
+    fn: (s, out) => {
+      if (!s.name || !crimeOn(s)) return;
+      const k = areaRec(s).kind;
+      if (k !== "town" && k !== "house") return;
+      const n = nameIn(s, townKey(curTown(s)));
+      if (!n) return;
+      const up = n < 0 ? Math.min(1.5, 1 - n * 0.06) : 1 - Math.min(0.12, n * 0.02);
+      for (const q of ["town.buy", "town.innPrice", "town.appraisePrice"]) out.push({ stat: q, op: "mul", value: up });
+      if (n < 0)
+        out.push({
+          stat: "town.sellRate",
+          op: "mul",
+          value: Math.max(0.6, 1 + n * 0.04)
+        });
+    }
+  });
+  var atElder = (s) => {
+    const rec = areaRec(s), st = siteHere(s);
+    return rec.kind === "house" && rec.b.kind === "elder" || rec.kind === "town" && st && st.kind === "elder";
+  };
+  var owed = (s) => crimeOn(s) && s.name && Math.min(0, s.name[townKey(curTown(s))] || 0) || 0;
+  var price2 = (n) => -n * 4;
+  function amends(s, how) {
+    const n = owed(s), k = townKey(curTown(s)), pl = s.player;
+    if (!n || s.over || !atElder(s)) return false;
+    if (how === "pay") {
+      if (pl.coin < price2(n)) return false;
+      pl.coin -= price2(n);
+      s.name[k] = 0;
+      say(s, 'The elder puts the coin in a box and shuts it. "Then that is that."', "good");
+    } else {
+      const w = pl.water;
+      for (let i = 0; i < 6 && !s.over; i++) advance(s, 60, "rest"), pl.water = Math.max(pl.water, w);
+      if (s.over) return true;
+      s.name[k] = Math.min(0, n + 4);
+      say(s, "You split wood and mend a wall till your hands are raw. People stop to watch, then stop to talk.", "good");
+    }
+    return true;
+  }
+  ACTIONS.push((s, st, a) => {
+    const n = owed(s);
+    if (!n || s.combat || !atElder(s)) return;
+    if (s.player.coin >= price2(n))
+      a.push({
+        id: "amends",
+        arg: "pay",
+        label: "Pay what you owe the town",
+        hint: price2(n) + " coin"
+      });
+    a.push({
+      id: "amends",
+      arg: "work",
+      label: "Work it off",
+      hint: "6 h, to mend your name"
+    });
+  });
+  LAST_ACTIONS.push((s, a) => {
+    if (!inHome(s) || !a.some((x) => x.id === "takeThing")) return a;
+    const word = eyesWord(eyesOn(s));
+    return a.map(
+      (x) => x.id === "takeThing" ? Object.assign({}, x, {
+        label: x.label.replace(/^Take/, "Steal"),
+        hint: word
+      }) : x
+    );
+  });
+  TALK_MORE.push({
+    options: (s, p) => crimeOn(s) ? s.player.items.filter((i) => i.thing && i.thing.from && (i.thing.from === p.home || i.thing.from === p.work)).slice(0, 2).map((i) => ({
+      id: "giveback",
+      arg: i.id,
+      label: "Give back the " + itemName(i),
+      go: "Give"
+    })) : [],
+    use: (s, p, id, arg) => {
+      if (id !== "giveback") return null;
+      s.player.items = s.player.items.filter((i) => i.id !== arg);
+      feel(s, p, 2);
+      if ((s.name && s.name[p.town]) < 0) bumpName(s, p.town, 2);
+      return X7().back[Math.floor(hash(p.seed, arg) * X7().back.length)];
+    }
+  });
+  SELL_CHECKS.push((s, it) => {
+    const from = crimeOn(s) && it.thing && it.thing.from, t2 = curTown(s);
+    if (!from || from.slice(2, from.lastIndexOf(":")) !== townKey(t2)) return false;
+    const p = peopleOf(s, townKey(t2)).find((q) => q.home === from || q.work === from);
+    s.player.items = s.player.items.filter((i) => i !== it);
+    bumpName(s, townKey(t2), -2);
+    say(
+      s,
+      t2.merchant + ' turns it over. "This is ' + (p ? p.name + "\u2019s" : "from down the street") + '." They keep it, and look at you.',
+      "bad"
+    );
+    return true;
+  });
+  var NAMEWORDS = [
+    [-7, "a thief, and everybody says so"],
+    [-3, "bad"],
+    [-1, "doubtful"],
+    [2, null],
+    [5, "good"],
+    [99, "as good as one of their own"]
+  ];
+  NOTES.push((s) => {
+    if (!crimeOn(s)) return [];
+    return allTowns(s).map((t2) => [t2, nameIn(s, townKey(t2))]).map(([t2, n]) => [t2, n, (NAMEWORDS.find(([at]) => n <= at) || [])[1]]).filter((e) => e[2]).slice(0, 4).map(([t2, n, w]) => ({
+      label: "Your name in " + t2.name,
+      text: "It is " + w + "." + (n < 0 ? " It will fade; or pay what you owe, or work it off, at the elder\u2019s." : "")
+    }));
+  });
+
   // src/rules/roster.js
-  var X7 = () => C.roster;
+  var X8 = () => C.roster;
   var OLD_USUAL = ["human", "dwarf", "elf", "halfling", "orc"];
   if (!C.races.some((r) => r.roster)) {
-    for (const r of X7().races) C.races.push(Object.assign({ roster: true }, r));
-    for (const c of X7().classes) C.classes.push(Object.assign({ roster: true }, c));
+    for (const r of X8().races) C.races.push(Object.assign({ roster: true }, r));
+    for (const c of X8().classes) C.classes.push(Object.assign({ roster: true }, c));
     const usual = C.races.filter((r) => !r.exotic && (OLD_USUAL.includes(r.id) || r.roster)), half = (m) => Object.assign({}, m, { value: m.op === "mul" ? 1 + (m.value - 1) / 2 : m.op === "add" ? m.value / 2 : m.value });
     for (let i = 0; i < usual.length; i++)
       for (let j = i + 1; j < usual.length; j++) {
@@ -16453,7 +16791,7 @@
   }
   var kind = (e) => e.hybrid ? "hybrid" : e.exotic ? "exotic" : "usual";
   on("worldBorn", (s, d) => {
-    const r = stream(s.seed, "roster"), W8 = X7().offer.weights, draw2 = (list2, n) => {
+    const r = stream(s.seed, "roster"), W8 = X8().offer.weights, draw2 = (list2, n) => {
       const pool = list2.slice(), out = [];
       while (out.length < n && pool.length) {
         let t2 = pool.reduce((a, e) => a + W8[kind(e)], 0) * r();
@@ -16462,7 +16800,7 @@
         out.push(pool.splice(k, 1)[0].id);
       }
       return out;
-    }, [r0, r1] = X7().offer.races, [c0, c1] = X7().offer.classes;
+    }, [r0, r1] = X8().offer.races, [c0, c1] = X8().offer.classes;
     const set = d.set || {}, nr = r0 + Math.floor(r() * (r1 - r0 + 1)), nc = c0 + Math.floor(r() * (c1 - c0 + 1)), may = (e, only) => !e.kin && (!only || only.includes(e.id));
     s.offer = {
       races: draw2(
@@ -16490,7 +16828,7 @@
       p.fuel += st.fuel || 0;
       p.water = Math.min(waterCap(s), p.water + (st.water || 0));
     }
-    const fr = X7().frail, cls = byId(C.classes, s.char.cls);
+    const fr = X8().frail, cls = byId(C.classes, s.char.cls);
     if (fr && cls.hd <= fr.hd) {
       for (const b of fr.items) p.items.push(makeItem(s, b, null, null, true));
       p.coin += fr.coin;
@@ -16585,7 +16923,7 @@
   ]);
 
   // src/rules/hamlets.js
-  var X8 = () => C.hamlets;
+  var X9 = () => C.hamlets;
   SITE_NAME.hamlet = "hamlet";
   {
     const region = GENERATORS.region;
@@ -16593,18 +16931,18 @@
       const m = region(s, rec);
       if (rec.id === HOME) return m;
       const r = stream(s.seed, "hamlet:" + rec.id), pick = (a) => a[Math.floor(r() * a.length)];
-      if (r() >= X8().chance) return m;
-      const clear = (k2) => {
+      if (r() >= X9().chance) return m;
+      const clear2 = (k2) => {
         const x = k2 % 36, y = Math.floor(k2 / 36);
         if (x < 4 || y < 4 || x > 31 || y > 31 || m.terrain[k2] === 2 || m.terrain[k2] >= 4) return false;
         for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (m.sites[idx(x + i, y + j)]) return false;
         return true;
       };
-      const byRoad = Object.keys(m.road || {}).map(Number).filter((k2) => clear(k2 + 1)), all = [];
-      for (let k2 = 0; k2 < 36 * 36; k2++) if (clear(k2)) all.push(k2);
+      const byRoad = Object.keys(m.road || {}).map(Number).filter((k2) => clear2(k2 + 1)), all = [];
+      for (let k2 = 0; k2 < 36 * 36; k2++) if (clear2(k2)) all.push(k2);
       const k = byRoad.length ? byRoad[Math.floor(r() * byRoad.length)] + 1 : all.length ? pick(all) : null;
       if (k === null) return m;
-      m.sites[k] = { kind: "hamlet", name: pick(X8().a) + pick(X8().b), talk: pick(X8().talk) };
+      m.sites[k] = { kind: "hamlet", name: pick(X9().a) + pick(X9().b), talk: pick(X9().talk) };
       m.creatures = m.creatures.filter((c) => Math.max(Math.abs(c.x - k % 36), Math.abs(c.y - Math.floor(k / 36))) > 3);
       return m;
     };
@@ -16618,7 +16956,7 @@
       const st = atHamlet(s);
       if (!st) return null;
       if (!st.said) st.said = rumour(s);
-      const H3 = X8();
+      const H3 = X9();
       return {
         title: st.name,
         text: [st.talk, st.said],
@@ -17098,20 +17436,20 @@
   var levelId = (d, n) => d.id === "vault" ? "vault" + n : d.id + "." + n;
   SITE_NAME.cellar = "cellar stair";
   function rollDeeps(s, ev) {
-    const set = ev.set || genOf(s), r = stream(s.seed, "deeps"), X13 = D2(), w = s.world, pick = (a) => a[Math.floor(r() * a.length)], most = Math.max(1, set.depth), list2 = [];
+    const set = ev.set || genOf(s), r = stream(s.seed, "deeps"), X14 = D2(), w = s.world, pick = (a) => a[Math.floor(r() * a.length)], most = Math.max(1, set.depth), list2 = [];
     let n = 0;
     const add = (area, at) => {
-      const themes = X13.themes.filter((t3) => t3.entry.includes(at)), t2 = pick(themes), [lo, hi] = X13.depth, depth = clamp(lo + Math.floor(r() * (hi - lo + 1)), 1, most), unused = t2.names.filter((nm) => !list2.some((o) => o.name === nm || o.name === "the Lower " + nm.slice(4))), name = unused.length ? pick(unused) : "the Lower " + pick(t2.names).slice(4), d = { id: "d" + n++, theme: t2.id, name, area, at, depth };
+      const themes = X14.themes.filter((t3) => t3.entry.includes(at)), t2 = pick(themes), [lo, hi] = X14.depth, depth = clamp(lo + Math.floor(r() * (hi - lo + 1)), 1, most), unused = t2.names.filter((nm) => !list2.some((o) => o.name === nm || o.name === "the Lower " + nm.slice(4))), name = unused.length ? pick(unused) : "the Lower " + pick(t2.names).slice(4), d = { id: "d" + n++, theme: t2.id, name, area, at, depth };
       list2.push(d);
       return d;
     };
-    const per = X13.perRegion * set.dungeons;
+    const per = X14.perRegion * set.dungeons;
     for (let cy = 0; cy < w.rows; cy++)
       for (let cx = 0; cx < w.cols; cx++) {
         let k = Math.floor(per) + (r() < per - Math.floor(per) ? 1 : 0);
         for (; k > 0; k--) add(regionId(s, cx, cy), r() < 0.5 ? "cave" : "ruin");
       }
-    for (const t2 of [s.town].concat(s.towns || [])) if (t2 && r() < X13.townChance * set.dungeons) add(townId(t2), "town");
+    for (const t2 of [s.town].concat(s.towns || [])) if (t2 && r() < X14.townChance * set.dungeons) add(townId(t2), "town");
     const deepest = list2.slice().sort((a, b) => b.depth - a.depth)[0];
     if (deepest && deepest.depth >= 3) deepest.prize = makeArtifact(s, stream(s.seed, "deeps:art"), []);
     s.deeps = list2;
@@ -17695,11 +18033,11 @@
   function rollSky(s, ev) {
     const set = ev.set || genOf(s), r = stream(s.seed, "sky");
     if (!(r() < set.sky)) return;
-    const X13 = K(), w = s.world, pickW3 = (list3) => {
+    const X14 = K(), w = s.world, pickW3 = (list3) => {
       let t2 = list3.reduce((a, e) => a + e.weight, 0) * r();
       for (const e of list3) if ((t2 -= e.weight) < 0) return e;
       return list3[0];
-    }, n = X13.places[0] + Math.floor(r() * (X13.places[1] - X13.places[0] + 1)), regions = [];
+    }, n = X14.places[0] + Math.floor(r() * (X14.places[1] - X14.places[0] + 1)), regions = [];
     for (let cy = 0; cy < w.rows; cy++)
       for (let cx = 0; cx < w.cols; cx++) {
         const d = sketchOf(s, cx, cy).danger;
@@ -17709,7 +18047,7 @@
     regions.sort((a, b) => a.k - b.k);
     const list2 = [];
     for (let i = 0; i < n && regions.length; i++) {
-      const kd = pickW3(X13.kinds.filter((k) => !k.rare)), at = regions.shift(), id = "s" + i;
+      const kd = pickW3(X14.kinds.filter((k) => !k.rare)), at = regions.shift(), id = "s" + i;
       const free = kd.names.filter((nm) => !list2.some((o) => o.name === nm));
       list2.push({
         id,
@@ -17721,7 +18059,7 @@
         levels: kd.levels
       });
     }
-    const moon = X13.kinds.find((k) => k.rare);
+    const moon = X14.kinds.find((k) => k.rare);
     if (moon && list2.length && regions.length && r() < 0.35) {
       const at = regions.pop();
       list2.push({
@@ -17735,7 +18073,7 @@
       });
     }
     s.skies = list2;
-    const F2 = X13.firstFlight, deepest = deepsOf(s).slice().sort((a, b) => b.depth - a.depth)[0], boots = makeItem(s, "wingboots", null, null, true);
+    const F2 = X14.firstFlight, deepest = deepsOf(s).slice().sort((a, b) => b.depth - a.depth)[0], boots = makeItem(s, "wingboots", null, null, true);
     if (r() < F2.shop || !deepest) {
       const towns = allTowns(s), t2 = towns[Math.floor(r() * towns.length)];
       t2.stock.push(boots);
@@ -18556,7 +18894,7 @@
   });
 
   // src/rules/realms.js
-  var X9 = () => C.realms;
+  var X10 = () => C.realms;
   SITE_NAME.door = "door";
   var realmsOf = (s) => Object.values(s.realms || {}).filter((r) => r.id !== "home");
   var realmById = (s, id) => s.realms && s.realms[id] || null;
@@ -18574,21 +18912,21 @@
     return null;
   }
   function makeRealm(s, n, off, set) {
-    const r = stream(s.seed, "realm:" + n), id = "o" + (n + 1), seed2 = Math.floor(r() * 4294967295) >>> 0 || 7, [cols, rows] = X9().sizes[Math.floor(r() * X9().sizes.length)], usual = C.biomes.filter((b) => !b.gen && !b.sea), world2 = makeSketch(seed2, cols, rows, usual[Math.floor(r() * usual.length)].id);
+    const r = stream(s.seed, "realm:" + n), id = "o" + (n + 1), seed2 = Math.floor(r() * 4294967295) >>> 0 || 7, [cols, rows] = X10().sizes[Math.floor(r() * X10().sizes.length)], usual = C.biomes.filter((b) => !b.gen && !b.sea), world2 = makeSketch(seed2, cols, rows, usual[Math.floor(r() * usual.length)].id);
     for (const f2 of SKETCHERS) f2(seed2, world2, off, set);
     if (C.biomeGen) {
       ensureBiomes(seed2);
       for (const e of world2.sketch)
-        if (!e.sea && r() < X9().genChance) e.biome = "g" + (seed2 >>> 0) + "_" + Math.floor(r() * C.biomeGen.perWorld);
+        if (!e.sea && r() < X10().genChance) e.biome = "g" + (seed2 >>> 0) + "_" + Math.floor(r() * C.biomeGen.perWorld);
     }
-    const used = realmsOf(s).map((o) => o.name), names = X9().names.filter((nm) => !used.includes(nm)), realm = { id, seed: seed2, world: world2, name: names[Math.floor(r() * names.length)] || "Elsewhere" };
+    const used = realmsOf(s).map((o) => o.name), names = X10().names.filter((nm) => !used.includes(nm)), realm = { id, seed: seed2, world: world2, name: names[Math.floor(r() * names.length)] || "Elsewhere" };
     s.realms = s.realms || {};
     s.realms[id] = realm;
     if (C.regionRares) {
       s.regionRares = s.regionRares || {};
       for (let cy = 0; cy < rows; cy++)
         for (let cx = 0; cx < cols; cx++)
-          if (r() < X9().rareChance)
+          if (r() < X10().rareChance)
             s.regionRares[id + ":r" + cx + "_" + cy] = C.regionRares.list[Math.floor(r() * C.regionRares.list.length)].id;
     }
     return realm;
@@ -18602,7 +18940,7 @@
       const w = s.world, rec = ensureRegion(s, w.home.cx, w.home.cy), m = mapOf(s, rec.id), i = freeTile(m, r) ?? idx(18, 18);
       m.sites[i] = { kind: "door", back: true, realm: rid };
       door.back = { area: rec.id, x: i % W, y: Math.floor(i / W) };
-      if (X9().town && w.cols * w.rows > 1) {
+      if (X10().town && w.cols * w.rows > 1) {
         for (let t2 = 0; t2 < 6; t2++) {
           const tx = Math.floor(r() * w.cols), ty = Math.floor(r() * w.rows);
           if (tx === w.home.cx && ty === w.home.cy) continue;
@@ -18622,7 +18960,7 @@
     const set = ev.set || genOf(s), r = stream(s.seed, "realms");
     if (!(r() < set.doors)) return;
     let n = 1;
-    while (n < set.maxDoors && r() < X9().moreDoors) n++;
+    while (n < set.maxDoors && r() < X10().moreDoors) n++;
     const w = s.world;
     for (let k = 0; k < n; k++) {
       const realm = makeRealm(s, k, ev.off, set);
@@ -18695,7 +19033,7 @@
     if (st && st.kind === "door" && !st.told) {
       st.told = true;
       st.seen = true;
-      say(s, st.back ? X9().backText : X9().text);
+      say(s, st.back ? X10().backText : X10().text);
     }
   });
   OBJECTIVES.push((s, goalArea) => {
@@ -18881,8 +19219,8 @@
   });
 
   // src/rules/wayfarers.js
-  var X10 = () => C.wayfarers;
-  var kindOf4 = (st) => byId(X10().kinds, st.way);
+  var X11 = () => C.wayfarers;
+  var kindOf4 = (st) => byId(X11().kinds, st.way);
   SITE_NAME.wayfarer = "campfire";
   {
     const region = GENERATORS.region;
@@ -18890,9 +19228,9 @@
       const m = region(s, rec);
       if (rec.id === HOME) return m;
       const r = stream(s.seed, "wayfarer:" + rec.id);
-      if (!(r() < X10().chance)) return m;
-      let t2 = X10().kinds.reduce((a, k) => a + k.weight, 0) * r(), kind2 = X10().kinds[0];
-      for (const k of X10().kinds)
+      if (!(r() < X11().chance)) return m;
+      let t2 = X11().kinds.reduce((a, k) => a + k.weight, 0) * r(), kind2 = X11().kinds[0];
+      for (const k of X11().kinds)
         if ((t2 -= k.weight) < 0) {
           kind2 = k;
           break;
@@ -19250,7 +19588,7 @@
   function placeRoles(s, p, r, link) {
     const k = kindOf5(p), giverArea = townArea(s, townById(s, p.giver)), g = s.areas[giverArea] || s.areas[HOME], pick = (a) => a[Math.floor(r() * a.length)], roles = p.roles = {};
     let cid = 600 + 20 * +p.id.slice(1);
-    const clear = (area, x, y, rad) => {
+    const clear2 = (area, x, y, rad) => {
       const t2 = townInRegion(s, area);
       if (t2 && Math.max(Math.abs(t2.x - x), Math.abs(t2.y - y)) < rad) return false;
       if (area === HOME && Math.max(Math.abs(s.start.x - x), Math.abs(s.start.y - y)) < 8) return false;
@@ -19326,7 +19664,7 @@
             }
           }
           const t2 = R2.near === "giver" ? townById(s, p.giver) : null, q = spot(m, r, 1, 1, t2 ? { x: t2.x, y: t2.y + 7 } : null);
-          if (!q || !clear(rec.id, q.x, q.y, 6)) continue;
+          if (!q || !clear2(rec.id, q.x, q.y, 6)) continue;
           m.sites[idx(q.x, q.y)] = { kind: R2.site, plot: p.id, role: key3 };
           m.creatures = m.creatures.filter(
             (c) => c.plot || c.key || c.lair || Math.max(Math.abs(c.x - q.x), Math.abs(c.y - q.y)) > 3
@@ -19383,7 +19721,7 @@
           for (let t2 = 0; t2 < 30; t2++) {
             const xx = at.x + Math.round((r() - 0.5) * 4), yy = at.y + Math.round((r() - 0.5) * 4);
             if (xx < 1 || yy < 1 || xx > W - 2 || yy > H - 2 || m.terrain[idx(xx, yy)] === 2) continue;
-            if (m.creatures.some((c2) => c2.x === xx && c2.y === yy) || xx === at.x && yy === at.y || !clear(at.area, xx, yy, 4))
+            if (m.creatures.some((c2) => c2.x === xx && c2.y === yy) || xx === at.x && yy === at.y || !clear2(at.area, xx, yy, 4))
               continue;
             x = xx;
             y = yy;
@@ -19438,13 +19776,13 @@
   var carrying2 = (s, p, key3) => s.player.items.find((i) => i.plot === p.id && i.role === key3);
   var canNeed = (s, need) => need === "sky" ? true : need === "sea" ? !!s.world.sea : need === "realm" ? doorsOf(s).length > 0 : true;
   on("worldBorn", (s, d) => {
-    const r = stream(s.seed, "plots"), X13 = P2(), pickW3 = (list2, w) => {
+    const r = stream(s.seed, "plots"), X14 = P2(), pickW3 = (list2, w) => {
       let t2 = list2.reduce((a, e) => a + (e[w] || 0), 0) * r();
       for (const e of list2) if ((t2 -= e[w] || 0) < 0) return e;
       return list2[0];
     };
     s.plots = [];
-    const fits = X13.kinds.filter((k) => !k.needs || k.needs === "other" || canNeed(s, k.needs)), rolled = pickW3(fits, "main"), main = d.set && d.set.trouble && byId(X13.kinds, d.set.trouble) || rolled;
+    const fits = X14.kinds.filter((k) => !k.needs || k.needs === "other" || canNeed(s, k.needs)), rolled = pickW3(fits, "main"), main = d.set && d.set.trouble && byId(X14.kinds, d.set.trouble) || rolled;
     let n = 0;
     const add = (kind2, giver, isMain, link) => {
       const p = { id: "p" + n++, kind: kind2.id, giver, main: !!isMain, known: false, step: 0 };
@@ -19453,9 +19791,9 @@
       return p;
     };
     let mp = add(main, "town", true);
-    if (!mp) mp = add(byId(X13.kinds, "relic"), "town", true);
-    if (mp.kind !== "relic") add(byId(X13.kinds, "relic"), "town", false);
-    const towns = (s.towns || []).filter((t2) => !t2.realm), want = Math.min(towns.length, X13.side[0] + Math.floor(r() * (X13.side[1] - X13.side[0] + 1)));
+    if (!mp) mp = add(byId(X14.kinds, "relic"), "town", true);
+    if (mp.kind !== "relic") add(byId(X14.kinds, "relic"), "town", false);
+    const towns = (s.towns || []).filter((t2) => !t2.realm), want = Math.min(towns.length, X14.side[0] + Math.floor(r() * (X14.side[1] - X14.side[0] + 1)));
     for (let i = 0; i < want && towns.length; i++) {
       const t2 = towns.splice(Math.floor(r() * towns.length), 1)[0];
       for (let tries = 0; tries < 4; tries++) {
@@ -19464,7 +19802,7 @@
         if (s.plots.some((q) => q.kind === kind2.id)) continue;
         const beast = s.plots.find((q) => q.kind === "beast");
         let link = null;
-        if (kind2.id === "plague" && beast && r() < X13.linkChance) link = { place: "patch", item: "cure", at: beast.roles.lair };
+        if (kind2.id === "plague" && beast && r() < X14.linkChance) link = { place: "patch", item: "cure", at: beast.roles.lair };
         const p = add(kind2, townId(t2), false, link);
         if (p) {
           if (link) p.linked = beast.id;
@@ -19487,7 +19825,7 @@
       if (placeRoles(s, p, r, null)) s.plots.push(p);
     }
     const sides = s.plots.filter((q) => !q.main && q.kind !== "relic");
-    for (let i = 0; i + 1 < sides.length; i++) if (r() < X13.chainChance) sides[i].opens = sides[i + 1].id;
+    for (let i = 0; i + 1 < sides.length; i++) if (r() < X14.chainChance) sides[i].opens = sides[i + 1].id;
     s.track = mp.id;
     if (mp.kind === "relic") mp.known = false;
   });
@@ -19577,7 +19915,7 @@
   function finishPlot(s, p, ending) {
     if (p.done) return;
     p.done = true;
-    const k = kindOf5(p), X13 = P2();
+    const k = kindOf5(p), X14 = P2();
     say(s, fill2(s, p, ending || p.branch === "peace" && k.peaceEnd || k.end), "good");
     if (s.curses) {
       for (const a in s.curses) if (s.curses[a] === p.id) delete s.curses[a];
@@ -19589,9 +19927,9 @@
       s.over = { won: true, ending: fill2(s, p, k.end), plot: k.id };
       return;
     }
-    const coin = X13.reward.coin[0] + Math.floor(srand(s) * (X13.reward.coin[1] - X13.reward.coin[0] + 1));
+    const coin = X14.reward.coin[0] + Math.floor(srand(s) * (X14.reward.coin[1] - X14.reward.coin[0] + 1));
     s.player.coin += coin;
-    gainXp(s, X13.reward.xp);
+    gainXp(s, X14.reward.xp);
     say(s, "They give you " + coin + " coin for it.");
     emit(s, "plotDone", { id: p.id, kind: k.id });
     const next = plotById(s, p.opens);
@@ -19817,11 +20155,11 @@
   function relicSideDone(s) {
     const p = plotsOf(s).find((q) => q.kind === "relic");
     if (p) p.done = true;
-    const X13 = P2().relicSide;
+    const X14 = P2().relicSide;
     s.player.items = s.player.items.filter((i) => i.base !== "relic");
-    s.player.coin += X13.coin;
-    gainXp(s, X13.xp);
-    say(s, "The old story is ended, and this land remembers you for it: " + X13.coin + " coin, and a name in every town.", "good");
+    s.player.coin += X14.coin;
+    gainXp(s, X14.xp);
+    say(s, "The old story is ended, and this land remembers you for it: " + X14.coin + " coin, and a name in every town.", "good");
   }
   SOURCES.push({
     id: "plots",
@@ -19910,14 +20248,14 @@
   }
 
   // src/rules/crafting.js
-  var X11 = () => C.crafting;
-  for (const b of X11().bases)
+  var X12 = () => C.crafting;
+  for (const b of X12().bases)
     if (!C.bases.some((e) => e.id === b.id)) {
       C.bases.push(Object.assign({}, b, { value: void 0 }));
       C.value[b.id] = b.value;
     }
   var mats = (s) => s.player.mats = s.player.mats || {};
-  var matOf = (id) => byId(X11().mats, id);
+  var matOf = (id) => byId(X12().mats, id);
   function addMats(s, got, why) {
     const m = mats(s), parts2 = [];
     for (const k in got) {
@@ -19928,11 +20266,11 @@
   }
   var has = (s, needs) => Object.keys(needs).every((k) => (k === "fuel" ? s.player.fuel : mats(s)[k] || 0) >= needs[k]);
   function recipes(s) {
-    return X11().recipes.map((r) => ({ r, ok: has(s, r.needs) && (r.makes !== "shelter" || canShelter(s)) }));
+    return X12().recipes.map((r) => ({ r, ok: has(s, r.needs) && (r.makes !== "shelter" || canShelter(s)) }));
   }
   var canShelter = (s) => inOverworld(s) && !siteHere(s);
   function craft(s, id) {
-    const r = byId(X11().recipes, id);
+    const r = byId(X12().recipes, id);
     if (s.over || s.combat || !r || !has(s, r.needs)) return false;
     if (r.makes === "shelter" && !canShelter(s)) {
       say(s, "There is no room for a shelter here.");
@@ -19962,13 +20300,13 @@
   on("killed", (s, d) => {
     const c = d.c;
     if (!c) return;
-    const sp = s.species[c.sp], got = Object.assign({}, X11().kills[sp && sp.form]);
+    const sp = s.species[c.sp], got = Object.assign({}, X12().kills[sp && sp.form]);
     if (c.tier > 2) for (const k in got) got[k]++;
     addMats(s, got, "You take from the carcass: ");
   });
   on("did", (s, d) => {
-    if (d.id === "search" && d.site && X11().search[d.site]) addMats(s, X11().search[d.site], "Among it all: ");
-    if (d.id === "gather" && srand(s) < X11().herbChance) addMats(s, { herbs: 1 }, "And with the wood, ");
+    if (d.id === "search" && d.site && X12().search[d.site]) addMats(s, X12().search[d.site], "Among it all: ");
+    if (d.id === "gather" && srand(s) < X12().herbChance) addMats(s, { herbs: 1 }, "And with the wood, ");
   });
   SOURCES.push({
     id: "crafting",
@@ -19988,9 +20326,9 @@
   });
 
   // src/rules/trade.js
-  var X12 = () => C.trade;
+  var X13 = () => C.trade;
   var goods = (s) => s.player.goods = s.player.goods || {};
-  var goodOf = (id) => byId(X12().goods, id);
+  var goodOf = (id) => byId(X13().goods, id);
   var cultureOf3 = (s, t2) => (t2 === s.town ? s.townCulture : t2.culture) || {};
   var biomeOfTown = (s, t2) => {
     const a = s.areas[townArea(s, t2)];
@@ -20007,16 +20345,16 @@
     if (m.special && b.special && b.special.name.includes(m.special)) return true;
     return false;
   }
-  function price2(s, t2, id) {
-    const g = goodOf(id), r = stream(s.seed, "market:" + townId(t2) + ":" + id)(), y = (X12().year[s.year] || {})[id] || 1;
-    return g.price * (makes(s, t2, g) ? X12().made : X12().wanted) * (1 + (r * 2 - 1) * X12().wander) * y;
+  function price3(s, t2, id) {
+    const g = goodOf(id), r = stream(s.seed, "market:" + townId(t2) + ":" + id)(), y = (X13().year[s.year] || {})[id] || 1;
+    return g.price * (makes(s, t2, g) ? X13().made : X13().wanted) * (1 + (r * 2 - 1) * X13().wander) * y;
   }
-  var buyAt = (s, t2, id) => Math.max(1, Math.round(price2(s, t2, id) * stat(s, "town.buy", 1)));
-  var sellAt = (s, t2, id) => Math.max(1, Math.floor(price2(s, t2, id) * X12().spread));
+  var buyAt = (s, t2, id) => Math.max(1, Math.round(price3(s, t2, id) * stat(s, "town.buy", 1)));
+  var sellAt = (s, t2, id) => Math.max(1, Math.floor(price3(s, t2, id) * X13().spread));
   function stockOf(s, t2, id) {
     t2.goods = t2.goods || {};
     if (t2.goods[id] === void 0) {
-      const r = stream(s.seed, "marketstock:" + townId(t2) + ":" + id)(), [a, b] = X12().stock;
+      const r = stream(s.seed, "marketstock:" + townId(t2) + ":" + id)(), [a, b] = X13().stock;
       t2.goods[id] = makes(s, t2, goodOf(id)) ? a + Math.floor(r * (b - a + 1)) : 0;
     }
     return t2.goods[id];
@@ -20024,7 +20362,7 @@
   function market(s) {
     if (areaRec(s).kind !== "town") return [];
     const t2 = curTown(s);
-    return X12().goods.map((g) => ({
+    return X13().goods.map((g) => ({
       id: g.id,
       name: g.name,
       text: g.text,
@@ -20061,7 +20399,7 @@
     const m = byId(C.crafting.mats, id), have = s.player.mats || {};
     if (!m || !(have[id] > 0)) return false;
     have[id]--;
-    const n = Math.max(1, Math.round(m.value * X12().mats));
+    const n = Math.max(1, Math.round(m.value * X13().mats));
     s.player.coin += n;
     return true;
   }
@@ -20104,7 +20442,7 @@
     return b.kind === "inn" ? "the innkeeper" : "someone";
   }
   TAKE_CHECKS.push((s, t2, rec, name) => {
-    if (!t2.own) return false;
+    if (!t2.own || inHome(s)) return false;
     const who = ownerOf(s, rec);
     s.stats.caught = (s.stats.caught || 0) + 1;
     say(s, "You lift the " + name + ", and " + who + " sees you. You put it back.", "bad");
@@ -20541,6 +20879,11 @@
     beastOf,
     classMove,
     serviceInfo,
+    amends,
+    answerCaught,
+    crimeOn,
+    eyesOn,
+    eyesWord,
     clockHour: hourOf,
     doorNow,
     kinWord,
@@ -20757,6 +21100,7 @@
     "readMarks",
     "liftSlab",
     "knock",
+    "amends",
     "talkUse"
   ];
   for (const k of ACTIONS2) {
@@ -21210,14 +21554,14 @@
     if (d) h = mx === r ? (g - b) / d % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
     h = ((h * 60 + deg) % 360 + 360) % 360;
     s = Math.max(0, Math.min(1, s * sat));
-    const C22 = (1 - Math.abs(2 * l - 1)) * s, X13 = C22 * (1 - Math.abs(h / 60 % 2 - 1)), m = l - C22 / 2, k = Math.floor(h / 60);
+    const C22 = (1 - Math.abs(2 * l - 1)) * s, X14 = C22 * (1 - Math.abs(h / 60 % 2 - 1)), m = l - C22 / 2, k = Math.floor(h / 60);
     const [r1, g1, b1] = [
-      [C22, X13, 0],
-      [X13, C22, 0],
-      [0, C22, X13],
-      [0, X13, C22],
-      [X13, 0, C22],
-      [C22, 0, X13]
+      [C22, X14, 0],
+      [X14, C22, 0],
+      [0, C22, X14],
+      [0, X14, C22],
+      [X14, 0, C22],
+      [C22, 0, X14]
     ][k % 6];
     return [r1 + m, g1 + m, b1 + m];
   }
@@ -21242,9 +21586,9 @@
     return biome && biome.parts && biome.parts.climate || biome && L3().biomeClimate[biome.id] || "temperate";
   }
   function oddLook(seed2, region) {
-    const X13 = L3(), pick = (r) => X13.odd[Math.floor(r * X13.odd.length) % X13.odd.length];
-    if (roll2(seed2, "look:world") < X13.worldChance) return pick(roll2(seed2, "look:world:which"));
-    if (region && region !== "overworld" && roll2(seed2, "look:" + region) < X13.countryChance)
+    const X14 = L3(), pick = (r) => X14.odd[Math.floor(r * X14.odd.length) % X14.odd.length];
+    if (roll2(seed2, "look:world") < X14.worldChance) return pick(roll2(seed2, "look:world:which"));
+    if (region && region !== "overworld" && roll2(seed2, "look:" + region) < X14.countryChance)
       return pick(roll2(seed2, "look:which:" + region));
     return null;
   }
@@ -21280,8 +21624,8 @@
     ].join("|");
     let o = KEPT2.get(key3);
     if (o) return o;
-    const X13 = L3(), cl = X13.climates[ctx.climate] || X13.climates.temperate;
-    o = layer(fresh(X13.base), cl);
+    const X14 = L3(), cl = X14.climates[ctx.climate] || X14.climates.temperate;
+    o = layer(fresh(X14.base), cl);
     o.names = [cl.name];
     const v = cl.vary || { hue: [0, 0], sat: 0 }, dh = v.hue[0] + roll2(ctx.seed, "look:hue:" + ctx.climate) * (v.hue[1] - v.hue[0]), ds = 1 + (roll2(ctx.seed, "look:sat:" + ctx.climate) * 2 - 1) * v.sat;
     if (dh || v.sat)
@@ -21289,33 +21633,33 @@
     o.turned = Math.round(dh);
     if (ctx.biomeSky !== null && ctx.biomeSky !== void 0) {
       const bs = hex(ctx.biomeSky);
-      o.horizon = mix(o.horizon, bs, X13.biomeSky);
-      o.fog = mix(o.fog, bs, X13.biomeSky);
+      o.horizon = mix(o.horizon, bs, X14.biomeSky);
+      o.fog = mix(o.fog, bs, X14.biomeSky);
     }
     const odd = ctx.realm === null ? oddLook(ctx.seed, ctx.region) : null;
     if (odd) layer(o, odd);
     if (ctx.realm !== null && ctx.realm !== void 0) {
-      layer(o, X13.realm.style);
+      layer(o, X14.realm.style);
       layer(o, realmPalette(ctx.realm));
     }
-    layer(o, X13.years[ctx.year]);
-    if (X13.troubles[ctx.trouble]) layer(o, X13.troubles[ctx.trouble], X13.troubleK);
-    if (ctx.cursed) layer(o, X13.troubles.curse, X13.curseK);
-    layer(o, X13.rares[ctx.rare]);
+    layer(o, X14.years[ctx.year]);
+    if (X14.troubles[ctx.trouble]) layer(o, X14.troubles[ctx.trouble], X14.troubleK);
+    if (ctx.cursed) layer(o, X14.troubles.curse, X14.curseK);
+    layer(o, X14.rares[ctx.rare]);
     if (KEPT2.size > 64) KEPT2.clear();
     KEPT2.set(key3, o);
     return o;
   }
   function lookFor(ctx, day, dusk, storm) {
-    const X13 = L3(), d = dayLook(ctx), o = { names: d.names.slice(), turned: d.turned };
+    const X14 = L3(), d = dayLook(ctx), o = { names: d.names.slice(), turned: d.turned };
     for (const c of COLS) o[c] = d[c].slice();
     for (const n of NUMS) o[n] = d[n];
     if (storm !== null && storm !== void 0) {
-      layer(o, X13.weather.storm);
-      layer(o, X13.weather[storm]);
+      layer(o, X14.weather.storm);
+      layer(o, X14.weather[storm]);
     }
-    if (dusk > 0) layer(o, X13.dusk, dusk * (0.4 + 0.6 * day));
-    if (day < 1) layer(o, X13.night, 1 - (day === void 0 ? 1 : day));
+    if (dusk > 0) layer(o, X14.dusk, dusk * (0.4 + 0.6 * day));
+    if (day < 1) layer(o, X14.night, 1 - (day === void 0 ? 1 : day));
     return o;
   }
 
@@ -28046,14 +28390,14 @@ if (uv.x > ${SKIN.fire - 400}.0) transformed.x += sin(windTime * 9.0 + position.
       for (let i = 0; i < 6; i++)
         T7.w(P4.box(1.25, 0.09, 0.2), dk(DARKWOOD, 0.9 + i % 3 * 0.12), { y: 0.045, z: -1.4 + i * 0.56, ry: (r() - 0.5) * 0.08 });
       const side2 = (a, b, c, d) => grid(2, 1, false, (q, k) => q ? k ? c : d : k ? b : a);
-      const X13 = 0.62, x = 0.46, Z2 = 0.85, z = 0.66, Y2 = 1.25, y = 0.48;
-      T7.w(side2([-X13, Y2, Z2], [X13, Y2, Z2], [x, y, z], [-x, y, z]), WOOD);
-      T7.w(side2([X13, Y2, -Z2], [-X13, Y2, -Z2], [-x, y, -z], [x, y, -z]), WOOD);
-      T7.w(side2([X13, Y2, Z2], [X13, Y2, -Z2], [x, y, -z], [x, y, z]), dk(WOOD, 0.88));
-      T7.w(side2([-X13, Y2, -Z2], [-X13, Y2, Z2], [-x, y, z], [-x, y, -z]), dk(WOOD, 0.88));
+      const X14 = 0.62, x = 0.46, Z2 = 0.85, z = 0.66, Y2 = 1.25, y = 0.48;
+      T7.w(side2([-X14, Y2, Z2], [X14, Y2, Z2], [x, y, z], [-x, y, z]), WOOD);
+      T7.w(side2([X14, Y2, -Z2], [-X14, Y2, -Z2], [-x, y, -z], [x, y, -z]), WOOD);
+      T7.w(side2([X14, Y2, Z2], [X14, Y2, -Z2], [x, y, -z], [x, y, z]), dk(WOOD, 0.88));
+      T7.w(side2([-X14, Y2, -Z2], [-X14, Y2, Z2], [-x, y, z], [-x, y, -z]), dk(WOOD, 0.88));
       T7.m(P4.box(1.34, 0.1, 0.09), IRON, { y: Y2, z: Z2 });
       T7.m(P4.box(1.34, 0.1, 0.09), IRON, { y: Y2, z: -Z2 });
-      both((s) => T7.m(P4.box(0.09, 0.1, 1.72), IRON, { x: s * X13, y: Y2 }));
+      both((s) => T7.m(P4.box(0.09, 0.1, 1.72), IRON, { x: s * X14, y: Y2 }));
       both(
         (s) => both((e) => {
           T7.m(raw(P4.cyl(0.24, 0.24, 0.09, 14).rotateZ(PI2 / 2)), dk(IRON, 1.25), { x: s * 0.44, y: 0.38, z: e * 0.45 });
@@ -33290,7 +33634,7 @@ if ( length( vViewPosition ) < ${near2.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
   function fieldsGroup(S5, T7, towns, townHalf) {
     const group2 = new THREE.Group(), fields = [];
     if (!fieldsOn() || !towns.length) return { group: group2, inField: () => false, lods: [] };
-    const land3 = T7.land, clear = (x, z) => {
+    const land3 = T7.land, clear2 = (x, z) => {
       const e2 = T7.etile(x, z), ter = land3.terrain[e2];
       if (ter !== 0 || land3.siteAt[e2]) return false;
       if (T7.water && T7.water.mask(x, z) > 0.02) return false;
@@ -33306,7 +33650,7 @@ if ( length( vViewPosition ) < ${near2.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
         const a = r() * Math.PI * 2, d = townHalf + 14 + r() * 80, cx = t2.x + Math.cos(a) * d, cz = t2.z + Math.sin(a) * d, w = 18 + r() * 16, h = 12 + r() * 12, f2 = { town: t2, x0: cx - w / 2, x1: cx + w / 2, z0: cz - h / 2, z1: cz + h / 2, bound };
         const pts = [];
         for (const u of [0, 0.5, 1]) for (const v2 of [0, 0.5, 1]) pts.push([f2.x0 + (f2.x1 - f2.x0) * u, f2.z0 + (f2.z1 - f2.z0) * v2]);
-        if (!pts.every(([x, z]) => clear(x, z))) continue;
+        if (!pts.every(([x, z]) => clear2(x, z))) continue;
         const hs = pts.map(([x, z]) => T7.height(x, z));
         if (Math.max(...hs) - Math.min(...hs) > 3.5) continue;
         if (fields.some((o) => o.x0 < f2.x1 + 4 && o.x1 > f2.x0 - 4 && o.z0 < f2.z1 + 4 && o.z1 > f2.z0 - 4)) continue;
@@ -33825,11 +34169,11 @@ if ( length( vViewPosition ) < ${near2.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
     return s - Math.floor(s);
   };
   function shove(x, y, z, k) {
-    const a = Math.sin(x * 0.61 + z * 0.37 + y * 0.9) + Math.sin(x * 0.23 - z * 0.71 + 2.1), b = Math.sin(z * 0.57 - x * 0.31 + y * 0.8 + 1.3) + Math.sin(z * 0.27 + x * 0.66 + 4), X13 = Math.round(x * 16), Y2 = Math.round(y * 16), Z2 = Math.round(z * 16);
+    const a = Math.sin(x * 0.61 + z * 0.37 + y * 0.9) + Math.sin(x * 0.23 - z * 0.71 + 2.1), b = Math.sin(z * 0.57 - x * 0.31 + y * 0.8 + 1.3) + Math.sin(z * 0.27 + x * 0.66 + 4), X14 = Math.round(x * 16), Y2 = Math.round(y * 16), Z2 = Math.round(z * 16);
     return [
-      (a * 0.2 + (hash6(X13, Y2, Z2) - 0.5) * 0.62) * k,
-      (hash6(Y2, Z2, X13) - 0.5) * 0.4 * k,
-      (b * 0.2 + (hash6(Z2, X13, Y2) - 0.5) * 0.62) * k
+      (a * 0.2 + (hash6(X14, Y2, Z2) - 0.5) * 0.62) * k,
+      (hash6(Y2, Z2, X14) - 0.5) * 0.4 * k,
+      (b * 0.2 + (hash6(Z2, X14, Y2) - 0.5) * 0.62) * k
     ];
   }
   function sheet2(nu, nv, at, col, k) {
@@ -33879,7 +34223,7 @@ if ( length( vViewPosition ) < ${near2.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
     return m;
   }
   var levelMat = (o, f2) => celMat(o, Object.assign({ surf: !!o.map, edge: linesOn() ? 0.02 : 0 }, f2));
-  function facing(map, i) {
+  function facing2(map, i) {
     const x = i % R.W, y = Math.floor(i / R.W), open = (a, b) => {
       const t2 = a < 0 || b < 0 || a >= R.W || b >= R.H ? R.WALL : map.terrain[b * R.W + a];
       return t2 !== R.WALL && t2 !== R.VOID;
@@ -33899,7 +34243,7 @@ if ( length( vViewPosition ) < ${near2.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
     return best;
   }
   function levelGroup(S5, rec, map, look2, ts) {
-    const g = new THREE.Group(), D3 = dressOf(S5, rec, look2), W2 = R.W, T7 = map.terrain, size2 = W2 * ts, voidy = !!look2.void, r = mulberry2([...rec.id].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, S5.seed | 0)), at = (t2) => (t2 + 0.5) * ts - size2 / 2, get = (x, y) => x < 0 || y < 0 || x >= W2 || y >= R.H ? voidy ? R.VOID : R.WALL : T7[y * W2 + x], isWall = (x, y) => get(x, y) === R.WALL, open = (x, y) => get(x, y) !== R.WALL && get(x, y) !== R.VOID, air2 = (x, y) => get(x, y) === R.VOID, stone = dk(look2.stone, D3.lift), floorC = dk(D3.silt || look2.floor, D3.silt ? 1 : D3.lift), roof2 = look2.ceiling !== false, blocks2 = /* @__PURE__ */ new Map(), carpets = /* @__PURE__ */ new Set(), lamps = [], faceOf2 = (i) => facing(map, i), busy = new Set(Object.keys(map.sites || {}).map(Number));
+    const g = new THREE.Group(), D3 = dressOf(S5, rec, look2), W2 = R.W, T7 = map.terrain, size2 = W2 * ts, voidy = !!look2.void, r = mulberry2([...rec.id].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, S5.seed | 0)), at = (t2) => (t2 + 0.5) * ts - size2 / 2, get = (x, y) => x < 0 || y < 0 || x >= W2 || y >= R.H ? voidy ? R.VOID : R.WALL : T7[y * W2 + x], isWall = (x, y) => get(x, y) === R.WALL, open = (x, y) => get(x, y) !== R.WALL && get(x, y) !== R.VOID, air2 = (x, y) => get(x, y) === R.VOID, stone = dk(look2.stone, D3.lift), floorC = dk(D3.silt || look2.floor, D3.silt ? 1 : D3.lift), roof2 = look2.ceiling !== false, blocks2 = /* @__PURE__ */ new Map(), carpets = /* @__PURE__ */ new Set(), lamps = [], faceOf2 = (i) => facing2(map, i), busy = new Set(Object.keys(map.sites || {}).map(Number));
     for (const k in map.depots || {}) busy.add(+k);
     for (const t2 of R.thingsLeft && R.thingsLeft(S5, rec.id) || []) busy.add(t2.y * W2 + t2.x);
     const block = (x, y) => {
@@ -34334,7 +34678,7 @@ if ( length( vViewPosition ) < ${near2.toFixed(2)}${leafy ? " + ( tx.r - 0.5 ) *
   function puffs() {
     if (PUFFS) return PUFFS;
     const N3 = 256, C5 = 12, out = new Uint8Array(N3 * N3 * 4), h = (x, y, k) => hash6((x % C5 + C5) % C5, (y % C5 + C5) % C5, k), soft = (x, y, n) => {
-      const X13 = x / N3 * n, Y2 = y / N3 * n, i = Math.floor(X13), j = Math.floor(Y2), u = X13 - i, v = Y2 - j, s = u * u * (3 - 2 * u), t2 = v * v * (3 - 2 * v), g = (a, b) => hash6(a % n, b % n, n);
+      const X14 = x / N3 * n, Y2 = y / N3 * n, i = Math.floor(X14), j = Math.floor(Y2), u = X14 - i, v = Y2 - j, s = u * u * (3 - 2 * u), t2 = v * v * (3 - 2 * v), g = (a, b) => hash6(a % n, b % n, n);
       return (g(i, j) * (1 - s) + g(i + 1, j) * s) * (1 - t2) + (g(i, j + 1) * (1 - s) + g(i + 1, j + 1) * s) * t2;
     };
     for (let y = 0; y < N3; y++)
@@ -34719,14 +35063,14 @@ void main(){
   function sign(k, id, color, x, y, z, s, ry) {
     const turn5 = ry || 0;
     (SIGNS[id] || SIGNS.owl)((g, dx, dy, dz, rz, c) => {
-      const X13 = dx * s, Z2 = (dz || 0) * s;
+      const X14 = dx * s, Z2 = (dz || 0) * s;
       k.add(
         g,
         c || color,
         {
-          x: x + X13 * Math.cos(turn5) + Z2 * Math.sin(turn5),
+          x: x + X14 * Math.cos(turn5) + Z2 * Math.sin(turn5),
           y: y + dy * s,
-          z: z - X13 * Math.sin(turn5) + Z2 * Math.cos(turn5),
+          z: z - X14 * Math.sin(turn5) + Z2 * Math.cos(turn5),
           s,
           ry: turn5,
           rz: rz || 0
@@ -39444,8 +39788,8 @@ void main() {
       hand(k, s, W2 + 0.06, L4.glove || L4.skin, ao, L4.grip);
     }
   }
-  function hand(k, s, X13, c, o, grip) {
-    const x = s * X13, q = Object.assign({ edge: 0 }, o), z0 = 0.03;
+  function hand(k, s, X14, c, o, grip) {
+    const x = s * X14, q = Object.assign({ edge: 0 }, o), z0 = 0.03;
     k.add(
       loft(
         [
@@ -39978,15 +40322,15 @@ void main() {
           o
         );
     }
-    const X13 = -(B.sh + 0.075), held2 = { bone: 3, pivot: [-B.sh, 1.405, -4e-3], bend: { pivot: [-(B.sh + 0.042), 1.135, -0.012], w: () => 1 } };
+    const X14 = -(B.sh + 0.075), held2 = { bone: 3, pivot: [-B.sh, 1.405, -4e-3], bend: { pivot: [-(B.sh + 0.042), 1.135, -0.012], w: () => 1 } };
     if (L4.staff) {
       k.add(
         tube(
           [
-            [X13, 0.02, 0.05, 0.014],
-            [X13 + 4e-3, 0.6, 0.052, 0.015],
-            [X13 - 3e-3, 1.2, 0.05, 0.016],
-            [X13, 1.72, 0.05, 0.02]
+            [X14, 0.02, 0.05, 0.014],
+            [X14 + 4e-3, 0.6, 0.052, 0.015],
+            [X14 - 3e-3, 1.2, 0.05, 0.016],
+            [X14, 1.72, 0.05, 0.02]
           ],
           { seg: 7, smooth: 2 }
         ),
@@ -39997,11 +40341,11 @@ void main() {
       k.add(
         tube(
           [
-            [X13, 1.7, 0.05, 0.02],
-            [X13, 1.8, 0.09, 0.017],
-            [X13, 1.86, 0.04, 0.015],
-            [X13, 1.82, -0.01, 0.012],
-            [X13, 1.77, 0.012, 8e-3]
+            [X14, 1.7, 0.05, 0.02],
+            [X14, 1.8, 0.09, 0.017],
+            [X14, 1.86, 0.04, 0.015],
+            [X14, 1.82, -0.01, 0.012],
+            [X14, 1.77, 0.012, 8e-3]
           ],
           { seg: 7, smooth: 2 }
         ),
@@ -40011,19 +40355,19 @@ void main() {
       );
     }
     if (L4.hammer) {
-      k.add(P4.cyl(0.013, 0.014, 0.36, 8), 9068608, { x: X13, y: 0.8, z: 0.13, rx: 1.35 }, held2);
-      k.add(P4.box(0.062, 0.12, 0.062), 5659494, { x: X13, y: 0.77, z: 0.29, rx: -0.22 }, Object.assign({}, held2, { gloss: 0.7 }));
+      k.add(P4.cyl(0.013, 0.014, 0.36, 8), 9068608, { x: X14, y: 0.8, z: 0.13, rx: 1.35 }, held2);
+      k.add(P4.box(0.062, 0.12, 0.062), 5659494, { x: X14, y: 0.77, z: 0.29, rx: -0.22 }, Object.assign({}, held2, { gloss: 0.7 }));
     }
     if (L4.fork) {
-      k.add(P4.cyl(0.013, 0.014, 1.5, 7), 10122312, { x: X13, y: 0.78, z: 0.05 }, held2);
-      k.add(P4.box(0.17, 0.018, 0.018), 5922924, { x: X13, y: 1.53, z: 0.05 }, held2);
+      k.add(P4.cyl(0.013, 0.014, 1.5, 7), 10122312, { x: X14, y: 0.78, z: 0.05 }, held2);
+      k.add(P4.box(0.17, 0.018, 0.018), 5922924, { x: X14, y: 1.53, z: 0.05 }, held2);
       for (const d of [-1, 0, 1])
         k.add(
           tube(
             [
-              [X13 + d * 0.075, 1.53, 0.05, 9e-3],
-              [X13 + d * 0.08, 1.66, 0.075, 8e-3],
-              [X13 + d * 0.078, 1.83, 0.06, 2e-3]
+              [X14 + d * 0.075, 1.53, 0.05, 9e-3],
+              [X14 + d * 0.08, 1.66, 0.075, 8e-3],
+              [X14 + d * 0.078, 1.83, 0.06, 2e-3]
             ],
             { seg: 5, smooth: 2 }
           ),
@@ -40034,15 +40378,15 @@ void main() {
     }
     if (L4.scales) {
       const M4 = Object.assign({}, held2, { gloss: 0.8 }), z = 0.05, y = 0.74;
-      k.add(P4.cyl(8e-3, 8e-3, 0.14, 6), 14200912, { x: X13, y: y + 0.05, z }, M4);
-      k.add(P4.box(0.02, 0.016, 0.36), 14200912, { x: X13, y, z }, M4);
+      k.add(P4.cyl(8e-3, 8e-3, 0.14, 6), 14200912, { x: X14, y: y + 0.05, z }, M4);
+      k.add(P4.box(0.02, 0.016, 0.36), 14200912, { x: X14, y, z }, M4);
       for (const e of [-1, 1]) {
         for (const d of [-1, 1])
           k.add(
             tube(
               [
-                [X13, y, z + e * 0.17, 4e-3],
-                [X13, y - 0.2, z + e * 0.17 + d * 0.06, 4e-3]
+                [X14, y, z + e * 0.17, 4e-3],
+                [X14, y - 0.2, z + e * 0.17 + d * 0.06, 4e-3]
               ],
               { seg: 4 }
             ),
@@ -40053,29 +40397,29 @@ void main() {
         k.add(
           sculpt(12, 5, (a, b, c) => [a * 0.075, Math.min(b, 0) * 0.04, c * 0.075]),
           14200912,
-          { x: X13, y: y - 0.195, z: z + e * 0.17 },
+          { x: X14, y: y - 0.195, z: z + e * 0.17 },
           M4
         );
-        k.add(P4.ball(0.03, 7, 5), e < 0 ? 9067060 : 15261904, { x: X13, y: y - 0.175, z: z + e * 0.17 }, held2);
+        k.add(P4.ball(0.03, 7, 5), e < 0 ? 9067060 : 15261904, { x: X14, y: y - 0.175, z: z + e * 0.17 }, held2);
       }
     }
     if (L4.tankard) {
-      k.add(P4.cyl(0.058, 0.064, 0.15, 12), 11565112, { x: X13, y: 0.83, z: 0.13 }, held2);
-      for (const h of [-0.05, 0.05]) k.add(P4.cyl(0.067, 0.067, 0.018, 12), 5922924, { x: X13, y: 0.83 + h, z: 0.13 }, held2);
+      k.add(P4.cyl(0.058, 0.064, 0.15, 12), 11565112, { x: X14, y: 0.83, z: 0.13 }, held2);
+      for (const h of [-0.05, 0.05]) k.add(P4.cyl(0.067, 0.067, 0.018, 12), 5922924, { x: X14, y: 0.83 + h, z: 0.13 }, held2);
       for (const [a, b] of [
         [0.02, 0.15],
         [-0.028, 0.13],
         [0.01, 0.105]
       ])
-        k.add(P4.ball(0.036, 8, 6), 16774880, { x: X13 + a, y: 0.915, z: b }, Object.assign({}, held2, { ink: 0.4 }));
+        k.add(P4.ball(0.036, 8, 6), 16774880, { x: X14 + a, y: 0.915, z: b }, Object.assign({}, held2, { ink: 0.4 }));
     }
     if (L4.map) {
       const N3 = Object.assign({}, held2, { ink: 0 });
-      k.add(P4.box(0.014, 0.36, 0.3), 15918788, { x: X13 - 0.012, y: 0.66, z: 0.09 }, held2);
+      k.add(P4.box(0.014, 0.36, 0.3), 15918788, { x: X14 - 0.012, y: 0.66, z: 0.09 }, held2);
       for (const h of [0.18, -0.18])
-        k.add(raw(P4.cyl(0.02, 0.02, 0.33, 9).rotateX(Math.PI / 2)), 14205066, { x: X13 - 0.012, y: 0.66 + h, z: 0.09 }, held2);
+        k.add(raw(P4.cyl(0.02, 0.02, 0.33, 9).rotateX(Math.PI / 2)), 14205066, { x: X14 - 0.012, y: 0.66 + h, z: 0.09 }, held2);
       for (const f2 of [-1, 1]) {
-        const x = X13 - 0.012 + f2 * 85e-4;
+        const x = X14 - 0.012 + f2 * 85e-4;
         k.add(
           sculpt(9, 6, (a, b, c) => [a * 2e-3, b * 0.07 * (1 + 0.25 * a), c * 0.075]),
           9418856,
@@ -40931,13 +41275,13 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
     for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
     return h | 0;
   };
-  function placeOf3(X13, key3) {
+  function placeOf3(X14, key3) {
     let k = key3;
     while (k) {
-      if (X13.places[k]) return X13.places[k];
+      if (X14.places[k]) return X14.places[k];
       k = k.includes(":") ? k.slice(0, k.lastIndexOf(":")) : "";
     }
-    return X13.places.land;
+    return X14.places.land;
   }
   var PROG_A = [
     [0, 3, 4, 4, 0, 3, 4, 0],
@@ -40964,13 +41308,13 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
     return out;
   }
   var notesIn = (cell) => cell.filter((u) => u > 0).length;
-  function themeOf3(X13, key3) {
-    const place = placeOf3(X13, key3), dance = X13.dances[place.dance] || X13.dances.drift, r = dice4(hash7("theme:" + key3)), pick = (a) => a[Math.floor(r() * a.length)], c1 = Math.floor(r() * dance.cells.length), c2 = (c1 + 1 + Math.floor(r() * (dance.cells.length - 1))) % dance.cells.length, c3 = Math.floor(r() * dance.cells.length), s1 = pick([0, 2, 4]), m1 = contour(r, notesIn(dance.cells[c1]), s1, false), m2 = contour(r, notesIn(dance.cells[c2]), Math.max(0, m1[m1.length - 1]), true), m3 = contour(r, notesIn(dance.cells[c3]), pick([2, 4]), r() < 0.5);
+  function themeOf3(X14, key3) {
+    const place = placeOf3(X14, key3), dance = X14.dances[place.dance] || X14.dances.drift, r = dice4(hash7("theme:" + key3)), pick = (a) => a[Math.floor(r() * a.length)], c1 = Math.floor(r() * dance.cells.length), c2 = (c1 + 1 + Math.floor(r() * (dance.cells.length - 1))) % dance.cells.length, c3 = Math.floor(r() * dance.cells.length), s1 = pick([0, 2, 4]), m1 = contour(r, notesIn(dance.cells[c1]), s1, false), m2 = contour(r, notesIn(dance.cells[c2]), Math.max(0, m1[m1.length - 1]), true), m3 = contour(r, notesIn(dance.cells[c3]), pick([2, 4]), r() < 0.5);
     return { key: key3, place, dance, cells: [c1, c2, c3], shapes: [m1, m2, m3], A: pick(PROG_A), B: pick(PROG_B) };
   }
-  function makeTune(X13, key3, seed2) {
-    const th = themeOf3(X13, key3);
-    return Object.assign(th, { bar: 0, r: dice4(hash7("play:" + key3) ^ (seed2 | 0)), mode: X13.modes[th.place.mode] || X13.modes.ionian });
+  function makeTune(X14, key3, seed2) {
+    const th = themeOf3(X14, key3);
+    return Object.assign(th, { bar: 0, r: dice4(hash7("play:" + key3) ^ (seed2 | 0)), mode: X14.modes[th.place.mode] || X14.modes.ionian });
   }
   var deg2m = (mode, root2, d, oct) => {
     const n = mode.length, k = (d % n + n) % n;
@@ -41038,8 +41382,8 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
       }
     return { beats, spb: 60 / dance.tempo, chord: [0, 2, 4].map((o) => deg2m(mode, root2, chord + o, -1)), notes };
   }
-  function eventPiece(X13, kind2, seed2) {
-    const e = X13.events[kind2], mode = X13.modes[e.mode], root2 = e.root, r = dice4(hash7("event:" + kind2) ^ (seed2 | 0)), out = [], n = (d, o) => deg2m(mode, root2, d, o), v = e.voice;
+  function eventPiece(X14, kind2, seed2) {
+    const e = X14.events[kind2], mode = X14.modes[e.mode], root2 = e.root, r = dice4(hash7("event:" + kind2) ^ (seed2 | 0)), out = [], n = (d, o) => deg2m(mode, root2, d, o), v = e.voice;
     if (kind2 === "discovery") {
       const s = 0.11, steps = r() < 0.5 ? [0, 2, 4, 7] : [0, 4, 2, 7];
       steps.forEach((d, i) => out.push({ t: i * s, d: s, m: n(d), v: 0.1, voice: v }));
@@ -41551,7 +41895,7 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
       M2.key = null;
       return;
     }
-    const key3 = placeKey(), X13 = R.C.music;
+    const key3 = placeKey(), X14 = R.C.music;
     if (key3 !== M2.key) {
       const old = M2.gain;
       if (old) {
@@ -41564,7 +41908,7 @@ ${how.face ? "#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
       M2.gain.connect(musicBus);
       M2.gain.connect(verb);
       M2.key = key3;
-      M2.tune = makeTune(X13, key3, Math.floor(Math.random() * 1e9));
+      M2.tune = makeTune(X14, key3, Math.floor(Math.random() * 1e9));
       M2.next = Math.max(M2.next, now2 + 0.1);
     }
     const tu = M2.tune, pl = tu.place, out = M2.gain;
@@ -42216,7 +42560,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
   function interiorGroup(map, rec, ts, id) {
     const group2 = new THREE.Group(), town = rec.kind === "town", size2 = R.W * ts, T7 = map.terrain, at = (t2) => (t2 + 0.5) * ts - size2 / 2, isWall = (x, y) => x < 0 || y < 0 || x >= R.W || y >= R.H || T7[y * R.W + x] === R.WALL;
     if (town) {
-      return cachedModel(townKey(id), () => {
+      return cachedModel(townKey2(id), () => {
         let q;
         const gen = townG(map, id, ts);
         do
@@ -42228,7 +42572,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
     const look2 = R.levelLook(V.S) || { stone: 6973024, floor: 4078133 };
     return cachedModel(["level", V.S.seed, rec.id].join(":"), () => levelGroup(V.S, rec, map, look2, ts));
   }
-  var townKey = (id) => "town" + V.S.seed + ":" + (id || "town") + ":" + (V.S.realm || "");
+  var townKey2 = (id) => "town" + V.S.seed + ":" + (id || "town") + ":" + (V.S.realm || "");
   function* townG(map, id, ts) {
     const g = yield* townGroupG(V.S, id || "town", map, ts), size2 = R.W * ts;
     hearthSmoke(g, map, ts, (t2) => (t2 + 0.5) * ts - size2 / 2);
@@ -42768,9 +43112,9 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
       if (st.kind === "town") {
         const id = st.town || "town", tw = towns.find((t2) => t2.id === id);
         if (!S5.areas[id] || !R.mapOf(S5, id) || !tw) return null;
-        if (!MODELS6.has(modelKey(townKey(id)))) {
+        if (!MODELS6.has(modelKey(townKey2(id)))) {
           const made2 = yield* townG(R.mapOf(S5, id), id, TOWN_TS);
-          cachedModel(townKey(id), () => made2);
+          cachedModel(townKey2(id), () => made2);
           yield;
         }
         const g2 = interiorGroup(R.mapOf(S5, id), S5.areas[id], TOWN_TS, id);
@@ -42976,7 +43320,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
         if (st.kind === "elder" || st.kind === "inn" || st.kind === "shop") g.rotation.y = Math.atan2(P3.x - x, P3.z - z);
         else if (st.kind === "folk") g.rotation.y = +k * 2.4 % 6.28;
         else if (kind2 !== "town" && ["exit", "stairsUp", "throne", "stone", "grave"].includes(st.kind))
-          g.rotation.y = facing(map, +k);
+          g.rotation.y = facing2(map, +k);
         dynGroup.add(g);
         let who = null;
         g.traverse((o) => who = who || (o.userData.actor ? o : null));
@@ -45382,7 +45726,24 @@ void main() {
     const mk = !V.S.over && !V.S.combat && R.markHere(V.S);
     if (mk) openCarvings(mk.id);
   }
-  R.on("caught", (s, d) => openModal(d.title, [el("p", { text: d.text })]));
+  R.on(
+    "caught",
+    (s, d) => openModal(
+      d.title,
+      [el("p", { text: d.text })].concat(
+        // seen by somebody (C11): what do you do? Shutting the window is putting it back
+        (d.options || []).map(
+          (o) => el("div", { cls: "row" }, [
+            btn2(o.label, () => {
+              closeModal();
+              act(() => R.answerCaught(V.S, o.id));
+            }),
+            el("span", { cls: "note", text: o.note })
+          ])
+        )
+      )
+    )
+  );
   function closeModal() {
     $("modal").hidden = true;
   }
@@ -46312,7 +46673,7 @@ void main() {
         text: "The lost people cut signs over springs and doors, on ruins and on standing stones, and each sign is a word. Nobody will translate them all for you. Look at the carvings, open the Notebook, and guess from where a sign stands and what is drawn beside it. Read a line and you may find water, shelter or something left for you."
       }) : null,
       R.residentsOn(V.S) ? el("p", {
-        text: "Townspeople keep hours. Shops shut in the evening; the inn never does, and you can knock for the elder or the healer. Walk up to anyone awake to talk. Come back, or bring something they like, and they will know you: some can tell you a sign or two, and a friend will find you a bed."
+        text: "Townspeople keep hours. Shops shut in the evening; the inn never does, and you can knock for the elder or the healer. Walk up to anyone awake to talk. Come back, or bring something they like, and they will know you: some can tell you a sign or two, and a friend will find you a bed. What stands in their houses is theirs: the button says who is looking."
       }) : null,
       el("h3", { text: "Goal" }),
       el("p", {

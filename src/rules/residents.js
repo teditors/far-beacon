@@ -741,7 +741,23 @@ const memo = (s, p) => {
   return t[p.id] || (t[p.id] = NEW());
 };
 const recall = (s, p) => (s.folk && s.folk[p.town] && s.folk[p.town][p.id]) || NEW();
-const nameIn = (s, townId) => (s.name && s.name[townId]) || 0; // what the town thinks of you (crime.js, deeds)
+// What a town thinks of you (crime.js, deeds): its own opinion, and half of the worst its neighbours have to say.
+function nameIn(s, townId) {
+  if (!s.name) return 0;
+  const own = s.name[townId] || 0,
+    t = townById(s, townId),
+    a = t && s.areas[t.area || 'overworld'];
+  let bad = 0;
+  if (a && a.cx !== undefined)
+    for (const o of allTowns(s)) {
+      const n = s.name[o.id || 'town'] || 0,
+        b = n < bad && o !== t && s.areas[o.area || 'overworld'];
+      if (!b || b.cx === undefined) continue;
+      const way = (d, n) => Math.min(Math.abs(d), n - Math.abs(d));
+      if (Math.max(way(a.cx - b.cx, s.world.cols), way(a.cy - b.cy, s.world.rows)) <= 1) bad = n;
+    }
+  return own + Math.ceil(bad / 2);
+}
 // How a person feels about you: their own reasons, half of their household's, and the town's.
 function trustOf(s, p) {
   let t = recall(s, p)[0];
@@ -829,6 +845,7 @@ function lines(s, p, w) {
   else if (s.year === 'drought') put(Y.dry, 1.2);
   else if (['hardwinter', 'longnight', 'longdark'].includes(s.year)) put(Y.frost, 2);
   if (s.quest && s.quest.told) put(Y[s.mended ? 'mended' : 'trouble'], s.mended ? 5 : 1.5);
+  if (!(s.off && s.off.crime) && ((s.taken && s.taken[p.home]) || []).length) put(Y.robbed, 3);
   if (lv >= 3) put(p.kin.length > 1 ? Y.family : Y.alone, 3), put(Y.gossip, 2);
   if (scriptOn(s) && !p.signs.length && lv >= 2) put(Y.knower, 1.5);
   let q = hash(p.seed, d, m[2], 'b') * pool.reduce((a, e) => a + e[1], 0);
@@ -843,6 +860,8 @@ const beastName = (s, p) => {
   const sp = (s.species || []).filter((x) => !x.named && x.rare !== 'docile');
   return sp.length ? pickBy(sp, hash(p.seed, 'beast')).name : 'wolves';
 };
+// More to ask of people, from other pieces: { options(s, p, level) -> [...], use(s, p, id, arg, level) -> words or null }.
+const TALK_MORE = [];
 // The person the window is open on: not part of the world, forgotten as soon as you move.
 let WITH = null;
 const withWhom = (s) => {
@@ -895,6 +914,7 @@ function talkInfo(s) {
     if (lv >= 4 && grown && s.areas[s.area].kind === 'house' && s.area === p.home)
       opt.push({ id: 'bed', label: 'Ask to sleep here', go: 'Ask', note: 'a bed for nothing; wake whole' });
   }
+  for (const x of TALK_MORE) opt.push(...x.options(s, p, lv));
   return {
     title: p.name + ', ' + p.role,
     note: 'They ' + trustWord(s, p).text,
@@ -916,6 +936,7 @@ function talkUse(s, id, arg) {
   if (!p || s.over) return false;
   const o = talkInfo(s).options.find((x) => x.id === id && (arg === undefined || x.arg === arg));
   if (!o) return false;
+  let more = null;
   const said = [],
     m = memo(s, p),
     d = dayOf(s.time),
@@ -950,6 +971,8 @@ function talkUse(s, id, arg) {
       tell(pick(p.age === 'child' ? X().thanksChild : X().thanks));
     }
     feel(s, p, 2);
+  } else if (TALK_MORE.some((x) => (more = x.use(s, p, id, arg, lv)))) {
+    tell(more);
   } else if (id === 'bed') {
     WITH = null;
     return sleepAt(s, p);
@@ -1063,6 +1086,8 @@ on('did', (s, d) => {
   if (d.id === 'nextTraveller' && s.folk) {
     // a new face: they have heard of the last one, no more
     for (const t in s.folk) for (const k in s.folk[t]) (s.folk[t][k][0] = Math.min(0, s.folk[t][k][0])), (s.folk[t][k][1] = -1);
+    // and a bad name dies with who earned it
+    for (const t in s.name || {}) s.name[t] = Math.max(0, s.name[t]);
   }
 });
 // The trouble mended is felt by everyone; so is a good turn done for the town.
@@ -1093,6 +1118,8 @@ NOTES.push((s) => {
 });
 
 export {
+  TALK_MORE,
+  nameIn,
   lines as sayingsOf,
   livedIn,
   townFolk,

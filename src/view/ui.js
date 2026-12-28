@@ -149,7 +149,23 @@ function openMarks() {
   if (mk) openCarvings(mk.id);
 }
 // Seen taking something in someone's house (C7, the theft piece): a window says so
-R.on('caught', (s, d) => openModal(d.title, [el('p', { text: d.text })]));
+R.on('caught', (s, d) =>
+  openModal(
+    d.title,
+    [el('p', { text: d.text })].concat(
+      // seen by somebody (C11): what do you do? Shutting the window is putting it back
+      (d.options || []).map((o) =>
+        el('div', { cls: 'row' }, [
+          btn(o.label, () => {
+            closeModal();
+            act(() => R.answerCaught(V.S, o.id));
+          }),
+          el('span', { cls: 'note', text: o.note }),
+        ]),
+      ),
+    ),
+  ),
+);
 function closeModal() {
   $('modal').hidden = true;
 }
@@ -1244,7 +1260,7 @@ function openMenu() {
       : null,
     R.residentsOn(V.S)
       ? el('p', {
-          text: 'Townspeople keep hours. Shops shut in the evening; the inn never does, and you can knock for the elder or the healer. Walk up to anyone awake to talk. Come back, or bring something they like, and they will know you: some can tell you a sign or two, and a friend will find you a bed.',
+          text: 'Townspeople keep hours. Shops shut in the evening; the inn never does, and you can knock for the elder or the healer. Walk up to anyone awake to talk. Come back, or bring something they like, and they will know you: some can tell you a sign or two, and a friend will find you a bed. What stands in their houses is theirs: the button says who is looking.',
         })
       : null,
     el('h3', { text: 'Goal' }),

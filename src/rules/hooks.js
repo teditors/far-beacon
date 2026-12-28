@@ -34,6 +34,7 @@ const RUMOURS = [];
 const PLACES = [];
 // COSTS: functions (s, x, y, mc) returning the cost of a step ({ mins, cost, base }), given the usual one (flying).
 const COSTS = [];
+const SELL_CHECKS = []; // (s, item) -> true if the merchant will not have it (it says why, and does what follows)
 // LOOKS: functions (s, rec) giving how a level a piece owns looks ({ stone, floor, bg, glow, void, title... }), or null.
 const LOOKS = [];
 // OBJECTIVES: functions (s, goalArea) that may turn the goal into another: the way to the door of the world the goal
@@ -66,6 +67,7 @@ export {
   ENTRANCES,
   OBJECTIVES,
   COSTS,
+  SELL_CHECKS,
   LOOKS,
   LAST_ACTIONS,
   LEVELS,

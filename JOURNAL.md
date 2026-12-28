@@ -3,6 +3,53 @@
 The brief (COMMISSION.md): depth, not breadth. A script of the lost people that the player learns to read by evidence,
 people at home in the towns with days of their own, and the two meeting. Pieces, newest first.
 
+## Where this stands, and what comes next
+
+Done: the thin slice (C11.1 signs, C11.2 people) and theft (C11.3). Everything is in the game together and pushed. Next, a
+piece at a time, each with its tests:
+
+1. **More to read** (`script`): sealed doors that open to whoever reads them; the line that tells a guardian's weakness; the
+   way to the locked place, or a shorter one; marks in dungeon levels, drowned halls, sky places and other worlds; the
+   people who never fell. An elder who now tells all five traits should tell one and teach a few signs instead
+   (`cultureTalk` in towns.js). A cat's version of the script (paw prints and scratches), and a sound for a line read.
+2. **Where the two meet** (a switch of its own, say `ties`): made from parts, two or three a world. The stone in two scripts
+   in a rich house's private room; an old woman's evening rhyme that is the order of a sealed door's signs; a fisher's door
+   carving nobody there can read; a grave that tells a family where it came from; two people who each know half and do not
+   speak. What there is to hang them on: `peopleOf`, `trustOf`, `TALK_MORE`, `marksIn`, `s.folk`, `eyesOn`.
+3. **To finish**: a bot that reads (does it pay?); `tools/look.py` pictures for `docs/look/`; the summary the brief asks for,
+   with one world's script worked out step by step; a CHANGELOG row.
+
+Measured so far, against v0.21 on the same machine: streets, rooms and open land draw as fast as before (land has about 1%
+more triangles).
+
+## C11.3 Theft that can go unseen
+
+**What it is.** In a house where people live, taking something is stealing, and you are caught only if somebody could see
+you: awake, with a clear view, facing your way or close by, with light enough, or looking in at the window by day.
+
+**In play.**
+- The button says how it stands before you press it: "Steal the pot. Hester is looking", "is asleep", "nobody sees".
+- Seen, you choose: put it back, pay double, ask a friend to forget it, or keep it and go.
+- Keep it and the town hears. Goods and beds cost more there, the merchant gives less, and half of it reaches the towns next
+  door. Wood and water never cost more, and the elder always sees you.
+- The name fades in a week or so. Sooner: pay what you owe or work six hours at the elder's, or give the thing back.
+- A sleeper may wake, and somebody may sit up as you walk about at night. A quiet class or cloak helps.
+- Take a third thing from one house and they begin to wonder. The merchant of the same town knows whose it is.
+
+**Choices made.**
+- Doors are not locked at night: being heard is the risk, and it is more fun than a lock.
+- The next traveller does not inherit a bad name.
+- By day most rooms are empty and most things can be had. What stops you is what the family says afterwards.
+
+**Checked** (`tests/residents.test.js`): in three towns at four hours, what the button says and what happens agree every
+time; each answer costs what it should; paying, working and waiting each clear a name; a thief can still see the elder.
+
+**Switch.** `crime`. Off, or with `residents` off, the old rule holds: always seen, always put back.
+
+**Where.** `rules/crime.js`, lines in `content/residents.js` (`crime`).
+
+**Verdict.** Small, and it makes the hours matter: the family's day is now something you watch for a reason.
+
 ## C11.2 People at home
 
 **What it is.** Everybody in a town has a name, a household, a trade and a day. They sleep in their beds, eat together, walk
@@ -32,7 +79,7 @@ walks the streets at night with a lamp. When it storms they go in.
 every ten minutes: always somewhere, always near enough to speak to, never in a doorway, never two in one place in bed,
 nobody up in the dead of night but the watch.
 
-**Switch.** `residents`. Off, the old townsfolk stand in the streets and the keepers at their doors.
+**Commit** `af64a54`. **Switch.** `residents`. Off, the old townsfolk stand in the streets and the keepers at their doors.
 
 **Where.** `content/residents.js`, `rules/residents.js`, `view/residents.js`, poses in `view/actors.js`.
 
