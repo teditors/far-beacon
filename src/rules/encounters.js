@@ -1,0 +1,543 @@
+/* Meetings with creatures (commission 12): a meeting begins at a distance, the creature shows its mood and what it is about
+   to do, and you choose an answer to that. Content: content/encounters.js. Switch: `encounters` (off, the old fight).
+
+   The one rule: if your answer works, what the creature was about to do does not happen. A blow (an attack, a spell, a
+   class's fight move) lands or not, and then it does what it had in mind all the same.
+
+   A meeting is s.combat with `enc` set, so everything that asks "is there a fight on?" still gets its answer:
+     cid, lines, round   as in a fight        m     its mood                will  how set on it it is; at 0 it goes
+     gap   4 to 1, how far off it is          act   what it is about to do  used  answers tried, and how often
+     fire  turns it is held off by flame      flank it is behind you        high  you are up on the rocks
+     open  it has gone past you               hp    its hit points when the turn began
+   What a bite leaves is s.player.wounds: [{ id, until }]. */
+import { C, W, H, biomeOf, byId, clamp, clock, emit, idx, on, say, srand } from './core.js';
+import { inOverworld, townInRegion, TOWN_R } from './areas.js';
+import { cheb, kindOf, letGo, moodFor, seenKind, whyOf } from './beasts.js';
+import { clog, foe, formOf, spOf, strike, strikeBack } from './combat.js';
+import { depotHere } from './actions.js';
+import { MEETINGS, NOTES, SWITCHES } from './hooks.js';
+import { scores } from './character.js';
+import { groundHere, isShelter, passable } from './map.js';
+import { itemName } from './items.js';
+import { amod, gainXp, prof, weaponOf } from './progress.js';
+import { specialOf } from './specials.js';
+import { SOURCES, stat } from './stats.js';
+import { SYSTEMS, advance } from './systems.js';
+import { weakOf } from './carvings.js';
+
+const X = () => C.encounters;
+const plays = (s, c) => !s.off.encounters && inOverworld(s) && !!kindOf(s, c) && !!X().kinds[spOf(s, c).form];
+
+/* ---------- where you both stand, and what you have ---------- */
+const FOODS = ['bone', 'hide']; // what a hunter will take, before your own supper
+function foodOf(s) {
+  const m = s.player.mats || {};
+  for (const k of FOODS) if (m[k] > 0) return { mat: k, name: k === 'bone' ? 'a bone' : 'a piece of hide' };
+  const it = s.player.items.find((i) => {
+    const b = byId(C.bases, i.base);
+    return b.thing && b.use && b.use.stamina;
+  });
+  return it ? { item: it, name: 'the ' + itemName(it).toLowerCase() } : null;
+}
+const METAL = ['sword', 'axe', 'mail', 'lantern', 'th_pot', 'th_kettle', 'th_pan', 'th_bell'];
+const metalOf = (s) => {
+  const it = s.player.items.find((i) => METAL.includes(i.base));
+  return it ? 'your ' + byId(C.bases, it.base).name.toLowerCase() : null;
+};
+const spareOf = (s) =>
+  s.player.items
+    .filter((i) => !i.eq && !byId(C.bases, i.base).quest && !['waterskin', 'campkit'].includes(i.base))
+    .sort((a, b) => (C.value[a.base] || 0) - (C.value[b.base] || 0))[0] || null;
+// The nearest door, cave or ruin right beside you: { name } or null.
+function doorOf(s) {
+  const p = s.player,
+    t = townInRegion(s, s.area);
+  if (t && Math.max(Math.abs(p.x - t.x), Math.abs(p.y - t.y)) <= TOWN_R + 1) return { name: 'the houses' };
+  for (let y = Math.max(0, p.y - 1); y <= Math.min(H - 1, p.y + 1); y++)
+    for (let x = Math.max(0, p.x - 1); x <= Math.min(W - 1, p.x + 1); x++) {
+      const st = s.sites[idx(x, y)];
+      if (st && ['cave', 'ruin', 'shelter', 'hamlet', 'vault'].includes(st.kind) && isShelter(st))
+        return { name: { cave: 'the cave', ruin: 'the ruin', vault: 'the great door' }[st.kind] || 'the shelter' };
+    }
+  return null;
+}
+const wetTile = (s, x, y) => {
+  if (x < 0 || y < 0 || x >= W || y >= H) return false;
+  const t = s.terrain[idx(x, y)];
+  return t === 9 || (t === 4 && !!biomeOf(s).river.wet);
+};
+function around(s) {
+  const p = s.player,
+    b = biomeOf(s),
+    g = groundHere(s),
+    t = s.terrain[idx(p.x, p.y)],
+    lit = s.lightUntil > s.time,
+    has = (id) => p.items.some((i) => i.base === id && i.eq),
+    c = foe(s),
+    sp = spOf(s, c),
+    dark = !clock(s).isDay && !lit && stat(s, 'nightSight', 0) <= 0,
+    w = weaponOf(s),
+    tree = b.forest && b.forest.tree;
+  return {
+    trees: t === 3 && !!tree && tree.h[1] >= 4.5,
+    rocks: (t === 1 || t === 2) && !s.combat.high,
+    stream:
+      wetTile(s, p.x, p.y) ||
+      wetTile(s, p.x + 1, p.y) ||
+      wetTile(s, p.x - 1, p.y) ||
+      wetTile(s, p.x, p.y + 1) ||
+      wetTile(s, p.x, p.y - 1),
+    door: doorOf(s),
+    food: foodOf(s),
+    metal: metalOf(s),
+    spare: spareOf(s),
+    fire: (lit || p.fuel >= 1 || p.items.some((i) => i.base === 'torch')) && (!s.weather.storm || !!g.blind),
+    lit,
+    dark,
+    storm: !!s.weather.storm,
+    slow: !!g.wet || g.moveMin >= 28,
+    woods: t === 3,
+    hidden: !!g.blind,
+    high: !!s.combat.high,
+    cloak: p.items.some((i) => i.eq === 'cloak'),
+    rope: has('rope'),
+    boots: has('boots'),
+    mail: has('mail'),
+    spear: w.it && ['spear', 'staff'].includes(w.it.base) ? w.it.base : null,
+    big: amod(scores(s.char).str) >= 2,
+    many: c.n > 1,
+    flank: !!s.combat.flank,
+    swift: !!specialOf(s, sp).fleePenalty,
+    water1: p.water >= 1,
+    stamina5: p.stamina >= 5,
+  };
+}
+
+/* ---------- the answers, and how likely each is ---------- */
+const word = (p) => X().odds.find(([at]) => p >= at)[1];
+const hitChance = (s, c, ranged) => {
+  const wp = weaponOf(s),
+    sc = scores(s.char),
+    ab = wp.w.finesse || ranged ? Math.max(amod(sc.dex), amod(sc.str)) : amod(sc.str),
+    need = c.ac - prof(s) - ab - stat(s, 'hit', 0) - openBonus(s);
+  return clamp((21 - need) / 20, 0.05, 0.95);
+};
+const openBonus = (s) => (s.combat.open ? Math.round(X().opening * 20) : 0);
+const isBite = (act) => X().acts[act].does.blow !== undefined && !X().acts[act].does.charge;
+function canTry(s, a, f) {
+  const e = s.combat;
+  if (a.gaps && !a.gaps.includes(e.gap)) return false;
+  if (a.cls && s.char.cls !== a.cls) return false;
+  if (a.needs && !f[a.needs]) return false;
+  if (a.onAct === 'charge' && !X().acts[e.act].does.charge) return false;
+  if (a.onAct === 'bite' && !isBite(e.act)) return false;
+  return true;
+}
+// Its chance of working, and whether you know enough about this creature to say.
+function chanceOf(s, a, f) {
+  const e = s.combat,
+    c = foe(s),
+    sp = spOf(s, c),
+    why = whyOf(s, c),
+    mood = e.m === 'angry' ? 'hunting' : e.m,
+    know = (s.wild && s.wild.know[sp.name]) || {};
+  let p =
+    a.base + ((a.gap || {})[e.gap] || 0) + ((a.mood || {})[mood] || 0) + ((a.why || {})[why] || 0) + ((a.act || {})[e.act] || 0);
+  for (const k in a.flags || {}) if (f[k]) p += a.flags[k];
+  for (const k in a.stat || {}) p += a.stat[k] * amod(scores(s.char)[k]);
+  if (e.m === 'hunting' || e.m === 'angry') p -= X().keen;
+  p += 0.02 * (s.player.level - 1) - 0.05 * (c.tier - 1);
+  let sure = true;
+  if (a.fear) {
+    const feared = weakOf(s, c.sp).id === a.fear;
+    if (feared) p = Math.max(p, 0.95);
+    sure = know.fear ? true : !feared && !!know.not && know.not.includes(a.fear);
+  }
+  p -= Math.min(0.3, (a.wears || 0) * (e.used[a.id] || 0)); // it gets used to you, but never quite
+  return { p: clamp(p, a.least || 0.03, 0.96), sure, guess: a.fear ? a.base : p };
+}
+const fill = (t, s, f) =>
+  t
+    .replace('{food}', f.food ? f.food.name : '')
+    .replace('{metal}', f.metal || '')
+    .replace('{door}', f.door ? f.door.name : '')
+    .replace('{spear}', f.spear || '')
+    .replace('{spare}', f.spare ? 'the ' + itemName(f.spare).replace(' (unstudied)', '').toLowerCase() : '')
+    .replace('{fire}', f.lit ? 'it is lit' : s.player.fuel >= 1 ? '1 fuel' : 'lights your torch');
+const MOVES_AT = (s) => byId(C.classes, s.char.cls).moves || [];
+/* The buttons, best first: { id, arg, label, hint, p, more }. The first four are the best for this moment; the rest have
+   `more` set, and are one tap away. */
+function meetActions(s) {
+  const e = s.combat,
+    c = foe(s),
+    f = around(s),
+    out = [];
+  const add = (b, p, worth, tag) => out.push(Object.assign(b, { p, rank: p * worth, tag }));
+  for (const a of X().answers) {
+    if (!canTry(s, a, f)) continue;
+    const { p, sure, guess } = chanceOf(s, a, f),
+      cost = a.hint ? ', ' + fill(a.hint, s, f) : '';
+    add(
+      { id: 'answer', arg: a.id, label: fill(a.label, s, f), hint: (sure ? word(p) : X().untried) + cost },
+      sure ? p : guess,
+      a.worth,
+      a.fear,
+    );
+  }
+  const near = e.gap === 1,
+    after = e.m === 'hunting' || e.m === 'angry', // it is after you; if not, blows are not the first thing to think of
+    D = X().acts[e.act].does,
+    harm = D.blow !== undefined || !!D.in || !!D.flank,
+    blows = after ? 1 : 0.6,
+    weak = after && c.hp <= 4 ? 0.3 : 0;
+  if (near)
+    add(
+      { id: 'attack', label: X().strike.label, hint: word(hitChance(s, c)) + ' to hit' },
+      hitChance(s, c),
+      X().strike.worth * blows + weak,
+    );
+  else if (s.char.cls === 'ranger')
+    add(
+      { id: 'attack', label: X().shoot.label, hint: word(hitChance(s, c, true)) + ' to hit' },
+      hitChance(s, c, true),
+      X().shoot.worth * blows,
+    );
+  const p = s.player,
+    cl = s.char.cls;
+  if (cl === 'fighter' && near && p.stamina >= 6)
+    add(
+      { id: 'power', label: 'Power strike', hint: word(hitChance(s, c)) + ', 6 stamina' },
+      hitChance(s, c),
+      0.65 * blows + weak,
+    );
+  if (cl === 'wizard' && p.mana >= 2) add({ id: 'firebolt', label: 'Firebolt', hint: '2d6, 2 mana' }, 0.7, 0.85 * blows);
+  if (cl === 'cleric' && near && p.mana >= 2)
+    add({ id: 'smite', label: 'Smite', hint: word(hitChance(s, c)) + ', 2 mana' }, hitChance(s, c), 0.7 * blows + weak);
+  if (cl === 'cleric' && p.mana >= 3 && p.hp < p.hpMax)
+    add({ id: 'mend', label: 'Mend', hint: 'heal, 3 mana' }, 1, p.hp < p.hpMax / 2 ? 0.7 : 0.1);
+  for (const m of MOVES_AT(s)) {
+    const cost = m.cost || {},
+      short = Object.keys(cost).some((k) => (k === 'hp' ? p.hp <= cost.hp : (p[k] || 0) < cost[k])),
+      far = m.strike && m.strike.ranged;
+    if (short || (m.strike && !far && !near) || (m.ward && !m.strike && X().acts[e.act].does.blow === undefined)) continue;
+    const worth = m.flee
+      ? 0.95
+      : m.stun
+        ? harm
+          ? 0.85
+          : 0.5
+        : m.heal
+          ? p.hp < p.hpMax / 2
+            ? 0.7
+            : 0.1
+          : m.ward
+            ? 0.6
+            : 0.7 * blows + weak;
+    add({ id: 'classMove', arg: m.id, label: m.label, hint: m.hint }, m.strike ? hitChance(s, c, far) : 0.9, worth);
+  }
+  out.sort((a, b) => b.rank - a.rank);
+  // of the things a creature may fear and you have not tried, only one stands among the first four
+  let n = 0,
+    fear = 0;
+  for (const b of out) {
+    const hold = n >= 4 || (b.tag && fear++ > 0);
+    if (hold) b.more = true;
+    else n++;
+  }
+  return out.filter((b) => !b.more).concat(out.filter((b) => b.more));
+}
+
+/* ---------- how it begins ---------- */
+function start(s, c) {
+  if (!plays(s, c)) return false;
+  const sp = spOf(s, c),
+    m = c.on ? c.on.m : moodFor(s, c),
+    why = C.beasts.reasons[whyOf(s, c)],
+    g = groundHere(s),
+    unseen = s.weather.storm || g.blind || (!clock(s).isDay && stat(s, 'nightSight', 0) <= 0),
+    know = seenKind(s, c);
+  let will = why.will + ((c.n || 1) - 1) * 0.5 + (c.tier - 1) * 0.5 + (sp.rare === 'elder' ? 1 : 0);
+  if (c.hp < c.hpMax / 2) will -= 1.5;
+  if (know.beat) will -= 0.5; // it has met you before, and not enjoyed it
+  if (c.fed) will = Math.min(will, 2);
+  s.combat = { cid: c.id, lines: [], round: 0, enc: 1, m: c.fed && m === 'hunting' ? 'curious' : m, will: Math.max(1, will) };
+  Object.assign(s.combat, { gap: unseen ? 2 : 3, act: 'watch', used: {}, fire: 0, hp: c.hp });
+  c.seen = true;
+  sp.met = true;
+  nextAct(s);
+  const n = c.n || 1;
+  clog(
+    s,
+    (n > 1 ? ['', '', 'Two of them', 'Three of them', 'Four of them'][n] + ', one in front. ' : '') +
+      C.beasts.moods[s.combat.m].text +
+      (unseen ? ' You did not see it until now.' : ''),
+    s.combat.m === 'curious' || s.combat.m === 'afraid' ? '' : 'bad',
+  );
+  return true;
+}
+// What it means to do next: from its mood, the distance and what is going on.
+function nextAct(s) {
+  const e = s.combat,
+    c = foe(s),
+    K = X().kinds[spOf(s, c).form],
+    at = e.gap >= 3 ? 'far' : e.gap === 2 ? 'close' : 'near';
+  let list = K[e.m][at];
+  if (e.m === 'warning' && at === 'close' && (e.bluffs || 0) >= 2) list = K.angry.close; // it has warned you twice
+  if (e.fire > 0 && at !== 'near' && (e.m === 'hunting' || e.m === 'angry')) list = ['watch'];
+  e.act = list[Math.floor(srand(s) * list.length)];
+}
+
+/* ---------- a turn ---------- */
+const it = (s, c) => spOf(s, c).name;
+function finish(s, how) {
+  const c = foe(s),
+    E = X().ends[how],
+    p = s.player,
+    know = seenKind(s, c),
+    day = clock(s).day;
+  let time = '';
+  if (how === 'treed') {
+    const mins = s.combat.m === 'hunting' || s.combat.m === 'angry' ? 40 + Math.round(srand(s) * 50) : 15;
+    time = mins < 25 ? 'a while' : mins < 60 ? 'most of an hour' : 'more than an hour';
+    s.combat = null;
+    advance(s, mins, 'rest');
+  } else if (how === 'ford') {
+    s.combat = null;
+    if (stat(s, 'wetSafe', 0) <= 0) p.warmth = Math.max(0, p.warmth - 8 * s.tun.coldScale);
+    advance(s, 20, 'rest');
+  } else if (how === 'back') {
+    // you give it its ground: back to where you came from
+    const [, x, y] = s.wild.from;
+    s.combat = null;
+    p.x = x;
+    p.y = y;
+    s.lastGround = s.terrain[idx(x, y)];
+    advance(s, 15, 'walk');
+  } else {
+    s.combat = null;
+    advance(s, 5, 'rest');
+  }
+  if (how === 'left') know.beat = 1;
+  if (how === 'fed') c.fed = (c.fed || 0) + 1;
+  c.cool = 8; // for the old way of moving
+  if (kindOf(s, c) && !s.off.beasts) letGo(s, c, E.low);
+  if (s.over) return;
+  say(s, E.text.replace('{it}', it(s, c)).replace('{time}', time), E.tone);
+  emit(s, 'metEnd', { how, c });
+  if (c.paid !== day) {
+    c.paid = day; // the same creature teaches you something once a day
+    gainXp(s, Math.round(formOf(s, c).xp * c.tier * E.xp));
+  }
+}
+// It does what it showed it would.
+function doAct(s, open) {
+  const e = s.combat,
+    c = foe(s),
+    A = X().acts[e.act],
+    D = A.does,
+    p = s.player,
+    hp0 = p.hp;
+  if (D.blow !== undefined) {
+    clog(s, A.said, 'bad');
+    e.extra = D.blow;
+    e.sure = open ? X().caught : 0; // you were busy with something that did not work
+    e.spare = p.hp >= p.hpMax * 0.7; // no single meeting of teeth kills somebody who came to it whole
+    if (D.in) e.gap = 1;
+    strikeBack(s);
+    if (s.over || !s.combat) return;
+    delete e.extra;
+    delete e.sure;
+    delete e.spare;
+    if (p.hp < hp0 && D.wound && srand(s) < X().wounds.chance) wound(s, D.wound);
+    return;
+  }
+  if (D.in) e.gap = Math.max(1, e.gap - D.in);
+  if (D.out) e.gap = Math.min(4, e.gap + D.out);
+  if (D.flank) e.flank = 1;
+  if (D.bluff) e.bluffs = (e.bluffs || 0) + 1;
+  if (D.will) e.will += D.will;
+  clog(s, A.said);
+}
+// The end of a turn: stopped, its act does not happen; then it takes stock and makes up its mind.
+function turn(s, stopped, failed) {
+  const e = s.combat,
+    c = foe(s);
+  if (!c || s.over) return;
+  const lost = Math.max(0, e.hp - c.hp) / c.hpMax;
+  if (lost) {
+    // hurt, it thinks again; and it was not angry before, it is now
+    e.will -= lost * 6;
+    if (e.m !== 'hunting') e.m = 'angry';
+  }
+  if (e.will <= 0) return finish(s, 'left');
+  delete e.open;
+  // what it did of what it had shown, for the view and the tests
+  e.did = { act: e.act, done: !stopped && !e.stunned, blow: X().acts[e.act].does.blow !== undefined };
+  if (e.did.done) doAct(s, failed);
+  delete e.stunned;
+  if (!s.combat || s.over) return;
+  if (e.fire > 0) e.fire--;
+  e.round++;
+  if (e.round > 8) e.will -= 1; // nothing goes on for ever
+  if (e.will <= 0) return finish(s, 'left');
+  if (e.will <= 1 && e.m !== 'curious' && e.gap > 1) e.m = 'afraid';
+  e.hp = c.hp;
+  nextAct(s);
+}
+// Is the tile you came from known, and still a place to stand?
+function wayBack(s) {
+  const f = s.wild && s.wild.from,
+    p = s.player;
+  return (
+    !!f && f[0] === s.area && (f[1] !== p.x || f[2] !== p.y) && cheb({ x: f[1], y: f[2] }, p) === 1 && passable(s, f[1], f[2])
+  );
+}
+function answer(s, id) {
+  const e = s.combat;
+  if (!e || !e.enc || s.over) return false;
+  const a = X().answers.find((q) => q.id === id),
+    f = around(s);
+  if (!a || !canTry(s, a, f)) return false;
+  const c = foe(s),
+    p = s.player,
+    { p: chance } = chanceOf(s, a, f),
+    ok = srand(s) < chance,
+    R = ok ? a.yes : a.no,
+    text = fill(R.text, s, f);
+  emit(s, 'answered', { id, ok, chance, c, m: e.m, why: whyOf(s, c) });
+  e.used[id] = (e.used[id] || 0) + 1;
+  pay(s, a, f);
+  clog(s, text, ok ? 'good' : '');
+  if (a.fear) {
+    const k = seenKind(s, c),
+      feared = weakOf(s, c.sp).id === a.fear;
+    if (feared && ok && !k.fear) {
+      k.fear = a.fear;
+      say(s, 'The ' + it(s, c) + ' ' + weakOf(s, c.sp).says + '. You will remember that.', 'good');
+    } else if (!feared) k.not = [...new Set((k.not || []).concat(a.fear))];
+  }
+  if (R.end) {
+    finish(s, R.end);
+    return true;
+  }
+  if (R.mood && R.mood[e.m]) e.m = R.mood[e.m];
+  if (R.flags) e[R.flags] = 1;
+  if (R.fire) e.fire = R.fire;
+  if (R.opening) e.open = 1;
+  if (R.will) e.will += R.will;
+  if (ok) delete e.flank;
+  if (R.tear && srand(s) < R.tear) {
+    const cl = p.items.find((i) => i.eq === 'cloak');
+    p.items = p.items.filter((i) => i !== cl);
+    say(s, 'The ' + itemName(cl).toLowerCase() + ' is in rags. You let it go.', 'bad');
+  }
+  if (R.gap) e.gap += R.gap;
+  if (R.blow) {
+    const was = e.open;
+    strike(s, { hit: 30, dmg: R.blow });
+    if (!s.combat) return true;
+    e.open = was;
+  }
+  if (e.gap > 4) {
+    finish(s, id === 'back' && wayBack(s) ? 'back' : 'away');
+    return true;
+  }
+  e.gap = clamp(e.gap, 1, 4);
+  const keep = e.open;
+  turn(s, ok, !ok);
+  if (s.combat && keep) e.open = 1;
+  return true;
+}
+function pay(s, a, f) {
+  const p = s.player;
+  if (a.needs === 'food') {
+    if (f.food.mat) p.mats[f.food.mat]--;
+    else p.items = p.items.filter((i) => i !== f.food.item);
+  } else if (a.needs === 'spare') {
+    p.items = p.items.filter((i) => i !== f.spare);
+    depotHere(s, true).items.push(f.spare);
+  } else if (a.needs === 'water1') p.water = Math.max(0, p.water - 1);
+  else if (a.needs === 'stamina5') p.stamina = Math.max(0, p.stamina - 5);
+  else if (a.needs === 'fire' && !f.lit) {
+    if (p.fuel >= 1) p.fuel -= 1;
+    else {
+      p.items.splice(
+        p.items.findIndex((i) => i.base === 'torch'),
+        1,
+      );
+      s.lightUntil = s.time + 8 * 60;
+    }
+  }
+}
+// A plain blow: at arm's length, or a ranger's shot from further off. From further off anybody else must close first.
+function attack(s) {
+  const e = s.combat;
+  if (!e || s.over) return false;
+  const ranged = e.gap > 1 && s.char.cls === 'ranger';
+  if (e.gap > 1 && !ranged) {
+    e.gap = 1;
+    if (e.m === 'warning' || e.m === 'curious' || e.m === 'wary') e.m = 'angry';
+    clog(s, 'You go in at it.');
+  }
+  strike(s, { ranged, hit: openBonus(s), double: s.char.cls === 'rogue' && (e.round === 0 || !!e.open) });
+  if (s.combat) turn(s);
+  return true;
+}
+const flee = (s) => answer(s, s.char.cls === 'rogue' && s.player.stamina >= 5 ? 'slip' : s.player.stamina >= 5 ? 'run' : 'back');
+// What the panel shows: { name, mood, where, tell, will }.
+function meetView(s) {
+  const e = s.combat;
+  if (!e || !e.enc) return null;
+  const c = foe(s),
+    m = e.m === 'angry' ? 'warning' : e.m;
+  return {
+    name: it(s, c),
+    m: e.m,
+    gap: e.gap,
+    act: e.act,
+    mood: e.m === 'angry' ? 'angry' : C.beasts.moods[m].word,
+    where: X().gaps[e.gap],
+    tell: X().acts[e.act].text,
+    will: X().wills[clamp(Math.ceil(e.will), 1, 4)],
+  };
+}
+MEETINGS.push({ start, attack, flee, turn: (s) => turn(s), actions: meetActions });
+
+/* ---------- wounds ---------- */
+const woundsOf = (s) => (s.player && s.player.wounds) || [];
+function wound(s, id) {
+  const p = s.player,
+    w = X().wounds[id];
+  p.wounds = woundsOf(s).filter((q) => q.id !== id);
+  p.wounds.push({ id, until: s.time + w.hours * 60 });
+  clog(s, w.text, 'bad');
+}
+SOURCES.push({
+  id: 'wounds',
+  fn(s, out) {
+    for (const w of woundsOf(s)) for (const m of X().wounds[w.id].mods) out.push(m);
+  },
+});
+SYSTEMS.push({
+  id: 'wounds',
+  fn(s) {
+    if (!woundsOf(s).length) return;
+    for (const w of woundsOf(s)) if (w.until <= s.time) say(s, X().wounds[w.id].well, 'good');
+    s.player.wounds = woundsOf(s).filter((w) => w.until > s.time);
+  },
+});
+on('usedItem', (s, base) => {
+  if (!X().wounds.cures.includes(base) || !woundsOf(s).length) return;
+  const w = s.player.wounds.shift();
+  say(s, X().wounds[w.id].well, 'good');
+});
+NOTES.push((s) =>
+  woundsOf(s).map((w) => ({
+    label: 'Your ' + X().wounds[w.id].name,
+    text: X().wounds[w.id].text,
+  })),
+);
+const woundWords = (s) => woundsOf(s).map((w) => X().wounds[w.id].name);
+SWITCHES.push(['encounters', 'Meetings with creatures: read what they are about to do, and answer it']);
+
+export { answer, meetActions, meetView, woundWords, cheb };

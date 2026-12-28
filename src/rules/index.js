@@ -38,7 +38,7 @@ import {
   setCharacter,
 } from './character.js';
 import { AXES, civOf, civTraits, trait, traitText } from './civ.js';
-import { attack, firebolt, flee, foe, formOf, identify, mend, power, smite, spOf } from './combat.js';
+import { attack, firebolt, flee, foe, formOf, identify, mend, power, smite, spOf, startCombat } from './combat.js';
 import {
   C,
   DEEP,
@@ -221,10 +221,41 @@ import {
 } from './script.js'; // commission 11: after everything that puts places on the land
 import { beastsOf, guardOf, isOpen as sealOpen, scare, sealHere, takeShaft, trySeal, weakOf } from './carvings.js';
 import { rumour } from './townlife.js';
+import {
+  canSee,
+  moodOf,
+  peekWild,
+  readPrints,
+  signsAt,
+  signText,
+  tracksOf,
+  holdsPrint,
+  watchBeast,
+  whereBeast,
+  livesWild,
+  windWord,
+} from './beasts.js'; // commission 12
+import { answer, meetView, woundWords } from './encounters.js';
 import { allTies, bare as stoneBare, copyStone, songOf, tiesIn } from './ties.js';
 import { setTheme, themeById, themeOf, themeRolled, themed } from './theme.js'; // commission 9: words only
 
 const api = {
+  canSee,
+  moodOf,
+  peekWild,
+  readPrints,
+  signsAt,
+  signText,
+  tracksOf,
+  holdsPrint,
+  watchBeast,
+  whereBeast,
+  livesWild,
+  windWord,
+  answer,
+  meetView,
+  startMeeting: startCombat, // for tests and tinkering
+  woundWords,
   enterArea,
   rumour,
   allTies,
@@ -574,6 +605,8 @@ const ACTIONS = [
   'knock',
   'amends',
   'talkUse',
+  'watchBeast',
+  'readPrints',
 ];
 for (const k of ACTIONS) {
   const fn = api[k];
@@ -592,6 +625,7 @@ for (const k of [
   'mend',
   'flee',
   'scare',
+  'answer',
   'identify',
   'useItem',
   'setCharacter',

@@ -1,3 +1,59 @@
+# Commission 12
+
+The brief (COMMISSION.md): the wild answers back. Danger with depth: creatures with days, signs and moods; meetings that are
+decisions; a journey that changes. Under way, one piece at a time; pieces, newest first. The summary comes when it is finished.
+
+## C12.1 The hound: a thin slice
+
+Commit: the one that adds this entry. Switches: `beasts` (days, prints, senses) and `encounters` (meetings); each works
+without the other, and with both off the game is as it was. Only hounds so far, in every country that has them.
+
+**What it changes in play**
+- A hound has a day: some sleep till dusk, some hunt at first and last light, all of them go to water. Where one is at
+  three in the afternoon is where it would be, whether you look or not.
+- Its prints lie on the ground where it went, pointing the way it went, darker the fresher they are. Snow and mud keep them
+  long, a road hardly at all, and a storm wipes them out. "Read the prints" marks them on the map as an arrow.
+- It may see, hear or smell you. The wind, in the top panel, carries your smell or hides it. You can watch it first, and
+  learn why it is as it is today: hungry, fed, guarding young, sick, playful, shy.
+- A meeting starts at a distance. The large words say what it is about to do, its body shows it too, and four large buttons
+  answer it with the odds in words and the cost. If the answer works, what it was about to do does not happen.
+- About twenty answers, by where you stand and what you carry: back away, shout, throw it food, fire, bang on a pot, climb a
+  tree, wade a stream, make for a door, throw down something, set a spear, step aside, give it your cloak...
+- A bite can leave a limp or a torn arm for a day and a half, unless you bind it.
+
+**Choices made**
+- *Where a creature is comes from the seed and the clock*, so nothing runs while you are away, saves stay small, and a sign
+  cannot be false: the print is asked of the creature's own past.
+- *Backing away takes you back the way you came.* At first it was the answer to every warning, and free. Now it costs you
+  the ground you wanted, so the hound in the pass is a question.
+- *One hidden number* (how set on it the creature is), told in words, in place of a bar to fill.
+- What a creature fears (from the old carvings) shows as "untried" until you have tried it or read it.
+- A traveller who comes to it at seven tenths of their health or more is never killed by a single act.
+- The best four answers come first and the rest are one tap away. Blows are not put first against one that is not after you.
+
+**Numbers**
+
+| | v0.22 | now |
+| --- | --- | --- |
+| The bot's wins of 150: `OFF=5`, `1005`, `5005` | 31, 15, 15 | 27, 14, 21 |
+| Deaths by hound in those | 14, 20, 23 | 3, 13, 13 |
+| A frame with a pack in sight, Fallback | 50.0 to 55.5 ms | 55.6 ms |
+| A frame with a pack in sight, Low | 188.9 ms | 188.9 ms |
+| A frame with a pack in sight, Medium | 194.5 ms | 205.5 ms |
+
+- `node tests/meets.js`: the same 1534 meetings played three ways. Always striking in the old fight, 65% die; always striking
+  now, 41%; pressing the best of the buttons shown, 4%.
+- Of its choices, 33% are backing away, 19% shouting, 8% a set spear, 7% fire, then twenty others. By the water it fords, in
+  the woods it climbs, near a town it makes for the houses.
+- In whole games, on the same three sets: the bot that reads the creature had 355 meetings and lost 29 travellers to hounds;
+  the one that always strikes had 214 and lost 85. It is one death in twelve against two in five.
+
+**Verdict**
+- Better than the old fight, so it replaces it for hounds. The best of it is before the meeting: prints not an hour old, a
+  smell on the wind, and deciding to go round.
+- Weak: a creature that warns you off is still mostly answered by backing away (nine times in ten); packs only make it
+  harder, they do not act as a pack; classes other than the rogue have only their old fight moves as answers of their own.
+
 # Commission 11
 
 **On merging (v0.22):** Andrew merged all of it. The four switches of the run (`script`, `residents`, `crime`, `ties`) went,

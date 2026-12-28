@@ -10,6 +10,7 @@ import { amod, gainXp, playerAC, prof, roll, weaponOf } from './progress.js';
 import { stat } from './stats.js';
 import { specialOf } from './specials.js';
 import { clock } from './core.js';
+import { MEETINGS, STEPPERS } from './hooks.js';
 
 /* Creatures and combat: rare, one at a time, turn by turn. */
 function makeSpecies(s, r, biomeId) {
@@ -86,6 +87,7 @@ function clog(s, msg, tone) {
   say(s, msg, tone);
 }
 function startCombat(s, c, enemyFirst) {
+  if (MEETINGS.some((m) => m.start(s, c, enemyFirst))) return;
   const sp = spOf(s, c);
   s.combat = { cid: c.id, lines: [], round: 0 };
   c.seen = true;
@@ -168,7 +170,13 @@ function hurt(s, c, dmg, lead) {
     );
   gainXp(s, xp);
 }
+// In a meeting (encounters.js) a creature does what it has shown it will; in a plain fight it strikes.
+const met = (s) => (s.combat && s.combat.enc ? MEETINGS[0] : null);
 function enemyTurn(s) {
+  if (met(s)) return met(s).turn(s);
+  strikeBack(s);
+}
+function strikeBack(s) {
   const c = foe(s);
   if (!c || s.over) return;
   if (s.combat.cowed > 0) {
@@ -187,16 +195,17 @@ function enemyBlow(s, c) {
     f = formOf(s, c),
     p = s.player,
     d20 = roll(s, 1, 20);
-  if (d20 === 1 || (d20 !== 20 && d20 + c.hit < playerAC(s))) {
+  if (d20 === 1 || (d20 !== 20 && d20 + c.hit + ((s.combat && s.combat.sure) || 0) < playerAC(s))) {
     clog(s, 'The ' + sp.name + ' misses you.');
     return;
   }
-  let dmg = Math.max(1, roll(s, f.dice[0], f.dice[1]) + c.add);
+  let dmg = Math.max(1, roll(s, f.dice[0], f.dice[1]) + c.add) + ((s.combat && s.combat.extra) || 0);
   if (s.combat && s.combat.ward) {
     // a blow blunted by a shield wall or a parry
     dmg = Math.max(0, dmg - s.combat.ward);
     s.combat.ward = 0;
   }
+  if (s.combat && s.combat.spare) dmg = Math.min(dmg, Math.max(0, Math.ceil(p.hp) - 1)); // (encounters.js)
   p.hp -= dmg;
   let extra = '';
   if (f.chill) {
@@ -239,9 +248,11 @@ const turn = (s, fn) => {
   return true;
 };
 const attack = (s) =>
-  turn(s, () => {
-    strike(s, { double: s.char.cls === 'rogue' && s.combat.round === 0 });
-  });
+  met(s)
+    ? met(s).attack(s)
+    : turn(s, () => {
+        strike(s, { double: s.char.cls === 'rogue' && s.combat.round === 0 });
+      });
 const power = (s) =>
   turn(s, () => {
     if (s.player.stamina < 6) {
@@ -312,6 +323,7 @@ function identify(s, id) {
   return true;
 }
 function flee(s) {
+  if (met(s) && !s.over) return met(s).flee(s);
   const c = foe(s);
   if (!c || s.over) return false;
   const f = formOf(s, c),
@@ -336,6 +348,7 @@ function stepCreatures(s) {
   if (s.over) return;
   const p = s.player;
   for (const c of s.creatures) {
+    if (STEPPERS.some((f) => f(s, c))) continue;
     const sp = spOf(s, c);
     if (c.cool > 0) c.cool--;
     let d = Math.max(Math.abs(c.x - p.x), Math.abs(c.y - p.y));
@@ -401,6 +414,7 @@ export {
   strike,
   hurt,
   enemyTurn,
+  strikeBack,
   turn,
   attack,
   power,

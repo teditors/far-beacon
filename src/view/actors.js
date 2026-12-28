@@ -259,6 +259,9 @@ function track(g, mesh, o) {
       speed: Math.max(o.speed || 3, dist / (o.hurry || 3)),
       base: o.speed || 3,
       fight: !!o.fight,
+      stance: o.stance || null, // how a living creature stands (view/beasts.js)
+      watch: !!o.watch, // it keeps its eyes on you, and stays put
+      leap: o.leap ? { t: 0, kind: o.leap, reach: o.reach || 5 } : null, // it has just come at you
       pose: POSES[o.pose] || null,
       high: o.high || 0,
       hurt: o.hurt ? 1 : 0,
@@ -272,6 +275,12 @@ function track(g, mesh, o) {
     };
   if (from) {
     g.position.copy(from.pos);
+    if (o.within && dist > o.within) {
+      // you have met it: it comes the last few steps, not the whole way
+      g.position.lerp(to, 1 - o.within / dist);
+      if (a.ground) g.position.y = a.ground(g.position.x, g.position.z);
+      a.speed = Math.max(a.base, o.within / 1.2);
+    }
     // walking somewhere new: it turns that way and goes, rather than gliding backwards
   }
   g.rotation.y = a.yaw;
@@ -367,14 +376,15 @@ function animateActors(dt, px, pz, still) {
     } else {
       if (d > 0) g.position.copy(a.to);
       if (a.ground && d > 0) g.position.y = a.ground(g.position.x, g.position.z);
-      if (!a.roam || a.fight || Math.hypot(px - g.position.x, pz - g.position.z) < 12)
+      if (!a.roam || a.fight || a.watch || Math.hypot(px - g.position.x, pz - g.position.z) < 12)
         a.yaw += angDiff(a.yaw, a.roam ? Math.atan2(px - g.position.x, pz - g.position.z) : a.face) * Math.min(1, dt * 3);
       a.speed = Math.max(a.base * 0.4, a.speed * 0.98);
     }
     g.rotation.y = a.yaw;
     const pace = Math.min(1.6, a.speed / a.base);
-    a.swing += ((moving ? 0.45 + 0.25 * pace : a.fight ? 0.18 : 0) - a.swing) * Math.min(1, dt * 6);
-    a.phase += dt * (moving ? Math.min(a.speed, a.base * 1.8) * 2.4 : a.fight ? 5 : 1.2);
+    const st = a.stance;
+    a.swing += ((moving ? 0.45 + 0.25 * pace : a.fight ? 0.18 : st ? (st.pace || 0) * 0.6 : 0) - a.swing) * Math.min(1, dt * 6);
+    a.phase += dt * (moving ? Math.min(a.speed, a.base * 1.8) * 2.4 : a.fight ? 5 : st && st.pace ? 3 : 1.2);
     const u = a.u,
       t = clock + a.seed;
     u.aPhase.value = a.phase;
@@ -413,7 +423,7 @@ function animateActors(dt, px, pz, still) {
         if (u.aBlink) u.aBlink.value = 1;
       }
     }
-    u.aTail.value = Math.sin(t * (a.fight || moving ? 9 : 4)) * 0.35;
+    u.aTail.value = Math.sin(t * (st && st.tail && !moving ? st.tail : a.fight || moving ? 9 : 4)) * 0.35;
     // breath when standing; a bob in the stride when walking; a crouch and lunge in a fight; a flinch when hurt
     let bob = moving ? Math.abs(Math.sin(a.phase)) * 0.07 : Math.sin(t * 1.8) * 0.012;
     if (a.mesh.userData.actor.kind === 'wight') bob += 0.25 + Math.sin(t * 1.3) * 0.12;
@@ -430,6 +440,32 @@ function animateActors(dt, px, pz, still) {
       lean += l * 0.25;
       u.aArm.value = 0.6 + l * 1.2;
     } else u.aArm.value += (0 - u.aArm.value) * Math.min(1, dt * 4);
+    let sway = 0,
+      tilt = 0;
+    if (st && !moving) {
+      // how it stands says how it feels
+      a.settled = Math.min(1, (a.settled || 0) + dt * 3);
+      const k = a.settled;
+      bob -= (st.low || 0) * k;
+      lean += (st.lean || 0) * k;
+      if (!still) {
+        if (st.shake) bob += Math.sin(t * 38) * 0.008 * st.shake;
+        if (st.sway) sway = Math.sin(t * 1.4) * st.sway * k;
+        if (st.tilt) tilt = Math.sin(t * 0.9) * st.tilt * k;
+      }
+    }
+    if (a.leap && !moving && !still) {
+      // once: up, at you, and back; a bluff stops short
+      a.leap.t += dt * 1.9;
+      const q = a.leap.t;
+      if (q >= 1) a.leap = null;
+      else {
+        const l = Math.sin(q * Math.PI);
+        fwd += l * Math.max(0.8, (a.leap.reach - 1.6) * (a.leap.kind === 'bluff' ? 0.55 : 0.95));
+        bob += l * (a.leap.kind === 'bluff' ? 0.1 : 0.75);
+        lean -= Math.cos(q * Math.PI) * 0.35;
+      }
+    }
     if (a.hurt > 0) {
       a.hurt = Math.max(0, a.hurt - dt * 2.5);
       lean -= a.hurt * 0.35;
@@ -443,7 +479,8 @@ function animateActors(dt, px, pz, still) {
       continue;
     }
     if (a.high && !moving) bob += (a.high - 0.82 * a.mesh.scale.y) * u.aPose.value.x; // down onto the seat
-    a.mesh.position.set(0, bob, fwd);
+    a.mesh.position.set(sway, bob, fwd);
+    a.mesh.rotation.z = tilt;
     if (a.lies && !a.fight) {
       const l = a.lies,
         q = g.position;
@@ -456,7 +493,7 @@ function animateActors(dt, px, pz, still) {
         (l.x = q.x), (l.z = q.z), (l.yaw = a.yaw);
       }
       lean += l.p;
-      a.mesh.rotation.z = l.r;
+      a.mesh.rotation.z = l.r + tilt;
     }
     a.mesh.rotation.x = lean;
     if (a.key) keep.set(a.key, { pos: g.position.clone(), yaw: a.yaw, phase: a.phase });

@@ -1,6 +1,7 @@
 # Measures what the phone budget cares about, in a real (software-rendered) browser: how long it takes to build the
 # land around the player, how many draw calls and triangles a frame takes, and the frame time looking across the land.
 # Usage: python3 tools/bench.py [quality ...]   e.g. python3 tools/bench.py low medium high medium-plain
+# `only` leaves the general part out, for one of the others alone: python3 tools/bench.py low medium herd only
 # (a quality ending in -plain is that quality without the sky, the ground's grain and the weather)
 # Set CHROME=/path/to/chrome to use a particular browser. Numbers on a software renderer are slow but comparable.
 import asyncio, json, os, sys
@@ -8,7 +9,7 @@ from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THREE = os.path.join(ROOT, 'node_modules/three/build/three.min.js')
 SEEDS = [11, 222, 3333]
-QUALS = [a for a in sys.argv[1:] if not a.startswith('-') and a not in ('places', 'rooms', 'streets')] or ['default']
+QUALS = [a for a in sys.argv[1:] if not a.startswith('-') and a not in ('places', 'rooms', 'streets', 'herd', 'only')] or ['default']
 # `places`: also measure the new kinds of place (commission 4), each reached by god mode on Medium:
 # a dungeon level, a floating castle, the open sea, a place under it, and another world
 PLACES = [
@@ -29,7 +30,7 @@ async def main():
         await pg.goto('file://' + os.environ.get('PAGE', os.path.join(ROOT, 'dist/index.html'))); await pg.wait_for_timeout(1500)
         await pg.evaluate("()=>window.__g.autoQuality(false)")  # software drawing is slow: no stepping down
         out = {}
-        for q in QUALS:
+        for q in [] if 'only' in sys.argv else QUALS:
             rows = []
             for seed in SEEDS:
                 r = await pg.evaluate("""async ([seed, q]) => {
@@ -100,6 +101,30 @@ async def main():
                       return { build: Math.round(build), calls, tris, own, ownTris: Math.round(ownTris), things, frame: +(dts.reduce((a, b) => a + b, 0) / dts.length).toFixed(1) };
                     }""", [q, n])
                     print('%-8s %-6s frame: calls %4d  triangles %7d  %6.1f ms | the room: %3d things, %2d draw calls, %6d triangles' % (q, label, r['calls'], r['tris'], r['frame'], r['things'], r['own'], r['ownTris']))
+        # `herd` (commission 12): three worlds with a pack a tile away in broad day, looked at, turning a little
+        if 'herd' in sys.argv:
+            for q in QUALS:
+                rows = []
+                for seed in [2, 10, 22]:
+                    rows.append(await pg.evaluate("""async ([q, seed]) => {
+                      const g = window.__g, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+                      if (q !== 'default') g.setQuality(q); g.newWorld(seed);
+                      document.querySelectorAll('#modal-close').forEach((b) => b.click());
+                      const S = g.S; S.time = 6 * 60; S.weather.storm = false; S.weather.changeAt = 1e9;
+                      const c = S.creatures.find((c) => S.species[c.sp].form === 'hound' && !c.key);
+                      for (let d = 0; d < 36; d++) { const x = S.player.x + (d % 6) - 3, y = S.player.y + Math.floor(d / 6) - 3;
+                        if ((x !== S.player.x || y !== S.player.y) && Rules.passable(S, x, y)) { c.x = x; c.y = y; if (Math.abs(x - S.player.x) <= 1 && Math.abs(y - S.player.y) <= 1) break; } }
+                      c.n = 3; c.on = { m: 'wary', t: S.time }; c.den = [c.x, c.y]; c.ep = [{ tr: [[S.time, c.x, c.y]] }]; // ignored before v0.23
+                      const t0 = performance.now(); g.refresh(); const build = performance.now() - t0;
+                      const yaw = Math.atan2(-(c.x - S.player.x), -(c.y - S.player.y)); g.P.yaw = yaw; g.P.pitch = -0.08; await wait(400);
+                      const info = g.renderer.info.render, calls = info.calls, tris = info.triangles;
+                      const dts = []; let last = performance.now(), k = 0;
+                      await new Promise((res) => { const f = (now) => { dts.push(now - last); last = now; g.P.yaw = yaw + 0.3 * Math.sin(k++ * 0.1); if (dts.length < 64) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+                      dts.shift(); dts.sort((a, b) => a - b);
+                      return { build, calls, tris, frame: dts[dts.length >> 1] };
+                    }""", [q, seed]))
+                avg = lambda k: sum(r[k] for r in rows) / len(rows)
+                print('%-8s a pack: refresh %5.1f ms  calls %4.0f  triangles %7.0f  frame %6.1f ms (the middle one)' % (q, avg('build'), avg('calls'), avg('tris'), avg('frame')))
         # `streets` (commission 11): the middle of three towns with their people about, in the morning, turning slowly
         if 'streets' in sys.argv:
             for q in QUALS:

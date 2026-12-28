@@ -218,7 +218,19 @@ function step(s, t) {
     const hostile = s.creatures.some(
       (c) => c.seen && !c.bound && s.species[c.sp].rare !== 'docile' && c.x === o.x && c.y === o.y && !(t.id && c.id === t.id),
     );
-    o.score = dist(o, t) * 20 + mc.mins + (hostile ? 400 : 0) + (trail.includes(o.y * W + o.x) ? +(process.env.TP || 70) : 0);
+    // it keeps clear of what it can see (C12), unless it is one that only hits
+    const near =
+      !BRAWL && !out(o)
+        ? s.creatures.filter(
+            (c) =>
+              R.livesWild(s, c) &&
+              !(t.id && c.id === t.id) &&
+              Math.max(Math.abs(c.x - o.x), Math.abs(c.y - o.y)) <= 1 &&
+              R.canSee(s, c),
+          ).length
+        : 0;
+    o.score =
+      near * 45 + dist(o, t) * 20 + mc.mins + (hostile ? 400 : 0) + (trail.includes(o.y * W + o.x) ? +(process.env.TP || 70) : 0);
   }
   trail.push(p.y * W + p.x);
   if (trail.length > 10) trail.shift();
@@ -374,8 +386,24 @@ function maintain(s, stats) {
 // can read and uses what is written about guardians. It never goes far for any of it. KNOW=1: it can read from the start,
 // to see what reading is worth when learning costs nothing.
 const READ = process.env.READ ? require('./reader') : null;
+// A meeting with a creature (C12): the thoughtful bot presses the best of the buttons it is shown, and binds its wounds when
+// there is room to. BRAWL=1: a bot that always attacks, to see what thinking is worth.
+const BRAWL = !!process.env.BRAWL;
+function meeting(s, stats) {
+  let g = 0;
+  stats.meets = (stats.meets || 0) + 1;
+  while (s.combat && !s.over && g++ < 80) {
+    if (BRAWL) {
+      R.attack(s);
+      continue;
+    }
+    const a = R.actions(s)[0];
+    if (!R[a.id](s, a.arg)) R.attack(s);
+  }
+}
 function fight(s, stats) {
   let g = 0;
+  if (s.combat.enc) return meeting(s, stats);
   while (s.combat && !s.over && g++ < 80) {
     const p = s.player,
       a = R.actions(s).map((x) => x.id),
@@ -627,6 +655,7 @@ function play(seed) {
       if (s.over.won) break;
       stats.deaths.push({
         cause: s.over.cause + (s.over.by ? ':' + s.over.by : ''),
+        how: s.over.by,
         day: R.clock(s).day,
         goal: R.objective(s).text,
         cls: s.char.cls,
@@ -872,6 +901,7 @@ for (let i = 1; i <= N; i++) {
   if (Date.now() - t0 > 3000) console.log('slow seed', i * 13 + 5, Date.now() - t0);
 }
 const won = res.filter((r) => r.won);
+const sumOf = (k) => res.reduce((a, r) => a + (r[k] || 0), 0);
 console.log(
   'won',
   won.length,
@@ -951,6 +981,12 @@ if (READ) {
     sum('scared'),
   );
 }
+console.log(
+  'meetings',
+  sumOf('meets'),
+  ' slain by hounds',
+  res.reduce((a, r) => a + r.deaths.filter((d) => /hound/i.test(d.how || '')).length, 0),
+);
 console.log('noLight runs', res.filter((r) => r.noLight).length);
 // DEATHS=1 lists every world's deaths: where each traveller was going, and what killed them
 if (process.env.DEATHS)

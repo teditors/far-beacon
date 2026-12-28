@@ -168,7 +168,7 @@ async def main():
         await goto('exit'); await press('Climb out'); steps.append('climb out')
         assert await pg.evaluate("()=>Rules.inOverworld(window.__g.S)"), 'did not climb out'
         # a fight: put a hostile creature on the next tile east and walk into it
-        await pg.evaluate("()=>{const g=window.__g,S=g.S;const c=S.creatures.find(c=>S.species[c.sp].rare!=='docile'&&!c.bound);if(!c)return;S.player.x=Math.min(34,Math.max(1,S.player.x));c.x=S.player.x+1;c.y=S.player.y;c.cool=0;S.player.hp=S.player.hpMax=200;g.P.x=(S.player.x+0.5)*28-504;g.P.z=(S.player.y+0.5)*28-504;g.P.yaw=-Math.PI/2;}")
+        await pg.evaluate("()=>{const g=window.__g,S=g.S;const old=S.creatures.find(c=>S.species[c.sp].rare!=='docile'&&!c.bound&&!Rules.livesWild(S,c));if(!old)S.off.beasts=S.off.encounters=true;const c=old||S.creatures.find(c=>S.species[c.sp].rare!=='docile'&&!c.bound);if(!c)return;S.player.x=Math.min(34,Math.max(1,S.player.x));c.x=S.player.x+1;c.y=S.player.y;c.cool=0;S.player.hp=S.player.hpMax=200;g.P.x=(S.player.x+0.5)*28-504;g.P.z=(S.player.y+0.5)*28-504;g.P.yaw=-Math.PI/2;}")
         await pg.keyboard.down('w')
         for _ in range(60):
             await pg.wait_for_timeout(250)
@@ -181,6 +181,23 @@ async def main():
             await pg.locator('#actions button', has_text='Attack').click(); fought += 1; await pg.wait_for_timeout(40)
         steps.append('fight(%d turns)' % fought)
         await shot('4-after-fight')
+        # a meeting (C12), if this land has hounds: the panel and four large buttons, all on the screen and none over another
+        met = await pg.evaluate("""()=>{const g=window.__g,S=g.S;delete S.off.beasts;delete S.off.encounters;if(S.over||S.combat)return 'not free';const c=S.creatures.find(c=>Rules.livesWild(S,c));if(!c)return 'no hounds here';
+          S.player.x=c.x;S.player.y=c.y;S.player.hp=S.player.hpMax=200;Rules.startMeeting(S,c);g.refresh();return ''}""")
+        if met: steps.append('meeting (' + met + ')')
+        else:
+            await pg.wait_for_timeout(300)
+            box = await pg.evaluate("""()=>{const r=(e)=>{const b=e.getBoundingClientRect();return [b.left,b.top,b.right,b.bottom]},f=r(document.getElementById('fight')),b=[...document.querySelectorAll('#actions .act:not(.wide)')].map(r);
+              return {f,b,tell:document.getElementById('foe-tell').textContent,h:innerHeight,w:innerWidth}}""")
+            assert box['tell'] and 2 <= len(box['b']) <= 4, 'the meeting panel is not right: %r' % box
+            assert all(x[3] - x[1] >= 56 and x[0] >= 0 and x[2] <= box['w'] and x[3] <= box['h'] and x[1] >= box['f'][3] for x in box['b']), 'the buttons of a meeting do not fit: %r' % box
+            await shot('4-meeting')
+            await pg.click('#actions .act.wide'); await pg.wait_for_timeout(60); await pg.click('#actions .act.wide')
+            for i in range(40):
+                if not await pg.evaluate("()=>!!window.__g.S.combat"): break
+                await pg.locator('#actions .act').first.click(); await pg.wait_for_timeout(40)
+            assert not await pg.evaluate("()=>!!window.__g.S.combat||document.body.classList.contains('meeting')&&!window.__g.S.over"), 'a meeting did not end'
+            steps.append('meeting (%d turns)' % i)
         # walk east off the edge of the home region into the next one, then look at the world map
         await pg.evaluate("()=>{const g=window.__g,S=g.S;Rules.travelTo(S,'overworld',18,18);g.refresh();S.combat=null;S.creatures.length=0;S.player.stamina=100;S.player.items=S.player.items.filter(i=>i.eq);S.player.water=Math.min(4,Rules.waterCap(S));document.getElementById('modal').hidden=true;}")
         crossed = False

@@ -1,0 +1,211 @@
+// Meetings by the thousand (commission 12): ordinary travellers put before ordinary creatures, all over the land, at every
+// hour. Two of them: one always attacks, the other presses the best of the buttons it is shown (and `old` always attacks in the old fight). Prints who dies of it,
+// which answers are used and how they turn out, by the creature's mood and by the ground, and whether the odds told in
+// words are the odds. Usage: node tests/meets.js [meetings]. `--check` fails if what must hold does not.
+const { Rules: R } = require('./lib');
+const N = +process.argv.find((a) => /^\d+$/.test(a)) || 2400,
+  CHECK = process.argv.includes('--check');
+let a0 = 777;
+const rnd = () => {
+  a0 = (a0 + 0x6d2b79f5) | 0;
+  let t = Math.imul(a0 ^ (a0 >>> 15), a0 | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+Math.random = rnd;
+const tally = {},
+  bump = (t, k, ok) => {
+    const o = (tally[t] = tally[t] || {}),
+      q = (o[k] = o[k] || [0, 0]);
+    q[0]++;
+    if (ok) q[1]++;
+  };
+// The same meeting for each bot: a world, a traveller, a creature beside them, an hour, a store of odds and ends.
+// Worlds are slow to make and meetings quick, so a few dozen worlds serve for all: only what a meeting can change is put
+// back between them.
+const WORLDS = new Map(),
+  CHANGES = Object.keys(R.newGame(1)).filter(
+    (k) => !['terrain', 'elev', 'sites', 'road', 'seen', 'areas', 'world', 'towns', 'town', 'tun'].includes(k),
+  ),
+  keep = (s) =>
+    JSON.stringify(Object.fromEntries(CHANGES.concat('wild', 'lightUntil').map((k) => [k, s[k] === undefined ? null : s[k]]))),
+  putBack = (s, text) => {
+    const o = JSON.parse(text);
+    for (const k in o)
+      if (o[k] === null && ['wild', 'lightUntil', 'combat'].includes(k)) delete s[k];
+      else s[k] = o[k];
+  };
+function setUp(k) {
+  const w = 1 + (k % 36) * 7;
+  if (!WORLDS.has(w)) {
+    const s0 = R.newGame(w);
+    WORLDS.set(w, { s: s0, text: keep(s0) });
+  }
+  const s = WORLDS.get(w).s;
+  putBack(s, WORLDS.get(w).text);
+  if (k % 3) R.setCharacter(s, R.makeChar(rnd, s));
+  const hounds = s.creatures.filter((c) => R.livesWild(s, c));
+  if (!hounds.length) return null;
+  const c = hounds[k % hounds.length],
+    p = s.player;
+  s.time = Math.floor(rnd() * 6 * 1440);
+  s.weather.storm = rnd() < 0.12;
+  s.weather.changeAt = s.time + 600;
+  p.level = 1 + Math.floor(rnd() * 3);
+  for (let l = 1; l < p.level; l++) p.hpMax += 5;
+  p.hp = Math.max(1, Math.round(p.hpMax * (0.5 + 0.5 * rnd())));
+  p.stamina = 30 + rnd() * 70;
+  p.fuel = Math.floor(rnd() * 4);
+  p.water = 2 + rnd() * 3;
+  p.mats = rnd() < 0.3 ? { bone: 1 } : {};
+  if (rnd() < 0.3) p.items.push(R.makeItem(s, 'salve', null, null, true));
+  if (rnd() < 0.4) p.items.push(R.makeItem(s, 'cloak', null, null, true));
+  for (let g = 0; g < 200; g++) {
+    p.x = 2 + Math.floor(rnd() * 32);
+    p.y = 2 + Math.floor(rnd() * 32);
+    if (R.passable(s, p.x, p.y) && !s.sites[p.y * R.W + p.x]) break;
+  }
+  c.den = c.den || [c.x, c.y];
+  c.x = p.x;
+  c.y = p.y;
+  return { s, c };
+}
+let current = null;
+R.on('answered', (s, d) => {
+  if (!current) return;
+  bump('answer', d.id, d.ok);
+  bump('odds', R.C.encounters.odds.find(([at]) => d.chance >= at)[1], d.ok);
+  tally.exact = tally.exact || [0, 0];
+  tally.exact[0] += d.chance;
+  tally.exact[1] += d.ok ? 1 : 0;
+  bump('mood ' + d.m, d.id, d.ok);
+  bump('why ' + d.why, d.id, d.ok);
+  bump(
+    'ground ' + ['plain', 'hill', 'mountain', 'forest', 'river', 'special'][s.terrain[s.player.y * R.W + s.player.x]],
+    d.id,
+    d.ok,
+  );
+});
+R.on('metEnd', (s, d) => current && bump('end', d.how, true));
+function play(s, bot) {
+  let turns = 0;
+  const lines = [];
+  while (s.combat && !s.over && turns++ < 60) {
+    const acts = R.actions(s);
+    if (!acts.length) throw new Error('nothing to do in a meeting');
+    if (bot !== 'think') {
+      R.attack(s);
+      continue;
+    }
+    const pick = acts[0];
+    lines.push(pick.label);
+    if (!R[pick.id](s, pick.arg)) throw new Error('a button that does nothing: ' + pick.label);
+  }
+  return { turns, lines };
+}
+const res = {
+  old: { n: 0, dead: 0, turns: 0, hurt: 0, wounds: 0 },
+  brawl: { n: 0, dead: 0, turns: 0, hurt: 0, wounds: 0 },
+  think: { n: 0, dead: 0, turns: 0, hurt: 0, wounds: 0 },
+};
+const by = {}; // the thoughtful one, by the mood it met
+const whole = {
+  old: [0, 0],
+  brawl: [0, 0],
+  think: [0, 0],
+};
+for (let k = 0; k < N; k++) {
+  const m = setUp(k);
+  if (!m) continue;
+  const text = keep(m.s),
+    cid = m.c.id,
+    s = m.s;
+  for (const bot of ['old', 'brawl', 'think']) {
+    putBack(s, text);
+    s.off.encounters = bot === 'old';
+    const c = s.creatures.find((q) => q.id === cid);
+    c.x = s.player.x;
+    c.y = s.player.y;
+    const hp = s.player.hp,
+      well = hp >= s.player.hpMax * 0.9;
+    R.startMeeting(s, c);
+    if (!s.combat || !s.combat.enc !== (bot === 'old')) throw new Error('no meeting began');
+    current = bot === 'think' ? 1 : null;
+    const m0 = s.combat.m;
+    const g = play(s, bot),
+      r = res[bot];
+    r.n++;
+    r.turns += g.turns;
+    r.dead += s.over ? 1 : 0;
+    r.hurt += Math.max(0, hp - s.player.hp) / s.player.hpMax;
+    r.wounds += (s.player.wounds || []).length;
+    if (bot === 'think') {
+      const w = (by[m0] = by[m0] || [0, 0, 0]);
+      w[0]++;
+      w[1] += s.over ? 1 : 0;
+      w[2] += Math.max(0, hp - s.player.hp) / s.player.hpMax;
+    }
+    if (well) whole[bot][0]++, (whole[bot][1] += s.over ? 1 : 0);
+    if (g.turns >= 60) throw new Error('a meeting that never ends');
+  }
+}
+const pc = (a, b) => ((100 * a) / Math.max(1, b)).toFixed(1) + '%';
+for (const b in res) {
+  const r = res[b];
+  console.log(
+    b.padEnd(6),
+    r.n +
+      ' meetings, dead ' +
+      pc(r.dead, r.n) +
+      ' (came whole: ' +
+      pc(whole[b][1], whole[b][0]) +
+      '), turns ' +
+      (r.turns / r.n).toFixed(1) +
+      ', health lost ' +
+      pc(r.hurt, r.n) +
+      ', wounds ' +
+      pc(r.wounds, r.n),
+  );
+}
+console.log(
+  'by mood met: ' +
+    Object.keys(by)
+      .map((k) => k + ' ' + by[k][0] + ', dead ' + pc(by[k][1], by[k][0]) + ', health lost ' + pc(by[k][2], by[k][0]))
+      .join('; '),
+);
+const show = (t, min) => {
+  const o = tally[t] || {},
+    sum = Object.values(o).reduce((a, q) => a + q[0], 0);
+  console.log(
+    t.padEnd(16) +
+      Object.keys(o)
+        .sort((a, b) => o[b][0] - o[a][0])
+        .filter((k) => o[k][0] >= (min || 0.03) * sum)
+        .map((k) => k + ' ' + Math.round((100 * o[k][0]) / sum) + '% (' + Math.round((100 * o[k][1]) / o[k][0]) + ')')
+        .join('  '),
+  );
+};
+console.log('of the thoughtful one: share of its choices (how often it worked)');
+for (const t of Object.keys(tally).sort()) if (t !== 'exact') show(t);
+if (CHECK) {
+  const errs = [],
+    odds = R.C.encounters.odds;
+  odds.forEach(([at, w], i) => {
+    const q = (tally.odds || {})[w],
+      top = i ? odds[i - 1][0] : 1;
+    if (!q || q[0] < 60) return;
+    const got = q[1] / q[0],
+      slack = 2.6 * Math.sqrt(0.25 / q[0]);
+    if (got < at - slack || got > top + slack) errs.push('"' + w + '" came true ' + pc(q[1], q[0]) + ' of ' + q[0]);
+  });
+  if (res.think.dead * 2 > res.brawl.dead)
+    errs.push('thinking does not beat hitting: ' + res.think.dead + ' dead against ' + res.brawl.dead);
+  const o = tally.answer,
+    sum = Object.values(o).reduce((a, q) => a + q[0], 0);
+  for (const k in o) if (o[k][0] > sum * 0.4) errs.push('one answer for everything: ' + k + ', ' + pc(o[k][0], sum));
+  if (errs.length) {
+    console.log('meetings problems:\n  ' + errs.join('\n  '));
+    process.exit(1);
+  }
+  console.log('meetings ok');
+}

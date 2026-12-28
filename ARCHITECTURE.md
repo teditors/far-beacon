@@ -29,6 +29,8 @@ src/
     map.js        questions about the map: where you are, what you can see
     actions.js    everything the player does outside a fight
     combat.js     creatures and turn-based fights
+    beasts.js     creatures with days of their own, and the signs they leave
+    encounters.js meetings: what a creature is about to do, and your answers
     quest.js      the rolled quest, the town, the locked place
     character.js  rolling characters, setting out, the next traveller
     civ.js        the lost people's traits
@@ -239,6 +241,34 @@ chance. The rules only say which theme a world wears and turn text into it; the 
   down by turning the whole figure.
 - `LAST_ACTIONS` (hooks.js): `(s, list) => list`, a last look at the buttons when all are gathered, to take some away.
 
+## Living creatures, and meetings with them (commission 12)
+
+Two pieces, each on trial with its switch. So far both cover the hound; a form without an entry in the content below waits
+where it was put and is fought in the old way, and so do the great beasts, guardians and a trouble's foes (`kindOf`).
+
+**Creatures** (`content/beasts.js`, `rules/beasts.js`, switch `beasts`)
+- *Nothing runs while you are away.* `whereBeast(s, area, c, t)` works out where a creature is at any time from the seed, the
+  clock and what you have done to it: its habit gives a day's stops (den, water, hunt), and it walks the shortest way
+  between them. `placeBeasts` puts those near you there after each thing you do.
+- *Signs cannot be false.* A print is asked for, not stored: `signsAt(s, x, y)` looks at where each creature has been in the
+  last day and a half (`tracksOf`), how long that ground keeps a print (`holds`), and when a storm last washed it (`s.wild.rain`).
+- *When it notices you* (`senses`: sight, hearing, and scent on the wind), its mood comes from its reason that day (`whyOf`).
+  From then on where it goes is written down in `c.ep`, so the same function still answers for its past.
+- What you have learned of a kind is in `s.wild.know`, by the species' name; prints you have read are in `s.wild.marks`.
+
+**Meetings** (`content/encounters.js`, `rules/encounters.js`, switch `encounters`)
+- A meeting is `s.combat` with `enc` set, so everything that asks whether there is a fight still gets its answer. `combat.js`
+  asks each of `MEETINGS` (hooks.js) whether it takes a fight on; none does, and it is the old fight.
+- **The one rule:** the creature shows what it is about to do (`act`). If your answer works, that does not happen. A blow
+  lands or not, and it does it all the same.
+- `chanceOf` gives one chance, used both for the words on the button and for the throw. `meetActions` sorts the answers by
+  chance and worth: the first four are shown, the rest have `more`.
+- To add an answer, an act, a mood or a wound: an entry in the content. To bring in another form: an entry in `kinds` of
+  both files.
+
+The view asks `meetView(s)` for the panel, and `view/beasts.js` turns mood and act into a stance (how low, which way it
+leans, whether it shakes), the colour of the eyes, and the prints on the ground (one instanced mesh, none on Fallback).
+
 ## The look (commission 6)
 
 The art direction is in `ART.md`. What a place looks like is content (`content/looks.js`): layers of palette and style
@@ -425,6 +455,8 @@ node tools/check.js          everything, including a 40-world playtest and the b
 | quest.js | every rolled quest shape can actually be completed |
 | explore.js | random play in every kind of place (reached by god mode) in worlds made to have everything, pressing every button and opening every dialog, saving and loading: catches anything the screen could trip over |
 | c4.test.js | commission 4: god mode, world settings, dungeons, packed maps, the sky, the sea, other worlds, and each trouble that goes below, above, under or beyond followed by its route to the end |
+| beasts.test.js | commission 12: every print is where a creature really was, none jumps, what one shows is what it does, no meeting kills from full health at a blow or leaves no way out, saves keep a meeting |
+| meets.js | thousands of meetings: a bot that always strikes against one that reads the creature. `--check` fails if thinking does not pay, if one answer is best for everything, or if the odds in words are not the odds |
 | playtest.js | a bot plays honestly and reports win rate and causes of death; a balance thermometer, not a pass or fail |
 | smoke.py | the built page in a real browser: create, walk, panels, town, a fight, reload, with no page errors |
 

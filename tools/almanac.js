@@ -240,6 +240,90 @@ section('Creatures', ['creature'], () => {
   );
 });
 
+section('How creatures live', ['beasts'], () => {
+  const B = C.beasts,
+    clockAt = (h) => String(Math.floor(h)).padStart(2, '0') + ':' + (h % 1 ? '30' : '00');
+  line(
+    'Commission 12. The forms below keep a day of their own: where one is at any hour follows from the world, the clock and what you did to it, and its prints lie where it went. ' +
+      'It may see, hear or smell you (the wind carries your smell), and what it does then comes from its reason that day.',
+  );
+  line();
+  table(
+    ['Form', 'Days it may keep', 'Together', 'Tiles an hour', 'From its den', 'Sees, hears, smells (tiles)'],
+    Object.keys(B.kinds).map((k) => {
+      const q = B.kinds[k];
+      return [k, q.habits.join(', '), q.pack.join(' to '), q.pace, q.range, [q.sight, q.hear, q.scent].join(', ')];
+    }),
+  );
+  table(
+    ['Day', 'What it is like', 'Its stops'],
+    Object.keys(B.habits).map((k) => [k, B.habits[k].text, B.habits[k].stops.map((q) => clockAt(q[0]) + ' ' + q[2]).join(', ')]),
+  );
+  table(
+    [
+      'Reason',
+      'Mood when it notices you',
+      'How set on it (more is harder to turn)',
+      'What watching it shows',
+      'Tempers (weight)',
+    ],
+    Object.keys(B.reasons).map((k) => [
+      k,
+      B.moods[B.reasons[k].mood].word,
+      B.reasons[k].will,
+      B.reasons[k].text,
+      Object.keys(B.whys)
+        .filter((t) => B.whys[t][k])
+        .map((t) => t + ' ' + B.whys[t][k])
+        .join(', '),
+    ]),
+  );
+  table(
+    ['Ground', 'Keeps a print (hours)'],
+    Object.keys(B.holds).map((k) => [k, B.holds[k]]),
+  );
+});
+
+section('Meetings with creatures', ['encounters'], () => {
+  const E = C.encounters,
+    plain = (t) =>
+      t
+        .replace(/\{(\w+)\}/g, 'your $1')
+        .replace('your food', 'food')
+        .replace('your door', 'a door or cave')
+        .replace('your metal', 'metal'),
+    pct = (v) => Math.round(v * 100) + '%';
+  line(
+    'Commission 12. A meeting starts at a distance. The creature shows what it is about to do; if your answer works, that does not happen. A blow lands or not, and it does it all the same. ' +
+      'The four best answers for the moment are shown first, the rest under More.',
+  );
+  line();
+  table(
+    ['Answer', 'Base chance', 'Distances', 'Cost or need', 'If it works'],
+    E.answers.map((a) => [
+      plain(a.label),
+      pct(a.base) + (a.fear ? ' (sure on those that fear it)' : ''),
+      (a.gaps || [1, 2, 3, 4]).join(', '),
+      [a.cls && 'a ' + a.cls, a.hint && plain(a.hint), a.needs && !a.hint && plain('needs ' + a.needs)]
+        .filter(Boolean)
+        .join(', '),
+      plain(a.yes.text),
+    ]),
+  );
+  table(
+    ['It is about to', 'How it shows', 'If you do not stop it'],
+    Object.keys(E.acts).map((k) => [k, E.acts[k].text, E.acts[k].said]),
+  );
+  table(
+    ['Words for the odds', 'At least'],
+    E.odds.map(([at, w]) => [w, pct(at)]),
+  );
+  table(
+    ['Wound', 'What it does'],
+    ['leg', 'arm'].map((k) => [E.wounds[k].name, E.wounds[k].text]),
+  );
+});
+
 section('Items', ['bases', 'value', 'flasks', 'affixes'], () => {
   line(
     'An item is a base, up to one prefix and one suffix, and sometimes a lost people\'s mark. "Weight" is how often it turns up.',

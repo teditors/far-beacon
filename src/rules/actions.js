@@ -39,7 +39,7 @@ import {
 } from './areas.js';
 import { carryCap, stat, waterCap } from './stats.js';
 import { advance } from './systems.js';
-import { ACTIONS as ACTION_HOOKS, COSTS, LAST_ACTIONS, MOVES } from './hooks.js';
+import { ACTIONS as ACTION_HOOKS, COSTS, LAST_ACTIONS, MEETINGS, MOVES } from './hooks.js';
 
 /* Actions */
 // How much foul water hurts you: not at all if something makes you safe from it.
@@ -658,6 +658,7 @@ function useItem(s, id) {
     (use.stamina || 0) < -5 ? 'bad' : 'good',
   );
   p.items.splice(i, 1);
+  emit(s, 'usedItem', it.base);
   if (s.combat) {
     s.combat.round++;
     enemyTurn(s);
@@ -717,6 +718,7 @@ function actions(s) {
     st = siteHere(s),
     p = s.player,
     cap = waterCap(s);
+  if (s.combat && s.combat.enc) return MEETINGS[0].actions(s);
   if (s.combat) {
     const w = weaponOf(s),
       cl = s.char.cls;

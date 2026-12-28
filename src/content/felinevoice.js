@@ -7,6 +7,47 @@
            The view picks one (view/catpov.js); the rules never see them. */
 export default {
   lines: [
+    // meetings with creatures (C12)
+    [
+      'You leave the (.+) its ground, and are back where you came from\\.',
+      'You let the $1 keep its patch. You did not want it. You are back where you started, which was your plan.',
+    ],
+    [
+      'Hounds have days of their own: some sleep till dusk, some hunt at first light, and all of them go to water\\. Their prints on the ground show where they went and how long ago, and the wind in the top panel carries your smell away from you or to them\\. When you meet one, the large words say what it is about to do\\. Pick an answer: if it works, that does not happen\\. Backing away, food, fire, noise, a tree or a stream can end a meeting as well as a blow can, and teach you as much\\.',
+      'Woofers have days of their own: some nap till dusk, some prowl at first light, and all of them go to the bowl. Their paw prints show where they went and how long ago, and the breeze in the top panel carries your smell (lovely) away from you or to them. When you meet one, the large words say what it is about to do. Pick an answer: if it works, that does not happen. Leaving backwards, a snack, the glow, yowling, the curtains or even the BATH can end it as well as a bap can, and you will be just as smug.',
+    ],
+    ['You go back a step at a time, and it lets you\\.', 'You leave, one paw at a time, looking at something else. It lets you.'],
+    ['You go back a step, and it comes with you\\.', 'You take one paw back. It takes one paw forward. Rude.'],
+    [
+      'You make yourself as big as you can and roar at it\\. It thinks again\\.',
+      'You go FLOOF and yowl like a kettle. It thinks again.',
+    ],
+    ['You shout and wave\\. It is not impressed\\.', 'You floof. It has seen bigger floof.'],
+    [
+      'You throw (.+)\\. It stops, smells it, and forgets you\\.',
+      'You push $1 off the edge. It stops, sniffs it, and forgets you exist.',
+    ],
+    ['You throw (.+)\\. It steps over it\\.', 'You push $1 at it. It steps over it. Who steps over food?'],
+    [
+      'You swing the flame between you\\. It gives ground, its eyes on the fire\\.',
+      'You swing the glow about. It backs off, following the dot with its eyes.',
+    ],
+    ['You run until you cannot hear it any more\\.', 'Zoomies. All of them. You stop when you forget why.'],
+    ['You run, and it runs\\. It is better at it\\.', 'You zoom, and it zooms. Its zoomies are better.'],
+    [
+      'You are up among the branches before it gets there\\.',
+      'You are up the curtains before it gets there. Nobody can make you come down.',
+    ],
+    ['The bough breaks and you are down again\\.', 'The curtain rail gives. You meant to do that.'],
+    ['You wade in to the waist and out on the far side\\.', 'You go through the bath. The BATH. We shall never speak of it.'],
+    ['You do not move at all\\. It cannot make up its mind about you\\.', 'You loaf. It cannot tell if you are a cushion.'],
+    ['You step aside and it goes by you, all legs\\.', 'You ooze sideways and it goes by, all paws, into the skirting board.'],
+    ['You are there, and then you are not\\.', 'You are there, and then you are under the sofa. You are liquid.'],
+    ['The (.+) turns away\\. It has had enough of you\\.', 'The $1 turns away and washes, as if that was the plan. You win.'],
+    ['The (.+) carries it off\\. It will know you again\\.', 'The $1 carries it off, tail up. It will rub on you next time.'],
+    ['You have put the (.+) behind you\\. Keep moving\\.', 'The $1 is behind you. Keep trotting. Do not look bothered.'],
+    ['It springs\\.', 'POUNCE.'],
+    ['It rushes at you, and stops short with its teeth bare\\.', 'It charges, skids, and pretends the floor was slippery.'],
     // where the scratches and the townspeople meet (C11)
     [
       '(.+) looks into the fire and sings it low: "(.+)" Then: "My grandmother had it from hers\\. It goes with the shut door in the (.+), (.+) of the town\\."(.*)',

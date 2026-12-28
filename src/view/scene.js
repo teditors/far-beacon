@@ -23,6 +23,7 @@ import { blob, fire, pillar, water } from './fx.js';
 import { tent } from './props.js';
 import { addOutline } from './outline.js';
 import { drawPeople } from './residents.js';
+import { looksOf, meetingPlace, printsMesh } from './beasts.js';
 import { clearActors, creatureActor, markKilled, personActor, settleActors, shiftActors, track } from './actors.js';
 R.on('killed', (s, d) => d && d.c && markKilled(d.c.id));
 import { edged, kit, kitMat, linesOn } from './kit.js';
@@ -1120,6 +1121,13 @@ function drawArea(id, kind, nb, L) {
     return [x - FR.x, y - FR.y, z - FR.z];
   };
   const ground = (x, z) => V.terrain.height(x, z);
+  // where a creature's feet are: on the ground, on a bridge, on ice, or wading (as you do: run.js)
+  const land = V.base && V.terrain === V.base ? V.base : {},
+    wade = R.biomeOf(V.S).river.wet ? 0.5 : 0.03,
+    footing = indoor
+      ? ground
+      : (x, z) =>
+          Math.max(ground(x, z), land.waterAt ? land.waterAt(x, z) - wade : -Infinity, land.deck ? land.deck(x, z) : -Infinity);
   if (!indoor && !nb)
     for (const k in map.sites) {
       const st = map.sites[k];
@@ -1193,6 +1201,10 @@ function drawArea(id, kind, nb, L) {
       dynGroup.add(r);
     } else dynGroup.add(box(1.2, 1, 1.2, std(0x8a5a2b), x, y + 0.5, z));
   }
+  if (!nb && !indoor) {
+    const pm = printsMesh(V.S, at, ground); // where the beasts have gone (C12)
+    if (pm) dynGroup.add(pm);
+  }
   for (const c of map.creatures) {
     const fighting = current && V.S.combat && V.S.combat.cid === c.id;
     if (c.bound && !fighting) continue;
@@ -1205,10 +1217,19 @@ function drawArea(id, kind, nb, L) {
       g = new THREE.Group(),
       col = sp.rare === 'gilded' ? 0xd9a520 : sp.rare === 'docile' ? 0x7fae7a : R.biomeOf(V.S).creatureTint,
       k = (sp.rare === 'elder' ? 1.45 : 1) * (0.9 + c.tier * 0.12),
-      // its eyes tell its temper at a glance: red hunts you, orange guards its ground, yellow keeps to itself
+      wild = kind === 'region' ? looksOf(V.S, id, c) : null, // how it feels and stands (C12), if it lives that way
+      place = fighting ? meetingPlace(V.S) : null,
+      // its eyes tell its mood, or its temper, at a glance: red hunts you, orange guards its ground, yellow keeps to itself
       eye = new THREE.MeshBasicMaterial({
-        color:
-          sp.rare === 'docile' ? 0x9fe39f : sp.temper === 'hunter' ? 0xff3b2f : sp.temper === 'skittish' ? 0xffe06a : 0xff9a2a,
+        color: wild
+          ? wild.eye
+          : sp.rare === 'docile'
+            ? 0x9fe39f
+            : sp.temper === 'hunter'
+              ? 0xff3b2f
+              : sp.temper === 'skittish'
+                ? 0xffe06a
+                : 0xff9a2a,
         fog: false,
       });
     g.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form)));
@@ -1216,10 +1237,12 @@ function drawArea(id, kind, nb, L) {
     g.scale.setScalar(k * (sp.form === 'wight' ? 0.85 : 1.1));
     let x, y, z;
     if (fighting) {
-      x = P.x - Math.sin(P.yaw) * (indoor ? 3 : 7.5);
-      z = P.z - Math.cos(P.yaw) * (indoor ? 3 : 7.5);
-      P.pitch = 0;
-      y = ground(x, z);
+      const far = place ? place.d : indoor ? 3 : 7.5,
+        to = P.yaw + (place ? place.side : 0);
+      x = P.x - Math.sin(to) * far;
+      z = P.z - Math.cos(to) * far;
+      if (!place) P.pitch = 0; // in a meeting the eye goes to it (ui.js aimAt)
+      y = footing(x, z);
       g.rotation.y = P.yaw;
     } else {
       [x, y, z] = at(c.y * R.W + c.x, -4 * off, -5 * off);
@@ -1233,10 +1256,11 @@ function drawArea(id, kind, nb, L) {
         [0, 1.2],
         [0, -1.2],
       ])
-        y = Math.min(y, ground(x + ox, z + oz));
+        y = Math.min(y, footing(x + ox, z + oz));
     const long = sp.form === 'serpent' || sp.form === 'hound'; // a long body lies along the slope instead (actors.js)
-    if (long && !indoor) y = ground(x, z);
+    if (long && !indoor) y = footing(x, z);
     g.position.set(x, y, z);
+    if (place) V.meetY = y; // for the eye (ui.js aimAt)
     dynGroup.add(g);
     // walks from where it was drawn; in a fight it lunges, and flinches when hurt
     const hurt = HP.has(c.id) && c.hp < HP.get(c.id);
@@ -1244,17 +1268,47 @@ function drawArea(id, kind, nb, L) {
     track(g, g.children[0], {
       key: 'c:' + c.id,
       speed: 4.5,
-      fight: fighting,
+      fight: fighting && !place,
+      stance: wild && wild.stance,
+      leap: place && place.leap,
+      reach: place ? place.d : 0,
+      watch: !!place,
+      within: place ? 9 : 0,
       hurt,
-      roam: indoor ? 0.8 : 7,
+      roam: wild ? wild.roam : indoor ? 0.8 : 7,
       // outdoors its feet keep to the ground as it goes (the lowest point under its body, as when it stands)
       ground: indoor
         ? null
         : long
-          ? ground
-          : (gx, gz) => Math.min(ground(gx + 1.2, gz), ground(gx - 1.2, gz), ground(gx, gz + 1.2), ground(gx, gz - 1.2)),
+          ? footing
+          : (gx, gz) => Math.min(footing(gx + 1.2, gz), footing(gx - 1.2, gz), footing(gx, gz + 1.2), footing(gx, gz - 1.2)),
       lies: long && !indoor,
     });
+    // those that run with it stand a little way behind (C12); Fallback leaves them to the words
+    for (let k = 1; wild && Q.label !== 'Fallback' && k < (c.n || 1); k++) {
+      const m = new THREE.Group(),
+        a = c.id * 2.1 + k * 2.4,
+        side = k % 2 ? 1 : -1,
+        r = place ? place.d + 3.5 : 0,
+        mx = place ? P.x - Math.sin(P.yaw + side * 0.3) * r : x + Math.cos(a) * 4.5,
+        mz = place ? P.z - Math.cos(P.yaw + side * 0.3) * r : z + Math.sin(a) * 4.5;
+      m.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form)));
+      m.add(blob(0.9));
+      m.scale.setScalar(g.scale.x * (0.94 - k * 0.05));
+      m.position.set(mx, footing(mx, mz), mz);
+      m.rotation.y = g.rotation.y;
+      dynGroup.add(m);
+      track(m, m.children[0], {
+        key: 'c:' + c.id + ':' + k,
+        speed: 4.5,
+        stance: wild.stance,
+        watch: !!place,
+        within: place ? 9 : 0,
+        roam: wild.roam,
+        ground: footing,
+        lies: true,
+      });
+    }
   }
   if (camp !== null && feline()) {
     // Super Feline Mode (C9): a cat bed where the tent stood, a warm laptop and the fire (a sunbeam, they say)
