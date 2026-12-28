@@ -1,10 +1,13 @@
-/* Theft (commission 7): in someone's house or shop, and in the places people live (a cloud city, a merfolk hall, a
+/* Theft (commission 7), the old rule: it holds where people live but not in houses (a cloud city), and in houses when
+   crime.js (commission 11) is switched off.
+   Theft (commission 7): in someone's house or shop, and in the places people live (a cloud city, a merfolk hall, a
    floating town), taking a thing is theft. For now it is simple: you are always seen, and made to put it back, and a
    window says so. A real crime system (being seen or not, a price, a bad name in the town) can replace this piece:
    it is one check on taking (TAKE_CHECKS in things.js) and the 'caught' event the view shows.
    Where nobody lives (ruins, caves, dungeons, the wild, an empty house), things are free to take. */
 import { W, emit, say, srand } from './core.js';
 import { curTown, mapOf } from './areas.js';
+import { inHome } from './crime.js';
 import { NOTES } from './hooks.js';
 import { TAKE_CHECKS } from './things.js';
 
@@ -31,7 +34,7 @@ function ownerOf(s, rec) {
   return b.kind === 'inn' ? 'the innkeeper' : 'someone';
 }
 TAKE_CHECKS.push((s, t, rec, name) => {
-  if (!t.own) return false;
+  if (!t.own || inHome(s)) return false;
   const who = ownerOf(s, rec);
   s.stats.caught = (s.stats.caught || 0) + 1;
   say(s, 'You lift the ' + name + ', and ' + who + ' sees you. You put it back.', 'bad');

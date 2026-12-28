@@ -74,3 +74,14 @@ The meter (Menu, Settings, "Show the performance meter") names the look's layers
 | `feline-sun` | the sun, with whiskers |
 | `feline-kibble-river`, `feline-kibble-sea` | water drawn as heaps of kibble (C9.9) |
 | `sheet` | six at a glance: the splash, a cat face, the vacuum cleaner, the scratching-post beacon, the cat-bed camp at night, the catted panels on a phone |
+
+**Commission 11, something to read and somebody to tell**: `c11/`, on Medium, kept at full size because there is writing in them
+(`python3 tools/look.py c11 medium`).
+
+| Picture | What it shows |
+| --- | --- |
+| `inscription` | a stone in the country with three signs of the lost people |
+| `notebook`, `sign` | the Notebook of world 15 part of the way through, and one sign with every place it was met |
+| `supper` | a family at the table in the evening |
+| `town-night` | a town at night, with the watch on their round |
+| `over-the-door` | old writing over a family's door |

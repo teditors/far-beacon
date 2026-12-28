@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THREE = os.path.join(ROOT, 'node_modules/three/build/three.min.js')
 SEEDS = [11, 222, 3333]
-QUALS = [a for a in sys.argv[1:] if not a.startswith('-') and a not in ('places', 'rooms')] or ['default']
+QUALS = [a for a in sys.argv[1:] if not a.startswith('-') and a not in ('places', 'rooms', 'streets')] or ['default']
 # `places`: also measure the new kinds of place (commission 4), each reached by god mode on Medium:
 # a dungeon level, a floating castle, the open sea, a place under it, and another world
 PLACES = [
@@ -100,6 +100,26 @@ async def main():
                       return { build: Math.round(build), calls, tris, own, ownTris: Math.round(ownTris), things, frame: +(dts.reduce((a, b) => a + b, 0) / dts.length).toFixed(1) };
                     }""", [q, n])
                     print('%-8s %-6s frame: calls %4d  triangles %7d  %6.1f ms | the room: %3d things, %2d draw calls, %6d triangles' % (q, label, r['calls'], r['tris'], r['frame'], r['things'], r['own'], r['ownTris']))
+        # `streets` (commission 11): the middle of three towns with their people about, in the morning, turning slowly
+        if 'streets' in sys.argv:
+            for q in QUALS:
+                rows = []
+                for seed in [11, 40, 72]:
+                    rows.append(await pg.evaluate("""async ([q, seed]) => {
+                      const g = window.__g, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+                      if (q !== 'default') g.setQuality(q); g.newWorld(seed);
+                      document.querySelectorAll('#modal-close').forEach((b) => b.click());
+                      const S = g.S; S.time = 4.5 * 60; S.weather.storm = false; S.weather.changeAt = 1e9; Rules.setGodMode(S, true);
+                      Rules.jumpTo(S, 'town:town'); S.player.x = 18; S.player.y = 21; g.refresh();
+                      g.P.pitch = -0.05; await wait(1200);
+                      const info = g.renderer.info.render, calls = info.calls, tris = info.triangles;
+                      const dts = []; let last = performance.now();
+                      await new Promise((res) => { const f = (now) => { dts.push(now - last); last = now; g.P.yaw += 0.07; if (dts.length < 91) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+                      dts.shift();
+                      return { calls, tris, frame: dts.reduce((a, b) => a + b, 0) / dts.length };
+                    }""", [q, seed]))
+                m = lambda k: sum(r[k] for r in rows) / len(rows)
+                print('%-8s street frame: calls %4d  triangles %7d  %6.1f ms' % (q, m('calls'), m('tris'), m('frame')))
         if '--json' in sys.argv: print(json.dumps(out))
         if errs: print('page errors:', errs[:3]); sys.exit(1)
         await b.close()

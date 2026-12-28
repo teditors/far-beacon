@@ -66,7 +66,7 @@ export default {
       {
         id: 'lore',
         name: 'keepers of old lore',
-        text: 'The elder tells you everything known about the lost people.',
+        text: 'The elder tells you something of the lost people, and can draw some of their signs.',
         elder: 'lore',
       },
       {
@@ -83,7 +83,7 @@ export default {
       {
         id: 'unfallen',
         name: 'the people who never fell',
-        text: 'This town is of the lost people themselves: they did not fall, they only stopped building. They tell you all they are, and their shop is full of their own marked gear.',
+        text: 'This town is of the lost people themselves: they did not fall, they only stopped building. They tell you some of what they are, teach you signs, and their shop is full of their own marked gear.',
         elder: 'lore',
         marked: 3,
       },

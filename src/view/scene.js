@@ -13,6 +13,7 @@ import { hamletGroup, townGroupG } from './buildings.js';
 import { facing, levelGroup, levelPart, usePools } from './levels.js';
 import { dk } from './furniture.js';
 import { ruinGroup } from './ruins.js';
+import { stonesGroup } from './script.js';
 import * as FX from './fx.js';
 import { LANDMARKS } from './landmarks.js';
 import { makeGrass } from './grass.js';
@@ -21,6 +22,7 @@ import { seaSheet, waterMesh } from './water.js';
 import { blob, fire, pillar, water } from './fx.js';
 import { tent } from './props.js';
 import { addOutline } from './outline.js';
+import { drawPeople } from './residents.js';
 import { clearActors, creatureActor, markKilled, personActor, settleActors, shiftActors, track } from './actors.js';
 R.on('killed', (s, d) => d && d.c && markKilled(d.c.id));
 import { edged, kit, kitMat, linesOn } from './kit.js';
@@ -273,11 +275,22 @@ function part(name, more) {
   }
   return g;
 }
-function interiorSite(st, ts, inTown, k) {
+const KEEPERS = ['elder', 'inn', 'shop'];
+function postSign(g, id) {
+  const m = signOf(id, 0.9);
+  m.position.set(1.5, 2.5, -0.6);
+  m.rotation.y = 0.4;
+  g.add(m, box(0.14, 3.3, 0.14, std(0x5a4030), 1.5, 1.65, -1.05));
+}
+function interiorSite(st, ts, inTown, k, lived) {
   const g = new THREE.Group(),
     look = R.levelLook(V.S),
     roofed = !!look && look.ceiling !== false;
-  if (st.kind === 'elder') g.add(person(0x8a2c2c, 0x5a1c1c, k, 'robe', 'elder'));
+  if (lived && (KEEPERS.includes(st.kind) || R.byId(R.C.townLife.services, st.kind))) {
+    if (st.kind === 'inn') g.add(part('barrels').translateX(1.4));
+    if (st.kind === 'shop') g.add(part('crates').translateZ(-1.1));
+    if (!R.interiorsOn(V.S, V.townId) && R.byId(R.C.townLife.services, st.kind)) postSign(g, st.kind);
+  } else if (st.kind === 'elder') g.add(person(0x8a2c2c, 0x5a1c1c, k, 'robe', 'elder'));
   else if (st.kind === 'inn') g.add(person(0x7a5a2e, 0, k, 'apron', 'inn'), part('barrels').translateX(1.4));
   else if (st.kind === 'shop') g.add(person(0x2f5f8f, 0, k, 'coat', 'shop'), part('crates').translateZ(-1.1));
   else if (st.kind === 'well') g.add(BUILD.well());
@@ -289,10 +302,7 @@ function interiorSite(st, ts, inTown, k) {
     g.add(person(sv.color, sv.hat, k, null, sv.id));
     if (!(R.interiorsOn && R.interiorsOn(V.S, V.townId))) {
       // no house of their own to hang it on: the sign stands on a post beside them
-      const m = signOf(sv.id, 0.9);
-      m.position.set(1.5, 2.5, -0.6);
-      m.rotation.y = 0.4;
-      g.add(m, box(0.14, 3.3, 0.14, std(0x5a4030), 1.5, 1.65, -1.05));
+      postSign(g, sv.id);
     }
   } else if ((st.kind === 'exit' || st.kind === 'gate') && inTown) g.add(part('gate', { ts }));
   else if (st.kind === 'exit' || st.kind === 'stairsUp') {
@@ -1148,7 +1158,9 @@ function drawArea(id, kind, nb, L) {
     for (const k in map.sites) {
       const st = map.sites[k],
         [x, y, z] = at(+k),
-        g = interiorSite(st, ts, kind === 'town', +k);
+        lived = kind === 'town' && R.residentsOn(V.S);
+      if (lived && st.kind === 'folk') continue; // the people of the town are drawn where their day has them
+      const g = interiorSite(st, ts, kind === 'town', +k, lived);
       g.position.set(x, y, z);
       if (st.kind === 'elder' || st.kind === 'inn' || st.kind === 'shop') g.rotation.y = Math.atan2(P.x - x, P.z - z);
       else if (st.kind === 'folk') g.rotation.y = (+k * 2.4) % 6.28;
@@ -1177,6 +1189,20 @@ function drawArea(id, kind, nb, L) {
         track(cg, cg.children[0], { key: 'cat:' + id + ':' + folkId(st), speed: 2.2, roam: ts * 0.45, rise: false });
       }
     }
+  // the people of the town, in its streets and in its rooms (C11)
+  if ((kind === 'town' || kind === 'house') && R.residentsOn(V.S)) {
+    let cap = 6;
+    if (kind === 'town') {
+      cap = 3;
+      for (const k in map.sites) if (map.sites[k].kind === 'folk' || R.byId(R.C.townLife.services, map.sites[k].kind)) cap++;
+    }
+    drawPeople(dynGroup, id, ts, at, blob, climateOf(R.biomeOf(V.S)), cap, P);
+  }
+  // the stones their signs are cut in (C11)
+  if (!nb) {
+    const sg = stonesGroup(V.S, id, at, [FR.x, FR.y, FR.z, V.shift ? V.shift.x + ',' + V.shift.z : ''].join(), ts);
+    if (sg) dynGroup.add(sg);
+  }
   const camp = !nb && V.S.camp && V.S.camp.area === id ? V.S.camp.i : null;
   // the things of the place (C7): furniture, cups, bones..., and things put down again where they were left
   if (!nb) {

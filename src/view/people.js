@@ -1676,6 +1676,22 @@ function dressOf(cloth, hat, seed, outfit, what, climate) {
       grip: 1,
       stubble: 0,
     },
+    child: {
+      outfit: bust ? 'dress' : 'tunic',
+      beard: 0,
+      stubble: 0,
+      build: 'slim',
+      hatKind: 0,
+      cloak: 0,
+      hair: pick(5, HAIR.slice(0, 5)),
+      hairdo: bust ? pick(8, ['braid', 'tail', 'curls']) : pick(8, ['crop', 'curls']),
+    },
+    old: {
+      hair: pick(5, [0x8f8a84, 0xd8d2c8, 0xb0a89c]),
+      hairdo: bust ? 'bun' : pick(8, ['bald', 'crop', 'side']),
+      build: pick(11, ['plain', 'slim', 'stout']),
+      cloak: 0,
+    },
     inn: { outfit: 'apron', build: 'stout', hatKind: 0, cloak: 0, tankard: 1, grip: 1 },
     shop: { outfit: 'coat', hatKind: 'cap', hat: dk(cloth, 0.7), satchel: 0, belted: 1, cloak: 0, scales: 1, grip: 1 },
     trader: { outfit: 'coat', hatKind: 'wrap', pack: 1, belted: 1, cloak: 0 },
@@ -1694,6 +1710,8 @@ function dressOf(cloth, hat, seed, outfit, what, climate) {
   }
   if (climate === 'hot' && !L.hatKind && r(31) < 0.6 && what !== 'elder')
     (L.hatKind = 'wrap'), (L.hat = pick(32, [0xe4dac4, 0xc86a3a, 0x3a6a8a]));
+  if (climate === 'bed')
+    (L.hatKind = 0), (L.cloak = 0), (L.pack = 0), (L.scrolls = 0), (L.staff = 0), (L.satchel = 0), (L.sword = 0); // asleep: hat off, hands empty
   if (L.hatKind && L.hairdo === 'bun') L.hairdo = 'braid';
   return { look: L, r };
 }

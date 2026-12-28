@@ -171,6 +171,11 @@ function hurt(s, c, dmg, lead) {
 function enemyTurn(s) {
   const c = foe(s);
   if (!c || s.over) return;
+  if (s.combat.cowed > 0) {
+    s.combat.cowed--; // it met what it fears (carvings.js)
+    clog(s, 'The ' + spOf(s, c).name + ' keeps its distance.');
+    return;
+  }
   const spc = specialOf(s, spOf(s, c));
   if (spc.regen && c.hp < c.hpMax) c.hp = Math.min(c.hpMax, c.hp + spc.regen);
   for (let k = 1; k < (spc.attacks || 1) && s.combat && !s.over; k++) enemyBlow(s, c);
@@ -312,7 +317,7 @@ function flee(s) {
   const f = formOf(s, c),
     sp = spOf(s, c),
     ch =
-      s.char.cls === 'rogue'
+      s.char.cls === 'rogue' || s.combat.cowed
         ? 1
         : 0.65 + amod(scores(s.char).dex) * 0.05 - (f.fleePenalty || 0) - (specialOf(s, sp).fleePenalty || 0);
   s.player.stamina = Math.max(0, s.player.stamina - 5);

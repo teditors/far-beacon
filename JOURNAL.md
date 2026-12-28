@@ -1,3 +1,277 @@
+# Commission 11
+
+The brief (COMMISSION.md): depth, not breadth. A script of the lost people that the player learns to read by evidence,
+people at home in the towns with days of their own, and the two meeting. Pieces, newest first.
+
+## The whole of it
+
+The brief is done, on `commission/11`, with every check passing. Not merged: that is Andrew's to say. When it is, the four
+switches go (CLAUDE.md, "How features are built").
+
+| | Piece | Switch | Commit |
+| --- | --- | --- | --- |
+| C11.1 | The signs of the lost people | `script` | `db1de38` |
+| C11.2 | People at home | `residents` | `af64a54` |
+| C11.3 | Theft that can go unseen | `crime` | `a495a5c` |
+| C11.4 | More to read: sealed doors, guardians, the way below | `script` | `f5082dc` |
+| C11.5 | Where the signs and the people meet | `ties` | `38710b3` |
+
+**The three best**
+1. The mark of the house: a walk across the country to tell one family where they came from.
+2. Sealed doors: a line you read in your head, with something behind it.
+3. A town at supper time. Everybody is where they would be, and you can watch them for a reason.
+
+**Before and after** (v0.21 and now)
+
+| | v0.21 | now |
+| --- | --- | --- |
+| A frame, open land, Low | 157.3 ms | 151.7 ms |
+| A frame, a street, Low | 159.9 ms | 154.6 ms |
+| A frame, a house, Low | 75.1 ms | 68.9 ms |
+| A frame, open land, Medium | 178.4 ms | 161.5 ms |
+| A frame, a street, Medium | 174.6 ms | 167.6 ms |
+| A frame, a house, Medium | 83.3 ms | 80.5 ms |
+| The bot's wins of 150: `OFF=5`, `1005`, `5005` | 30, 23, 18 | 31, 15, 15 |
+| and `OFF=9005`, `15005`, `22005` | 26, 20\*, 22\* | 21, 20, 19 |
+
+\* measured as today's game with all four switches off.
+
+- Every set is at 10% or more; the floor was 8%. In all, 139 of 900 before and 121 now. That gap is small enough to be
+  chance, but it leans one way, and most of it goes when the people are switched off (20 and 19 in the two low sets). If it
+  is real I have not found the cause: making the bot wait for a shut shop changed nothing.
+- **Does reading pay?** Two more bots, on the two low sets. One reads what is near its way and works it out as a player would
+  (`READ=1`): 13 and 18. One can read from the start (`KNOW=1`): 18 and 18. So for a bot in a hurry it neither helps nor
+  hurts. It seldom stays long enough to read a whole line (17 stones lifted in 150 worlds): about 5 or 6 signs a world. What reading gives a player is places,
+  finds and people more than wins.
+- Frames are timed on a software renderer, so only the comparison means anything: no slower anywhere. Triangles are up by 6%
+  at most (open land on Medium). Fallback, timed
+  twice each: 28.8 ms before and 29.4 now, with two draw calls more for the carved stones, which are part of the game.
+- The script can be worked out in all of 200 worlds; the first useful line needs about four places within ten squares.
+
+**What is still weak**
+- A bot cannot say whether any of this is fun. That needs somebody playing it.
+- Reading is slow to pay if you only pass through. The first stones give numbers and directions, not finds.
+- The stone in two tongues is easy with 25 coin. It may be too cheap.
+- People talk about each other very little, apart from the few in C11.5.
+- What a guardian fears is hardly used by the bots (one time in 300 worlds), so its strength in a fight has only been
+  checked by the tests, not by play.
+
+**What I would do next**
+- Let a family's story go on: visit the ruin with them, or have somebody move house because of what you read.
+- A second hand of the script, older or in another world, that shares half its signs.
+- Play five worlds by hand and set the prices and rewards from that.
+
+**Row for `CHANGELOG.md` when this is merged**
+
+> | v0.22 | Commission 11: something to read, and somebody to tell. The lost people left a script of 36 signs, different in every world, cut on springs, ruins and stones; you work it out from where the signs stand, in a Notebook, and what you read is true: hidden water and shelter, sealed doors, what a guardian fears, the way below. Everybody in a town has a name, a home, a trade and a day: they sleep, work, eat together and remember you, and some can teach you a sign. Taking things from a house is theft only if somebody could see, and a town remembers it. And the two meet: an old song that opens a door, a family that does not know whose grave has their mark, a stone in two tongues behind a shutter. Pictures in `docs/look/c11/`. See `JOURNAL.md` |
+
+## One world's script, from beginning to end
+
+World 15, as it really plays (type 15 as the seed). A cold land in a lean year. Squares are counted
+from the camp. The signs are written here as `[words]`; the player sees only shapes. `docs/look/c11/notebook.jpg` is this
+world's notebook part of the way through.
+
+1. **The camp's well.** One sign cut in the kerb. The same sign is over the next spring, and the next. *That is **water**.*
+2. **A standing stone, 3 east.** Three signs: `[water] [?] [three strokes]`. The strokes count themselves. There is a spring
+   three squares north of the stone, so the middle one is **north**. Three right guesses together, and the notebook says "It
+   all fits".
+3. **Two more stones**, south and east, work the same way: **south**, **west**, and the numbers. One north of the camp shows
+   the sign for **five**, which is not strokes.
+4. **Pictures.** A figure with its hands up before a flame: three signs, and no telling yet which is which. A child with a
+   sheaf: two signs. A hill with a bear under it. A long road to a house, and under that picture a longer line. Copy it and
+   go on.
+5. **A ruin, 14 north.** A tree with a pool in its roots: `[water] [?] [?]`. A sun over a hill: `[?] [?] [?]`. The sign in the
+   middle of the first was in the bear's picture too, and both are of something **under** something. So the pool's other sign
+   is **tree**, and the bear's hill is **hill**. Three jars cut in a row, and a sign with the three: the child's sheaf,
+   **grain**.
+6. The same ruin has **a shut stone door** with eight pictures round it, and over it `[?] [?] [grain] [?] [?]`. One of the three
+   to press, then. Not enough yet.
+7. **A picture 11 east, 9 south:** a road over a hill. Known: hill. The first ruin's sun over a hill has the same sign in the
+   middle, so that is **over**, and the others are **sun** and **road**. The long road to a house gives **house**.
+8. **A ruin 12 south:** a pot under a flat stone, somebody lying under a flat stone. **Stone**, **the dead**, **gift**. And at last
+   a line that can be read whole: `[water] [under] [stone] [south] [three]`. *"Water lies under a stone, three south of here."*
+   It is on the map. Lift the stone and it is there.
+9. **Marrowholt, of an evening.** Somebody says old Maud sings something about touching this and then that. Ask her after
+   dark: *"First touch the beard that grows in fields; then touch the plate that is eaten and grows back; and last of all the
+   loaf nobody can cut."* Grain, moon, stone. The door says `[?] [?] [grain] [?] [stone]`: it agrees, and the gap is the
+   **moon**. Fourteen north again, press the sheaf, the crescent, the flat stone, and the door swings in: coin, a staff of
+   theirs, and an inner wall to read.
+10. **Lorien the hunter's house** has two signs on everything. *"It is just our mark. Nobody else has that one."* The two signs
+    are **tree** and **child**. An uncle saw them on a stone out in the country. It is the stone with the road and the house.
+11. **Back to the longer line under that picture:** `[dead] [tree] [child] [?] [the ruin's sign] [?] [five] [one] [north] [five]
+    [five]`. The first gap is made of *person* and *road* joined: **go**. The second is *sun* and *over* joined, the quarter
+    where the sun comes up: **east**. *"Here lie the people of Tree Child. They came from the cistern, six east and ten north of
+    here."* There is a ruin exactly there.
+12. **Go and tell Lorien.** They ask you to say it again, then call the rest of the house in. By evening the whole town knows
+    where that family is from and who read it to them. Prices are kinder, the household are friends, and something was left
+    at the ruin.
+
+Reading all of it took fifteen places. After step 8 two more lines come by themselves: a cache under a tree, and shelter for
+the night.
+
+## C11.5 Where the signs and the people meet
+
+**What it is.** The townspeople live with the old writing and cannot read it. What they have can teach you, and what you have
+learnt can matter to them. A world's first town has two of these, other towns one or none.
+
+**In play.** You hear of them as town talk ("Bree and Primula have not spoken for four years").
+- **The old song.** Somebody old sings of an evening: "First touch the box that eats a family at night; then touch the one who
+  does not knock..." It is the answer to a sealed door, by riddle, for somebody who cannot read a sign of it yet.
+- **Over the door.** Signs over a family's door that nobody there can read. Copy them, work them out, and tell the family:
+  there is a pot under the step, or water under the house, or they were keepers.
+- **The stone in two tongues**, in a back room, behind an iron shutter: eight signs with their meaning. Its owner will not
+  show it to a stranger. Be a friend, pay 25 coin, give them a thing of the old people, or come at night while they sleep
+  with the key by the bed. It may ring on its nail.
+- **The mark of the house.** A family puts two signs on everything and does not know why. A stone in the country has the same
+  two. Read it, and you can tell them which ruin their people came from. The whole town hears of it, and something was left
+  for them there.
+- **Two who do not speak.** Each knows half of where a hidden place is and will not ask the other. Hear both and you have it.
+  Then you can carry word between them.
+
+**Choices made.**
+- Everything is made from what is really there: the song from a door's own answer, the grave from a ruin on the map, the two
+  halves from a hidden place. So nothing can be told that is not so.
+- By day the shutter keeps the stone, because most back rooms are empty then and it would have been free for the taking.
+- They are not needed for anything, and none can be lost for good. An owner you woke can still be asked.
+
+**Checked** (`tests/ties.test.js`, the first town of 52 worlds): each kind is played to its end from what is said and read: the
+song opens its door, the grave's way leads to a ruin, one half is never enough, nobody is told what has not been read, the
+stone is copied only while its owners sleep.
+
+**Commit** `38710b3`. **Switch.** `ties`. It needs `script` and `residents`. Off, the towns are as they were.
+
+**Where.** `content/ties.js`, `rules/ties.js`; the board over a door, the stone and its shutter in `view/script.js`.
+
+**Verdict.** The mark of the house is the best thing in the commission: a long walk to say one sentence to somebody.
+
+## C11.4 More to read
+
+**What it is.** Reading now opens doors, wins fights and shows the way below ground.
+
+**In play.**
+- **Sealed doors.** One ruin in each country has a stone door with eight pictures round it and a line of signs over it. The
+  line names three pictures to press, in order, and sometimes one to leave alone. A wrong press costs half an hour. Behind
+  it: coin, a good relic, and signs on the inner wall.
+- The first country's inner wall tells you which country near by holds the best thing they made: a named artifact, behind a
+  door of its own.
+- **The locked place opens to a reader**, without its key. Any place three levels deep or more has a sealed door on its first
+  level with a stair straight to the bottom.
+- **What a guardian fears** is written in the country a great beast lives in, and at the way into a dungeon: fire, water, the
+  sound of stone, or the dead. Once you have copied the line, your reading of it is a button in the fight. Right, and the
+  thing is hurt, holds off for two turns and is easier to hit. Wrong, and you have lost a turn.
+- Walls in the locked place, dungeons, sky places and sea caves say where the way on is, or where the hoard lies.
+- People of the sky, of drowned places and of other worlds have a line about how they came there.
+- An elder who kept the old lore used to tell you all five traits. Now they tell one and draw three signs. The people who
+  never fell tell two and draw six.
+- A line read rings quietly, and a sealed door grinds.
+
+**Choices made.**
+- The door shows pictures and its line is in signs, so matching shapes is no help: you have to know what they mean. Three of
+  eight in order is 336 ways, so trying them all would take a week.
+- A guess about a guardian can be tried in the fight without being sure. If it works, the sign is certain.
+- Shape of the thing: nothing here is needed. The key still opens the locked place, and every stair is still there.
+
+**Checked** (`tests/script.test.js`, 50 worlds with every level built): 808 doors each ask for what they open to, 653 lines on
+guardians and 1,150 ways on are all true, and one can climb out again from the bottom of a straight stair.
+
+**Commit** `f5082dc`. **Switch.** `script`. Off, none of this is there and the elder tells everything as before.
+
+**Where.** `content/carvings.js`, `rules/carvings.js`, the door in `view/script.js`.
+
+**Verdict.** The door is the best use of the script so far: a sum you do in your head, with something behind it.
+
+## C11.3 Theft that can go unseen
+
+**What it is.** In a house where people live, taking something is stealing, and you are caught only if somebody could see
+you: awake, with a clear view, facing your way or close by, with light enough, or looking in at the window by day.
+
+**In play.**
+- The button says how it stands before you press it: "Steal the pot. Hester is looking", "is asleep", "nobody sees".
+- Seen, you choose: put it back, pay double, ask a friend to forget it, or keep it and go.
+- Keep it and the town hears. Goods and beds cost more there, the merchant gives less, and half of it reaches the towns next
+  door. Wood and water never cost more, and the elder always sees you.
+- The name fades in a week or so. Sooner: pay what you owe or work six hours at the elder's, or give the thing back.
+- A sleeper may wake, and somebody may sit up as you walk about at night. A quiet class or cloak helps.
+- Take a third thing from one house and they begin to wonder. The merchant of the same town knows whose it is.
+
+**Choices made.**
+- Doors are not locked at night: being heard is the risk, and it is more fun than a lock.
+- The next traveller does not inherit a bad name.
+- By day most rooms are empty and most things can be had. What stops you is what the family says afterwards.
+
+**Checked** (`tests/residents.test.js`): in three towns at four hours, what the button says and what happens agree every
+time; each answer costs what it should; paying, working and waiting each clear a name; a thief can still see the elder.
+
+**Commit** `a495a5c`. **Switch.** `crime`. Off, or with `residents` off, the old rule holds: always seen, always put back.
+
+**Where.** `rules/crime.js`, lines in `content/residents.js` (`crime`).
+
+**Verdict.** Small, and it makes the hours matter: the family's day is now something you watch for a reason.
+
+## C11.2 People at home
+
+**What it is.** Everybody in a town has a name, a household, a trade and a day. They sleep in their beds, eat together, walk
+to work, carry water from the well, sit by the fire, go to the inn, and are home before dark. Bigger towns have a watch who
+walks the streets at night with a lamp. When it storms they go in.
+
+**In play.**
+- Walk up to anyone awake, in the street or in their house, and talk. They say something short that fits them, the hour, the
+  weather, the year and the trouble the land is in. They seldom repeat themselves.
+- They remember you. How they feel is told in words ("They do not know you"). Coming back, a bundle of wood, or something
+  they like from your pack warms them.
+- About half the grown people know a sign or two of the old script, by their trade: a mason the numbers, a fisher water, the
+  mapmaker the quarters of the sky. A stranger gets a shrug; somebody who knows you shows you one, a friend all of theirs.
+- Doors keep hours. The shop shuts at eight in the evening. The inn never shuts, and sells wood when the shop does not. The
+  elder gets up if you knock, and so does the healer, for two coin.
+- You cannot lie down in somebody's front room any more. A friend finds you a bed for nothing.
+
+**Choices made.**
+- Nobody is simulated. Where a person is comes from the seed and the clock alone, so an old save's town has always been
+  lived in, and nothing runs while you are away.
+- The streets draw as many people as they did before, the nearest first, so a phone does no more work.
+- The keepers of doors are inside at work, and their buttons are still at the door, so no errand is longer than it was.
+- People are not walls: nobody can stand in your way.
+- The shop first shut at half past six. The bot missed it often enough to matter a little, so it is open till eight.
+
+**Checked** (`tests/residents.test.js`): 5376 people in 265 towns and 65 kinds of land followed for a day and a night,
+every ten minutes: always somewhere, always near enough to speak to, never in a doorway, never two in one place in bed,
+nobody up in the dead of night but the watch.
+
+**Commit** `af64a54`. **Switch.** `residents`. Off, the old townsfolk stand in the streets and the keepers at their doors.
+
+**Where.** `content/residents.js`, `rules/residents.js`, `view/residents.js`, poses in `view/actors.js`.
+
+**Verdict.** A town is somewhere people live now, and coming back to one means something. Weak: in a day's visit nobody
+becomes a friend without a gift, which may be right.
+
+## C11.1 The signs of the lost people
+
+**What it is.** A script of 36 signs, one for each word, different in every world. They are cut over springs and caves, on the
+walls of ruins and on standing stones, some beside a picture that shows what they say.
+
+**In play.**
+- Look at the carvings and they are copied into the Notebook. Tap a sign to see everywhere you met it, and note a guess.
+- A guess is never marked right or wrong by itself. Three right ones held together are certain, or the world agrees: you go
+  where a line sent you, and it is there.
+- When all of a line is read it does something. It puts a hidden spring, a cache or a shelter on the map, under a flat stone
+  that was always there, or it tells what became of the lost people. Searching a ruin no longer simply tells you that.
+- The notebook belongs to the world: the next traveller has it.
+
+**Choices made.**
+- Each sign is a word, not a letter: a language cannot be worked out on a phone in an evening, thirty-six words can.
+- Signs joined from two others (moon and fire...) can be guessed from their parts.
+- A line is always made from a place that is there, never the other way round, so no inscription can be wrong.
+- Scholars, scribes and the like start with two signs.
+
+**Checked** (`tests/script.test.js`, 200 worlds): a solver that uses only what a player can see works out all 36 signs in the
+lands about and about 29 in the first country. The first useful line needs about four places within ten squares. 5195
+claims, all true.
+
+**Switch.** `script`. **Commit** `db1de38`.
+
+**Verdict.** The working out holds up: a first line comes clear in an hour or two of walking and the spring is there. It has
+been played only by Claude and by a solver, so whether it is fun on a phone is for Andrew to say.
+
 # Commission 10
 
 **On merging (v0.21):** Andrew merged all of it. The two switches of the look (the lines and the glow, in Settings) went,

@@ -39,7 +39,7 @@ import {
 } from './areas.js';
 import { carryCap, stat, waterCap } from './stats.js';
 import { advance } from './systems.js';
-import { ACTIONS as ACTION_HOOKS, COSTS, MOVES } from './hooks.js';
+import { ACTIONS as ACTION_HOOKS, COSTS, LAST_ACTIONS, MOVES } from './hooks.js';
 
 /* Actions */
 // How much foul water hurts you: not at all if something makes you safe from it.
@@ -497,7 +497,8 @@ function search(s) {
     s.known.civ = true;
     learn(s, 'habit');
     const left = AXES.filter((a) => !s.civKnown[a]);
-    if (left.length) learn(s, left[Math.floor(srand(s) * left.length)]);
+    // with the script (C11) the rest is read on their walls, not told
+    if (left.length && s.off.script) learn(s, left[Math.floor(srand(s) * left.length)]);
     let burned = 0;
     for (let i = 0; i < sr.items; i++) {
       if (srand(s) >= sr.itemChance) continue;
@@ -800,7 +801,8 @@ function actions(s) {
   else if (!s.camp && inOverworld(s) && inShelter(s) && p.items.some((i) => i.base === 'campkit'))
     a.push({ id: 'makeCamp', label: 'Pitch camp here', hint: '2 h' });
   // aloft, there is nothing to do but look about, and what flying itself offers
-  return p.aloft ? a.filter((x) => x.air || x.id === 'survey' || x.id === 'mend') : a;
+  if (p.aloft) return a.filter((x) => x.air || x.id === 'survey' || x.id === 'mend');
+  return LAST_ACTIONS.reduce((l, f) => f(s, l), a);
 }
 function forecast(s) {
   const n = stormOf(s).name;

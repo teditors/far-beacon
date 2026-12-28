@@ -19,6 +19,13 @@ const door = (s) => {
   const d = R.townDoor(s);
   return R.localPos(s, R.townArea(s), d.x, d.y);
 }; // the tile below the town's south side, where the road comes in
+// The hours the town keeps (C11): is this door open to it now? The elder can be woken; for a shop it does not wait.
+const openNow = (s, kind) => {
+  const id = R.curTown(s).id || 'town',
+    d = R.doorNow(s, id, kind);
+  if (d === 'shut' && kind === 'elder') R.knock(s, kind);
+  return R.doorNow(s, id, kind) !== 'shut';
+};
 let trail = [];
 // The world's great trouble, when it is not the relic: where its next step is, in this region's frame.
 const plotMain = (s) => {
@@ -312,11 +319,14 @@ function maintain(s, stats) {
   if (st && st.kind === 'wayfarer' && st.way === 'waterseller' && !st.gone) {
     for (let i = 0; i < 6 && p.water < R.waterCap(s) - 1 && p.coin >= 2; i++) R.useService(s, 'water');
   }
-  if (R.atTown(s) && st && st.kind === 'elder' && !s.quest.told) {
+  if (R.atTown(s) && st && st.kind === 'elder' && !s.quest.told && openNow(s, 'elder')) {
     R.talkElder(s);
     stats.town = R.clock(s).day;
   }
-  if (R.atTown(s) && st && st.kind === 'shop') {
+  if (R.atTown(s) && st && st.kind === 'shop' && !openNow(s, 'shop')) {
+    stats.shopped = true;
+    stats.shut = (stats.shut || 0) + 1;
+  } else if (R.atTown(s) && st && st.kind === 'shop') {
     stats.shopped = true;
     if (!R.stat(s, 'nightSight', 0)) {
       const l = s.town.stock.find((i) => i.base === 'lantern');
@@ -345,6 +355,7 @@ function maintain(s, stats) {
   }
   if (R.atTown(s) && st && st.kind === 'inn') {
     stats.rested = true;
+    while (openNow(s, 'shop') === false && p.fuel < 4 && p.coin >= 2 && s.town.fuel > 0) R.buyFuel(s);
     if (p.hp < p.hpMax * 0.7 && p.coin >= 5) R.inn(s);
   }
   if (p.stamina < 25 || (p.hp < p.hpMax * 0.5 && R.inShelter(s))) {
@@ -359,6 +370,10 @@ function maintain(s, stats) {
   }
   if (R.weight(s) > R.carryCap(s)) p.water = Math.max(0, p.water - (R.weight(s) - R.carryCap(s)) - 0.1);
 }
+// READ=1: a bot that also reads. It looks at the carvings near its way, works out what it can from them, opens the doors it
+// can read and uses what is written about guardians. It never goes far for any of it. KNOW=1: it can read from the start,
+// to see what reading is worth when learning costs nothing.
+const READ = process.env.READ ? require('./reader') : null;
 function fight(s, stats) {
   let g = 0;
   while (s.combat && !s.over && g++ < 80) {
@@ -385,6 +400,13 @@ function fight(s, stats) {
       const mv = R.actions(s).find((x) => x.id === 'classMove' && x.arg !== 'vanish');
       if (mv && p.stamina > 30 && R.classMove(s, mv.arg)) continue;
     } // a class's own fight move, when it can afford one
+    if (READ && !s.combat.scared) {
+      const w = R.actions(s).find((x) => x.id === 'scare');
+      if (w && R.scare(s, w.arg)) {
+        stats.scared = (stats.scared || 0) + 1;
+        continue;
+      }
+    }
     if (a.includes('firebolt') && p.mana >= 2) R.firebolt(s);
     else if (a.includes('smite') && p.mana >= 2) R.smite(s);
     else if (a.includes('power') && p.stamina > 30) R.power(s);
@@ -438,6 +460,7 @@ function interior(s, stats) {
     if (pg && pg.town === hid) {
       const e = at('elder');
       if (onIt(e)) {
+        openNow(s, 'elder');
         R.talkElder(s);
         const ch = R.plotChoices(s);
         if (ch.length) R.choosePlot(s, ch[0].plot, (ch.find((c) => c.id === 'peace') || ch[0]).id);
@@ -588,6 +611,11 @@ function play(seed) {
   trail = [];
   const s = R.newGame(seed, NO, SET);
   if (THEME) R.setTheme(s, THEME);
+  if (READ && process.env.KNOW)
+    R.tellSigns(
+      s,
+      R.C.script.words.map((w) => w.id),
+    );
   let seenLog = 0;
   const stats = { seed, searches: 0, flees: 0, fights: 0, town: null, deaths: [], dungeon: null, stuck: false };
   let guard = 0,
@@ -797,6 +825,19 @@ function play(seed) {
         }
       }
     }
+    if (
+      READ &&
+      !R.aloft(s) &&
+      p.water > R.waterCap(s) * 0.5 &&
+      !stats.wg &&
+      !stats.refill &&
+      !s.weather.storm &&
+      p.stamina > 30
+    ) {
+      if (READ.here(s, stats)) continue;
+      const off = READ.detour(s, stats, +process.env.READ > 1 ? +process.env.READ : 4);
+      if (off && bfsStep(s, off.x, off.y)) continue;
+    }
     // near the walled town a greedy walk gets caught on the wall, so there the bot plans its way round
     const tr = R.townInRegion(s, s.area),
       nearTown = !!tr && Math.max(Math.abs(p.x - tr.x), Math.abs(p.y - tr.y)) <= 5;
@@ -814,6 +855,7 @@ function play(seed) {
     lastD = dd;
   }
   stats.won = !!(s.over && s.over.won);
+  stats.sure = Object.keys(R.notebook(s).k).length;
   stats.days = R.clock(s).day;
   stats.travellers = s.travellers;
   stats.shape = s.quest.key + '/' + s.quest.vault.id + '/' + s.quest.dest;
@@ -894,6 +936,21 @@ console.log(
     .map((r) => r.seed + ' ' + r.lastGoal)
     .join(' | '),
 );
+if (READ) {
+  const sum = (k) => res.reduce((a, r) => a + (r[k] || 0), 0);
+  console.log(
+    'read: copied',
+    sum('copied'),
+    ' signs sure',
+    sum('sure'),
+    ' stones lifted',
+    sum('slabs'),
+    ' doors opened',
+    sum('doors'),
+    ' guardians scared',
+    sum('scared'),
+  );
+}
 console.log('noLight runs', res.filter((r) => r.noLight).length);
 // DEATHS=1 lists every world's deaths: where each traveller was going, and what killed them
 if (process.env.DEATHS)

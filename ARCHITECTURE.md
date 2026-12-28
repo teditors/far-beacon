@@ -155,7 +155,7 @@ Every place you walk into is an area; commission 4 added four kinds of level and
   draws the room within the building's walls, which have a doorway (`open` in buildings.js). `doorAt` tells the view a
   door is walkable. Rooms near the player are drawn too, to be seen through their doors. Indoors only the town of
   the land is drawn (`indoorView` in scene.js).
-- **Theft** (`rules/theft.js`): one check in `TAKE_CHECKS` and the `'caught'` event (a window in ui.js). Replaceable.
+- **Theft** (`rules/theft.js`): the old rule, always seen: only for places that are not houses since commission 11.
 - **Secret value** (`rules/secrets.js`): rolled in `THING_FINISH`, revealed by appraisal through `ITEM_NAMES` /
   `ITEM_VALUES`.
 
@@ -208,6 +208,36 @@ chance. The rules only say which theme a world wears and turn text into it; the 
   the frame through actors.js's `SHIFTS`), and the zoomies (view speed only). Cats asleep on furniture are added where
   things.js builds a room (`catOn`, the curled cat in catfoes.js).
 - **Another theme** is another entry in `themes` with the same fields; models and sounds for it would read `TH.id`.
+
+## The lost people's script, and people at home (commission 11)
+
+- **The script** (`rules/script.js`, content `content/script.js`, shapes `rules/glyphs.js`, drawn by `view/script.js`):
+  `lexicon(s)` gives this world's 36 signs, `marksIn(s, area)` the marks cut in a region. Both are worked out from the
+  seed and from the places that are there; only what the player has done is kept, in `s.script` (it belongs to the world,
+  so the next traveller has it). Every line that says something is made from a real place or a real trait, never the
+  other way round, so none can be false. `tests/script.test.js` solves worlds by evidence alone and checks every claim.
+- **What else is written** (`rules/carvings.js`, content `content/carvings.js`): `MARKERS[kind]` in script.js lets a piece add
+  marks to a kind of area (a country, or a level of any place) and `KEEPERS[kind]` says what must be worked out once and
+  kept, so that a line does not change when a beast dies. A mark with a `door` is a sealed door: `sealHere`, `trySeal`,
+  `takeShaft`; opened ones are in `s.script.o`. `weakOf(s, species)` is what a species fears; `scare` uses it in a fight,
+  offered only for lines the traveller has copied. `LORE` (hooks.js) is what an elder who keeps the old lore says.
+- **Where the two meet** (`rules/ties.js`, content `content/ties.js`): `tiesIn(s, town)` makes a town's few out of who lives
+  there and what is really cut round it, from a stream of its own; `USE[kind]` is what happens when you talk of it, through
+  `TALK_MORE`. Kept: `s.ties[id]`, a few flags each. `MORE_LINES` (script.js) adds a line to a stone that already stands,
+  worked out when it is looked at, because a town is made after the marks of its country.
+- **People at home** (`rules/residents.js`, content `content/residents.js`, drawn by `view/residents.js`): `peopleOf(s,
+  town)` is who lives there, `whereIs(s, person, time)` where they are and in what pose. Both are functions of the seed
+  and the time: nothing runs while you are away. `peopleIn(s, area)` is what the view draws. `doorNow` and `knock` are
+  opening hours. Kept: `s.folk[town][person]` (what has passed between you) and `s.name[town]` (what the town thinks of
+  you). They are not obstacles and hold up no quest: the inn never shuts, the elder and the healer get up.
+- **Theft** (`rules/crime.js`): `eyesOn(s)` says who could see you take something now, and the button shows it. Seen, the
+  `'caught'` event carries `options`, answered with `answerCaught`. `s.name[town]` is what a town thinks of you: a source
+  of modifiers on its prices, half of a bad one known next door (`nameIn`), fading by itself, cleared by `amends` at the
+  elder's. `item.thing.from` is the house a stolen thing came from; `SELL_CHECKS` lets a merchant refuse it. `TALK_MORE`
+  (residents.js) is how other pieces add things to ask of people.
+- **Poses**: `track(..., { pose })` in `view/actors.js`; `POSES` lists them. Sitting is done in the shader (`aPose`), lying
+  down by turning the whole figure.
+- `LAST_ACTIONS` (hooks.js): `(s, list) => list`, a last look at the buttons when all are gathered, to take some away.
 
 ## The look (commission 6)
 

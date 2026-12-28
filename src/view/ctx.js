@@ -19,12 +19,18 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   lerp = (a, b, t) => a + (b - a) * t,
   smooth = (t) => t * t * (3 - 2 * t);
 const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
+// Text with signs of the lost people's script in it is drawn by view/script.js, which gives itself here.
+let signer = null;
+const setSigner = (fn) => (signer = fn);
 const el = (tag, props, kids) => {
   const e = document.createElement(tag);
   if (props)
     for (const k in props) {
-      if (k === 'text') e.textContent = props[k];
-      else if (k === 'on') e.addEventListener('click', props[k]);
+      if (k === 'text') {
+        const nodes = signer && typeof props[k] === 'string' ? signer(props[k]) : null;
+        if (nodes) nodes.forEach((n) => e.appendChild(n));
+        else e.textContent = props[k];
+      } else if (k === 'on') e.addEventListener('click', props[k]);
       else if (k === 'cls') e.className = props[k];
       else e.setAttribute(k, props[k]);
     }
@@ -80,6 +86,7 @@ export {
   smooth,
   f1,
   el,
+  setSigner,
   mulberry,
   tileX,
   toTile,

@@ -1,6 +1,6 @@
 # Browser smoke test: loads the built page, plays through the main screens, and fails on any page error.
 # Usage: python3 tests/smoke.py [--shots]   (screenshots go to build/shots/)
-import asyncio, os, sys
+import re, asyncio, os, sys
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THREE = os.path.join(ROOT, 'node_modules/three/build/three.min.js')
@@ -19,6 +19,11 @@ async def main():
         async def shot(name):
             if SHOTS: await pg.screenshot(path=os.path.join(ROOT, 'build/shots', name + '.png'))
         await pg.goto('file://' + os.path.join(ROOT, 'dist/index.html')); await pg.wait_for_timeout(1500)
+        # one world in twelve has a town of tents, with no door to walk in at: begin again until there are houses
+        for _ in range(8):
+            if await pg.evaluate("()=>Rules.interiorsOn(window.__g.S,'town')"): break
+            await pg.evaluate("()=>localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(1500)
+        assert await pg.evaluate("()=>Rules.interiorsOn(window.__g.S,'town')"), 'every new world has a town of tents'
         await pg.evaluate("()=>window.__g.autoQuality(false)")  # software drawing is slow: no stepping down
         # a world rolled feline (1 in 50) has cat words on every button: this walk is of the plain game (C9 has its own below)
         await pg.evaluate("()=>{const g=window.__g;Rules.setTheme(g.S,null);g.refresh();const c=document.getElementById('catsplash');if(c)c.remove()}")
@@ -78,17 +83,30 @@ async def main():
         assert st['x'] == 18 and 28 <= st['y'] <= 35 and abs(st['px'] - 1.9) < 2 and 40 < st['pz'] < 70 and st['py'] < 4, 'not standing in the gateway after walking in: %r' % st
         await shot('3-town')
         await pg.keyboard.down('w'); await pg.wait_for_timeout(1200); await pg.keyboard.up('w'); steps.append('walk in town')
-        # townsfolk walk where the rules move them: none jumps or vanishes between frames while the player walks about
+        # the people of the town walk where their day takes them (C11): in the middle of the morning somebody is about, and
+        # none jumps between frames while the player walks (one may go in at a door)
+        # (the hour of the day when most are out: a village can have a quiet one)
+        await pg.evaluate("""()=>{const g=window.__g,S=g.S,d0=Math.floor(S.time/1440)*1440+1440;let best=[-1,0];S.weather.storm=false;
+          for(let m=3*60;m<13*60;m+=15){S.time=d0+m;const n=Rules.peopleIn(S,S.area).filter(e=>e.w.awake&&!e.w.walking&&e.p.age!=='child').length;if(n>best[0])best=[n,S.time]}
+          S.time=best[1];S.weather.changeAt=S.time+600;g.refresh()}"""); await pg.wait_for_timeout(300)
         jump = await pg.evaluate("""async()=>{const g=window.__g,S=g.S,wait=(ms)=>new Promise(r=>setTimeout(r,ms));let prev=null,worst=0,counts=new Set();
           const look=()=>{const now={};g.scene.traverse(o=>{if(o.userData&&o.userData.actor&&o.userData.actor.kind==='person'&&o.userData.key){const w=new THREE.Vector3();o.parent.getWorldPosition(w);now[o.userData.key]=w}});return now};
           for(let step=0;step<12;step++){Rules.move(S,step%6<3?1:-1,0);g.refresh();for(let f=0;f<3;f++){await wait(100);const now=look();counts.add(Object.keys(now).length);
             if(prev)for(const k in now)if(prev[k]){const d=now[k].distanceTo(prev[k]);if(d>worst){worst=d;window.__jw=[k,step,f,S.area,prev[k].toArray().map(v=>+v.toFixed(1)),now[k].toArray().map(v=>+v.toFixed(1))]}}prev=now}}
           return [worst,[...counts],window.__jw]}""")
-        assert jump[0] < 1.5 and len(jump[1]) == 1 and jump[1][0] > 0, 'townsfolk jumped or vanished: %r' % jump
+        assert jump[0] < 1.5 and min(jump[1]) > 0, 'townsfolk jumped or vanished: %r' % jump
         steps.append('townsfolk walk (%d, at most %.2f m a frame)' % (jump[1][0], jump[0]))
-        await goto('elder'); await press('Talk to'); await shot('4-elder'); await pg.click('#modal-close'); steps.append('elder')
-        await goto('shop'); await press('Trade'); await pg.locator('#modal-body button', has_text='Buy').first.click(); await pg.click('#modal-close'); steps.append('shop')
-        await goto('inn'); await press('The inn'); await pg.locator('#modal-body button', has_text='A bed').click(); await pg.wait_for_timeout(150); await pg.click('#modal-close'); steps.append('inn')
+        await pg.evaluate("()=>{const S=window.__g.S;S.time=Math.floor(S.time/1440)*1440+1440+4.5*60}")  # every door is open at half past ten
+        await goto('elder'); await press('Ask the elder'); await shot('4-elder'); await pg.click('#modal-close'); steps.append('elder')
+        await goto('shop'); await press('Buy and sell'); await pg.locator('#modal-body button', has_text='Buy').first.click(); await pg.click('#modal-close'); steps.append('shop')
+        await goto('inn'); await press('Ask for a bed'); await pg.locator('#modal-body button', has_text='A bed').click(); await pg.wait_for_timeout(150); await pg.click('#modal-close'); steps.append('inn')
+        # somebody to talk to (C11): walk up to whoever is out of doors, say hello, ask for news
+        who = await pg.evaluate("""()=>{const g=window.__g,S=g.S,d0=Math.floor(S.time/1440)*1440+1440;let best=[-1,0];S.weather.storm=false;
+          for(let m=3*60;m<13*60;m+=15){S.time=d0+m;const n=Rules.peopleIn(S,S.area).filter(e=>e.w.awake&&!e.w.walking&&e.p.age!=='child').length;if(n>best[0])best=[n,S.time]}
+          S.time=best[1];S.weather.changeAt=S.time+600;const e=Rules.peopleIn(S,S.area).find(e=>e.w.awake&&!e.w.walking&&e.p.age!=='child');if(!e)return null;S.player.x=e.w.x;S.player.y=e.w.y;g.refresh();return e.p.name}""")
+        assert who, 'nobody is ever out of doors'
+        await press('Talk to ' + who); await pg.locator('#modal-body button', has_text='Ask').first.click(); await pg.wait_for_timeout(150)
+        await shot('4-talk'); await pg.click('#modal-close'); steps.append('talk to ' + who)
         # into a house on foot (C7.4): in the street before a building's door, facing it, walk in; take something; walk out
         hid = await pg.evaluate("""()=>{const g=window.__g,S=g.S,bs=Rules.buildingsOf(S,S.area),b=bs.find(x=>x.kind==='house')||bs[0];if(!b)return null;
           S.player.items=S.player.items.filter(i=>i.eq);S.player.water=Math.min(4,Rules.waterCap(S));S.player.x=b.door.ox;S.player.y=b.door.oy;g.refresh();const ts=5*28/36,h=18*ts,dx=b.door.ox-b.door.x,dy=b.door.oy-b.door.y;
@@ -106,7 +124,7 @@ async def main():
           for(const t of Rules.thingsLeft(S,S.area)){if(Rules.thingKind(t.k).fixed)continue;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const x=t.x+i,y=t.y+j;
             if(Rules.passable(S,x,y)){S.player.x=x;S.player.y=y;g.refresh();return [S.player.items.length,t.id]}}}return null}""")
         assert took, 'nothing in the house to take'
-        await press('Take the'); await pg.wait_for_timeout(300)
+        await press(re.compile('(Take|Steal) the')); await pg.wait_for_timeout(300)
         if await pg.evaluate("()=>!document.getElementById('modal').hidden"): await pg.click('#modal-close')
         n = await pg.evaluate("()=>window.__g.S.player.items.length")
         if n == took[0]:  # seen and made to put it back (the theft piece): it can be taken where no one lives
@@ -197,7 +215,8 @@ async def main():
         await pg.wait_for_timeout(600); await pg.keyboard.up('w')
         assert await pg.evaluate("()=>window.__g.S.area") == tid, 'did not walk into the other town'
         await shot('7b-other-town')
-        await goto('elder'); await press('Talk to')
+        await pg.evaluate("()=>{const S=window.__g.S;S.time=Math.floor(S.time/1440)*1440+1440+4.5*60}")  # by day: the elder is up
+        await goto('elder'); await press('Ask the elder')
         title = await pg.evaluate("()=>document.getElementById('modal-title').textContent")
         tname = await pg.evaluate("()=>window.__g.S.towns[0].name")
         assert tname in title, 'the other town\'s elder is not of that town: %r' % title

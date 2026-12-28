@@ -11,6 +11,7 @@ import { toHex } from './look.js';
 import { setVolume, soundState } from './sound.js';
 import { syncTheme, onThemeChange } from './theme.js';
 import { catSplash, drawPaw } from './catsplash.js';
+import { openCarvings, openNotebook, startScript } from './script.js';
 import { setCatSongs, songsNote, loadList } from './catsongs.js';
 
 /* ---------- HUD and panels ---------- */
@@ -78,12 +79,20 @@ function render() {
         {
           cls: 'act',
           type: 'button',
-          on: () => (a.id === 'pactAsk' ? openPact() : a.id === 'townAsk' ? openTown(a.section) : act(() => R[a.id](V.S, a.arg))),
+          on: () =>
+            a.id === 'pactAsk'
+              ? openPact()
+              : a.id === 'townAsk'
+                ? openTown(a.section)
+                : a.id === 'readMarks'
+                  ? openMarks()
+                  : act(() => R[a.id](V.S, a.arg)),
         },
         [el('span', { text: a.label }), el('small', { text: a.hint })],
       ),
     ),
   );
+  $('btn-notes').hidden = !R.scriptOn(V.S);
   $('btn-pack').classList.toggle('has', !!R.depotHere(V.S));
   $('btn-pack').textContent = R.depotHere(V.S) ? 'Pack +' : 'Pack';
   const lg = $('log'),
@@ -129,8 +138,38 @@ function openModal(title, body) {
   input.fx = input.fy = 0;
   input.keys = {};
 }
+// The script (C11): look at what is cut here, copy it down, and show it
+startScript(
+  openModal,
+  () => {
+    render();
+    save();
+  },
+  (fn) => act(fn),
+);
+function openMarks() {
+  act(() => R.readMarks(V.S));
+  const mk = !V.S.over && !V.S.combat && R.markHere(V.S);
+  if (mk) openCarvings(mk.id);
+}
 // Seen taking something in someone's house (C7, the theft piece): a window says so
-R.on('caught', (s, d) => openModal(d.title, [el('p', { text: d.text })]));
+R.on('caught', (s, d) =>
+  openModal(
+    d.title,
+    [el('p', { text: d.text })].concat(
+      // seen by somebody (C11): what do you do? Shutting the window is putting it back
+      (d.options || []).map((o) =>
+        el('div', { cls: 'row' }, [
+          btn(o.label, () => {
+            closeModal();
+            act(() => R.answerCaught(V.S, o.id));
+          }),
+          el('span', { cls: 'note', text: o.note }),
+        ]),
+      ),
+    ),
+  ),
+);
 function closeModal() {
   $('modal').hidden = true;
 }
@@ -503,8 +542,13 @@ function listening(fn) {
 }
 // said: what the last choice brought, shown at the top. Once someone has gone on (a wayfarer met at a fire), their
 // window stays open on what they said, with a button to go on, instead of doing nothing (C8.1).
-function openService(said, lastTitle) {
-  const info = R.serviceInfo(V.S),
+// Someone at home or in the street (C11, rules/residents.js): the same window, on what they say.
+function openPerson(id) {
+  act(() => R.meet(V.S, id));
+  openService(null, '', R.talkInfo, R.talkUse);
+}
+function openService(said, lastTitle, ask, use) {
+  const info = (ask || R.serviceInfo)(V.S),
     words = (said || []).map((d) => el('p', { cls: 'said ' + (d.tone || ''), text: d.msg }));
   if (!info) {
     if (words.length) openModal(lastTitle || '', [...words, el('div', { cls: 'row' }, [btn('Go on', closeModal, 'primary')])]);
@@ -512,9 +556,10 @@ function openService(said, lastTitle) {
     return;
   }
   openModal(info.title, [
+    info.note ? el('p', { cls: 'note', text: info.note }) : null,
     ...words,
     ...info.text.map((t) => el('p', { text: t })),
-    info.options.length ? el('p', { cls: 'note', text: 'You have ' + V.S.player.coin + ' coin.' }) : null,
+    info.options.some((o) => o.price) ? el('p', { cls: 'note', text: 'You have ' + V.S.player.coin + ' coin.' }) : null,
     el(
       'ul',
       { cls: 'items' },
@@ -523,12 +568,12 @@ function openService(said, lastTitle) {
           el('div', null, [el('strong', { text: o.label }), o.note ? el('p', { text: o.note }) : null]),
           el('div', { cls: 'row' }, [
             btn(
-              o.price ? o.price + ' coin' : 'Yes',
+              o.price ? o.price + ' coin' : o.go || 'Yes',
               () => {
-                const said = listening(() => R.useService(V.S, o.id, o.arg));
-                if (!V.S.over) openService(said, info.title);
+                const said = listening(() => (use || R.useService)(V.S, o.id, o.arg));
+                if (!V.S.over) openService(said, info.title, ask, use);
               },
-              'small' + (V.S.player.coin >= o.price ? ' sel' : ''),
+              'small' + (o.price && V.S.player.coin >= o.price ? ' sel' : ''),
             ),
           ]),
         ]),
@@ -537,6 +582,7 @@ function openService(said, lastTitle) {
   ]);
 }
 function openTown(section) {
+  if (section.startsWith('person:')) return openPerson(section.slice(7));
   if (!['elder', 'inn', 'shop'].includes(section)) return openService();
   const t = R.curTown(V.S);
   if (section === 'elder' && (!V.S.quest.told || t !== V.S.town)) act(() => R.talkElder(V.S));
@@ -616,6 +662,16 @@ function openTown(section) {
         ),
         el('span', { cls: 'note', text: 'Eight hours. Restores everything.' }),
       ]),
+      // after hours the inn sells wood off its own pile, so nobody goes cold for a shut shop (C11)
+      R.residentsOn(V.S) && R.doorNow(V.S, t.id || 'town', 'shop') === 'shut'
+        ? el('div', { cls: 'row' }, [
+            btn(
+              'Fuel, ' + R.priceOf(V.S, 'fuelPrice') + ' coin each (' + t.fuel + ' left)',
+              re(() => R.buyFuel(V.S)),
+            ),
+            el('span', { cls: 'note', text: 'The shop is shut. The inn has wood.' }),
+          ])
+        : null,
       el('h3', { text: 'Work' }),
       el('p', { text: R.errandInfo(V.S).text }),
       el('div', { cls: 'row' }, [
@@ -738,6 +794,7 @@ const MAPC = {
   cave: '#3b332c',
   ruin: '#7b4a8c',
   cache: '#8a6a1f',
+  slab: '#e8dcc0',
   shrine: '#b8443c',
   well: '#2f7fb5',
   beacon: '#d98a1c',
@@ -1200,6 +1257,21 @@ function openMenu() {
     el('p', {
       text: 'There is more than the land. Stairs in caves, ruins and town cellars go down into dungeons, harder and richer the deeper you go; they are dark, so bring a light. Something may float in the sky over a shadow with no cloud to cast it: you need a way to fly, and flying is quick but tiring, cold and grounded by storms. Deep water needs a boat or a way to breathe it. And rarely a door of old stone leads to another world. The goal line always points the next step of the way: a stair, a shadow, a door.',
     }),
+    R.scriptOn(V.S)
+      ? el('p', {
+          text: 'The lost people cut signs over springs and doors, on ruins and on standing stones, and each sign is a word. Nobody will translate them all for you. Look at the carvings, open the Notebook, and guess from where a sign stands and what is drawn beside it. Read a line and you may find water, shelter or something left for you. A shut door of stone opens to whoever presses the pictures its line names, and a guardian has something it fears: if you have copied down what, you can try it in the fight.',
+        })
+      : null,
+    R.residentsOn(V.S)
+      ? el('p', {
+          text: 'Townspeople keep hours. Shops shut in the evening; the inn never does, and you can knock for the elder or the healer. Walk up to anyone awake to talk. Come back, or bring something they like, and they will know you: some can tell you a sign or two, and a friend will find you a bed. What stands in their houses is theirs: the button says who is looking.',
+        })
+      : null,
+    R.tiesOn(V.S)
+      ? el('p', {
+          text: 'Some townspeople live with the old writing and cannot read it: over a door, on a stone in a back room, in a song, on a family’s own things. Listen to what the town says of them. What they know can help you read, and what you have read can matter a great deal to them.',
+        })
+      : null,
     el('h3', { text: 'Goal' }),
     el('p', {
       text:
@@ -1665,6 +1737,7 @@ const endTouch = (e) => {
 cv.addEventListener('touchend', endTouch);
 cv.addEventListener('touchcancel', endTouch);
 $('btn-pack').addEventListener('click', () => V.S && !V.S.over && openPack());
+$('btn-notes').addEventListener('click', () => V.S && openNotebook('signs'));
 $('btn-map').addEventListener('click', () => V.S && openMap());
 $('btn-menu').addEventListener('click', () => V.S && openMenu());
 $('modal-close').addEventListener('click', () => {

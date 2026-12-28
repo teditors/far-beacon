@@ -118,7 +118,7 @@ import { newGame } from './worldgen.js';
 
 import { serialize, deserialize } from './save.js';
 import { SWITCHES, worldNotes } from './hooks.js';
-import { localPos, townArea } from './areas.js';
+import { enterArea, localPos, townArea } from './areas.js';
 import { keyRuin, beastOf } from './quest.js';
 import { yearOf } from './year.js';
 import './pantheon.js';
@@ -135,6 +135,29 @@ import './relics.js';
 import './lairs.js';
 import './farfinds.js';
 import { serviceInfo, useService } from './townlife.js';
+import { amends, answerCaught, crimeOn, eyesOn, eyesWord } from './crime.js';
+import {
+  clockHour,
+  doorNow,
+  kinWord,
+  knock,
+  levelOf,
+  livedIn,
+  meet,
+  nowAt,
+  peopleIn,
+  peopleNear,
+  peopleOf,
+  personById,
+  residentsOn,
+  sayingsOf,
+  spotsOf,
+  talkInfo,
+  talkUse,
+  trustOf,
+  trustWord,
+  whereIs,
+} from './residents.js';
 import { classMove } from './roster.js';
 import './hamlets.js';
 import './tiers.js';
@@ -171,9 +194,80 @@ import { HOUSE_SCALE, buildingsOf, doorAt, houseLayout, houseOf, interiorsOn } f
 import './theft.js';
 import { secretOf } from './secrets.js';
 import { steadAll } from './steads.js'; // last: hamlets become towns once every other town has its place
+import {
+  canRead,
+  guessSign,
+  hiddenIn,
+  inLine,
+  lexicon,
+  liftSlab,
+  lineText,
+  markAt,
+  markHere,
+  marksIn,
+  meaning,
+  met,
+  pastOf,
+  peek as notebook,
+  readLine,
+  readMarks,
+  sceneText,
+  scriptOn,
+  signChar,
+  signOfChar,
+  signShape,
+  tellNum,
+  tellSigns,
+  whereMet,
+  wordOf,
+} from './script.js'; // commission 11: after everything that puts places on the land
+import { beastsOf, guardOf, isOpen as sealOpen, scare, sealHere, takeShaft, trySeal, weakOf } from './carvings.js';
+import { rumour } from './townlife.js';
+import { allTies, bare as stoneBare, copyStone, songOf, tiesIn, tiesOn } from './ties.js';
 import { setTheme, themeById, themeOf, themeRolled, themed } from './theme.js'; // commission 9: words only
 
 const api = {
+  enterArea,
+  rumour,
+  allTies,
+  stoneBare,
+  copyStone,
+  songOf,
+  tiesIn,
+  tiesOn,
+  beastsOf,
+  guardOf,
+  sealOpen,
+  scare,
+  sealHere,
+  takeShaft,
+  trySeal,
+  weakOf,
+  canRead,
+  guessSign,
+  hiddenIn,
+  inLine,
+  lexicon,
+  liftSlab,
+  lineText,
+  markAt,
+  markHere,
+  marksIn,
+  meaning,
+  met,
+  pastOf,
+  notebook,
+  readLine,
+  readMarks,
+  sceneText,
+  scriptOn,
+  signChar,
+  signOfChar,
+  signShape,
+  tellNum,
+  tellSigns,
+  whereMet,
+  wordOf,
   setTheme,
   themeById,
   themeOf,
@@ -260,6 +354,31 @@ const api = {
   beastOf,
   classMove,
   serviceInfo,
+  amends,
+  answerCaught,
+  crimeOn,
+  eyesOn,
+  eyesWord,
+  clockHour,
+  doorNow,
+  kinWord,
+  knock,
+  levelOf,
+  livedIn,
+  meet,
+  nowAt,
+  peopleIn,
+  peopleNear,
+  peopleOf,
+  personById,
+  residentsOn,
+  sayingsOf,
+  spotsOf,
+  talkInfo,
+  talkUse,
+  trustOf,
+  trustWord,
+  whereIs,
   useService,
   stormOfNow: stormOf,
   askErrand,
@@ -453,6 +572,14 @@ const ACTIONS = [
   'enterWater',
   'stepThrough',
   'takeThing',
+  'readMarks',
+  'liftSlab',
+  'trySeal',
+  'takeShaft',
+  'copyStone',
+  'knock',
+  'amends',
+  'talkUse',
 ];
 for (const k of ACTIONS) {
   const fn = api[k];
@@ -470,6 +597,7 @@ for (const k of [
   'smite',
   'mend',
   'flee',
+  'scare',
   'identify',
   'useItem',
   'setCharacter',

@@ -28,6 +28,7 @@ uniform float aSwing;
 uniform float aHead;
 uniform float aArm;
 uniform float aTail;
+uniform vec4 aPose; // sitting, the left arm and the right raised, both bent (C11: people at home)
 varying float vGlow;
 ${face ? 'varying vec3 vFace;' : ''}
 vec3 rotX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
@@ -38,15 +39,25 @@ vec2 swingOf(float b) {
   if (b < 0.5 || b > 4.5) return vec2(0.0);
   if (b < 1.5) return vec2(s * aSwing, aSwing * 1.7 * max(0.0, -c));
   if (b < 2.5) return vec2(-s * aSwing, aSwing * 1.7 * max(0.0, c));
-  if (b < 3.5) return vec2(-s * aSwing * 0.8 - aArm, -0.18 - aSwing * (0.5 - 0.35 * s) - aArm * 0.4);
-  return vec2(s * aSwing * 0.8 - aArm, -0.18 - aSwing * (0.5 + 0.35 * s) - aArm * 0.4);
+  if (b < 3.5) return vec2(-s * aSwing * 0.8 - aArm - aPose.y, -0.18 - aSwing * (0.5 - 0.35 * s) - aArm * 0.4 - aPose.w);
+  return vec2(s * aSwing * 0.8 - aArm - aPose.z, -0.18 - aSwing * (0.5 + 0.35 * s) - aArm * 0.4 - aPose.w);
 }
 float yawOf(float b) {
   if ((b > 4.5 && b < 5.5) || b > 7.5) return aHead;
   if (b > 5.5 && b < 6.5) return aTail;
   return 0.0;
 }
+// seated: everything below the hip, skirts and coat tails too, goes forward over the seat and down from the knee
+vec2 seat(vec3 p) {
+  if (aPose.x < 0.01 || bone > 2.5) return vec2(0.0);
+  return vec2(-1.5 * smoothstep(0.96, 0.84, p.y), 1.5 * smoothstep(0.55, 0.43, p.y)) * aPose.x;
+}
 vec3 joint(vec3 p) {
+  vec2 st = seat(p);
+  if (st.x < 0.0) {
+    p = rotX(p - vec3(0.0, 0.49, 0.0), st.y) + vec3(0.0, 0.49, 0.0);
+    return rotX(p - vec3(0.0, 0.9, 0.0), st.x) + vec3(0.0, 0.9, 0.0);
+  }
   vec2 a = swingOf(bone);
   ${bend ? 'if (knee.w > 0.0) p = rotX(p - knee.xyz, a.y * knee.w) + knee.xyz;' : ''}
   p -= pivot;
@@ -57,6 +68,10 @@ vec3 joint(vec3 p) {
   return p + pivot;
 }
 vec3 jointN(vec3 n) {
+  if (aPose.x > 0.01 && bone < 2.5) {
+    vec2 st = seat(position);
+    return rotX(n, st.x + st.y);
+  }
   vec2 a = swingOf(bone);
   float x = a.x${bend ? ' + a.y * knee.w' : ''};
   if (x != 0.0) n = rotX(n, x);
@@ -107,7 +122,14 @@ function outlineActor(mesh) {
 function actorMat(opts, how, more) {
   how = how || {};
   const m = celMat(opts, { rim: true, actor: true, edge: linesOn() ? (how.face ? 0.004 : 0.01) : 0 }),
-    u = { aPhase: { value: 0 }, aSwing: { value: 0 }, aHead: { value: 0 }, aArm: { value: 0 }, aTail: { value: 0 } };
+    u = {
+      aPhase: { value: 0 },
+      aSwing: { value: 0 },
+      aHead: { value: 0 },
+      aArm: { value: 0 },
+      aTail: { value: 0 },
+      aPose: { value: new THREE.Vector4() },
+    };
   Object.assign(u, more || {});
   m.userData.u = u;
   m.userData.how = how;
@@ -168,6 +190,19 @@ function creatureActor(form, color, eye, rare, seed) {
   return mesh;
 }
 
+/* The poses of people at home (C11): sitting, the left arm, the right arm, how bent both; and what moves: [which arm,
+   how far, how fast]. Lying down is the whole figure laid on its back. */
+const POSES = {
+  sit: { v: [1, 0.35, 0.35, 0.5] },
+  eat: { v: [1, 0.35, 0.35, 0.95], move: ['z', 0.45, 1.5] },
+  warm: { v: [0, 0.75, 0.75, 0.4] },
+  work: { v: [0, 0.55, 0.65, 0.7], move: ['z', 0.35, 4.5] },
+  carry: { v: [0, 0, 0, 0], walk: 1 },
+  lamp: { v: [0, 0, 0.55, 0.9], walk: 1 },
+  play: { v: [0, 0.5, 0.5, 0.3], move: ['y', 0.6, 5], walk: 1 },
+  lie: { v: [0, -0.12, -0.12, -0.12], lie: 1 },
+};
+const NOPOSE = { v: [0, 0, 0, 0] };
 /* Where each tracked actor was last drawn, so a rebuild of the scene can walk it on from there. key: a creature's id,
    or for townsfolk (who have no lasting id) 'folk:<area>' with the nearest one taken.
 
@@ -221,9 +256,11 @@ function track(g, mesh, o) {
       lies: o.lies ? { x: 1e9, z: 1e9, yaw: 9, p: 0, r: 0 } : null, // its body follows the slope it is on
       roam: o.fight ? 0 : o.roam || 0,
       // far to go: hurry, so as to be there within a few seconds
-      speed: Math.max(o.speed || 3, dist / 3),
+      speed: Math.max(o.speed || 3, dist / (o.hurry || 3)),
       base: o.speed || 3,
       fight: !!o.fight,
+      pose: POSES[o.pose] || null,
+      high: o.high || 0,
       hurt: o.hurt ? 1 : 0,
       phase: (from && from.phase) || Math.random() * 6,
       swing: 0,
@@ -254,7 +291,7 @@ function forgetActors() {
 function settleActors(group) {
   const now = new Set(live.map((a) => a.key));
   for (const a of prev) {
-    if (!a.key || now.has(a.key) || a.key.startsWith('site:')) continue;
+    if (!a.key || now.has(a.key) || a.key.startsWith('site:') || /^(cat:)?p:/.test(a.key)) continue;
     if (group) {
       // the old group, put back for a moment (its model is kept; its material is remade)
       if (a.g.parent) a.g.parent.remove(a.g);
@@ -356,6 +393,26 @@ function animateActors(dt, px, pz, still) {
         : Math.max(0, 1 - Math.abs(bl - 0.5) / 0.022, 1 - Math.abs(bl - 0.58) / 0.022 - (Math.floor(t * 0.27) % 3));
       u.aGaze.value.set(Math.max(-0.045, Math.min(0.045, (look - u.aHead.value) * 0.12)), near ? 0.004 : 0);
     }
+    // settled into its pose once it is there; upright on the way (C11)
+    const po = a.pose && (!moving || a.pose.walk) ? a.pose : NOPOSE,
+      pv = u.aPose.value;
+    if (a.pose || pv.x + pv.y + pv.z + pv.w > 0.001) {
+      const q = Math.min(1, dt * 5);
+      if (!a.posed) pv.set(po.v[0], po.v[1], po.v[2], po.v[3]);
+      a.posed = 1;
+      const wave =
+        po.move && !still
+          ? po.move[1] * (0.5 + 0.5 * Math.sin(t * po.move[2]) * Math.min(1, Math.max(0, 1.6 * Math.sin(t * 0.7) + 0.7)))
+          : 0;
+      pv.x += (po.v[0] - pv.x) * q;
+      pv.y += (po.v[1] + (po.move && po.move[0] === 'y' ? wave : 0) - pv.y) * q;
+      pv.z += (po.v[2] + (po.move ? wave : 0) - pv.z) * q;
+      pv.w += (po.v[3] - pv.w) * q;
+      if (po.lie) {
+        u.aHead.value = 0.25;
+        if (u.aBlink) u.aBlink.value = 1;
+      }
+    }
     u.aTail.value = Math.sin(t * (a.fight || moving ? 9 : 4)) * 0.35;
     // breath when standing; a bob in the stride when walking; a crouch and lunge in a fight; a flinch when hurt
     let bob = moving ? Math.abs(Math.sin(a.phase)) * 0.07 : Math.sin(t * 1.8) * 0.012;
@@ -378,6 +435,14 @@ function animateActors(dt, px, pz, still) {
       lean -= a.hurt * 0.35;
       fwd -= a.hurt * 0.5;
     }
+    if (a.pose && a.pose.lie && !moving) {
+      // on its back, its head to the headboard
+      a.mesh.position.set(0, a.high - 0.06 + Math.sin(t * 1.1) * 0.006, 0.84 * a.mesh.scale.y);
+      a.mesh.rotation.x = -Math.PI / 2;
+      if (a.key) keep.set(a.key, { pos: g.position.clone(), yaw: a.yaw, phase: a.phase });
+      continue;
+    }
+    if (a.high && !moving) bob += (a.high - 0.82 * a.mesh.scale.y) * u.aPose.value.x; // down onto the seat
     a.mesh.position.set(0, bob, fwd);
     if (a.lies && !a.fight) {
       const l = a.lies,

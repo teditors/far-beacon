@@ -30,11 +30,12 @@ import {
 import { gainXp, roll } from './progress.js';
 import { stat } from './stats.js';
 import { advance } from './systems.js';
-import { ITEM_VALUES, LEVELS, OBJECTIVES } from './hooks.js';
+import { ITEM_VALUES, LEVELS, OBJECTIVES, SELL_CHECKS } from './hooks.js';
 
 /* Quest, town and vault */
 const hasItem = (s, base) => s.player.items.some((i) => i.base === base);
-const atTown = (s) => areaRec(s).kind === 'town';
+// in a town, or in a house of one (business is done over the counter too)
+const atTown = (s) => areaRec(s).kind === 'town' || areaRec(s).kind === 'house';
 // Mark a place on the map of the region it is in (home by default), wherever the player happens to be standing.
 function mark(s, x, y, area) {
   const m = area ? mapOf(s, area) : worldMap(s);
@@ -416,6 +417,7 @@ function sell(s, id) {
   if (i < 0) return false;
   const it = s.player.items[i],
     price = sellPrice(it, s);
+  if (SELL_CHECKS.some((f) => f(s, it))) return true;
   if (!price) {
     say(s, 'No one here will buy that.');
     return false;

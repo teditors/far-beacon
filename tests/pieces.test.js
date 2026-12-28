@@ -15,7 +15,10 @@ const findSeed = (fn, from = 1) => {
 // Pieces merged for good have no switch: one an old save (or a caller) had turned off is on again; the switches left
 // are the ones listed.
 {
-  need(R.SWITCHES.map(([id]) => id).join() === 'felineroll', 'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '));
+  need(
+    R.SWITCHES.map(([id]) => id).join() === 'script,residents,crime,ties,felineroll',
+    'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
+  );
   const all = { year: true, plots: true, weather: true, thirst: true, interiors: true, felineroll: true },
     s = R.newGame(5, all);
   need(Object.keys(s.off).join() === 'felineroll' && s.year && s.plots, 'a retired switch still switches something off');
@@ -226,8 +229,8 @@ const findSeed = (fn, from = 1) => {
   u.player.y = el.y;
   need(R.talkElder(u), 'could not talk to the elder');
   need(
-    R.AXES.every((a) => u.civKnown[a]),
-    'the people who never fell did not tell all they were',
+    Object.keys(u.civKnown).length >= 2 && Object.keys(u.script.k).length >= 6,
+    'the people who never fell did not tell something of what they were, and teach some signs',
   );
 }
 // Errands: offered at the inn, done by playing, paid at the inn (or not, by a liar).
@@ -412,6 +415,7 @@ const findSeed = (fn, from = 1) => {
   for (let i = 1; i <= 40; i++) {
     const s = R.newGame(i),
       m = R.mapOf(s, 'town');
+    s.time = 5 * 60; // eleven in the morning: every door is open (C11)
     sizes[s.town.size] = 1;
     for (const id of s.town.services)
       need(
@@ -427,12 +431,12 @@ const findSeed = (fn, from = 1) => {
     s.player.coin = 999;
     for (const k in s.sites) {
       const st = s.sites[k];
-      if (!R.C.townLife.services.some((x) => x.id === st.kind) && st.kind !== 'folk') continue;
+      if (!R.C.townLife.services.some((x) => x.id === st.kind)) continue;
       s.player.x = k % R.W;
       s.player.y = Math.floor(k / R.W);
+      s.time = 5 * 60;
       const info = R.serviceInfo(s);
       need(info && info.text.length, 'seed ' + i + ': ' + st.kind + ' has nothing to say');
-      if (st.kind === 'folk') continue;
       need(
         R.actions(s).some((a) => a.id === 'townAsk'),
         'seed ' + i + ': no button to talk to the ' + st.kind,
@@ -450,7 +454,8 @@ const findSeed = (fn, from = 1) => {
   need(Object.keys(sizes).length === 4, 'not every town size turned up: ' + Object.keys(sizes));
   {
     // townsfolk wander while you walk
-    const s = R.newGame(2),
+    // (with the people of C11 switched off)
+    const s = R.newGame(2, { residents: true }),
       d = R.townDoor(s);
     goPlace(s, { area: R.townArea(s), x: d.x, y: d.y });
     s.creatures = [];
@@ -993,9 +998,10 @@ const findSeed = (fn, from = 1) => {
   need(!rich || richRooms / rich > 0.8, 'rooms: ' + richRooms + ' of ' + rich + ' rich houses have a dining room or a study');
   need(empties >= 3 && ruined === empties, 'rooms: ' + ruined + ' of ' + empties + ' abandoned houses look abandoned');
 }
-// Theft: in a house where people live, taking a thing is seen and undone; in an empty one it is not.
+// Theft, the old rule (what C11's crime does instead is in residents.test.js): in a house where people live, taking a
+// thing is seen and undone; in an empty one it is not.
 {
-  const s = R.newGame(11);
+  const s = R.newGame(11, { crime: true });
   R.setGodMode(s, true);
   R.jumpTo(s, R.places(s).filter((p) => p.group === 'Houses')[2].id);
   s.godMode = false;

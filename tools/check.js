@@ -1,5 +1,6 @@
-// Runs every test. Use before publishing: node tools/check.js   (add --quick to skip the slow playtest and browser test)
-const { execFileSync } = require('child_process');
+// Runs every test, three at a time (the build first, the browser last with nothing beside it but the playtest).
+// Use before publishing: node tools/check.js   (add --quick to skip the slow playtest and browser test)
+const { execFile } = require('child_process');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const quick = process.argv.includes('--quick');
@@ -14,31 +15,57 @@ const steps = [
   ['c4', 'node', ['tests/c4.test.js']],
   ['explore', 'node', ['tests/explore.js']],
   ['theme', 'node', ['tests/theme.test.js']],
+  ['script', 'node', ['tests/script.test.js']],
+  ['residents', 'node', ['tests/residents.test.js']],
+  ['ties', 'node', ['tests/ties.test.js']],
   ['almanac', 'node', ['tools/almanac.js', '--check']],
 ];
 if (!quick) steps.push(['playtest', 'node', ['tests/playtest.js', '40']], ['browser', 'python3', ['tests/smoke.py']]);
 let failed = 0;
-for (const [name, cmd, args] of steps) {
-  const t0 = Date.now();
-  try {
-    const out = execFileSync(cmd, args, {
-      cwd: ROOT,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-      timeout: name === 'browser' ? 1200000 : 600000,
-    }); // the browser test is slow on a software renderer
-    const lines = out.trim().split('\n');
-    console.log(
-      'PASS ' +
-        name.padEnd(9) +
-        ((Date.now() - t0) / 1000).toFixed(1).padStart(5) +
-        's  ' +
-        (name === 'playtest' ? lines.slice(0, 2).join(' | ') : lines.slice(-2).join(' | ')),
+// The rules are built once, by the first step: BUILT tells tests/lib.js not to build them again under another test's feet.
+const run = ([name, cmd, args]) =>
+  new Promise((done) => {
+    const t0 = Date.now();
+    execFile(
+      cmd,
+      args,
+      {
+        cwd: ROOT,
+        encoding: 'utf8',
+        maxBuffer: 1 << 26,
+        timeout: name === 'browser' ? 1200000 : 600000, // the browser test is slow on a software renderer
+        env: Object.assign({}, process.env, name === 'build' ? {} : { BUILT: '1' }),
+      },
+      (e, out, err) => {
+        const lines = out.trim().split('\n');
+        if (e) {
+          failed++;
+          console.log('FAIL ' + name + '\n' + (out + err).split('\n').slice(-15).join('\n'));
+        } else
+          console.log(
+            'PASS ' +
+              name.padEnd(9) +
+              ((Date.now() - t0) / 1000).toFixed(1).padStart(5) +
+              's  ' +
+              (name === 'playtest' ? lines.slice(0, 2).join(' | ') : lines.slice(-2).join(' | ')),
+          );
+        done(!e);
+      },
     );
-  } catch (e) {
-    failed++;
-    console.log('FAIL ' + name + '\n' + ((e.stdout || '') + (e.stderr || '')).split('\n').slice(-15).join('\n'));
+  });
+async function main() {
+  if (await run(steps.shift())) {
+    const late = steps.filter((s) => s[0] === 'browser' || s[0] === 'playtest'),
+      todo = steps.filter((s) => !late.includes(s)),
+      slow = ['pieces', 'c4', 'plots', 'theme']; // the longest first
+    todo.sort((a, b) => (slow.indexOf(b[0]) >= 0) - (slow.indexOf(a[0]) >= 0));
+    const worker = async () => {
+      while (todo.length) await run(todo.shift());
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    await Promise.all(late.map(run));
   }
+  console.log(failed ? failed + ' step(s) failed' : 'all checks passed');
+  process.exit(failed ? 1 : 0);
 }
-console.log(failed ? failed + ' step(s) failed' : 'all checks passed');
-process.exit(failed ? 1 : 0);
+main();

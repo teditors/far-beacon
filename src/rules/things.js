@@ -5,7 +5,7 @@
    'th_<kind>', with item.thing saying its grade, age, people's mark and secret); dropped, it lies where it was dropped,
    as any item does. Pieces add things to their own kinds of place with MAKERS[kind] (the interiors piece: houses),
    may stop a taking (TAKE_CHECKS: the theft piece), and may finish a thing as it is made (FINISH: secret value). */
-import { C, W, H, WALL, FLOOR, VOID, byId, idx, say, stream } from './core.js';
+import { C, W, H, WALL, FLOOR, VOID, byId, emit, idx, say, stream } from './core.js';
 import { areaRec, mapOf } from './areas.js';
 import { ACTIONS, NOTES } from './hooks.js';
 import { ITEM_NAMES, ITEM_VALUES } from './hooks.js';
@@ -390,6 +390,7 @@ function takeThing(s, id) {
   s.taken = s.taken || {};
   (s.taken[s.area] = s.taken[s.area] || []).push(t.id);
   say(s, 'You take the ' + name + '.');
+  emit(s, 'took', { t, item: it, rec });
   return true;
 }
 ACTIONS.push((s, st, a) => {

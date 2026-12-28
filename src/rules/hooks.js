@@ -12,8 +12,13 @@ const NOTES = [];
 const SKETCHERS = [];
 // ACTIONS: functions (s, site, list) that may push buttons onto the list of actions for where the player stands.
 const ACTIONS = [];
+// LAST_ACTIONS: functions (s, list) => list, run on the finished list of buttons (a shut door's change to a knock).
+const LAST_ACTIONS = [];
 // TALK: { info(s), use(s, option, arg) } for people a piece puts in the world; the first whose info(s) answers speaks.
 const TALK = [];
+// LORE: functions (s, speech) for the elder of a town that keeps the old lore; one that says its piece returns true, and then
+// the elder does not simply tell everything (the script: commission 11).
+const LORE = [];
 // ITEM_HOOKS: functions (s, item, options) that may finish an item genItem has just made.
 const ITEM_HOOKS = [];
 const LOADERS = [];
@@ -32,6 +37,7 @@ const RUMOURS = [];
 const PLACES = [];
 // COSTS: functions (s, x, y, mc) returning the cost of a step ({ mins, cost, base }), given the usual one (flying).
 const COSTS = [];
+const SELL_CHECKS = []; // (s, item) -> true if the merchant will not have it (it says why, and does what follows)
 // LOOKS: functions (s, rec) giving how a level a piece owns looks ({ stone, floor, bg, glow, void, title... }), or null.
 const LOOKS = [];
 // OBJECTIVES: functions (s, goalArea) that may turn the goal into another: the way to the door of the world the goal
@@ -64,7 +70,9 @@ export {
   ENTRANCES,
   OBJECTIVES,
   COSTS,
+  SELL_CHECKS,
   LOOKS,
+  LAST_ACTIONS,
   LEVELS,
   PLACES,
   NOTES,
@@ -79,6 +87,7 @@ export {
   ACTIONS,
   TALK,
   ITEM_HOOKS,
+  LORE,
   ITEM_NAMES,
   ITEM_VALUES,
   MOVES,

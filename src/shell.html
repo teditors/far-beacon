@@ -457,6 +457,219 @@
       input[type='range'] {
         accent-color: var(--accent);
       }
+      /* The script of the lost people (commission 11): signs, and the notebook */
+      .sign {
+        width: 40px;
+        height: 40px;
+        display: block;
+        overflow: visible;
+      }
+      .sign.inline {
+        display: inline-block;
+        width: 1.5em;
+        height: 1.5em;
+        vertical-align: -0.4em;
+        margin: 0 1px;
+      }
+      .sign.big {
+        width: 104px;
+        height: 104px;
+        flex: none;
+      }
+      .signs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 6px;
+        margin: 6px 0 2px;
+      }
+      .glyph {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        min-width: 48px;
+        padding: 4px 3px 2px;
+        background: none;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        color: inherit;
+      }
+      .glyph i {
+        font: 500 12px var(--font-body);
+        min-height: 15px;
+        text-align: center;
+      }
+      .glyph.guess i {
+        font-style: italic;
+        border-bottom: 1px dotted currentColor;
+      }
+      .glyph.raw i {
+        opacity: 0.6;
+      }
+      .glyph.ring {
+        border-color: var(--accent);
+      }
+      .mini .sign {
+        width: 28px;
+        height: 28px;
+      }
+      .mini .glyph {
+        min-width: 38px;
+        min-height: 0;
+        padding: 3px 2px 1px;
+      }
+      .mini .glyph i {
+        font-size: 11px;
+      }
+      .large .sign {
+        width: 64px;
+        height: 64px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+        gap: 6px;
+      }
+      .glyph.tile {
+        background: #19212c;
+        border-color: var(--line);
+        padding: 8px 2px 5px;
+      }
+      .slab {
+        background: linear-gradient(160deg, #b3a791, #96897a 60%, #a3978a);
+        color: #2a211b;
+        border-radius: 10px;
+        padding: 4px 12px 8px;
+        box-shadow: inset 0 0 0 1px #6f6458;
+      }
+      .slab .glyph,
+      .slab .glyph i {
+        color: #2a211b;
+      }
+      .slab .glyph .sign {
+        width: 50px;
+        height: 50px;
+      }
+      .slab .cut {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 8px;
+      }
+      .slab .cut + .cut {
+        border-top: 1px solid rgba(60, 48, 38, 0.35);
+        margin-top: 4px;
+        padding-top: 4px;
+      }
+      .slab .cut .carved:not(.low) {
+        width: 112px;
+        height: 66px;
+      }
+      .slab .cut .glyph {
+        min-width: 46px;
+        padding: 4px 1px 2px;
+      }
+      .slab p.read {
+        flex-basis: 100%;
+        margin: 2px 0 4px;
+        font-weight: 600;
+      }
+      .seal .ring {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin: 8px 0;
+      }
+      .seal .press {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        min-height: 78px;
+        padding: 6px 2px 4px;
+        border-radius: 10px;
+        border: 1px solid #6f6458;
+        background: linear-gradient(160deg, #a89c87, #8d8072);
+        color: #2a211b;
+      }
+      .seal .press.in {
+        background: #5d5347;
+        color: #f4e8cf;
+        box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.55);
+      }
+      .seal .press i {
+        font-size: 11px;
+        line-height: 1.15;
+        font-style: normal;
+      }
+      .seal .press.in i {
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .seal .fig {
+        width: 42px;
+        height: 42px;
+      }
+      .carved {
+        display: block;
+        width: 200px;
+        max-width: 100%;
+        height: 92px;
+        margin: 4px 0 0;
+      }
+      .carved.low {
+        width: auto;
+        height: 40px;
+      }
+      .met {
+        background: #19212c;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 10px;
+        margin-top: 6px;
+      }
+      .met p {
+        margin: 0;
+        font-size: 13px;
+      }
+      .met .carved {
+        height: 72px;
+        width: 140px;
+        color: #d8cbb4;
+      }
+      .met .carved.low {
+        width: auto;
+        height: 32px;
+      }
+      .signhead {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+      }
+      .signhead strong {
+        font-size: 20px;
+      }
+      .words .word {
+        min-height: 36px;
+      }
+      .words .used {
+        opacity: 0.5;
+      }
+      p.tight {
+        margin: 8px 0 0;
+      }
+      .foot {
+        position: sticky;
+        bottom: -16px;
+        z-index: 2;
+        margin: 10px -4px 0;
+        padding: 10px 4px 18px;
+        background: var(--solid);
+        border-top: 1px solid var(--line);
+      }
+      .copied + .copied {
+        margin-top: 10px;
+      }
       /* Super Feline Mode (commission 9): a pink trim and paw prints on every panel, cat ears on the panels' heads */
       body.theme-feline {
         --accent: #ff8ac0;
@@ -796,8 +1009,8 @@
         <div class="sub"><span id="load"></span><span id="fuel"></span><span id="place"></span></div>
       </div>
       <div class="tools">
-        <button type="button" id="btn-pack">Pack</button><button type="button" id="btn-map">Map</button
-        ><button type="button" id="btn-menu">Menu</button>
+        <button type="button" id="btn-notes">Notebook</button><button type="button" id="btn-pack">Pack</button
+        ><button type="button" id="btn-map">Map</button><button type="button" id="btn-menu">Menu</button>
       </div>
       <ul id="log" aria-live="polite"></ul>
     </div>

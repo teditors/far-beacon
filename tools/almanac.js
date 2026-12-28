@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const { buildRules } = require('./build.js');
-const R = require(buildRules()).Rules;
+const R = require(process.env.BUILT ? '../build/rules.cjs' : buildRules()).Rules;
 const C = R.C;
 
 const covered = new Set();
@@ -1276,6 +1276,149 @@ section('Wayfarers', ['wayfarers'], () => {
     X.kinds.map((k) => [k.name, k.weight, Object.keys(k.offers).join(', '), k.talk]),
   );
   line();
+});
+
+section('The script of the lost people', ['script'], () => {
+  const X = C.script;
+  line(
+    'Signs that stand for words, cut over springs, on ruins and on standing stones (commission 11). Each world draws its own; ' +
+      'a sign with parts is two others joined, by one of the recipes here.',
+  );
+  line();
+  table(
+    ['Word', 'Group', 'Made of'],
+    X.words.map((w) => [
+      w.word || 'their own kind of ruin',
+      (X.groups.find((g) => g[0] === w.group) || [])[1],
+      w.parts === 'sky'
+        ? [...new Set(X.skies.map((k) => k[w.id].join(' + ')))].join(' or ')
+        : w.parts === 'building'
+          ? Object.values(X.buildings)
+              .map((b) => b.word + ': ' + b.parts.join(' + '))
+              .join('; ')
+          : w.parts
+            ? w.parts.map((p) => p.join(' + ')).join(' or ')
+            : '',
+    ]),
+  );
+  line('Pictures with captions, which teach them:');
+  line();
+  table(
+    ['Picture', 'Caption'],
+    X.scenes.map((q) => [q.text.replace('{beast}', 'their beast'), q.t.join(' ')]),
+  );
+  line('What became of them, one line for each trait:');
+  line();
+  table(
+    ['Trait', 'Of', 'Signs', 'Read'],
+    Object.keys(X.history).flatMap((ax) =>
+      Object.keys(X.history[ax]).map((k) => [ax, k, X.history[ax][k].t.join(' '), X.history[ax][k].text]),
+    ),
+  );
+});
+
+section('Sealed doors, and what guardians fear', ['script'], () => {
+  const X = C.carvings;
+  line(
+    'More that is written (`rules/carvings.js`). A sealed door stands in a ruin of each country, by the door of the locked place ' +
+      'and on the first level of a place three deep or more. ' +
+      X.doors.shown +
+      ' pictures stand round it; its line names ' +
+      X.doors.press +
+      ' to press in order, and sometimes one to leave alone. A wrong press costs ' +
+      X.doors.wrong +
+      ' minutes.',
+  );
+  line();
+  table(
+    ['Picture on a door', 'Sign'],
+    X.doors.ring.map(([w, t]) => [t, w]),
+  );
+  line('Every species fears one of these. For a guardian it is written down, and can be tried in the fight.');
+  line();
+  table(
+    ['Fears', 'What you do', 'Costs'],
+    X.weak.map((w) => [w.id, w.label, w.hint]),
+  );
+  line('Lines cut in other worlds, above and under the water:');
+  line();
+  table(
+    ['Where', 'Signs', 'Read'],
+    Object.keys(X.places)
+      .map((k) => [k, X.places[k].t.join(' '), X.places[k].text])
+      .concat(
+        Object.keys(X.beyond).map((k) => [
+          'another world, ' + (k === 'any' ? 'otherwise' : 'their end: ' + k),
+          X.beyond[k].t.join(' '),
+          X.beyond[k].text,
+        ]),
+      ),
+  );
+});
+
+section('Where the signs and the people meet', ['ties'], () => {
+  const X = C.ties;
+  line(
+    'Made for each world out of who lives in a town and what is cut in the country round it (`rules/ties.js`): up to ' +
+      X.most.town +
+      ' in the town of the story, and one in some of the others. Each is something the townspeople have and cannot read, or know and cannot use.',
+  );
+  line();
+  table(
+    ['What the town says', 'What it is'],
+    [
+      [X.rhyme.talk, 'an evening song that is the answer to a sealed door'],
+      [X.lintel.talk, 'signs over a door; read them to the family'],
+      [
+        X.stone.talk,
+        X.stone.signs +
+          ' signs with their meaning: for a friend, ' +
+          X.stone.price +
+          ' coin, a thing of the old people, or while they sleep',
+      ],
+      [X.grave.talk, 'a grave in the country with the same mark tells where they came from'],
+      [X.halves.talk, 'each knows half of where a hidden place is'],
+    ],
+  );
+  line('Over a door:');
+  line();
+  table(
+    ['Signs', 'Read'],
+    X.lintel.kinds.map((k) => [k.t.join(' '), k.text]),
+  );
+  line('In the old song each picture of a door has another name:');
+  line();
+  table(['Picture', 'In the song'], Object.entries(X.rhyme.words));
+});
+
+section('The people of the towns', ['residents'], () => {
+  const X = C.residents,
+    kinds = X.trades.concat(X.elders).map((t) => [t.name, t.w || '', t.where, t.signs.join(', '), t.likes.join(', ')]);
+  line(
+    'Everyone who lives in a town has a name, a household, a trade and a day of their own (commission 11): `rules/residents.js`. ' +
+      'Some know a few signs of the lost people, by their work.',
+  );
+  line();
+  table(['Trade', 'How often', 'Works', 'Signs', 'Likes'], kinds);
+  table(
+    ['Keeper of a door', 'Open', 'Signs', 'Likes'],
+    Object.keys(X.keepers).map((k) => [
+      X.keepers[k].name,
+      X.hours[k][1] - X.hours[k][0] >= 24 ? 'always' : X.hours[k].join(' to '),
+      X.keepers[k].signs.join(', '),
+      X.keepers[k].likes.join(', '),
+    ]),
+  );
+  table(
+    ['Trust', 'From'],
+    X.trust.map((t) => ['They ' + t.text, t.at]),
+  );
+  line('What they say, by what is going on:');
+  line();
+  table(
+    ['When', 'Lines'],
+    Object.keys(X.say).map((k) => [k, X.say[k].length]),
+  );
 });
 
 section('Themes: Super Feline Mode', ['themes'], () => {

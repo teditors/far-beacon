@@ -5,6 +5,7 @@ import { C, H, W, WALL, FLOOR, byId, clock, godOf, idx, on, say, srand, stream }
 import './interiors.js'; // the old town generator, kept for the towns of old saves
 import {
   GENERATORS,
+  areaRec,
   HOME,
   curTown,
   inTown,
@@ -316,13 +317,21 @@ function rumour(s) {
 }
 
 // What a person says and offers: { title, text: [...], options: [{ id, label, price, arg, note }] }.
+const KEPT = ['healer', 'temple', 'trainer', 'smith', 'mapmaker', 'stable'];
+// The door you stand at, or whose room you stand in (business is done over the counter too, C11).
+function doorHere(s) {
+  if (inTown(s)) return siteHere(s);
+  const rec = areaRec(s),
+    m = rec.kind === 'house' && KEPT.includes(rec.b.kind) && mapOf(s, rec.town);
+  return (m && m.sites[idx(rec.b.door.ox, rec.b.door.oy)]) || null;
+}
 function serviceInfo(s) {
   for (const t of TALK) {
     const i = t.info(s);
     if (i) return i;
   }
-  const st = siteHere(s);
-  if (!st || !inTown(s)) return null;
+  const st = doorHere(s);
+  if (!st) return null;
   const p = s.player,
     opt = [],
     text = [];
@@ -445,7 +454,7 @@ function useService(s, optId, arg) {
 }
 // Townsfolk wander the streets while you walk in town (never onto a door, a grave, the well or you).
 on('did', (s, d) => {
-  if (d.id !== 'move' || !inTown(s)) return;
+  if (d.id !== 'move' || !inTown(s) || !(s.off && s.off.residents)) return;
   for (const k of Object.keys(s.sites)) {
     const st = s.sites[k];
     if (st.kind !== 'folk' || srand(s) > 0.3) continue;
