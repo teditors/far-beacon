@@ -236,12 +236,29 @@ C11_SHOTS = [
     ('over-the-door', 22, {}, STAND + LINTEL + FACE + 'face(x0, z0, 1.7, a, 0.12); await wait(1500); '),
 ]
 if SET == 'c11': SHOTS = C11_SHOTS
+# commission 12 (python3 tools/look.py c12 medium): meetings, with their panel and buttons. find: which creature (c, sp);
+# then: what is done to the meeting (e) before the picture.
+MEET = """/*ui*/ Rules.setGodMode(S, false); Rules.travelTo(S, 'overworld', 18, 18); g.refresh(); let c = null, where = null;
+  for (const id in S.areas) { const m = id === S.area ? S : S.areas[id].map; if (!m) continue; for (const q of m.creatures.concat(S.areas[id].game || [])) { const sp = Rules.spOf(S, q); if (((c, sp) => %s)(q, sp)) { c = q; where = id; break; } } if (c) break; }
+  if (!c) return false; if (S.areas[where].kind === 'region') Rules.travelTo(S, where, c.x, c.y); else { Rules.jumpTo(S, 'region:overworld'); }
+  %s S.player.x = c.x; S.player.y = c.y; S.player.hp = S.player.hpMax; Rules.startMeeting(S, c, true); const e = S.combat; if (!e || !e.enc) return false; %s
+  g.refresh(); g.buildStatic(); g.refresh(); await wait(1600); """
+C12_SHOTS = [
+    ('pack-parts', 5, {}, MEET % ("sp.form === 'hound' && Rules.livesWild(S, c) && c.n === 3", DAY, "e.m = 'hunting'; e.gap = 3; e.act = 'part';")),
+    ('pack-behind', 5, {}, MEET % ("sp.form === 'hound' && Rules.livesWild(S, c) && c.n === 3", DAY, "e.m = 'hunting'; e.gap = 2; e.behind = 1; e.act = 'lure';")),
+    ('great-beast', 5, {}, MEET % ("Rules.sortOf(S, c) === 'great' && sp.form !== 'serpent' && S.areas[id].kind === 'region'", DAY, "S.wild.know[Rules.spOf(S, c).name].want = 1; e.m = 'warning'; e.gap = 3; e.act = 'drum';")),
+    ('leader', 10, {}, MEET % ("Rules.sortOf(S, c) === 'leader'", DAY, "const k = S.wild.know[Rules.spOf(S, c).name]; k.want = k.flaw = 1; e.m = 'warning'; e.gap = 2; e.act = 'level';")),
+    ('brigand-kneels', 10, {}, MEET % ("Rules.sortOf(S, c) === 'post'", DAY, "e.m = 'beaten'; e.gap = 1; e.act = 'kneel'; c.hp = 2;")),
+    ('below', 5, {}, """/*ui*/ const pl = Rules.places(S).find((p) => /^(deep|vault)/.test(p.id)); Rules.jumpTo(S, pl.id); Rules.setGodMode(S, false); const c = S.creatures.find((q) => Rules.sortOf(S, q)); if (!c) return false;
+      S.player.x = c.x; S.player.y = c.y; S.player.fuel = 5; g.refresh(); g.buildStatic(); g.refresh(); await wait(600); Rules.startMeeting(S, c, true); const e = S.combat; e.m = 'hunting'; e.gap = 2; g.refresh(); await wait(1600); """),
+]
+if SET == 'c12': SHOTS = C12_SHOTS
 async def main():
     os.makedirs(OUT, exist_ok=True)
     only = [a for a in sys.argv[3:]]
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], **({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
-        pg = await b.new_page(viewport={'width': W, 'height': H}, device_scale_factor=2 if SET == 'c11' else 1)
+        pg = await b.new_page(viewport={'width': W, 'height': H}, device_scale_factor=2 if SET in ('c11', 'c12') else 1)
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.route('**/three.min.js', lambda r: r.fulfill(path=THREE))
@@ -274,7 +291,7 @@ async def main():
             await pg.screenshot(path=path, type='jpeg', quality=90)
             # small enough for the repository: 288 x 512, quality 45 (a few hundred KB for the whole set)
             im = Image.open(path); im.load()
-            if SET == 'c11': im.save(path, quality=60, optimize=True)  # with writing in them, so kept at full size
+            if SET in ('c11', 'c12'): im.save(path, quality=60, optimize=True)  # with writing in them, so kept at full size
             else: im.resize((288, 512), Image.LANCZOS).save(path, quality=45, optimize=True)
             total += os.path.getsize(path)
             lk = await pg.evaluate("() => window.__g.look ? window.__g.look() : null")

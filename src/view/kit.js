@@ -203,6 +203,9 @@ function kit() {
     get empty() {
       return !parts.length;
     },
+    get count() {
+      return parts.length;
+    },
     build() {
       let n = 0;
       for (const g of parts) n += g.attributes.position.count;

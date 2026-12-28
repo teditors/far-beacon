@@ -1,5 +1,6 @@
 // An honest bot: walks tile by tile toward its goal, drinks at water it has seen, rests, sleeps, uses the town, fights or flees.
 const { Rules } = require('./lib');
+const ROAD = require('./journey'); // what it does about the troubles of the journey (C12)
 {
   let a = 12345;
   Math.random = () => {
@@ -201,7 +202,8 @@ function knownWater(s) {
     }
   return best ? { p: best, d: bd } : null;
 }
-function step(s, t) {
+function step(s, to) {
+  const t = ROAD.reckon(s, to);
   const p = s.player,
     out = (o) => o.x < 0 || o.y < 0 || o.x >= W || o.y >= W; // outdoors the bot may step over a region's edge
   const opts = [
@@ -230,7 +232,12 @@ function step(s, t) {
           ).length
         : 0;
     o.score =
-      near * 45 + dist(o, t) * 20 + mc.mins + (hostile ? 400 : 0) + (trail.includes(o.y * W + o.x) ? +(process.env.TP || 70) : 0);
+      near * 45 +
+      dist(o, t) * 20 +
+      mc.mins +
+      ROAD.dread(s, o.x, o.y) +
+      (hostile ? 400 : 0) +
+      (trail.includes(o.y * W + o.x) ? +(process.env.TP || 70) : 0);
   }
   trail.push(p.y * W + p.x);
   if (trail.length > 10) trail.shift();
@@ -281,7 +288,51 @@ function maintain(s, stats) {
   if (R.biome) 0;
   if (R.biomeOf(s).melt && p.water < 1.5 && p.fuel >= 2) R.melt(s);
   if (p.warmth < 35 && p.fuel >= 1) R.fire(s);
+  // what the road has taught it (C12): dew at dawn, the low ground when it is short, and ways to keep warm
+  if (!s.combat) {
+    const can = (id) => R.actions(s).some((a) => a.id === id);
+    if (p.water < R.waterCap(s) - 1 && can('gatherDew')) R.gatherDew(s);
+    // digging: in a dry wash anybody can, in low ground whoever has learned it; when short of water it goes a little way for it
+    const spade = () => (can('dig') ? R.dig(s) : can('digLow') ? R.digLow(s) : false);
+    if (p.water < R.waterCap(s) * 0.6 && p.stamina > 20) spade();
+    if (!s.over && !s.combat && !s.moment && p.water < 4 && p.stamina > 25 && R.inOverworld(s)) {
+      const wash = R.terrainInfo(s, 4).dig,
+        low = R.knows(s, 'low');
+      let at = null;
+      for (let y = Math.max(1, p.y - 5); y <= Math.min(W - 2, p.y + 5); y++)
+        for (let x = Math.max(1, p.x - 5); x <= Math.min(W - 2, p.x + 5); x++) {
+          const i = y * W + x;
+          if (
+            !s.seen[i] ||
+            ROAD.dread(s, x, y) ||
+            !((wash && s.terrain[i] === 4 && !s.dug[i] && !s.sites[i]) || (low && R.lowAt(s, x, y)))
+          )
+            continue;
+          if (!at || dist({ x, y }, p) < dist(at, p)) at = { x, y };
+        }
+      const kw = at && knownWater(s);
+      if (at && !(kw && kw.d <= dist(at, p) + 2)) {
+        for (let k = 0; k < 9 && !s.over && !s.combat && !s.moment && (p.x !== at.x || p.y !== at.y); k++)
+          if (!bfsStep(s, at.x, at.y)) break;
+        if (!s.over && !s.combat && !s.moment && p.x === at.x && p.y === at.y) while (p.water < 5 && p.stamina > 14 && spade());
+      }
+    }
+    if (st && st.foul && p.fuel < 2 && can('strain')) R.strain(s);
+    if (p.warmth < 65 && can('stuffClothes')) R.stuffClothes(s);
+    if (p.warmth < 25 && p.fuel < 1 && p.stamina > 15 && can('burrow')) {
+      R.burrow(s);
+      while (!s.over && !s.combat && !s.moment && s.weather.storm && p.water > 1.2 && R.inShelter(s)) R.rest(s);
+    }
+  }
   // crafting: more water first, then a cloak, a light for the locked place, and bandages
+  // near a great one it looks about, and watches it, if it can spare the hour (C12)
+  if (!s.combat && s.player.water > 1.5 && s.player.warmth > 40) {
+    const q = R.actions(s).find((a) => a.id === 'traceGreat' || a.id === 'watchGreat');
+    if (q) {
+      stats.learnt = (stats.learnt || 0) + 1;
+      R[q.id](s);
+    }
+  }
   if (!s.combat && !NO.crafting) {
     const ok = (id) => {
       const r = R.recipes(s).find((x) => x.r.id === id);
@@ -370,6 +421,12 @@ function maintain(s, stats) {
     while (openNow(s, 'shop') === false && p.fuel < 4 && p.coin >= 2 && s.town.fuel > 0) R.buyFuel(s);
     if (p.hp < p.hpMax * 0.7 && p.coin >= 5) R.inn(s);
   }
+  // tired, at night, under a roof of some kind and with water in hand: this is where to sleep
+  if (!R.clock(s).isDay && p.stamina < 70 && p.water > 3 && R.inOverworld(s) && !s.combat) {
+    if (!R.inShelter(s) && R.actions(s).some((a) => a.id === 'burrow')) R.burrow(s);
+    if (!s.over && !s.combat && !s.moment && (R.inShelter(s) || (p.stamina < 45 && !s.weather.storm && p.warmth > 50)))
+      R.sleep(s);
+  }
   if (p.stamina < 25 || (p.hp < p.hpMax * 0.5 && R.inShelter(s))) {
     if (R.inShelter(s) && R.areaRec(s).kind !== 'vault') R.sleep(s);
     else R.rest(s);
@@ -389,6 +446,11 @@ const READ = process.env.READ ? require('./reader') : null;
 // A meeting with a creature (C12): the thoughtful bot presses the best of the buttons it is shown, and binds its wounds when
 // there is room to. BRAWL=1: a bot that always attacks, to see what thinking is worth.
 const BRAWL = !!process.env.BRAWL;
+// how the great ones and the people in the way ended (C12)
+const GONE = {};
+R.on('quit', (s, d) => (GONE[d.how] = (GONE[d.how] || 0) + 1));
+R.on('killed', (s, d) => d.c && R.sortOf(s, d.c) && R.sortOf(s, d.c) !== 'plain' && (GONE.killed = (GONE.killed || 0) + 1));
+const LEAVES = ['back', 'run', 'door', 'slip', 'vanish', 'ford', 'wide', 'roadsong', 'hole', 'tree', 'pack'];
 function meeting(s, stats) {
   let g = 0;
   stats.meets = (stats.meets || 0) + 1;
@@ -397,7 +459,12 @@ function meeting(s, stats) {
       R.attack(s);
       continue;
     }
-    const a = R.actions(s)[0];
+    // with a great one, or people in its way (C12), it means to stay until they are gone, unless it is badly hurt
+    const all = R.actions(s),
+      leaves = (q) => q.id === 'answer' && LEAVES.includes(q.arg),
+      go = all.filter(leaves).sort((x, y) => y.p - x.p)[0],
+      firm = ['great', 'leader', 'post'].includes(R.sortOf(s, R.foe(s))),
+      a = !firm ? all[0] : (s.player.hp < s.player.hpMax * 0.45 && go) || all.find((q) => !leaves(q)) || all[0];
     if (!R[a.id](s, a.arg)) R.attack(s);
   }
 }
@@ -647,6 +714,7 @@ function play(seed) {
   let seenLog = 0;
   const stats = { seed, searches: 0, flees: 0, fights: 0, town: null, deaths: [], dungeon: null, stuck: false };
   let guard = 0,
+    born = 0,
     lastTarget = null,
     lastD = 1e9,
     noProg = 0;
@@ -660,9 +728,13 @@ function play(seed) {
         goal: R.objective(s).text,
         cls: s.char.cls,
         lvl: s.player.level,
+        with: ROAD.badWay(s),
+        hours: (s.time - born) / 60, // how long this one had been on the road
+        lore: Object.keys((s.lore || { k: {} }).k).length,
       });
       if (R.livesLeft(s) <= 0) break;
       R.nextTraveller(s, R.makeChar(Math.random, s));
+      born = s.time;
       continue;
     }
     if (process.env.TRACE && +process.env.TRACE === seed && guard % (+process.env.TRACEN || 10) === 0) {
@@ -692,13 +764,18 @@ function play(seed) {
       if (s.log.length < seenLog) seenLog = s.log.length;
       R.themed(R.objective(s).text, R.themeOf(s));
     }
+    if (s.moment) {
+      ROAD.moment(s);
+      continue;
+    }
     if (s.combat) {
       stats.fights++;
       fight(s, stats);
       continue;
     }
     maintain(s, stats);
-    if (s.over || s.combat) continue;
+    if (s.over || s.combat || s.moment) continue;
+    if (ROAD.care(s, stats)) continue;
     if (!R.inOverworld(s)) {
       interior(s, stats);
       continue;
@@ -867,6 +944,10 @@ function play(seed) {
       const off = READ.detour(s, stats, +process.env.READ > 1 ? +process.env.READ : 4);
       if (off && bfsStep(s, off.x, off.y)) continue;
     }
+    {
+      const d = stats.wg ? null : ROAD.detour(s);
+      if (d) t = d;
+    }
     // near the walled town a greedy walk gets caught on the wall, so there the bot plans its way round
     const tr = R.townInRegion(s, s.area),
       nearTown = !!tr && Math.max(Math.abs(p.x - tr.x), Math.abs(p.y - tr.y)) <= 5;
@@ -924,6 +1005,42 @@ for (const r of res)
   }
 console.log('deaths by cause', JSON.stringify(deaths));
 if (THEME) console.log('theme', THEME + ':', themedLines, 'log lines turned into its words');
+// which causes come early and which late: thirst should teach the game and then step back (C12)
+{
+  const all = res.flatMap((r) => r.deaths),
+    of = (l) => {
+      const n = {};
+      for (const d of l) {
+        const k = d.cause.replace(/:.*/, '');
+        n[k] = (n[k] || 0) + 1;
+      }
+      return Object.keys(n)
+        .sort((a, b) => n[b] - n[a])
+        .map((k) => k + ' ' + Math.round((100 * n[k]) / l.length) + '%')
+        .join(', ');
+    };
+  console.log('causes', all.length + ':', of(all));
+  for (const [a, b] of [
+    [0, 24],
+    [24, 72],
+    [72, 1e9],
+  ]) {
+    const l = all.filter((d) => d.hours >= a && d.hours < b);
+    if (l.length) console.log('  after ' + a + ' h on the road', l.length + ':', of(l));
+  }
+}
+{
+  const all = res.flatMap((r) => r.deaths),
+    n = {};
+  for (const d of all) for (const w of d.with) n[w] = (n[w] || 0) + 1;
+  console.log(
+    'perils: died while',
+    Object.keys(n)
+      .map((k) => k + ' ' + Math.round((100 * n[k]) / all.length) + '%')
+      .join(', '),
+    JSON.stringify(ROAD.SEEN),
+  );
+}
 console.log('deaths during goal', JSON.stringify(goals));
 console.log('deaths by class', JSON.stringify(cls));
 console.log(
@@ -958,6 +1075,12 @@ for (const r of res) {
   if (r.won) byPlot[r.plot][1]++;
 }
 console.log('wins by great trouble', JSON.stringify(byPlot));
+console.log(
+  'great ones and people in the way',
+  JSON.stringify(GONE),
+  ' looked into',
+  res.reduce((a, r) => a + (r.learnt || 0), 0),
+);
 console.log(
   'stuck examples',
   res

@@ -16,12 +16,29 @@ const findSeed = (fn, from = 1) => {
 // are the ones listed: Super Feline Mode's, and those of the pieces on trial (commission 12).
 {
   need(
-    R.SWITCHES.map(([id]) => id).sort().join() === 'felineroll',
+    R.SWITCHES.map(([id]) => id)
+      .sort()
+      .join() === 'astray,callings,felineroll,great,hazards,ills,packs,plans,roadlore',
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
-  const all = { year: true, plots: true, thirst: true, script: true, residents: true, crime: true, ties: true, beasts: true, encounters: true, wildlife: true, felineroll: true },
+  const all = {
+      year: true,
+      plots: true,
+      thirst: true,
+      script: true,
+      residents: true,
+      crime: true,
+      ties: true,
+      beasts: true,
+      encounters: true,
+      wildlife: true,
+      felineroll: true,
+    },
     s = R.newGame(5, all);
-  need(Object.keys(s.off).join() === 'felineroll' && s.year && s.plots && R.peopleOf(s, 'town').length, 'a retired switch still switches something off');
+  need(
+    Object.keys(s.off).join() === 'felineroll' && s.year && s.plots && R.peopleOf(s, 'town').length,
+    'a retired switch still switches something off',
+  );
   s.off = Object.assign({}, all);
   const back = R.deserialize(R.serialize(s)).state;
   need(Object.keys(back.off).join() === 'felineroll', 'a retired switch came back with an old save');
@@ -1093,7 +1110,8 @@ async function lookChecks() {
   for (const k in X.years) need(years.has(k), 'the look names a year that is not one: ' + k);
   for (const k in X.rares) need(rares.has(k), 'the look names a rare country that is not one: ' + k);
   for (const k in X.troubles) need(k === 'curse' || kinds.has(k), 'the look names a trouble that is not one: ' + k);
-  for (const k in X.weather) need(['storm', 'rain', 'snow', 'dust', 'hail', 'ash', 'stars'].includes(k), 'odd weather look ' + k);
+  for (const k in X.weather)
+    need(['storm', 'rain', 'snow', 'dust', 'hail', 'ash', 'stars', 'fog'].includes(k), 'odd weather look ' + k);
   // the same world always looks the same; worlds differ (one's taiga steel blue, another's violet-grey)
   const a = L.lookFor(ctx({ climate: 'cold' }), 1, 0, null),
     b = L.lookFor(ctx({ climate: 'cold' }), 1, 0, null);

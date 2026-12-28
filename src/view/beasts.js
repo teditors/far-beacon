@@ -1,7 +1,7 @@
 /* How living creatures look (commission 12): the colour of their eyes and how they stand for each mood and for what they
    are about to do, where they stand in a meeting, those that run with them, and the prints they leave on the ground.
    What they feel and where they have been comes from the rules (rules/beasts.js, rules/encounters.js). */
-import { P, R, V } from './ctx.js';
+import { P, R, V, toTile } from './ctx.js';
 import { Q } from './quality.js';
 import { drawPaw } from './catsplash.js';
 
@@ -29,6 +29,12 @@ const STANCE = {
   grab: { low: 0.02, lean: 0.06, tail: 0.6, sway: 0.25 },
   circle: { low: 0.16, lean: 0.06, tail: 0.6, sway: 1.6, pace: 0.4 },
   bluff: { low: -0.06, lean: 0.1, stiff: 0, pace: 0.7, tail: 1, shake: 0.6 },
+  // packs, and warnings that come after you (packs.js)
+  dare: { low: -0.02, lean: 0.06, pace: 0.5, tail: 0.5, shake: 0.5 },
+  part: { low: 0.2, lean: 0.06, tail: 0.6, sway: 1.2, pace: 0.4 },
+  lure: { low: -0.05, lean: 0.12, pace: 0.5, tail: 1, shake: 1.4 },
+  together: { low: 0.3, lean: -0.06, stiff: 1, tilt: 0.1, tail: 0.3 },
+  cutoff: { low: 0.06, sway: 1.6, pace: 0.5, tail: 0.5 },
   // the brute
   'brute:asleep': { low: -0.42, lean: -1.42, stiff: 1 }, // on its back
   'brute:drink': { lean: 0.35, stiff: 1, arms: 0.5 },
@@ -120,21 +126,45 @@ Object.assign(STANCE, {
   'hill:asleep': { low: 0.75, stiff: 1 },
   'hill:unaware': { pace: 0.12 },
 });
+// People as foes (content/foes.js).
+Object.assign(STANCE, {
+  'person:hunting': { lean: 0.1, pace: 0.3, one: 0.6 },
+  'person:angry': { lean: 0.1, pace: 0.3, one: 0.9, shake: 0.3 },
+  'person:warning': { lean: -0.03, one: 1.1, stiff: 1 },
+  'person:wary': { stiff: 1, tilt: 0.04 },
+  'person:curious': { lean: 0.05, tilt: 0.07 },
+  'person:afraid': { lean: -0.12, arms: 0.5, sway: 0.35, shake: 0.4 },
+  beaten: { low: 0.42, lean: 0.14, one: 1, stiff: 1 },
+  kneel: { low: 0.42, lean: 0.14, one: 1, stiff: 1 },
+  halt: { one: 1.5, stiff: 1 },
+  level: { lean: 0.1, one: 1.35, stiff: 1 },
+  signal: { one: 2.7, tilt: 0.05 },
+  close: { lean: 0.12, pace: 0.5, one: 0.7 },
+  hurl: { lean: -0.18, one: 2.5, stiff: 1 },
+  rush: { lean: 0.24, low: 0.1, pace: 0.7, one: 1.7 },
+  feint: { lean: 0.06, sway: 0.8, pace: 0.4, one: 1.2 },
+  hack: { lean: -0.12, one: 2.7, stiff: 1, shake: 0.3 },
+  jab: { lean: 0.16, one: 1.45, low: 0.08 },
+  shove: { lean: 0.22, arms: 1.45 },
+  weigh: { tilt: 0.08, stiff: 1 },
+  ease: { lean: 0.04, tilt: 0.05 },
+  edge: { lean: -0.12, sway: 0.7, pace: 0.3, arms: 0.4 },
+});
 // How large each is drawn, its shadow, and which lie along the slope they are on.
-const SIZE = { wight: 0.85, grazer: 1.25, fox: 1.15, boar: 1.2, bird: 1.3, lantern: 1.3, hill: 1.5 },
-  SHADE = { hound: 0.9, brute: 1.4, wight: 0.7, serpent: 1.1, bird: 0.3, fox: 0.45, hill: 3 },
+const SIZE = { person: 1.12, wight: 0.85, grazer: 1.25, fox: 1.15, boar: 1.2, bird: 1.3, lantern: 1.3, hill: 1.5 },
+  SHADE = { person: 0.5, hound: 0.9, brute: 1.4, wight: 0.7, serpent: 1.1, bird: 0.3, fox: 0.45, hill: 3 },
   LONG = ['serpent', 'hound', 'grazer', 'boar', 'fox', 'lantern'];
 const GAPS = [0, 4.2, 7, 11, 17]; // metres, by the distance of a meeting
 // tall ones stand further off, so that there is room on the screen for all of them, and small ones nearer
-const TALL = { brute: 1.6, wight: 1.25, fox: 0.55, boar: 0.85, grazer: 0.9, lantern: 1.9 };
+const TALL = { person: 1.15, brute: 1.6, wight: 1.25, fox: 0.55, boar: 0.85, grazer: 0.9, lantern: 1.9 };
 let leapt = ''; // the last turn whose leap has been shown
 
 // { mood, eye, stance, roam } for a creature of the area `id`, or null for one that does not live this way.
 function looksOf(s, id, c) {
-  if (!R.livesWild(s, c)) return null;
-  const e = s.combat && s.combat.enc && s.combat.cid === c.id ? s.combat : null,
-    w = e ? null : R.whereBeast(s, id, c, s.time),
-    kind = R.spOf(s, c).form,
+  const e = s.combat && s.combat.enc && s.combat.cid === c.id ? s.combat : null;
+  if (!e && !R.livesWild(s, c)) return null;
+  const w = e ? null : R.whereBeast(s, id, c, s.time),
+    kind = R.formFor(s, c),
     mood = e
       ? e.m
       : c.on
@@ -172,9 +202,29 @@ function meetingPlace(s) {
   if (!e || !e.enc) return null;
   const key = e.cid + ':' + e.round + ':' + s.time,
     d = e.did,
-    leap = d && d.done && leapt !== key ? (d.act === 'bluff' ? 'bluff' : d.blow ? 'blow' : null) : null;
+    leap = d && d.done && d.act !== 'lure' && leapt !== key ? (d.act === 'bluff' ? 'bluff' : d.blow ? 'blow' : null) : null;
   leapt = key;
-  return { d: GAPS[e.gap] * (TALL[R.spOf(s, R.foe(s)).form] || 1), side: e.flank ? 0.24 : 0, leap };
+  let far = GAPS[e.gap] * (TALL[R.formFor(s, R.foe(s))] || 1);
+  // within walls it stands no further off than the room goes, on the way you look
+  if (!R.inOverworld(s)) {
+    far *= 0.7;
+    let open = 1.6;
+    while (open < far && R.passable(s, toTile(P.x - Math.sin(P.yaw) * (open + 1)), toTile(P.z - Math.cos(P.yaw) * (open + 1))))
+      open += 0.4;
+    far = Math.min(far, open);
+  }
+  return { d: far, side: e.flank && R.inOverworld(s) ? 0.24 : 0, leap };
+}
+// Where the others of its band stand in a meeting, or null if this one is not there: { a (round from where you look), r }.
+// Those that have gone round you are behind; the one that is going is on its way, at the edge of what you see.
+function matePlace(s, k, d) {
+  const e = s.combat,
+    side = k % 2 ? 1 : -1;
+  if (e.band === undefined) return { a: side * 0.3, r: d + 3.5 };
+  if (k > e.band) return null;
+  if (k > e.band - e.behind) return { a: Math.PI + side * 0.5, r: Math.max(4, d * 0.8) };
+  if (e.act === 'part' && k === e.band - e.behind) return { a: side * 0.62, r: d + 1 };
+  return { a: side * 0.3, r: d + 3.5 };
 }
 
 /* ---------- prints ---------- */
@@ -380,5 +430,5 @@ function printsMesh(s, at, ground) {
   return out.children.length ? out : null;
 }
 // About how tall each stands, for the eye (ui.js aimAt).
-const HIGH = { brute: 2.9, wight: 2.4, serpent: 1.5, grazer: 1.7, fox: 0.7, boar: 1.1, lantern: 3.4 };
-export { GAPS, HIGH, LONG, SHADE, SIZE, looksOf, meetingPlace, printsMesh };
+const HIGH = { brute: 2.9, wight: 2.4, serpent: 1.5, grazer: 1.7, fox: 0.7, boar: 1.1, lantern: 3.4, person: 1.8 };
+export { GAPS, HIGH, LONG, SHADE, SIZE, looksOf, matePlace, meetingPlace, printsMesh };

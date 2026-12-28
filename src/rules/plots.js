@@ -814,7 +814,7 @@ function plotAct(s, plotId) {
   const { p, st } = h,
     person = st.who && p.roles[st.who];
   if (st.do === 'free') {
-    if (st.clear && p.roles[st.clear].left > 0) {
+    if (st.clear && p.roles[st.clear].left > 0 && !oneOf(s, p.id)) {
       say(s, 'Not while the ' + p.roles[st.clear].name + ' still stand guard.', 'bad');
       return false;
     }
@@ -841,8 +841,10 @@ function plotAct(s, plotId) {
   }
   return false;
 }
+// Do those of a trouble take you for one of them? (great.js; it is here because great.js must be loaded after the lands' makers)
+const oneOf = (s, plot) => !!s.truce && s.truce.plot === plot && s.truce.until > s.time;
 // Kills, and things picked up, move plots along.
-on('killed', (s, d) => {
+function fallen(s, d) {
   const c = d.c;
   if (!c || !c.plot) return;
   const p = plotById(s, c.plot);
@@ -864,7 +866,9 @@ on('killed', (s, d) => {
   }
   const st = stepOf(p);
   if (st && st.do === 'kill' && p.roles[st.what].left <= 0) finishStep(s, p);
-});
+}
+on('killed', fallen);
+on('quit', fallen); // it has gone for good, on its own feet (great.js)
 on('did', (s) => {
   for (const p of plotsOf(s)) {
     const st = stepOf(p);
@@ -1002,6 +1006,7 @@ function trackPlot(s, id) {
 }
 
 export {
+  oneOf,
   plotsOf,
   plotById,
   mainPlot,

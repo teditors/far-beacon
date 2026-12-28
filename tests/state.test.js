@@ -17,6 +17,10 @@ function scripted(s, steps, seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   for (let i = 0; i < steps && !s.over; i++) {
+    if (s.moment) {
+      R.answerMoment(s, R.actions(s)[0].arg);
+      continue;
+    }
     if (s.combat) {
       R.attack(s);
       continue;
@@ -70,6 +74,7 @@ for (const f of fs.readdirSync(path.join(__dirname, 'fixtures')).filter((f) => f
       s.player.x = v.x;
       s.player.y = v.y;
       s.combat = null;
+      s.moment = null;
       need(R.enterVault(s) || R.stat(s, 'nightSight', 0) <= 0, f + ': could not go into the open vault');
     }
   } catch (e) {
@@ -159,6 +164,7 @@ for (let seed = 1; seed <= 40; seed++) {
       s.player.x = R.W - 1;
       s.player.y = y;
       s.combat = null;
+      s.moment = null;
       if (!R.passable(s, s.player.x, y)) continue;
       const edge = s.terrain.filter((_, i) => i % R.W === R.W - 1);
       crossed = R.move(s, 1, 0);
@@ -246,6 +252,7 @@ for (let seed = 1; seed <= 40; seed++) {
   if (!s.over) {
     if (s.area === 'overworld') R.switchRegion(s, 0, 0, { x: 18, y: 18 });
     s.combat = null;
+    s.moment = null;
     s.over = { won: false, why: 'test' };
   }
   if (

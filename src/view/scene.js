@@ -20,10 +20,11 @@ import { makeGrass } from './grass.js';
 import { makeScatter, rockMat, rockModel, spireModel } from './rocks.js';
 import { seaSheet, waterMesh } from './water.js';
 import { blob, fire, pillar, water } from './fx.js';
-import { tent } from './props.js';
+import { PROPS, tent } from './props.js';
 import { addOutline } from './outline.js';
 import { drawPeople } from './residents.js';
-import { LONG, SHADE, SIZE, HIGH, looksOf, meetingPlace, printsMesh } from './beasts.js';
+import { LONG, SHADE, SIZE, HIGH, looksOf, matePlace, meetingPlace, printsMesh } from './beasts.js';
+import { perilsMesh, whoIsHere } from './perils.js';
 import { clearActors, creatureActor, markKilled, personActor, settleActors, shiftActors, track } from './actors.js';
 R.on('killed', (s, d) => d && d.c && markKilled(d.c.id));
 import { edged, kit, kitMat, linesOn } from './kit.js';
@@ -241,22 +242,75 @@ function person(color, hat, seed, outfit, what) {
   g.add(blob(0.5));
   return g;
 }
+// People who mean you harm (C12): dressed by what they are, each a little their own.
+const FOES = {
+  raiders: [0x6a4a34, 0x3a3a40],
+  siege: [0x7a2e2a, 0x7e8794],
+  tyrant: [0x3a3f58, 0x7e8794],
+  cult: [0x4a2a4e, 0x2a1e30],
+};
+function foeActor(s, c) {
+  const p = s.plots.find((q) => q.id === c.plot),
+    lead = R.sortOf(s, c) === 'leader',
+    [cloth, hat] = FOES[p && p.kind] || FOES[/cult/.test(p && p.kind) ? 'cult' : 'raiders'];
+  return personActor(
+    cloth,
+    hat,
+    hashStr(R.spOf(s, c).name) + c.id * 31,
+    null,
+    (/cult/.test(p && p.kind) ? 'cult' : 'foe') + (lead ? 'lead' : ''),
+    climateOf(R.biomeOf(s)),
+  );
+}
 // a tent of a colour, its open end to +z, as three meshes (props.js)
-function tentModel(col, s) {
+const tentModel = (col, s) => kitted((K) => tent(K, 0, 0, 0, 0, col, s));
+function kitted(fill) {
   const K = { cloth: kit(), wood: kit(), plain: kit() },
     g = new THREE.Group();
-  tent(K, 0, 0, 0, 0, col, s);
+  fill(K);
   for (const [k, mat] of [
     [K.cloth, kitMat({ map: surface('cloth'), side: THREE.DoubleSide })],
     [K.wood, kitMat({ map: surface('wood') })],
     [K.plain, kitMat({ side: THREE.DoubleSide })],
   ]) {
+    if (!k.count) continue;
     const m = new THREE.Mesh(k.build(), mat);
     m.castShadow = m.receiveShadow = true;
     g.add(m);
     addOutline(m, 2, 60);
   }
   return g;
+}
+// What stands where somebody needs you, or where a thief has made camp (C12, rules/plans.js): the tent, the cart in the
+// mud, the old shaft under its rotten boards.
+function roadPlace(kind) {
+  if (kind === 'child') return tentModel(0xb08a5a, 1.25);
+  if (kind === 'camp') return tentModel(0x5e6054, 0.75);
+  if (kind === 'mired') {
+    const g = kitted((K) => PROPS.cart(K, {}, null, 0, 0, 0));
+    g.position.y = -0.42; // to the axle, and over on one side
+    g.rotation.set(0.1, 0.6, 0.3);
+    return new THREE.Group().add(g);
+  }
+  return kitted((K) => {
+    for (let i = 0; i < 13; i++) {
+      const a = (i / 13) * Math.PI * 2;
+      if (i === 4) continue; // where it has fallen in
+      K.plain.add(new THREE.BoxGeometry(0.72, 0.5 + 0.2 * ((i * 7) % 3), 0.42), i % 2 ? '#8a857a' : '#a09a8c', {
+        x: Math.sin(a) * 1.45,
+        y: 0.25,
+        z: Math.cos(a) * 1.45,
+        ry: a,
+      });
+    }
+    K.plain.add(new THREE.CylinderGeometry(1.3, 1.3, 0.04, 20), '#0c0a0c', { y: 0.12 }, { ink: 0, edge: 0 });
+    for (const [x, ry, rz] of [
+      [-0.8, 0.1, 0.03],
+      [-0.35, -0.08, -0.04],
+      [0.75, 0.3, 0.22],
+    ])
+      K.wood.add(new THREE.BoxGeometry(0.34, 0.07, 3), '#7a5a3a', { x, y: 0.62, ry, rz }, { uv: 1 });
+  });
 }
 // one of the made parts of levelparts.js, standing by itself
 function part(name, more) {
@@ -1204,6 +1258,15 @@ function drawArea(id, kind, nb, L) {
   if (!nb && !indoor) {
     const pm = printsMesh(V.S, at, ground); // where the beasts have gone (C12)
     if (pm) dynGroup.add(pm);
+    const pr = perilsMesh(V.S, at, (x, z) => Math.max(footing(x, z), land.waterAt ? land.waterAt(x, z) : -Infinity), roadPlace); // bad ground, fire and smoke, and who has come up to you (C12)
+    if (pr) dynGroup.add(pr);
+    const w = whoIsHere(V.S);
+    if (w) {
+      const g = person(w.cloth, w.hat, w.seed);
+      g.position.set(w.x, (V.meetY = footing(w.x, w.z)), w.z);
+      g.rotation.y = Math.atan2(P.x - w.x, P.z - w.z);
+      dynGroup.add(g);
+    }
   }
   for (const c of kind === 'region' ? R.livingIn(V.S, id) : map.creatures) {
     const fighting = current && V.S.combat && V.S.combat.cid === c.id;
@@ -1217,7 +1280,9 @@ function drawArea(id, kind, nb, L) {
       g = new THREE.Group(),
       col = sp.rare === 'gilded' ? 0xd9a520 : sp.rare === 'docile' ? 0x7fae7a : R.biomeOf(V.S).creatureTint,
       k = (sp.rare === 'elder' ? 1.45 : 1) * (0.9 + c.tier * 0.12),
-      wild = kind === 'region' ? looksOf(V.S, id, c) : null, // how it feels and stands (C12), if it lives that way
+      form = R.formFor(V.S, c),
+      man = form === 'person' && !feline(), // people are drawn as people; a cat's foes stay what they are
+      wild = kind === 'region' || (fighting && V.S.combat.enc) ? looksOf(V.S, id, c) : null, // how it feels and stands (C12), if it lives that way
       place = fighting ? meetingPlace(V.S) : null,
       // its eyes tell its mood, or its temper, at a glance: red hunts you, orange guards its ground, yellow keeps to itself
       eye = new THREE.MeshBasicMaterial({
@@ -1232,9 +1297,9 @@ function drawArea(id, kind, nb, L) {
                 : 0xff9a2a,
         fog: false,
       });
-    g.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form), sp.cut));
-    g.add(blob(SHADE[sp.form] || 1));
-    g.scale.setScalar(k * (SIZE[sp.form] || 1.1));
+    g.add(man ? foeActor(V.S, c) : creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form), sp.cut));
+    g.add(blob(SHADE[man ? form : sp.form] || 1));
+    g.scale.setScalar(man ? SIZE.person * (R.sortOf(V.S, c) === 'leader' ? 1.08 : 1) : k * (SIZE[sp.form] || 1.1));
     let x, y, z;
     if (fighting) {
       const far = place ? place.d : indoor ? 3 : 7.5,
@@ -1257,10 +1322,10 @@ function drawArea(id, kind, nb, L) {
         [0, -1.2],
       ])
         y = Math.min(y, footing(x + ox, z + oz));
-    const long = LONG.includes(sp.form); // a long body lies along the slope instead (actors.js)
+    const long = !man && LONG.includes(sp.form); // a long body lies along the slope instead (actors.js)
     if (long && !indoor) y = footing(x, z);
     g.position.set(x, y, z);
-    if (place) (V.meetY = y), (V.meetD = place.d), (V.meetH = HIGH[sp.form] || 1.4); // for the eye (ui.js aimAt)
+    if (place) (V.meetY = y), (V.meetD = place.d), (V.meetH = HIGH[man ? form : sp.form] || 1.4); // for the eye (ui.js aimAt)
     dynGroup.add(g);
     // walks from where it was drawn; in a fight it lunges, and flinches when hurt
     const hurt = HP.has(c.id) && c.hp < HP.get(c.id);
@@ -1288,16 +1353,16 @@ function drawArea(id, kind, nb, L) {
     for (let k = 1; wild && Q.label !== 'Fallback' && k < (c.n || 1); k++) {
       const m = new THREE.Group(),
         a = c.id * 2.1 + k * 2.4,
-        side = k % 2 ? 1 : -1,
-        r = place ? place.d + 3.5 : 0,
-        mx = place ? P.x - Math.sin(P.yaw + side * 0.3) * r : x + Math.cos(a) * 4.5,
-        mz = place ? P.z - Math.cos(P.yaw + side * 0.3) * r : z + Math.sin(a) * 4.5;
+        by = place ? matePlace(V.S, k, place.d) : null,
+        mx = by ? P.x - Math.sin(P.yaw + by.a) * by.r : x + Math.cos(a) * 4.5,
+        mz = by ? P.z - Math.cos(P.yaw + by.a) * by.r : z + Math.sin(a) * 4.5;
+      if (place && !by) continue; // it has had enough
       const mate = wild.mate(k);
       m.add(creatureActor(sp.form, col, eye.color.getHex(), sp.rare, hashStr(sp.name || sp.form), sp.cut));
       m.add(blob((SHADE[sp.form] || 1) * 0.95));
       m.scale.setScalar(g.scale.x * mate.size);
       m.position.set(mx, footing(mx, mz), mz);
-      m.rotation.y = g.rotation.y;
+      m.rotation.y = place ? Math.atan2(P.x - mx, P.z - mz) : g.rotation.y;
       dynGroup.add(m);
       track(m, m.children[0], {
         key: 'c:' + c.id + ':' + k,

@@ -14,6 +14,7 @@ import { SET, saveSettings } from './quality.js';
 import { eventPiece, makeTune, nextBar } from './score.js';
 import { TH } from './themeflag.js';
 import { catSound, catVoice, useAudio } from './catsound.js';
+import { roar } from './perils.js';
 import { songsPlaying, updateSongs } from './catsongs.js';
 
 if (SET.music === undefined) SET.music = 0.55;
@@ -23,6 +24,7 @@ let A = null, // the audio context, made on the first tap
   master,
   musicBus,
   sfxBus,
+  sfxDull, // (C12) everything in the world goes through this filter, wide open except in fog
   verb,
   NOISE;
 const on = () => !SET.mute;
@@ -41,7 +43,11 @@ function start() {
   musicBus = A.createGain();
   sfxBus = A.createGain();
   musicBus.connect(master);
-  sfxBus.connect(master);
+  sfxDull = A.createBiquadFilter();
+  sfxDull.type = 'lowpass';
+  sfxDull.frequency.value = 20000;
+  sfxBus.connect(sfxDull);
+  sfxDull.connect(master);
   // a hall made of noise: the score and distant sounds sit in it
   verb = A.createConvolver();
   const len = Math.floor(A.sampleRate * 2.6),
@@ -275,7 +281,7 @@ function placeKey() {
   if (S.combat) {
     const foe = R.foe(S);
     if (S.combat.calm) return 'land'; // nobody is fighting
-    return foe && (foe.lair || foe.boss || foe.named) ? 'fight:boss' : 'fight';
+    return foe && (foe.lair || foe.boss || foe.named || R.isGreat(S, foe)) ? 'fight:boss' : 'fight';
   }
   const rec = R.areaRec(S);
   for (const f of KEYS) {
@@ -410,6 +416,7 @@ function makeAmbience() {
   AMB.rain = loopNoise('highpass', 2500, 0.5);
   AMB.water = loopNoise('bandpass', 1100, 1.2);
   AMB.bustle = loopNoise('bandpass', 380, 1.5);
+  AMB.fire = loopNoise('lowpass', 420, 0.8); // C12: grass burning, and a river over its banks
 }
 const level = (n, v, k) => n.g.gain.setTargetAtTime(v, A.currentTime, k || 0.6);
 // is there running water near the traveller (a river tile or a spring within a couple of tiles)?
@@ -450,6 +457,16 @@ function world(now, dt) {
   AMB.wind.f.frequency.setTargetAtTime(380 + 260 * (0.5 + 0.5 * Math.sin(gust * 0.7)) + (up ? 300 : 0), now, 1);
   // rain and hail on the land; nothing indoors but a hush
   const wet = storm && !under && /rain|hail|storm|sleet/.test(stormName) && !/dust|sand|ash/.test(stormName);
+  // C12: a fire on the land, heard before it is here; a river in flood; and in fog everything is further off
+  const burn = under ? 0 : roar(S),
+    up2 = !under && R.hazardsNear(S, 2).some((h) => h.kind === 'flood') ? 1 : 0;
+  level(AMB.fire, Math.max(burn * burn * 0.3, up2 * 0.16), 0.9);
+  AMB.fire.f.frequency.setTargetAtTime(burn ? 420 + 500 * burn * Math.random() : 260, now, 0.15);
+  if (burn > 0.4 && now > nextCrackle) {
+    nextCrackle = now + 0.04 + Math.random() * 0.3;
+    noiseHit(now, 0.03 + 0.05 * burn * Math.random(), 1500 + Math.random() * 3000, 0.04, sfxBus, 'highpass');
+  }
+  sfxDull.frequency.setTargetAtTime(!under && R.fogNow(S) ? 900 : 20000, now, 1.5);
   level(AMB.rain, wet ? (rec.kind === 'town' ? 0.05 : 0.08) : 0, 1.2);
   level(AMB.water, waterNear(S) * 0.06, 0.8);
   level(AMB.bustle, rec.kind === 'town' ? 0.045 + 0.02 * Math.sin(now * 0.5) : 0, 1);
@@ -518,6 +535,78 @@ function step(t, S, look) {
   else if (ground === 'wood') drum(t, v * 0.8, sfxBus, 180 + Math.random() * 30);
   else noiseHit(t, v * 1.1, 3000 + Math.random() * 1500, 0.04, sfxBus, 'bandpass', 4);
 }
+// C12: the sound of the land being trouble. Each is heard when you are warned of it, softly, and again when it happens.
+const LAND = {
+  // a low note bent downward, then a crack that runs away from you
+  ice(t, v) {
+    glide(t, 210, 95, 0.9, v * 0.8, 'sine');
+    for (let i = 0; i < 7; i++)
+      noiseHit(t + 0.25 + i * i * 0.012, v * (0.9 - i * 0.1), 3800 - i * 260, 0.05, sfxBus, 'bandpass', 5);
+  },
+  sand(t, v) {
+    glide(t, 160, 60, 0.45, v, 'sine');
+    noiseHit(t + 0.2, v * 0.6, 420, 0.35, sfxBus, 'lowpass');
+  },
+  // pebbles, and then what they were holding up
+  rock(t, v) {
+    for (let i = 0; i < 9; i++)
+      noiseHit(t + i * 0.11 + Math.random() * 0.07, v * (0.3 + 0.08 * i), 2600 - i * 200, 0.05, sfxBus, 'bandpass', 4);
+    if (v > 0.12) for (let i = 0; i < 5; i++) noiseHit(t + 0.8 + i * 0.16, v * 1.3, 170, 0.5, sfxBus, 'lowpass');
+  },
+  flood(t, v) {
+    noiseHit(t, v, 300, 1.8, sfxBus, 'lowpass');
+    noiseHit(t + 0.3, v * 0.5, 1200, 1.4, sfxBus, 'bandpass', 1);
+  },
+  fire(t, v) {
+    noiseHit(t, v, 700, 1.2, sfxBus, 'lowpass');
+    for (let i = 0; i < 8; i++) noiseHit(t + Math.random(), v * 0.4, 2400 + Math.random() * 2600, 0.04, sfxBus, 'highpass');
+  },
+};
+const PEOPLE = {
+  asked: [330, 420],
+  shaft: [300, 250],
+  child: [520, 430],
+  mired: [170, 140],
+  follower: [200, 180],
+  camp: [190, 170],
+};
+function glide(t, a, b, dur, vel, type) {
+  const o = A.createOscillator(),
+    g = A.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(a, t);
+  o.frequency.exponentialRampToValueAtTime(b, t + dur);
+  env(g, t, 0.03, vel, dur);
+  o.connect(g).connect(sfxBus);
+  g.connect(verb);
+  o.start(t);
+  o.stop(t + dur + 0.2);
+}
+function landSound(id, v) {
+  if (!A || !on()) return;
+  const b = bank(),
+    t = A.currentTime;
+  if (b && b.events.danger) return void catSound(b.events.danger, t, v, sfxBus);
+  if (LAND[id]) LAND[id](t, v);
+  else if (PEOPLE[id]) {
+    // a voice without words: two notes, the second lower or higher as the voice is
+    const [p, q] = PEOPLE[id];
+    glide(t, p, q, 0.28, v * 0.7, 'triangle');
+    glide(t + 0.34, q * 1.05, q * 0.86, 0.4, v * 0.6, 'triangle');
+  }
+}
+R.on('hazardSeen', (s, d) => landSound(d.kind, 0.09));
+R.on('momentBegun', (s, d) => landSound(d.id, 0.22));
+R.on('momentAnswered', (s, d) => {
+  if (!A || !on()) return;
+  if (!d.ok) return landSound(s.moment ? s.moment.id : d.id, 0.16);
+  const t = A.currentTime,
+    b = bank();
+  if (b && catSound(b.events.kill, t, 0.2, sfxBus)) return;
+  for (const [i, m] of [62, 69].entries()) bell(t + i * 0.16, m, 0.05, sfxBus);
+});
+R.on('strayed', () => A && on() && [57, 56, 51].forEach((m, i) => bell(A.currentTime + i * 0.4, m, 0.05, sfxBus)));
+R.on('righted', () => A && on() && [57, 64, 69].forEach((m, i) => bell(A.currentTime + i * 0.13, m, 0.05, sfxBus)));
 // from what pitch, to what pitch, how long, and of what sort
 const VOICES = {
   hound: [440, 700, 1.4, 'sawtooth'],

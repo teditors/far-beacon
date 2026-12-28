@@ -229,7 +229,7 @@ function blob(r) {
      away and gone near to (there the chimneys' own smoke tells enough);
    - beam: the beacon's light, a bright core in two softer sheaths, with slow glints climbing it.
    h high, w wide at its foot (metres), of colour c. */
-function pillar(kind, h, w, c, o) {
+function pillar(kind, h, w, c, o, from) {
   const g = new THREE.PlaneGeometry(1, 1, 1, 1).translate(0, 0.5, 0),
     m = new THREE.Mesh(
       g,
@@ -240,6 +240,7 @@ function pillar(kind, h, w, c, o) {
           col: { value: new THREE.Color(c) },
           size: { value: new THREE.Vector2(w, h) },
           op: { value: o === undefined ? 1 : o },
+          near: { value: from || 90 }, // smoke is seen from this far on, and fully at nearly twice that
         },
         defines: { [kind.toUpperCase()]: '' },
         transparent: true,
@@ -260,7 +261,7 @@ void main() {
   vP = vec2(position.x * wide, position.y * size.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`,
-        fragmentShader: `uniform vec3 col; uniform vec2 size; uniform float T; uniform float NIGHT; uniform float op; varying vec2 vP; varying float vD;
+        fragmentShader: `uniform vec3 col; uniform vec2 size; uniform float T; uniform float NIGHT; uniform float op; uniform float near; varying vec2 vP; varying float vD;
 float cut(float e, float v) { float w = fwidth(v) * 0.8 + 1e-4; return smoothstep(e - w, e + w, v); }
 void main() {
   float f = vP.y / size.y;
@@ -271,7 +272,7 @@ void main() {
   float side = vP.x > cx ? 1.0 : 0.0, bil = sqrt(abs(sin(y * fr + side * 0.35 + 0.7 * sin(y * fr * 0.37 + side))));
   float r = size.x * (0.4 + 1.7 * f) * (0.7 + 0.45 * bil), x = (vP.x - cx) / r;
   float torn = sin(y * 0.17 + x * 1.3) * sin(y * 0.071 - x * 2.1 + 2.0) + 1.5 - 2.3 * f;
-  float al = (1.0 - cut(1.0, abs(x))) * cut(0.0, torn) * smoothstep(0.0, 0.03, f) * (1.0 - smoothstep(0.55, 0.95, f)) * smoothstep(90.0, 170.0, vD) * 0.85;
+  float al = (1.0 - cut(1.0, abs(x))) * cut(0.0, torn) * smoothstep(0.0, 0.03, f) * (1.0 - smoothstep(0.55, 0.95, f)) * smoothstep(near, near * 1.9, vD) * 0.85;
   if (al < 0.01) discard;
   gl_FragColor = vec4(col * mix(0.86, 1.0, cut(-0.25, x + 0.22 * sin(y * fr * 2.0 + x * 1.6))) * mix(1.0, 0.45, NIGHT), al * op);
 #else
@@ -311,4 +312,4 @@ function updateFx(dt, night, still) {
     f.halo.scale.setScalar(5 + 4 * night);
   }
 }
-export { fire, water, blob, updateFx, pillar };
+export { fire, flame, water, blob, updateFx, pillar };

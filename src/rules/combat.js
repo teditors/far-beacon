@@ -2,10 +2,10 @@
 import { depotHere } from './actions.js';
 import { scores } from './character.js';
 import { C, H, byId, clamp, emit, idx, say, srand, stream } from './core.js';
-import { aOrAn } from './core.js';
+import { aOrAn, theName } from './core.js';
 import { genItem, isCursed, itemName, makeItem } from './items.js';
 import { dirTo, lineOfSight, passable, sightRadius } from './map.js';
-import { isDark } from './areas.js';
+import { areaRec, isDark } from './areas.js';
 import { amod, gainXp, playerAC, prof, roll, weaponOf } from './progress.js';
 import { stat } from './stats.js';
 import { specialOf } from './specials.js';
@@ -112,6 +112,7 @@ function clog(s, msg, tone) {
   say(s, msg, tone);
 }
 function startCombat(s, c, enemyFirst) {
+  if (s.moment) return; // the beasts keep out of it while the ice breaks (moments.js)
   if (MEETINGS.some((m) => m.start(s, c, enemyFirst))) return;
   const sp = spOf(s, c);
   s.combat = { cid: c.id, lines: [], round: 0 };
@@ -138,9 +139,10 @@ function strike(s, o) {
     d20 = roll(s, 1, 20),
     tot = d20 + prof(s) + ab + stat(s, 'hit', 0) + (o.hit || 0);
   if (d20 === 1 || (d20 !== 20 && tot < c.ac)) {
-    clog(s, 'You miss the ' + sp.name + '.');
+    clog(s, 'You miss ' + theName(sp.name) + '.');
     return false;
   }
+  if (s.combat.open === 2) o.double = true; // it has bared the place where it can be got at (great.js)
   let dmg = Math.max(1, roll(s, wp.w.dice[0], wp.w.dice[1]) + ab + stat(s, 'dmg', 0) + (o.dmg || 0));
   if (d20 === 20) dmg += roll(s, wp.w.dice[0], wp.w.dice[1]);
   if (o.double) dmg *= 2;
@@ -148,7 +150,7 @@ function strike(s, o) {
     s,
     c,
     dmg,
-    (d20 === 20 ? 'A perfect blow: you hit' : o.double ? 'You strike from its blind side:' : 'You hit') + ' the ' + sp.name,
+    (d20 === 20 ? 'A perfect blow: you hit' : o.double ? 'You strike from its blind side:' : 'You hit') + ' ' + theName(sp.name),
   );
   return true;
 }
@@ -159,7 +161,7 @@ function hurt(s, c, dmg, lead) {
   if (c.hp > 0 && spc.fleesAt && c.hp < c.hpMax * spc.fleesAt && !c.key && !c.warden) {
     s.combat = null;
     gone(s, c);
-    say(s, lead + ' for ' + dmg + '. The ' + sp.name + ' turns tail and is gone.', 'good');
+    say(s, lead + ' for ' + dmg + '. ' + theName(sp.name, true) + ' turns tail and is gone.', 'good');
     gainXp(s, Math.round((formOf(s, c).xp * c.tier) / 2));
     return;
   }
@@ -172,7 +174,7 @@ function hurt(s, c, dmg, lead) {
   s.combat = null;
   emit(s, 'killed', { sp: c.sp, tier: c.tier, c });
   gone(s, c);
-  say(s, lead + ' for ' + dmg + '. The ' + sp.name + ' is dead. ' + xp + ' experience.', 'good');
+  say(s, lead + ' for ' + dmg + '. ' + theName(sp.name, true) + ' is dead. ' + xp + ' experience.', 'good');
   if (c.game) return gainXp(s, xp); // no purse on a deer
   if (sp.rare === 'gilded' || srand(s) < 0.25) {
     const it = genItem(s, sp.rare === 'gilded' ? { relic: true, noConsumables: true } : { onlyConsumables: true });
@@ -182,19 +184,23 @@ function hurt(s, c, dmg, lead) {
   const n = c.tier * roll(s, 1, 6) + (spc.coin || 0);
   s.player.coin += n;
   say(s, 'You find ' + n + ' coin on it.');
+  spoils(s, c, 'is dead');
+  gainXp(s, xp);
+}
+// What is yours when one that kept something is dead, or has gone for good (great.js).
+function spoils(s, c, how) {
   if (c.key) {
     const k = makeItem(s, 'key', null, null, true);
     k.label = 'Key to the ' + s.quest.vault.name;
     depotHere(s, true).items.push(k);
     say(s, 'In its lair lies the key to the ' + s.quest.vault.name + '. Open Pack to take it.', 'good');
   }
-  if (c.warden)
+  if (c.warden && areaRec(s).kind === 'vault')
     say(
       s,
-      'The warden of the ' + s.quest.vault.name + ' is dead. Nothing stands between you and the ' + s.quest.relic + '.',
+      'The warden of the ' + s.quest.vault.name + ' ' + how + '. Nothing stands between you and the ' + s.quest.relic + '.',
       'good',
     );
-  gainXp(s, xp);
 }
 // In a meeting (encounters.js) a creature does what it has shown it will; in a plain fight it strikes.
 const met = (s) => (s.combat && s.combat.enc ? MEETINGS[0] : null);
@@ -207,7 +213,7 @@ function strikeBack(s) {
   if (!c || s.over) return;
   if (s.combat.cowed > 0) {
     s.combat.cowed--; // it met what it fears (carvings.js)
-    clog(s, 'The ' + spOf(s, c).name + ' keeps its distance.');
+    clog(s, theName(spOf(s, c).name, true) + ' keeps its distance.');
     return;
   }
   const spc = specialOf(s, spOf(s, c));
@@ -222,7 +228,7 @@ function enemyBlow(s, c) {
     p = s.player,
     d20 = roll(s, 1, 20);
   if (d20 === 1 || (d20 !== 20 && d20 + c.hit + ((s.combat && s.combat.sure) || 0) < playerAC(s))) {
-    clog(s, 'The ' + sp.name + ' misses you.');
+    clog(s, theName(sp.name, true) + ' misses you.');
     return;
   }
   let dmg = Math.max(1, roll(s, f.dice[0], f.dice[1]) + c.add) + ((s.combat && s.combat.extra) || 0);
@@ -258,10 +264,10 @@ function enemyBlow(s, c) {
     p.hp = 0;
     s.over = { won: false, cause: 'slain', by: sp.name };
     s.combat = null;
-    say(s, 'The ' + sp.name + ' hits you for ' + dmg + '. You fall.', 'bad');
+    say(s, theName(sp.name, true) + ' hits you for ' + dmg + '. You fall.', 'bad');
     return;
   }
-  clog(s, 'The ' + sp.name + ' hits you for ' + dmg + '.' + extra, 'bad');
+  clog(s, theName(sp.name, true) + ' hits you for ' + dmg + '.' + extra, 'bad');
 }
 const turn = (s, fn) => {
   if (!s.combat || s.over) return false;
@@ -301,7 +307,7 @@ const firebolt = (s) =>
     p.mana -= 2;
     const d20 = roll(s, 1, 20);
     if (d20 === 1 || d20 + prof(s) + im + 2 < c.ac) clog(s, 'Your firebolt goes wide.');
-    else hurt(s, c, roll(s, 2, 6) + Math.max(0, im), 'Your firebolt burns the ' + sp.name);
+    else hurt(s, c, roll(s, 2, 6) + Math.max(0, im), 'Your firebolt burns ' + theName(sp.name));
   });
 const smite = (s) =>
   turn(s, () => {
@@ -362,10 +368,10 @@ function flee(s) {
   if (srand(s) < ch) {
     c.cool = 5;
     s.combat = null;
-    say(s, 'You break away from the ' + sp.name + '. Keep moving.', 'good');
+    say(s, 'You break away from ' + theName(sp.name) + '. Keep moving.', 'good');
     return true;
   }
-  clog(s, 'You cannot shake the ' + sp.name + '.', 'bad');
+  clog(s, 'You cannot shake ' + theName(sp.name) + '.', 'bad');
   s.combat.round++;
   enemyTurn(s);
   return true;
@@ -420,7 +426,7 @@ function stepCreatures(s) {
       if (sp.rare === 'docile') {
         if (!c.greeted) {
           c.greeted = true;
-          say(s, 'The ' + sp.name + " lets you pass within arm's reach.");
+          say(s, theName(sp.name, true) + " lets you pass within arm's reach.");
         }
       } else startCombat(s, c, moved);
     }
@@ -440,6 +446,8 @@ export {
   startCombat,
   strike,
   hurt,
+  gone,
+  spoils,
   enemyTurn,
   strikeBack,
   turn,

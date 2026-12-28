@@ -412,6 +412,7 @@ function useService(s, optId, arg) {
     p.hp = p.hpMax;
     p.warmth = 100;
     p.stamina = 100;
+    p.wounds = [];
     say(s, 'Poultices, a hot drink and a hard bench. You feel whole.', 'good');
   } else if (optId === 'bless') {
     s.blessUntil = s.time + L().blessing.hours * 60;

@@ -62,6 +62,30 @@ const STEPPERS = [];
 // MEETINGS: { start(s, c, first), attack(s), flee(s), turn(s) } for a piece that plays a meeting with a creature its own way
 // (commission 12: encounters.js): the first whose start returns true has it, and s.combat.enc is set while it lasts.
 const MEETINGS = [];
+// ANSWERS: functions (s, form, calm) => more answers for a meeting with that kind of creature, in the form of
+// content/encounters.js (commission 12: callings.js).
+const ANSWERS = [];
+/* SHOWS: what a piece changes in a meeting (commission 12: packs.js, great.js). Every part may be left out.
+     act(s, form, id)   an act of its own, or nothing         list(s, c, mood, at, list) => what it may do next
+     begin(s, c)        a meeting has begun                   did(s, does)     it did what it had shown
+     answered(s, R)     your answer came out so               turned(s)        a turn is over
+     flags(s, f) => more flags of where you both stand        fare(s, id) => added to that answer's chance
+     where(s) => words for the panel                      begun(s, c)      the first words have been said
+     takes(s, c) => true if a creature that does not live wild is met in this way too
+     form(s, c) => what sort of thing it is in a meeting, if not its form ('person': content/foes.js)
+     why(s, c) => its reason (content/beasts.js), if not the one its day gives it
+     comes(s, a, ok, R) => what comes of the answer a instead of R        soft(s, a) => how much of its `will` is left
+     end(s, c, how) => what is different about this end { text, xp, low, tone } */
+const SHOWS = [];
+// TALK_MORE: more to ask of people: { options(s, p, level) -> [...], use(s, p, id, arg, level) -> words or null }.
+const TALK_MORE = [];
+// SHELTERS: functions (s) => true if something a piece keeps shelters you where you stand (a hole in the snow: roadlore.js).
+const SHELTERS = [];
+// SIGHTS: functions (s, tiles) => tiles, how far you see out of doors when fog, glare or the like has its say (astray.js).
+const SIGHTS = [];
+// MOMENTS: { actions(s) } the buttons while a moment has you (moments.js).   SKY_WORDS: functions (s) => a word for the sky.
+const MOMENTS = {};
+const SKY_WORDS = [];
 const SWITCHES = [];
 // Keep only the switches there still are: a piece merged for good is always on, whatever an old save had chosen.
 const liveOff = (off) => {
@@ -71,8 +95,15 @@ const liveOff = (off) => {
 };
 const worldNotes = (s) => NOTES.flatMap((fn) => fn(s) || []);
 export {
+  MOMENTS,
+  SKY_WORDS,
+  SHELTERS,
+  SIGHTS,
+  TALK_MORE,
   STEPPERS,
   MEETINGS,
+  ANSWERS,
+  SHOWS,
   AFTER_LOAD,
   ENTRANCES,
   OBJECTIVES,

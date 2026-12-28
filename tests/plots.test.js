@@ -11,7 +11,7 @@ function fight(s) {
   for (let g = 0; s.combat && !s.over && g < 400; g++) {
     s.player.hp = s.player.hpMax = 999;
     const c = R.foe(s);
-    if (c && g > 40) c.hp = 1;
+    if (c && g > 5) c.hp = 1; // before it has had enough of you (great.js)
     R.attack(s);
   }
 }
@@ -103,7 +103,7 @@ function play(s, p) {
     outTo(s, { area: at.area, x: at.x, y: at.y });
     // kill whatever guards the place, if it is in the way of a free step
     if (st.do === 'free' && st.clear) {
-      for (let g = 0; g < 6; g++) {
+      for (let g = 0; g < 14; g++) {
         const c = s.creatures.find((x) => x.plot === p.id && x.role === st.clear);
         if (!c) break;
         s.player.x = c.x > 0 ? c.x - 1 : c.x + 1;

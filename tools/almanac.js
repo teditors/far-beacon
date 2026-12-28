@@ -416,6 +416,249 @@ section('Meetings with creatures', ['encounters'], () => {
   );
 });
 
+section('What each calling can do in a meeting', ['callings'], () => {
+  const X = C.callings,
+    pct = (v) => Math.round(v * 100) + '%',
+    plain = (t) => t.replace(/\{(\w+)\}/g, 'your $1'),
+    kinds = Object.keys(C.kinds).filter((k) => C.kinds[k].meets && !C.kinds[k].tame),
+    costOf = (a) =>
+      Object.keys(a.cost || {})
+        .map((k) => a.cost[k] + ' ' + k)
+        .concat(a.needs ? 'needs ' + a.needs : [])
+        .join(', ');
+  line(
+    'Commission 12. Besides the answers everybody has, each class has its own, and none is good against every kind of creature. ' +
+      'If it is at least an even chance, one of them is always among the four large buttons.',
+  );
+  line();
+  table(
+    ['Class', 'What it does', 'Cost or need', ...kinds.map((k) => 'Base, ' + k), 'If it works', 'What differs'],
+    X.answers.map((a) => [
+      R.byId(C.classes, a.cls).name,
+      plain(a.label),
+      costOf(a),
+      ...kinds.map((k) => {
+        const b = R.callingAnswers(a.cls, k).find((q) => q.id === a.id);
+        return b ? pct(b.base) : 'no';
+      }),
+      a.yes.text,
+      kinds
+        .filter((k) => a.kinds && a.kinds[k] && a.kinds[k].label)
+        .map((k) => k + ': ' + a.kinds[k].label.charAt(0).toLowerCase() + a.kinds[k].label.slice(1))
+        .join('; '),
+    ]),
+  );
+  line('**Going up to one that means no harm**');
+  line();
+  table(
+    ['Class', 'What it does', 'Base chance', 'If it works'],
+    X.calm.map((a) => [R.byId(C.classes, a.cls).name, a.label, pct(a.base), a.yes.text]),
+  );
+});
+
+section('Packs, and warnings that come after you', ['packs'], () => {
+  const X = C.packs,
+    plain = (t) => t.replace(/\{(\w+)\}/g, 'something');
+  line('Commission 12. Hounds that hunt in twos and threes split up; a creature on its own ground may come after you.');
+  line();
+  table(
+    ['What they do', 'How it shows'],
+    Object.keys(X.acts).map((k) => [k, X.acts[k].text]),
+  );
+  table(
+    ['Answer', 'Base chance', 'If it works'],
+    X.answers.map((a) => [plain(a.label), Math.round(a.base * 100) + '%', plain(a.yes.text)]),
+  );
+});
+
+section('The great ones, and people who mean you harm', ['great', 'foes'], () => {
+  const X = C.great,
+    M = C.foes.person,
+    pct = (v) => Math.round(v * 100) + '%',
+    plain = (t) => t.replace(/\{it\}/g, 'one').replace(/\{(\w+)\}/g, 'your $1'),
+    times = (q) => (q.times > 1 ? q.times + ' times' : 'once');
+  line(
+    'Commission 12. Great beasts, guardians and the foes of the great troubles: each wants something, has a flaw, and fears ' +
+      'something (see the script). All three can be found out, and there is always an end that is not a killing.',
+  );
+  line();
+  line(
+    'What they want is told in the towns, or seen by watching from two to four tiles off. Give it to them, and they go for good.',
+  );
+  line();
+  for (const who of ['beast', 'person'])
+    table(
+      [
+        who === 'beast' ? 'A beast wants' : 'One who leads wants',
+        'Base chance',
+        'It must work',
+        'What they say of it in the towns',
+      ],
+      X.wants[who].map((q) => [plain(q.label) + (q.hint ? ' (' + plain(q.hint) + ')' : ''), pct(q.base), times(q), q.tale]),
+    );
+  line('Where it can be got at is told by the signs it leaves. If you get there, your next blow counts double.');
+  line();
+  for (const who of ['beast', 'person'])
+    table(
+      ['Flaw of a ' + who, 'Base chance', 'The sign'],
+      X.flaws[who].map((q) => [q.label, pct(q.base), q.sign]),
+    );
+  line('Brigands, cultists and besiegers are people. What they do:');
+  line();
+  table(
+    ['What they do', 'How it shows'],
+    Object.keys(M.acts).map((k) => [k, M.acts[k].text]),
+  );
+  table(
+    ['What can be said and done to people only', 'Base chance', 'If it works'],
+    M.own.map((a) => [plain(a.label), pct(a.base), a.yes.text]),
+  );
+});
+
+// moments: trouble with buttons (commission 12, part three)
+function momentTable(id, M) {
+  const plain = (t) => (t || '').replace(/\{(\w+)\}/g, 'your $1').replace(/your (ask|far|dir|hours|who)/g, '...'),
+    after = (r) =>
+      !r
+        ? ''
+        : [
+            r.over &&
+              { back: 'back where you were', on: 'across', clear: 'over', go: 'you follow', gave: 'over', no: 'over' }[r.over],
+            r.stage > 0 && 'worse',
+            r.stage < 0 && 'better',
+            r.hp && 'hurts',
+            r.ill && C.ills.list[r.ill].name,
+          ]
+            .filter(Boolean)
+            .join(', ');
+  line(
+    '**' + M.name + '.** ' + M.stages.filter((t) => !/^\{\w+\}$/.test(t)).join(' *Then:* ') + ' *At the worst:* ' + M.last.text,
+  );
+  line();
+  table(
+    ['Answer', 'It costs or needs', 'Base chance', 'Later', 'If it works', 'If not'],
+    M.answers.map((a) => [
+      plain(a.label),
+      [plain(a.hint), a.needs].filter(Boolean).join('; '),
+      a.sure ? 'certain' : Math.round(a.base * 100) + '%',
+      Object.values(a.at || {})
+        .map(pct)
+        .join(' '),
+      after(a.yes),
+      after(a.no),
+    ]),
+  );
+}
+section('What the road teaches', ['roadlore'], () => {
+  line('Commission 12. Thirst teaches the game, and then steps back: each of these is learned once, by doing, and handed on.');
+  line();
+  const from = {
+    springs: 'springs drunk from',
+    foul: 'foul water drunk or cleaned',
+    dug: 'water dug for, snow melted',
+    dry: 'times dry',
+    nights: 'nights out of doors',
+    days: 'days on the road',
+    asked: 'townspeople asked',
+    chilled: 'times shivering badly',
+  };
+  table(
+    ['Lore', 'Learned from any of', 'What you can do from then on', 'Modifiers'],
+    C.roadlore.lore.map((q) => [
+      q.name,
+      Object.entries(q.from)
+        .map(([k, n]) => n + ' ' + (from[k] || k))
+        .join(', '),
+      q.text,
+      mods(q.mods),
+    ]),
+  );
+});
+section('What the land can do to you', ['hazards'], () => {
+  const K = C.hazards.kinds;
+  line('Commission 12. Each can be seen from the next tile (or from far off), and is on the map once seen.');
+  line();
+  table(
+    ['Trouble', 'Where', 'How much of it', 'When', 'The sign'],
+    Object.keys(K).map((k) => {
+      const q = K[k];
+      return [
+        q.known,
+        q.on ? Object.keys(q.on).join(', ') : q.rivers ? 'rivers and washes' : 'grass, scrub and wood; not roads, rock or water',
+        q.share
+          ? Math.round(q.share * 100) + '%'
+          : typeof q.chance === 'number'
+            ? Math.round(q.chance * 100) + '% of days'
+            : 'by climate, up to 40% of days',
+        q.hours ? q.hours.join(' to ') + ' h' : q.from ? 'begins ' + q.from.join(' to ') + ' h' : 'always',
+        q.sign || q.far,
+      ];
+    }),
+  );
+  line(
+    'If you step on it all the same, it is a moment: it gets worse with every try that fails, and there are several ways out.',
+  );
+  line();
+  for (const id in C.hazards.moments) momentTable(id, C.hazards.moments[id]);
+});
+section('Illness and injury', ['ills'], () => {
+  line('Commission 12. They change how you travel, and each can be treated. A warning always comes at half the way there.');
+  line();
+  table(
+    ['Trouble', 'What it does', 'Hours if left', 'Modifiers'],
+    Object.values(C.ills.list).map((q) => [q.name, q.text, q.hours, mods(q.mods)]),
+  );
+  table(
+    ['Comes of', 'Brings', 'The warning'],
+    Object.entries(C.ills.exposure).map(([k, q]) => [k, C.ills.list[q.ill].name, q.sign]),
+  );
+});
+section('Losing your way', ['astray'], () => {
+  const X = C.astray;
+  line('Commission 12. Walk blind for long and you are no longer where your map says. Any of these puts it right.');
+  line();
+  table(
+    ['Climate', 'Chance of fog on a morning'],
+    Object.entries(X.fog.chance).map(([k, v]) => [k, Math.round(v * 100) + '%']),
+  );
+  table(
+    ['What makes you unsure', 'The warning'],
+    Object.keys(X.warn).map((k) => [k, X.warn[k]]),
+  );
+  table(
+    ['Way to find out', 'Base chance', 'What helps and hinders'],
+    Object.values(X.ways).map((w) => [
+      w.label,
+      w.base === undefined ? 'certain, in time' : Math.round(w.base * 100) + '%',
+      Object.entries(w.flags || {})
+        .map(([k, v]) => k + ' ' + pct(v))
+        .join(', '),
+    ]),
+  );
+  table(
+    ['What tells you', 'What is said'],
+    Object.entries(X.right).filter(([, v]) => v),
+  );
+});
+section('People with plans', ['plans'], () => {
+  const X = C.plans;
+  line('Commission 12. Somebody who needs you now, and somebody who wants what you carry: never both at once.');
+  line();
+  table(
+    ['Who comes running', 'If you come too late'],
+    X.need.cases.map((c) => [c.who, c.late]),
+  );
+  table(
+    ['Signs of a thief, in order'],
+    X.thief.signs.map((q) => [q.text]),
+  );
+  table(
+    ['Before they come', 'Hint'],
+    ['wait', 'shake', 'tie'].map((k) => [X.thief[k].label, X.thief[k].hint]),
+  );
+  for (const id in X.moments) momentTable(id, X.moments[id]);
+});
+
 section('Items', ['bases', 'value', 'flasks', 'affixes'], () => {
   line(
     'An item is a base, up to one prefix and one suffix, and sometimes a lost people\'s mark. "Weight" is how often it turns up.',

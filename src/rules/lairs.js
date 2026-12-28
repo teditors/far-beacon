@@ -74,6 +74,6 @@ NOTES.push((s) =>
     .filter((sp) => sp.unique && sp.met)
     .map((sp) => ({
       label: 'The ' + sp.name,
-      text: sp.dead ? 'Dead. Its hoard was in its cave.' : 'The only one of its kind, lying on a hoard in a cave.',
+      text: sp.dead ? 'Gone. Its hoard was in its cave.' : 'The only one of its kind, lying on a hoard in a cave.',
     })),
 );

@@ -484,15 +484,17 @@ ENTRANCES.push((s, id) => {
   return d && d.x !== undefined ? { area: d.area, x: d.x, y: d.y, act: 'enterDeep' } : null;
 });
 // The heart of a dungeon is dead: its prize is free, and the dungeon is known for it.
-on('killed', (s, ev) => {
+function heartGone(s, ev) {
   const c = ev.c;
   if (!c || !c.heart) return;
   const d = deepById(s, c.heart);
   if (!d) return;
   d.cleared = true;
   gainXp(s, 40 * d.depth);
-  say(s, 'The heart of ' + d.name + ' is dead. ' + themeOf(d).prize, 'good');
-});
+  say(s, 'The heart of ' + d.name + (ev.how ? ' is gone. ' : ' is dead. ') + themeOf(d).prize, 'good');
+}
+on('killed', heartGone);
+on('quit', heartGone);
 SOURCES.push({
   id: 'deeps',
   fn(s, out) {

@@ -48,7 +48,16 @@ import ties from './ties.js';
 import script from './script.js';
 import residents from './residents.js';
 import beasts from './beasts.js';
+import packs from './packs.js';
+import roadlore from './roadlore.js';
+import hazards from './hazards.js';
+import ills from './ills.js';
+import astray from './astray.js';
+import plans from './plans.js';
+import great from './great.js';
+import foes from './foes.js';
 import encounters from './encounters.js';
+import callings from './callings.js';
 import kinds from './kinds/index.js';
 import wildlife from './wildlife.js';
 import feline from './feline.js';
@@ -103,7 +112,16 @@ export const CONTENT = Object.assign(
   script,
   residents,
   beasts,
+  packs,
+  roadlore,
+  hazards,
+  ills,
+  astray,
+  plans,
+  great,
+  foes,
   encounters,
+  callings,
   kinds,
   wildlife,
   feline,

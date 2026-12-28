@@ -14,11 +14,12 @@
              hold of you; flank: it is behind you; bluff; will)
    answers   label, hint (what it costs), base chance, and what changes it: gap (by distance), mood, why (its reason today),
              flags (where you stand and what you carry), act (what it is about to do), stat (an ability score, for each
-             point of its modifier). gaps: the distances it can be tried at. needs: a condition of the rules.
+             point of its modifier). gaps: the distances it can be tried at. needs: a condition of the rules (a store: it costs that); when: a condition that costs nothing.
              yes, no: { gap, will, mood, end } what comes of it. fear: works on those that fear this (carvings.js).
              least: its chance is never less (there is always
              something to try). worth: how much it gets you, to put the best first. wears: how much less likely each time it is used again
              onAct: only when it is about to do something of that sort (charge, bite, far, daze, chill, to)
+             cost: what it takes; ward, learn, gain, clear: see callings.js, where each class has answers of its own
              hold: it does nothing for so many turns. spoke: you have talked to it. douse: your light goes out
    calm      answers for going up to a creature that means no harm (kinds with `tame`): there it is you who come nearer, and
              what must not happen is that it runs. Fields as in answers.
@@ -35,7 +36,9 @@ export default {
       [0, 'a long shot'],
     ],
     untried: 'untried',
+    guess: 'as you read it',
     gaps: ['', 'at arm’s length', 'a few steps off', 'a stone’s throw off', 'well off'],
+    unseen: 'You did not see it until now.',
     wills: ['', 'It has almost had enough.', 'It is of two minds.', 'It means it.', 'It is set on this.'],
     acts: {
       watch: { text: 'It stands and watches what you will do.', does: { will: -0.5 }, said: 'It has not moved.' },
@@ -428,6 +431,19 @@ export default {
       tamed: { text: 'The {it} will know you again.', xp: 1.5, low: 60, tone: 'good' },
       letbe: { text: 'The {it} watches you go.', xp: 0.25, low: 0, tone: '' },
       bolted: { text: 'The {it} is gone before you have seen it move.', xp: 0.1, low: 90, tone: '' },
+      passed: { text: 'You leave the {it} behind you, and go on the way you were going.', xp: 1, low: 240, tone: 'good' },
+      tended: {
+        text: 'The {it} looks at you for a long moment, and goes. It will know you again.',
+        xp: 1.3,
+        low: 1440,
+        tone: 'good',
+      },
+      rest: {
+        text: 'You fill it in, and put a stone at the head. The {it} will not walk for a long time.',
+        xp: 1.3,
+        low: 14400,
+        tone: 'good',
+      },
       herd: { text: 'The {it} has forgotten you. The herd runs, and it runs with them.', xp: 0.7, low: 300, tone: 'good' },
       paid: { text: 'The {it} is content with that, and lets you by.', xp: 1, low: 600, tone: 'good' },
       treed: { text: 'The {it} waits below for {time}, and goes.', xp: 0.7, low: 300, tone: 'good' },

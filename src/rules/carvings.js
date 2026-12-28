@@ -110,6 +110,11 @@ function known(s) {
     }
   return [...out];
 }
+// It was true, so a guess is certain now.
+function confirmWeak(s, spi) {
+  const b = peek(s);
+  for (const n in b.n || {}) for (const l of b.n[n].l) if (l.weak === spi) agree(s, tokens(l));
+}
 const canPay = (s, w) => Object.keys(w.cost).every((k) => s.player[k] >= w.cost[k]);
 ACTIONS.push((s, st, a) => {
   if (!s.combat) return;
@@ -137,9 +142,7 @@ function scare(s, id) {
     const id0 = c.id;
     emit(s, 'scared', { sp: c.sp, id });
     hurt(s, c, Math.max(1, Math.round(c.hpMax * X().cowed.share)), it(w.does) + ' It is hurt');
-    // it was true, so a guess is certain now
-    const b = peek(s);
-    for (const n in b.n) for (const l of b.n[n].l) if (l.weak === c.sp) agree(s, tokens(l));
+    confirmWeak(s, c.sp);
     gainXp(s, 10);
     return id0;
   });
@@ -462,4 +465,4 @@ LORE.push((s, sp) => {
   return true;
 });
 
-export { weakOf, scare, sealHere, trySeal, takeShaft, isOpen, makeDoor, guardOf, beastsOf };
+export { confirmWeak, known, weakOf, scare, sealHere, trySeal, takeShaft, isOpen, makeDoor, guardOf, beastsOf };

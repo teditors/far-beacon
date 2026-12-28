@@ -2,11 +2,19 @@
 // hour. Two of them: one always attacks, the other presses the best of the buttons it is shown. Prints who dies of it,
 // which answers are used and how they turn out, by the creature's mood and by the ground, and whether the odds told in
 // words are the odds. Usage: node tests/meets.js [meetings]. `--check` fails if what must hold does not.
+// `--classes`: every class in turn, as many meetings for each, and how each one's own answers do. NO=callings: without them.
 const { Rules: R } = require('./lib');
 let CALM = false;
 const N = +process.argv.find((a) => /^\d+$/.test(a)) || 2400,
-  CHECK = process.argv.includes('--check');
-let a0 = 777;
+  CHECK = process.argv.includes('--check'),
+  CLASSES = process.argv.includes('--classes'),
+  NO = Object.fromEntries(
+    (process.env.NO || '')
+      .split(',')
+      .filter(Boolean)
+      .map((k) => [k, true]),
+  );
+let a0 = 777 + (+process.env.OFF || 0); // OFF=<n>: other meetings
 const rnd = () => {
   a0 = (a0 + 0x6d2b79f5) | 0;
   let t = Math.imul(a0 ^ (a0 >>> 15), a0 | 1);
@@ -46,12 +54,16 @@ const WORLDS = new Map(),
 function setUp(k) {
   const w = 1 + (k % 36) * 7;
   if (!WORLDS.has(w)) {
-    const s0 = R.newGame(w);
+    const s0 = R.newGame(w, NO);
     WORLDS.set(w, { s: s0, text: keep(s0) });
   }
   const s = WORLDS.get(w).s;
   putBack(s, WORLDS.get(w).text);
-  if (k % 3) R.setCharacter(s, R.makeChar(rnd, s));
+  if (CLASSES || k % 3) {
+    const ch = R.makeChar(rnd, s);
+    if (CLASSES) ch.cls = R.C.classes[Math.floor(k / 3) % R.C.classes.length].id;
+    R.setCharacter(s, ch);
+  }
   const tame = (c) => R.kindFor(s, c).tame,
     all = R.living(s).filter((c) => R.livesWild(s, c)),
     hounds = all.filter((c) => (CALM ? tame(c) : R.kindFor(s, c).meets && !tame(c)));
@@ -81,9 +93,23 @@ function setUp(k) {
   return { s, c };
 }
 let current = null;
+// the answers that are a class's own
+const ownOf = (id) => R.C.callings.answers.filter((a) => a.cls === id).map((a) => a.id);
+const fares = {}, // each class's own answers, by kind of creature: tried, worked
+  seenOwn = {}; // by class: turns, turns with one of its own among the first four buttons
 R.on('answered', (s, d) => {
   if (!current) return;
   bump('answer', d.id, d.ok);
+  if (!CALM) {
+    bump('class ' + s.char.cls, d.id, d.ok);
+    if (ownOf(s.char.cls).includes(d.id)) {
+      const f = R.spOf(s, d.c).form,
+        q = (fares[d.id] = fares[d.id] || {});
+      q[f] = q[f] || [0, 0, 0];
+      q[f][0]++;
+      q[f][1] += d.ok ? 1 : 0;
+    }
+  }
   bump('odds', R.C.encounters.odds.find(([at]) => d.chance >= at)[1], d.ok);
   tally.exact = tally.exact || [0, 0];
   tally.exact[0] += d.chance;
@@ -108,7 +134,10 @@ function play(s, bot) {
       R.attack(s);
       continue;
     }
-    const pick = acts[0];
+    const pick = acts[0],
+      w = (seenOwn[s.char.cls] = seenOwn[s.char.cls] || [0, 0]);
+    w[0]++;
+    if (acts.some((a) => !a.more && a.id === 'answer' && ownOf(s.char.cls).includes(a.arg))) w[1]++;
     lines.push(pick.label);
     if (!R[pick.id](s, pick.arg)) throw new Error('a button that does nothing: ' + pick.label);
   }
@@ -119,6 +148,7 @@ const res = {
   think: { n: 0, dead: 0, turns: 0, hurt: 0, wounds: 0 },
 };
 const kinds = {}; // by kind of creature: meetings, dead when always striking, dead when thinking, health lost thinking
+const byClass = {}; // by class: meetings, dead when always striking, dead when thinking, health lost thinking, turns, killed it
 const by = {}; // the thoughtful one, by the mood it met
 const whole = {
   brawl: [0, 0],
@@ -137,6 +167,7 @@ for (let k = 0; k < N; k++) {
     c.y = s.player.y;
     const hp = s.player.hp,
       well = hp >= s.player.hpMax * 0.9;
+    s.moment = null; // (this one is about creatures: the land lets go of you first)
     R.startMeeting(s, c);
     if (!s.combat || !s.combat.enc) throw new Error('no meeting began');
     current = bot === 'think' ? 1 : null;
@@ -151,6 +182,16 @@ for (let k = 0; k < N; k++) {
       if (bot === 'think')
         q[0]++, (q[2] += s.over ? 1 : 0), (q[3] += Math.max(0, hp - s.player.hp) / s.player.hpMax), (q[4] += g.turns);
       else q[1] += s.over ? 1 : 0;
+    }
+    {
+      const q = (byClass[s.char.cls] = byClass[s.char.cls] || [0, 0, 0, 0, 0, 0]);
+      if (bot === 'think') {
+        q[0]++;
+        q[2] += s.over ? 1 : 0;
+        q[3] += Math.max(0, hp - s.player.hp) / s.player.hpMax;
+        q[4] += g.turns;
+        q[5] += R.living(s).some((o) => o.id === cid) ? 0 : 1;
+      } else q[1] += s.over ? 1 : 0;
     }
     r.hurt += Math.max(0, hp - s.player.hp) / s.player.hpMax;
     r.wounds += (s.player.wounds || []).length;
@@ -246,6 +287,45 @@ for (const k in kinds) {
       (q[4] / q[0]).toFixed(1),
   );
 }
+const ownShare = (id) => {
+  const o = tally['class ' + id] || {},
+    own = ownOf(id);
+  let n = 0,
+    ok = 0,
+    all = 0;
+  for (const k in o) {
+    all += o[k][0];
+    if (own.includes(k)) (n += o[k][0]), (ok += o[k][1]);
+  }
+  return { n, ok, all };
+};
+if (CLASSES)
+  for (const { id, hd } of R.C.classes) {
+    const q = byClass[id],
+      o = ownShare(id);
+    if (q)
+      console.log(
+        (id + ' d' + hd).padEnd(16),
+        q[0] + ' meetings, dead striking ' + pc(q[1], q[0]) + ', thinking ' + pc(q[2], q[0]) + ', health lost ' + pc(q[3], q[0]),
+        '| turns ' + (q[4] / q[0]).toFixed(1) + ', killed it ' + pc(q[5], q[0]),
+        '| own answers ' +
+          pc(o.n, o.all) +
+          ' of its choices, worked ' +
+          pc(o.ok, o.n) +
+          ', shown first ' +
+          pc(seenOwn[id][1], seenOwn[id][0]) +
+          ' of turns',
+      );
+  }
+if (CLASSES)
+  for (const id in fares)
+    console.log(
+      'own ' + id.padEnd(10),
+      Object.keys(fares[id])
+        .sort()
+        .map((f) => f + ' ' + Math.round((100 * fares[id][f][1]) / fares[id][f][0]) + '% of ' + fares[id][f][0])
+        .join(', '),
+    );
 for (const k of Object.keys(calm).sort())
   console.log(
     'going up to a ' +
@@ -273,7 +353,7 @@ const show = (t, min) => {
   );
 };
 console.log('of the thoughtful one: share of its choices (how often it worked)');
-for (const t of Object.keys(tally).sort()) if (t !== 'exact') show(t);
+for (const t of Object.keys(tally).sort()) if (t !== 'exact' && (CLASSES || !t.startsWith('class '))) show(t);
 if (CHECK) {
   const errs = [],
     odds = R.C.encounters.odds;
@@ -299,6 +379,18 @@ if (CHECK) {
     for (const k in a)
       if (all > 300 && a[k][0] > all * 0.45) errs.push('one answer for every ' + f + ': ' + k + ', ' + pc(a[k][0], all));
   }
+  // each class reaches for its own ways, and never for one of them only; what is bad on one kind is good on another
+  if (CLASSES && !NO.callings)
+    for (const { id } of R.C.classes) {
+      const o = ownShare(id),
+        [turns, shown] = seenOwn[id],
+        most = Math.max(...ownOf(id).map((k) => ((tally['class ' + id] || {})[k] || [0])[0]));
+      if (shown < turns * 0.4) errs.push('a ' + id + ' seldom sees an answer of its own: ' + pc(shown, turns) + ' of turns');
+      if (o.n < o.all * 0.06) errs.push('a ' + id + ' has no use for its own answers: ' + pc(o.n, o.all));
+      if (most > o.all * 0.45) errs.push('a ' + id + ' does one thing for everything: ' + pc(most, o.all));
+      if (byClass[id][2] > byClass[id][0] * 0.12)
+        errs.push('a ' + id + ' dies of meetings: ' + pc(byClass[id][2], byClass[id][0]));
+    }
   if (errs.length) {
     console.log('meetings problems:\n  ' + errs.join('\n  '));
     process.exit(1);

@@ -40,7 +40,7 @@ const SYSTEMS = [
       if (s.player.water > 0) rate += stat(s, 'leak', 0);
       s.player.water = Math.max(0, s.player.water - rate * dt);
       if (s.player.water <= 0) {
-        s.player.stamina -= 15 * dt;
+        s.player.stamina -= stat(s, 'parch', 15) * dt;
         s.cause = 'thirst';
       }
     },
