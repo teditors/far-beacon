@@ -316,6 +316,7 @@ function planMark(s) {
   if (!q || !q.at || (q.id === 'need' && !q.on) || s.time > q.by) return null;
   const w = wayTo(s, q.at);
   return {
+    kind: q.id === 'need' ? q.case : 'camp',
     area: q.at[0],
     x: q.at[1],
     y: q.at[2],

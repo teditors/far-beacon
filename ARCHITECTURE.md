@@ -532,7 +532,7 @@ node tools/check.js          everything, including a 40-world playtest and the b
 | wildlife.test.js | commission 12: herds, birds and the rest are kept apart from the old creatures, old saves find them, hunters follow herds and birds hunters, a death changes nobody's past, a friend keeps by you |
 | meets.js | thousands of meetings: a bot that always strikes against one that reads the creature (`--classes`: every class in turn, and how its own answers do; `NO=callings`: without them). `--check` fails if thinking does not pay, if one answer is best for everything, or if the odds in words are not the odds |
 | playtest.js | a bot plays honestly and reports win rate and causes of death; a balance thermometer, not a pass or fail |
-| smoke.py | the built page in a real browser: create, walk, panels, town, a fight, reload, with no page errors |
+| smoke.py | the built page in a real browser: create, walk, panels, town, a fight, four troubles of the road, reload, with no page errors |
 
 ## Where this is going
 

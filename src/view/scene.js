@@ -20,7 +20,7 @@ import { makeGrass } from './grass.js';
 import { makeScatter, rockMat, rockModel, spireModel } from './rocks.js';
 import { seaSheet, waterMesh } from './water.js';
 import { blob, fire, pillar, water } from './fx.js';
-import { tent } from './props.js';
+import { PROPS, tent } from './props.js';
 import { addOutline } from './outline.js';
 import { drawPeople } from './residents.js';
 import { LONG, SHADE, SIZE, HIGH, looksOf, matePlace, meetingPlace, printsMesh } from './beasts.js';
@@ -263,21 +263,54 @@ function foeActor(s, c) {
   );
 }
 // a tent of a colour, its open end to +z, as three meshes (props.js)
-function tentModel(col, s) {
+const tentModel = (col, s) => kitted((K) => tent(K, 0, 0, 0, 0, col, s));
+function kitted(fill) {
   const K = { cloth: kit(), wood: kit(), plain: kit() },
     g = new THREE.Group();
-  tent(K, 0, 0, 0, 0, col, s);
+  fill(K);
   for (const [k, mat] of [
     [K.cloth, kitMat({ map: surface('cloth'), side: THREE.DoubleSide })],
     [K.wood, kitMat({ map: surface('wood') })],
     [K.plain, kitMat({ side: THREE.DoubleSide })],
   ]) {
+    if (!k.count) continue;
     const m = new THREE.Mesh(k.build(), mat);
     m.castShadow = m.receiveShadow = true;
     g.add(m);
     addOutline(m, 2, 60);
   }
   return g;
+}
+// What stands where somebody needs you, or where a thief has made camp (C12, rules/plans.js): the tent, the cart in the
+// mud, the old shaft under its rotten boards.
+function roadPlace(kind) {
+  if (kind === 'child') return tentModel(0xb08a5a, 1.25);
+  if (kind === 'camp') return tentModel(0x5e6054, 0.75);
+  if (kind === 'mired') {
+    const g = kitted((K) => PROPS.cart(K, {}, null, 0, 0, 0));
+    g.position.y = -0.42; // to the axle, and over on one side
+    g.rotation.set(0.1, 0.6, 0.3);
+    return new THREE.Group().add(g);
+  }
+  return kitted((K) => {
+    for (let i = 0; i < 13; i++) {
+      const a = (i / 13) * Math.PI * 2;
+      if (i === 4) continue; // where it has fallen in
+      K.plain.add(new THREE.BoxGeometry(0.72, 0.5 + 0.2 * ((i * 7) % 3), 0.42), i % 2 ? '#8a857a' : '#a09a8c', {
+        x: Math.sin(a) * 1.45,
+        y: 0.25,
+        z: Math.cos(a) * 1.45,
+        ry: a,
+      });
+    }
+    K.plain.add(new THREE.CylinderGeometry(1.3, 1.3, 0.04, 20), '#0c0a0c', { y: 0.12 }, { ink: 0, edge: 0 });
+    for (const [x, ry, rz] of [
+      [-0.8, 0.1, 0.03],
+      [-0.35, -0.08, -0.04],
+      [0.75, 0.3, 0.22],
+    ])
+      K.wood.add(new THREE.BoxGeometry(0.34, 0.07, 3), '#7a5a3a', { x, y: 0.62, ry, rz }, { uv: 1 });
+  });
 }
 // one of the made parts of levelparts.js, standing by itself
 function part(name, more) {
@@ -1225,7 +1258,7 @@ function drawArea(id, kind, nb, L) {
   if (!nb && !indoor) {
     const pm = printsMesh(V.S, at, ground); // where the beasts have gone (C12)
     if (pm) dynGroup.add(pm);
-    const pr = perilsMesh(V.S, at, (x, z) => Math.max(footing(x, z), land.waterAt ? land.waterAt(x, z) : -Infinity)); // bad ground, fire and smoke, and who has come up to you (C12)
+    const pr = perilsMesh(V.S, at, (x, z) => Math.max(footing(x, z), land.waterAt ? land.waterAt(x, z) : -Infinity), roadPlace); // bad ground, fire and smoke, and who has come up to you (C12)
     if (pr) dynGroup.add(pr);
     const w = whoIsHere(V.S);
     if (w) {

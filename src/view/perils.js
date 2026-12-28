@@ -128,8 +128,8 @@ function laid(id, x, z, size, turn, up, ground) {
 }
 const UP = { ice: 0.07, sand: 0.07, rock: 0.09, flood: 0.55, scorched: 0.08 };
 /* Everything of the kind near you, as one group, or null. at(i): the middle of a tile in the scene; ground(x, z): what
-   one stands on there. */
-function perilsMesh(s, at, ground) {
+   one stands on there; roadPlace(kind): what stands at a place on the road (scene.js). */
+function perilsMesh(s, at, ground, roadPlace) {
   if (!R.inOverworld(s)) return null;
   const out = new THREE.Group(),
     p = s.player,
@@ -185,6 +185,10 @@ function perilsMesh(s, at, ground) {
       const c = fire(0.8);
       c.position.set(x + 2, ground(x + 2, z), z);
       out.add(c);
+      const g = roadPlace(q.kind);
+      g.position.set(x, ground(x, z), z);
+      g.rotation.y = Math.atan2(P.x - x, P.z - z);
+      out.add(g);
     }
   }
   return out.children.length ? out : null;

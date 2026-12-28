@@ -349,6 +349,8 @@ const ILL = {
 for (const id in ILL) {
   const q = I.list[id];
   pairs(q.name, ILL[id][0]);
+  for (const n of ['Your ' + q.name, q.name[0].toUpperCase() + q.name.slice(1)])
+    pairs(n, 'What is wrong with you: ' + ILL[id][0]);
   pairs(q.text, ILL[id][1]);
   pairs(q.well, ILL[id][2]);
 }
@@ -687,12 +689,12 @@ const LORE = {
   sips: [
     'Small crunches',
     'You have stopped eating because the bowl was there. You are not proud of how long it took.',
-    'You get through a seventh less kibble.',
+    'You get through a tenth less kibble.',
   ],
   dry: [
     'Looking at an empty bowl',
     'You have sat before an empty bowl, mewing, and are still here: mouth shut, tail round your feet.',
-    'When you are out of kibble you last half as long again, and you know what can be licked off the skirting board. It is not good for you.',
+    'When you are out of kibble you last a third as long again, and you know what can be licked off the skirting board. It is not good for you.',
     'Lick the skirting board',
     'It tastes of socks and floor polish, and it is something: {got} of kibble.',
   ],
@@ -705,7 +707,7 @@ const LORE = {
   ],
   dew: [
     'Licking the lawn',
-    'Twice now you have woken with your floof wet through. This time you lick it off, and stop, and think.',
+    'More than once now you have woken with your floof wet through. This time you lick it off, and stop, and think.',
     'At first light, after a clear prowl-time, you can lick the lawn.',
     'Lick the lawn',
     'You go over the lawn blade by blade, with your eyes shut: {got} of kibble. You will not be taking questions.',
@@ -720,19 +722,19 @@ const LORE = {
   stuffed: [
     'Fluff in the floof',
     'You remember what grandmaw did: lint, or feathers, or a bit of the good jumper, tucked in under the fur.',
-    'Where anything grows you can tuck it into your floof: for twelve naps you lose a third less purr.',
+    'Where anything grows you can tuck it into your floof: for twelve naps you lose a quarter less purr.',
     'Tuck fluff into your floof',
     'It itches, and you look like two cats, and you are cosier already.',
   ],
   bed: [
     'Turning round three times',
     'You turn round once, and again, and then once more, and lie down. You should have done it the first prowl-time.',
-    'You nap a third better, wherever you lie.',
+    'You nap a fifth better, wherever you lie.',
   ],
   burrow: [
     'If it fits, you sits',
     'A mouse caught out in this would not stand up in it. It would find a very small place. So will you.',
-    'Anywhere outdoors you can dig yourself a box, in fluff or in litter, and be out of the draught. It lasts two caturdays.',
+    'Anywhere outdoors you can dig yourself a box, in fluff or in litter, and be out of the draught. It lasts a caturday.',
     'Dig a box, and get in it',
     'It is no bigger than you are. It is perfect.',
   ],

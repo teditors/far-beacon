@@ -639,15 +639,15 @@ Commission 12. Thirst teaches the game, and then steps back: each of these is le
 
 | Lore | Learned from any of | What you can do from then on | Modifiers |
 | --- | --- | --- | --- |
-| Reading the green | 2 springs drunk from, 1 townspeople asked | By day, on open ground, you can tell where there is a spring within eight tiles. |  |
-| Small sips | 2 days on the road | You use a seventh less water. | waterDrain x0.86 |
-| A pebble under the tongue | 1 times dry | When you are out of water you last half as long again, and you know what can be sucked out of roots and mud. It is not good for you. | parch x0.65 |
-| Sand and charcoal | 2 foul water drunk or cleaned | You can strain foul water clean without any fuel. |  |
-| Gathering dew | 2 nights out of doors | At first light, after a clear night, you can gather dew out of doors. |  |
-| Digging in low places | 2 water dug for, snow melted | You can dig for water on flat ground beside a river bed or at the foot of a hill, once in a place. |  |
-| Grass in the coat | 1 times shivering badly, 3 nights out of doors | Where anything grows you can stuff your clothes against the cold: for twelve hours you lose a third less warmth. |  |
-| Making a bed | 3 nights out of doors | You rest a third better, wherever you lie. | restGain x1.35 |
-| Going to ground | 2 times shivering badly | Anywhere outdoors you can dig yourself a hole, in snow or in earth, and be out of the wind. It lasts two days. |  |
+| Reading the green | 3 springs drunk from, 1 townspeople asked | By day, on open ground, you can tell where there is a spring within eight tiles. |  |
+| Small sips | 3 days on the road | You use a tenth less water. | waterDrain x0.9 |
+| A pebble under the tongue | 1 times dry | When you are out of water you last a third as long again, and you know what can be sucked out of roots and mud. It is not good for you. | parch x0.75 |
+| Sand and charcoal | 3 foul water drunk or cleaned | You can strain foul water clean without any fuel. |  |
+| Gathering dew | 3 nights out of doors | At first light, after a clear night, you can gather dew out of doors. |  |
+| Digging in low places | 3 water dug for, snow melted | You can dig for water on flat ground beside a river bed or at the foot of a hill, once in a place. |  |
+| Grass in the coat | 2 times shivering badly, 5 nights out of doors | Where anything grows you can stuff your clothes against the cold: for twelve hours you lose a quarter less warmth. |  |
+| Making a bed | 4 nights out of doors | You rest a fifth better, wherever you lie. | restGain x1.2 |
+| Going to ground | 3 times shivering badly | Anywhere outdoors you can dig yourself a hole, in snow or in earth, and be out of the wind. It lasts a day. |  |
 
 ## What the land can do to you
 
@@ -655,11 +655,11 @@ Commission 12. Each can be seen from the next tile (or from far off), and is on 
 
 | Trouble | Where | How much of it | When | The sign |
 | --- | --- | --- | --- | --- |
-| thin ice | rivers, specials | 34% | 10 to 20 h | To the {dir} the ice is dark, and it talks: a low note, then a crack that runs. By night it will be hard again. |
-| soft ground | rivers, specials | 14% | always | To the {dir} the ground shines like a wet plate, and no print goes over it. Every beast has gone round. |
-| loose rock | mountains, foothills | 13% | always | To the {dir} the slope is scarred, white where stones have come down. A pebble rolls while you look. |
-| river in flood | rivers and washes | 20% of days | begins 11 to 21 h | The water has gone brown, and carries twigs and foam. It has rained in the hills. In an hour this will be a river. |
-| grass fire | grass, scrub and wood; not roads, rock or water | by climate, up to 16% of days | begins 10 to 16 h | Smoke to the {dir}, brown at the foot and leaning over. The {wind} is behind it, and {way}. |
+| thin ice | rivers, specials | 40% | 10 to 20 h | To the {dir} the ice is dark, and it talks: a low note, then a crack that runs. By night it will be hard again. |
+| soft ground | rivers, specials | 18% | always | To the {dir} the ground shines like a wet plate, and no print goes over it. Every beast has gone round. |
+| loose rock | mountains, foothills | 18% | always | To the {dir} the slope is scarred, white where stones have come down. A pebble rolls while you look. |
+| river in flood | rivers and washes | 36% of days | begins 11 to 21 h | The water has gone brown, and carries twigs and foam. It has rained in the hills. In an hour this will be a river. |
+| grass fire | grass, scrub and wood; not roads, rock or water | by climate, up to 40% of days | begins 10 to 16 h | Smoke to the {dir}, brown at the foot and leaning over. The {wind} is behind it, and {way}. |
 
 If you step on it all the same, it is a moment: it gets worse with every try that fails, and there are several ways out.
 
@@ -667,11 +667,11 @@ If you step on it all the same, it is a moment: it gets worse with every try tha
 
 | Answer | It costs or needs | Base chance | Later | If it works | If not |
 | --- | --- | --- | --- | --- | --- |
-| Back, in your own footprints |  | 86% | -35% -90% | back where you were | worse |
-| Lie flat and crawl across | 20 min, cold | 72% | -10% -90% | across | worse |
-| Run for the far bank | 6 stamina | 42% | +5% -90% | across | worse |
+| Back, in your own footprints |  | 76% | -35% -90% | back where you were | worse |
+| Lie flat and crawl across | 20 min, cold | 63% | -10% -90% | across | worse |
+| Run for the far bank | 6 stamina | 37% | +5% -90% | across | worse |
 | Lay the your pole across the hole | pole | 0% | +45% +82% | back where you were | worse |
-| Throw your spare away | it goes under; spare | 50% | +10% -5% | better |  |
+| Throw your spare away | it goes under; spare | 44% | +10% -5% | better |  |
 | Break your way to the bank with your fists | long and cold | 0% | -100% +60% | back where you were | worse |
 | Kick, and slide out like a seal |  | 0% | -100% +55% | back where you were | worse |
 
@@ -679,31 +679,31 @@ If you step on it all the same, it is a moment: it gets worse with every try tha
 
 | Answer | It costs or needs | Base chance | Later | If it works | If not |
 | --- | --- | --- | --- | --- | --- |
-| Pull out, and go back |  | 78% | -35% -55% | back where you were | worse |
-| Lie back and swim it | 25 min | 66% | 0% +4% -10% | back where you were |  |
-| Feel for the hard ground with the your pole | 15 min; pole | 82% | -15% -40% | across | worse |
-| Throw your rope round something | 15 min; rope | 80% | -5% | back where you were |  |
-| Throw your spare away | it is gone; spare | 60% |  | better |  |
-| Fight your way across | 12 stamina | 34% | -10% -25% | across | worse |
+| Pull out, and go back |  | 69% | -35% -55% | back where you were | worse |
+| Lie back and swim it | 25 min | 58% | 0% +4% -10% | back where you were |  |
+| Feel for the hard ground with the your pole | 15 min; pole | 72% | -15% -40% | across | worse |
+| Throw your rope round something | 15 min; rope | 70% | -5% | back where you were |  |
+| Throw your spare away | it is gone; spare | 53% |  | better |  |
+| Fight your way across | 12 stamina | 30% | -10% -25% | across | worse |
 
 **Loose rock.** Pebbles come skipping down past you, from nothing you can see. Something up there is only just at rest. *Then:* A stone the size of a head goes by, and the whole slope has begun to whisper. It is coming down. *At the worst:* It goes over you like a cart. When it is quiet you dig yourself out, and one ankle will not do what it is told.
 
 | Answer | It costs or needs | Base chance | Later | If it works | If not |
 | --- | --- | --- | --- | --- | --- |
-| Go back on tiptoe |  | 88% | -50% | back where you were | worse |
-| Stand under the ledge till it is done | 40 min | 72% | 0% | across | worse |
-| Shout, and bring it down now | 15 min | 62% | -45% | across | worse |
-| Run across it | 6 stamina | 52% | +8% | across | worse, hurts |
+| Go back on tiptoe |  | 77% | -50% | back where you were | worse |
+| Stand under the ledge till it is done | 40 min | 63% | 0% | across | worse |
+| Shout, and bring it down now | 15 min | 55% | -45% | across | worse |
+| Run across it | 6 stamina | 46% | +8% | across | worse, hurts |
 | Get down, with the pack over your head |  | 0% | +70% | across, hurts | worse |
 
 **The river is up.** It is at your knees and pulls. Your end of the bank is ten steps off. In a moment it will be at your belt. *Then:* It has you off your feet. Branches go by, and something that was a tree. You are going where it goes. *At the worst:* It rolls you over stones for as long as it likes, and leaves you on a bank you have not seen before, and no warmer.
 
 | Answer | It costs or needs | Base chance | Later | If it works | If not |
 | --- | --- | --- | --- | --- | --- |
-| Get out, now | 4 stamina | 86% | -50% | back where you were | worse |
-| Lean on the your pole and wade across | pole | 70% | -45% | across | worse |
-| Tie yourself to something | until it drops, 2 h; rope | 80% | -10% | back where you were |  |
-| Throw yourself across it | 8 stamina | 44% | -12% | across | worse |
+| Get out, now | 4 stamina | 76% | -50% | back where you were | worse |
+| Lean on the your pole and wade across | pole | 62% | -45% | across | worse |
+| Tie yourself to something | until it drops, 2 h; rope | 70% | -10% | back where you were |  |
+| Throw yourself across it | 8 stamina | 39% | -12% | across | worse |
 | Feet first, and let it take you |  | 0% | +62% | back where you were | worse, hurts |
 | Catch hold of a branch |  | 0% | +50% | back where you were | worse |
 
@@ -711,11 +711,11 @@ If you step on it all the same, it is a moment: it gets worse with every try tha
 
 | Answer | It costs or needs | Base chance | Later | If it works | If not |
 | --- | --- | --- | --- | --- | --- |
-| Run across the wind, not before it | 8 stamina | 80% | -45% | over | worse |
-| Burn a patch of your own, and stand in it | 1 fuel; fuel | 84% | -30% | over | worse |
-| Through it, under a wet cloak | 1 water; wetcloak | 60% | +14% | over | worse, hurts |
-| Scrape a hole and put your face in it | 8 stamina | 50% | +12% | over, hurts | worse |
-| Run before it | 12 stamina | 40% | -20% | back where you were | worse |
+| Run across the wind, not before it | 8 stamina | 70% | -45% | over | worse |
+| Burn a patch of your own, and stand in it | 1 fuel; fuel | 74% | -30% | over | worse |
+| Through it, under a wet cloak | 1 water; wetcloak | 53% | +14% | over | worse, hurts |
+| Scrape a hole and put your face in it | 8 stamina | 44% | +12% | over, hurts | worse |
+| Run before it | 12 stamina | 35% | -20% | back where you were | worse |
 
 ## Illness and injury
 
@@ -727,7 +727,7 @@ Commission 12. They change how you travel, and each can be treated. A warning al
 | sun in your head | Your head pounds and the ground tilts: you drink more and walk slower. Three hours in the shade, or water over your head. | 14 | waterDrain x1.3; moveTime x1.25 |
 | snow in your eyes | Your eyes are full of sand and tears: you see no further than your hands. Bind them and rest, or wait for the dark. | 12 | surveyRadius -3 |
 | turned ankle | Your ankle is thick and will not take weight: you go slowly. Bind it, or give it a day and a half. A staff helps. | 36 | moveTime x1.35 |
-| fever | You burn and shiver by turns: rest does you half the good, and you are always thirsty. Herbs boiled in water, a healer, or ten hours in a dry place. Walk on with it, and it will wear you down. | 48 | restGain x0.55; waterDrain x1.2; cold x1.25 |
+| fever | You burn and shiver by turns: rest does you half the good, and you are always thirsty. Herbs boiled in water, a healer, or ten hours in a dry place. Walk on with it, and it will wear you down. | 48 | restGain x0.55; waterDrain x1.35; cold x1.4 |
 | burned hands | Your hands are raw: your blows go wide and you cannot dig or climb well. Salve, or two days. | 48 | hit -2; carryCap -2 |
 
 | Comes of | Brings | The warning |
@@ -2210,7 +2210,7 @@ What they say, by what is going on:
 
 ## Themes: Super Feline Mode
 
-**Super Feline Mode** (`feline`): the same rules, every word in its own. Rolled by itself in about 1 world in 50 (switch `felineroll`). 1355 whole texts, 136 phrases and 921 words are renamed; names built from content get a name in its style ({n}paws, Mew{l}, {n}whiskers, {n}kins, Purr{l}, {n}fluff, {n}mittens, Sir {n}, {n}-Meow); a text with nothing renamed gets a flourish (Mrrp. Purr. (meow) Mew! *tail flick* Prrrt? *slow blink* Nya.).
+**Super Feline Mode** (`feline`): the same rules, every word in its own. Rolled by itself in about 1 world in 50 (switch `felineroll`). 1367 whole texts, 136 phrases and 921 words are renamed; names built from content get a name in its style ({n}paws, Mew{l}, {n}whiskers, {n}kins, Purr{l}, {n}fluff, {n}mittens, Sir {n}, {n}-Meow); a text with nothing renamed gets a flourish (Mrrp. Purr. (meow) Mew! *tail flick* Prrrt? *slow blink* Nya.).
 
 | Race | As a cat |
 | --- | --- |
@@ -3380,21 +3380,33 @@ What they say, by what is going on:
 | You run until your breath is gone, and come to a place where there is less to burn. | You zoom until you have forgotten why, and it is dry there. |
 | You run, and it runs, and it does not get tired. | You zoom, and it comes round, and it does not get sleepy. |
 | frozen feet | cold beans |
+| Your frozen feet | What is wrong with you: cold beans |
+| Frozen feet | What is wrong with you: cold beans |
 | Your toes are white and you cannot feel them: every step costs more, and you cannot run. A fire will bring them back. | Your beans are white, and you cannot feel them: every step costs more, and you cannot zoom. A sunbeam will bring them back. |
 | Your toes hurt like fire. It means that they are yours again. | Your beans tingle like fizzy milk. It means that they are yours again. |
 | sun in your head | too much sunbeam |
+| Your sun in your head | What is wrong with you: too much sunbeam |
+| Sun in your head | What is wrong with you: too much sunbeam |
 | Your head pounds and the ground tilts: you drink more and walk slower. Three hours in the shade, or water over your head. | You stayed in the sunbeam too long. You will never admit it. You crunch more and prowl slower. Three naps in the shade, or kibble dust on your head. |
 | The ground lies still again. | The carpet lies still again. |
 | snow in your eyes | flash in your eyes |
+| Your snow in your eyes | What is wrong with you: flash in your eyes |
+| Snow in your eyes | What is wrong with you: flash in your eyes |
 | Your eyes are full of sand and tears: you see no further than your hands. Bind them and rest, or wait for the dark. | Somebody has taken your photograph, with the flash: you see no further than your whiskers. Bind them and nap, or wait for the dark. |
 | You can bear the light again. | You can look at things again, and do, for a long time, for no reason. |
 | turned ankle | a sore paw |
+| Your turned ankle | What is wrong with you: a sore paw |
+| Turned ankle | What is wrong with you: a sore paw |
 | Your ankle is thick and will not take weight: you go slowly. Bind it, or give it a day and a half. A staff helps. | You hold up one paw. It is a very sore paw. Everybody must be told. Bandage it, or give it a caturday and a half. A feather wand helps. |
 | Your ankle will bear you again. | You have forgotten which paw it was. |
 | fever | hairball fever |
+| Your fever | What is wrong with you: hairball fever |
+| Fever | What is wrong with you: hairball fever |
 | You burn and shiver by turns: rest does you half the good, and you are always thirsty. Herbs boiled in water, a healer, or ten hours in a dry place. Walk on with it, and it will wear you down. | You go hot and cold and make the noise: naps do you half the good, and you are always peckish. Catnip tea, a groomer, or ten naps somewhere dry. Prowl on with it, and it will wear you down. |
 | You wake with your shirt wet through, and your head clear. The fever has gone. | Hrrk. There it is, on the rug. You feel wonderful. |
 | burned hands | wet paws |
+| Your burned hands | What is wrong with you: wet paws |
+| Burned hands | What is wrong with you: wet paws |
 | Your hands are raw: your blows go wide and you cannot dig or climb well. Salve, or two days. | All four of them are wet. You cannot swat properly, or dig, or think. Licking, or two caturdays. |
 | New skin, pink as a child’s. | Dry, and fluffier than before. |
 | Your legs go their own way, and somebody is walking beside you who is not there. Lie down, or this is where it ends. | Your legs go their own way, and there is a mouse beside you who is not there. Lie down, or this is where it ends. |
@@ -3569,11 +3581,11 @@ What they say, by what is going on:
 | Small sips | Small crunches |
 | What the road has taught you: small sips | What the prowl has taught you: small crunches |
 | You have stopped drinking when you think of it, and started drinking when you need it. | You have stopped eating because the bowl was there. You are not proud of how long it took. |
-| You use a seventh less water. | You get through a seventh less kibble. |
+| You use a tenth less water. | You get through a tenth less kibble. |
 | A pebble under the tongue | Looking at an empty bowl |
 | What the road has taught you: a pebble under the tongue | What the prowl has taught you: looking at an empty bowl |
 | You have been dry before, and are still here: a pebble under the tongue, the mouth shut, the eyes on the ground. | You have sat before an empty bowl, mewing, and are still here: mouth shut, tail round your feet. |
-| When you are out of water you last half as long again, and you know what can be sucked out of roots and mud. It is not good for you. | When you are out of kibble you last half as long again, and you know what can be licked off the skirting board. It is not good for you. |
+| When you are out of water you last a third as long again, and you know what can be sucked out of roots and mud. It is not good for you. | When you are out of kibble you last a third as long again, and you know what can be licked off the skirting board. It is not good for you. |
 | Suck the damp out of roots and mud | Lick the skirting board |
 | Sand and charcoal | Paw and patience |
 | What the road has taught you: sand and charcoal | What the prowl has taught you: paw and patience |
@@ -3583,7 +3595,7 @@ What they say, by what is going on:
 | It drips through, clear and tasting of smoke. You fill up. | You leave the bits you did not like on the floor, in a row, for somebody to find. You are full. |
 | Gathering dew | Licking the lawn |
 | What the road has taught you: gathering dew | What the prowl has taught you: licking the lawn |
-| Twice now you have woken with your cloak wet through. This time you wring it out over the cup. | Twice now you have woken with your floof wet through. This time you lick it off, and stop, and think. |
+| More than once now you have woken with your cloak wet through. This time you wring it out over the cup. | More than once now you have woken with your floof wet through. This time you lick it off, and stop, and think. |
 | At first light, after a clear night, you can gather dew out of doors. | At first light, after a clear prowl-time, you can lick the lawn. |
 | Gather the dew | Lick the lawn |
 | Digging in low places | Digging where it is squashy |
@@ -3594,17 +3606,17 @@ What they say, by what is going on:
 | Grass in the coat | Fluff in the floof |
 | What the road has taught you: grass in the coat | What the prowl has taught you: fluff in the floof |
 | You remember what the shepherds do: dry grass, or leaves, or moss, between one shirt and the next. | You remember what grandmaw did: lint, or feathers, or a bit of the good jumper, tucked in under the fur. |
-| Where anything grows you can stuff your clothes against the cold: for twelve hours you lose a third less warmth. | Where anything grows you can tuck it into your floof: for twelve naps you lose a third less purr. |
+| Where anything grows you can stuff your clothes against the cold: for twelve hours you lose a quarter less warmth. | Where anything grows you can tuck it into your floof: for twelve naps you lose a quarter less purr. |
 | Stuff your clothes with grass | Tuck fluff into your floof |
 | It itches, and it rustles when you walk, and you are warmer already. | It itches, and you look like two cats, and you are cosier already. |
 | Making a bed | Turning round three times |
 | What the road has taught you: making a bed | What the prowl has taught you: turning round three times |
 | You lay out branches, then grass, then the cloak, and leave a hollow for the hip. You should have done it the first night. | You turn round once, and again, and then once more, and lie down. You should have done it the first prowl-time. |
-| You rest a third better, wherever you lie. | You nap a third better, wherever you lie. |
+| You rest a fifth better, wherever you lie. | You nap a fifth better, wherever you lie. |
 | Going to ground | If it fits, you sits |
 | What the road has taught you: going to ground | What the prowl has taught you: if it fits, you sits |
 | A beast caught out in this would not stand up in it. It would dig. So will you. | A mouse caught out in this would not stand up in it. It would find a very small place. So will you. |
-| Anywhere outdoors you can dig yourself a hole, in snow or in earth, and be out of the wind. It lasts two days. | Anywhere outdoors you can dig yourself a box, in fluff or in litter, and be out of the draught. It lasts two caturdays. |
+| Anywhere outdoors you can dig yourself a hole, in snow or in earth, and be out of the wind. It lasts a day. | Anywhere outdoors you can dig yourself a box, in fluff or in litter, and be out of the draught. It lasts a caturday. |
 | Dig in, out of the wind | Dig a box, and get in it |
 | It is no bigger than you are, and it is out of the wind. | It is no bigger than you are. It is perfect. |
 | The grass in your clothes has gone to dust. | The fluff in your floof has gone to dander. |

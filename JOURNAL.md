@@ -7,11 +7,138 @@ old save with one switched off has it on again. The rest of the brief is still t
 `commission/12` (`COMMISSION.md`), so that branch should be kept until it is finished.
 
 The brief (COMMISSION.md): the wild answers back. Danger with depth: creatures with days, signs and moods; meetings that are
-decisions; a journey that changes. Under way, one piece at a time; pieces, newest first. The summary comes when it is finished.
+decisions; a journey that changes. Finished; not merged yet from C12.4 on. Pieces, newest first.
 
-**Still to do, in the brief's order**
-1. The perils of the journey. 2. Sounds and poses gone over, and the final summary.
-   (Packs: done, C12.5. The great beasts and human foes: done, C12.6.)
+## Summary
+
+**Done.** All three parts of the brief are built: living creatures (part 1), encounters (part 2), a journey that changes (part 3). From its
+lists the rival and the creditor are left out; C12.7 says why.
+
+**The pieces, in order**
+
+| Piece | Switch | Commit |
+| --- | --- | --- |
+| C12.1 The hound: a day, prints, senses, a meeting | merged in v0.23 | `2e67e93` |
+| C12.2 The brute, the serpent, the wight | merged in v0.23 | `4c4d8bb` |
+| C12.3 Herds, birds, a scrounger, the impossible | merged in v0.23 | `4c4d8bb` |
+| C12.4 An answer of its own for every class | `callings` | `eba1454` |
+| C12.5 Packs split up, warnings follow you | `packs` | `d502e23` |
+| C12.6 The great beasts, and people who mean you harm | `great` | `8a9460b` |
+| C12.7 The troubles of the journey | `hazards` `ills` `astray` `plans` `roadlore` | `163757d` and the next |
+
+**Before and after**
+
+| | v0.22 | now |
+| --- | --- | --- |
+| Wins of 150 worlds, three sets | 31, 15, 15 | 72, 61, 57 |
+| Always strikes / reads the creature: dies of a meeting (`meets.js`) | 65% (the old fight) | about 42% / about 3% |
+| Always strikes / reads: share of deaths by creatures in whole games | not measured | 47% / 14% |
+| Always strikes / reads: worlds won | not measured | 24% / 42% |
+| Thirst, of all deaths | about 60% (measured at C12.6) | 42% |
+| A frame with a herd, Fallback | 44.5 to 50 ms (C12.6) | 44.5 ms |
+| A frame with a herd, Low | 150 ms (C12.6) | 150 ms |
+| A frame with a herd, Medium | 156 to 161 ms (C12.6) | 150 to 172 ms |
+
+(Frames are drawn in software here, and slow; only the comparison counts. Against v0.22 the first part cost up to 3% on Medium, see C12.3.)
+
+**Three best**: asking about a great beast in a town, hearing that it only wants to go home, and pointing the way. The wight. The print laid over your own.
+
+**Still weak**: thirst is a little over the 40% that was asked for. The game is kinder than it was to somebody who pays attention. Hounds are still the most
+of what meets you. People in a moment stand in one pose. Nobody but a test bot and pictures has played part three: how often a trouble should come is a
+guess until you have.
+
+**Next**: play it, and turn the `chance` of each trouble up or down (`content/plans.js`, `hazards.js`, `astray.js`). Then a rival who is after the same thing: `s.plan` and the moments are ready for one. Then the home and
+companions, from `TAMELY.friend`.
+
+**The row for the CHANGELOG at the merge**
+
+| Version | What it added |
+| --- | --- |
+| v0.24 | Commission 12, the rest: the wild answers back, and so does the road. Every class has answers of its own in a meeting; packs split up and get behind you; great beasts, captains and cultists each want something, have a flaw and fear something, so any trouble can be ended without a killing. What you learn about water by doing stays with you, and other troubles take turns: thin ice, soft ground, loose rock, floods and grass fires that you can see coming, fog and losing your way (the map shows where you think you are), illness that changes how you travel, a thief who follows you, and people who need you now. All of it in Super Feline Mode too. See `JOURNAL.md` |
+
+### Three meetings, move by move
+
+All three were played by the test bots; the words are the game's.
+
+**One avoided.** *Aelin, a monk with 13 health, on flat ground. A gilded pine serpent has gathered itself into a coil and lies still.*
+1. "It stands and watches what you will do." Aelin shouts (*likely*). "You shout and wave. It is stone deaf." So much for that, and it is something to remember.
+2. Its tail comes up and buzzes: "It keeps to its stones." The best button now is to back away (*all but sure*). "You go back a step at a time, and it lets you."
+3. The same again. A blizzard is coming up. "You have put the Gilded Pine Serpent behind you. Keep moving."
+
+Nobody was hurt. It cost the way Aelin wanted to go, and a little time that the blizzard will want back.
+
+**One outwitted.** *Isla, a hunter with 13 health. A heath brute beats the ground with both fists: this is its place.*
+1. "It comes on its knuckles, three steps, and puts its head on one side to see if you will run." A hunter can *read how it stands*. "The weight, the
+   ears, what it looks at and what it will not look at. You have hunted this before." It fears the sound of stone.
+2. Now there is a button that was not there before: *strike stone on stone, all but sure*. "You crack two stones together. It cringes from the sound."
+3. "It is looking past you for a way out." Isla could stay and drive it off. Isla runs. "You run until you cannot hear it any more."
+
+Thirteen health, no blow struck, and every brute of that kind is a smaller trouble from now on.
+
+**One gone wrong.** *Thalos, a cleric with 10 health. Four sun boars, one in front, every bristle up.*
+1. "It scrapes the ground with one hoof. The next thing it does will be to charge." Two buttons said *likely* and *very likely*: step back from the young ones,
+   or back away. Thalos waves fire (*untried*). "It waits for it to pass. It has run out of patience."
+2. "It is about to charge, in a straight line." Thalos draws a ring with the staff (*even chance*). "The line is not closed when it comes." Six damage, and a
+   bitten leg.
+3. "It has one tusk beside your knee: it is going to jerk its head up." Four health left. Throwing down the warming draught was an *even chance*. Thalos strikes, and
+   misses. "Up goes its head."
+
+It was lost at the first choice, where the good answers were on the buttons and Thalos tried something else.
+
+## C12.7 The troubles of the journey
+
+Commits: `163757d`, and the one after it (balance, the places on the road, a trap mended). Switches: `hazards`, `ills`, `astray`, `plans`, `roadlore`. Pictures: `dark-ice.jpg`, `grass-fire.jpg`, `flood.jpg`,
+`thin-ice-moment.jpg`, `who-follows.jpg`, `cart-in-the-mud.jpg`, `lost-map.jpg`, `raccoon.jpg` in `docs/look/c12/`. Their menus: five sections of the Almanac, from "What the road teaches".
+
+**What it changes in play**
+- **Thirst teaches, and steps back** (`roadlore`). Nine things are learned by doing: drink at three new springs and you can tell water by the green;
+  run dry once and you know what can be sucked out of roots; sleep three nights out of doors and you can gather the dew. Straining, digging in low
+  places, small sips; and against the cold, grass in the coat, a bed, a hole out of the wind. The Notebook keeps them for whoever comes after you.
+- **The land** (`hazards`). Ice that is thin at midday, ground that shines, slopes with fresh scars, rivers that rise after rain in the hills, grass
+  fires that go with the wind. You are told from the next tile, and it is drawn on the ground and marked on the map. Step on it all the same and you are
+  in a *moment*: large words say what is happening and what comes next, and the buttons say how likely each way out is.
+- **Losing your way** (`astray`). Fog in the mornings, and a warning the evening before. In fog, storm, deep wood, starless dark or hills with iron
+  in them you grow less sure of your way, are warned, and then are lost: the map shows where you *think* you are, and the goal has no direction. A
+  road, a river, a known place, the beacon, the stars, your own prints or waiting puts you right.
+- **What is wrong with you** (`ills`). Frozen feet, too much sun, snow in the eyes, a turned ankle, fever, burned hands. Each gives a warning half way
+  there, each changes how you travel, and each can be treated. None is a bar.
+- **People with plans** (`plans`). Somebody runs up who needs you *now*: a shaft, a sick child, a man under a cart, so many hours off. You may say no, and
+  it costs nothing but that. And if you carry coin, somebody may follow you: a print on your print, a thread of smoke. Lie in wait, lose them, tie the pack to
+  your wrist, or be robbed in your sleep and go and get it back.
+- All of it in Super Feline Mode: a mopped floor, a bottomless litter tray, a wobbly bookcase, the bath running over, the garden sprinkler, and a raccoon.
+- Sounds: ice that talks, stones that skip before the slope comes, a fire heard before it is here, and in fog the whole world further off.
+
+**Choices made**
+- *One thing at a time.* A new trouble waits while you are ill, lost, hunted or followed.
+- *Where bad ground is follows from the seed and the clock*, like the prints of beasts, so a sign is never false and old worlds have it.
+- *A moment is like a meeting, with nobody in it*: the same panel and the same words for the odds. It gets worse a stage at a time. No single one of them
+  kills somebody who came to it whole; they cost warmth, things, and a day.
+- *Fever is the only illness that kills*, and only somebody who walks on with it.
+- *A thief never takes water or fuel*, and what was taken can always be had back.
+- *Left out*: the rival and the creditor. Both want a story of their own (somebody who is also after the relic would touch every plot).
+- *Being tired never takes a way out away*, it only makes it less likely. (The first version, `163757d`, left somebody with no strength and little
+  water in front of a grass fire with no button at all. A test now puts a traveller with nothing whatever into every stage of every moment.)
+
+**Numbers**
+
+| Bot's wins of 150 worlds | `OFF=5` | `1005` | `5005` | Causes of death, together |
+| --- | --- | --- | --- | --- |
+| Before (C12.6) | 47 | 39 | 41 | thirst 60%, cold 31%, creatures 9% (about) |
+| Now | 72 | 61 | 57 | thirst 42%, cold 37%, creatures and people 14%, fever 6%, the land under 1% |
+
+- The same bot on 50 worlds of each set: 65% wins with only what the road teaches, 22% with only the troubles, 42% with both (that one of 150).
+- A bot that reads no signs and presses any button (`HEEDLESS=1`): 32% wins and 326 deaths in 150 worlds, against 42% and 275.
+- Seven in ten who die are ill when they do. Illness is how the journey kills now, mostly by leaving you slower when the cold comes.
+- Of 83 people the bot reached in time, 75 were saved. A thief is met about once in three worlds.
+- Frames: see the summary. A grass fire in sight costs four more draw calls and nothing that can be measured.
+
+**Verdict**
+- Best: the print laid over your own print; and a map that is wrong, and knows it.
+- Better than hoped: "I cannot. Not today." It costs nothing, and is the hardest button in the game.
+- Weak: thirst is still just over the 40% that was asked. In a salt flat or an ash land nothing you have learned is enough, and the bot walks
+  in all the same.
+- Weak: the game is kinder than it was to somebody who pays attention: 42% of worlds won, where the same bot with all five switches off wins 30%. If that is too kind, make the lessons slower: `from` in `content/roadlore.js`.
+- Weak: the bot was caught by a grass fire in 34 of 450 worlds and by a flood in 61. It always got out alive.
 
 ## C12.6 The great beasts, and people who mean you harm
 

@@ -60,6 +60,8 @@ async def main():
             await pg.wait_for_timeout(150)
         async def press(text):
             await pg.locator('#actions button', has_text=text).first.click(); await pg.wait_for_timeout(200)
+        # this walk is about the town: the road is quiet for it (its troubles have a step of their own below, C12)
+        await pg.evaluate("()=>{const S=window.__g.S;for(const k of ['hazards','ills','astray','plans'])S.off[k]=true;S.moment=null;S.plan=null;}")
         # stand below the gate, look at the town from outside, then walk north through the gateway
         await pg.evaluate("()=>{const g=window.__g,S=g.S,d=Rules.townDoor(S);Rules.travelTo(S,Rules.townArea(S),d.x,d.y);S.creatures.forEach(c=>{c.cool=999;if(Math.abs(c.x-d.x)+Math.abs(c.y-d.y)<8){c.x=1;c.y=1}});S.player.x=d.x;S.player.y=d.y;S.player.coin=60;S.player.stamina=100;g.refresh();const t=g.V.townAt;g.P.x=t.x+1.9;g.P.z=t.z+92;g.P.yaw=0;g.P.pitch=0.1;}")
         await pg.wait_for_timeout(400); await shot('3-town-outside')
@@ -75,7 +77,7 @@ async def main():
             await pg.wait_for_timeout(250)
             if await pg.evaluate("()=>window.__g.S.area") == 'town': break
         await pg.wait_for_timeout(1500); await pg.keyboard.up('w'); steps.append('walk into town')
-        assert await pg.evaluate("()=>window.__g.S.area") == 'town', 'did not walk in through the gate'
+        assert await pg.evaluate("()=>window.__g.S.area") == 'town', 'did not walk in through the gate: ' + await pg.evaluate("()=>{const g=window.__g,S=g.S;return JSON.stringify({seed:S.seed,moment:S.moment,combat:!!S.combat,over:S.over,at:[g.P.x,g.P.z],town:[g.V.townAt.x,g.V.townAt.z],log:S.log.slice(-4).map(l=>l.msg)})}")
         for _ in range(20):  # the eye eases down to the town's ground over a few frames
             if await pg.evaluate("()=>window.__g.P.y<4"): break
             await pg.wait_for_timeout(200)
@@ -282,6 +284,29 @@ async def main():
             await pg.wait_for_timeout(700); await shot(name)
         steps.append('the new look')
         # every new kind of place, in a world that has them all, reached by god mode and drawn without an error
+        # C12: the troubles of the journey: dark ice drawn where it is, somebody who follows you, and buttons that end it
+        for kind in ('ice', 'fire', 'follower', 'mired'):
+            ok = await pg.evaluate("""(kind) => {
+              const g = window.__g, W = Rules.W, bad = kind === 'ice' || kind === 'fire';
+              for (const seed of [3, 5, 8, 11, 14, 17]) {
+                g.newWorld(seed); const S = g.S; Rules.setTheme(S, null);
+                document.querySelectorAll('#modal-close').forEach((b) => b.click()); const cs = document.getElementById('catsplash'); if (cs) cs.remove();
+                Object.assign(S.player, { water: 5, fuel: 3, stamina: 90, coin: 30 });
+                for (let day = 2; day < 12; day++) { S.time = day * 1440 - 360 + 14 * 60;
+                  for (let i = 4 * W; i < W * (W - 4); i++) { const x = i % W; if (x < 4 || x > W - 4 || S.sites[i] || S.sites[i - W] || !Rules.passable(S, x, (i / W) | 0)) continue;
+                    const h = Rules.hazardAt(S, 'overworld', i - W, S.time); if (bad && !(h && h.kind === kind)) continue;
+                    S.player.x = x; S.player.y = (i / W) | 0; S.combat = null; g.refresh(); g.buildStatic(); g.P.yaw = 0;
+                    if (kind === 'mired') S.plan = { id: 'need', t: S.time, on: 1, case: 'mired', at: ['overworld', x, S.player.y - 1], by: S.time + 300 };
+                    if (!Rules.startMoment(S, kind, {})) return false; g.refresh(); return true; } } }
+              return false; }""", kind)
+            assert ok, 'nowhere to begin: ' + kind
+            await pg.wait_for_timeout(500); await shot('17-trouble-' + kind)
+            assert await pg.evaluate("()=>!document.getElementById('fight').hidden&&document.getElementById('foe-tell').textContent.length>20"), 'no panel: ' + kind
+            presses = 0
+            while presses < 15 and await pg.evaluate("()=>!!window.__g.S.moment&&!window.__g.S.over"):
+                await pg.locator('#actions button').first.click(); await pg.wait_for_timeout(120); presses += 1
+            assert await pg.evaluate("()=>!window.__g.S.moment&&document.getElementById('foe-tell').hidden"), 'it does not end: ' + kind
+            steps.append(f'{kind} ({presses} answers)')
         await pg.evaluate("()=>{const g=window.__g;g.newWorld(34,{sky:1,sea:1,doors:1,size:'5x5'});document.querySelectorAll('#modal-close').forEach(b=>b.click());Rules.setGodMode(g.S,true);}")
         for group in ['Below', 'Above', 'Water', 'Other worlds']:
             got = await pg.evaluate("(gr)=>{const g=window.__g,S=g.S,p=Rules.places(S).find(p=>p.group===gr);if(!p)return null;Rules.jumpTo(S,p.id);g.refresh();g.buildStatic();g.refresh();return p.label}", group)

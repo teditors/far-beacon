@@ -115,6 +115,18 @@ for (const id in MOMENTS) {
       );
   }
   for (const id in MOMENTS) for (const a of MOMENTS[id].answers) need(used[id][a.id], id + ': nobody could ever answer ' + a.id);
+  // somebody with nothing left at all still has an answer, at every stage, whatever the hour
+  for (const id in MOMENTS)
+    MOMENTS[id].stages.forEach((_, n) => {
+      const s = R.deserialize(text).state;
+      Object.assign(s.player, { stamina: 0, water: 0, fuel: 0, warmth: 0, coin: 0, hp: 1, items: [], mats: {} });
+      s.weather.storm = true;
+      if (id === 'asked')
+        s.plan = { id: 'need', t: s.time, case: 'shaft', at: [s.area, s.player.x + 3, s.player.y], by: s.time + 300 };
+      R.startMoment(s, id, {});
+      s.moment.n = n;
+      need(R.actions(s).length >= 1, id + ' at ' + n + ': a trap for somebody with nothing left');
+    });
   done.push(tries + ' answers to ' + Object.keys(MOMENTS).length + ' moments, ' + saves + ' saves in the middle');
 }
 

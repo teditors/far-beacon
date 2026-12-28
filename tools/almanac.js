@@ -589,7 +589,7 @@ section('What the land can do to you', ['hazards'], () => {
           ? Math.round(q.share * 100) + '%'
           : typeof q.chance === 'number'
             ? Math.round(q.chance * 100) + '% of days'
-            : 'by climate, up to 16% of days',
+            : 'by climate, up to 40% of days',
         q.hours ? q.hours.join(' to ') + ' h' : q.from ? 'begins ' + q.from.join(' to ') + ' h' : 'always',
         q.sign || q.far,
       ];

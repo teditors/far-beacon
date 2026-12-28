@@ -8178,38 +8178,38 @@
         {
           id: "green",
           name: "Reading the green",
-          from: { springs: 2, asked: 1 },
+          from: { springs: 3, asked: 1 },
           learned: "You know the look of it now: the darker green, the birds low in the evening. Water near you will not hide.",
           text: "By day, on open ground, you can tell where there is a spring within eight tiles."
         },
         {
           id: "sips",
           name: "Small sips",
-          from: { days: 2 },
+          from: { days: 3 },
           learned: "You have stopped drinking when you think of it, and started drinking when you need it.",
-          text: "You use a seventh less water.",
-          mods: [{ stat: "waterDrain", op: "mul", value: 0.86 }]
+          text: "You use a tenth less water.",
+          mods: [{ stat: "waterDrain", op: "mul", value: 0.9 }]
         },
         {
           id: "dry",
           name: "A pebble under the tongue",
           from: { dry: 1 },
           learned: "You have been dry before, and are still here: a pebble under the tongue, the mouth shut, the eyes on the ground.",
-          text: "When you are out of water you last half as long again, and you know what can be sucked out of roots and mud. It is not good for you.",
+          text: "When you are out of water you last a third as long again, and you know what can be sucked out of roots and mud. It is not good for you.",
           act: {
             label: "Suck the damp out of roots and mud",
             hint: "1 h, about {got} water; twice in a day will make you ill",
             mins: 60,
             once: "place"
           },
-          got: { hot: 1.2, ashen: 1.2, "": 1.6 },
+          got: { hot: 1, ashen: 1, "": 1.3 },
           said: "It tastes of worms and iron, and it is wet: {got} water.",
-          mods: [{ stat: "parch", op: "mul", value: 0.65 }]
+          mods: [{ stat: "parch", op: "mul", value: 0.75 }]
         },
         {
           id: "strain",
           name: "Sand and charcoal",
-          from: { foul: 2 },
+          from: { foul: 3 },
           learned: "Foul water through sand, charcoal and a cloth comes out clear. It takes patience and nothing else.",
           text: "You can strain foul water clean without any fuel.",
           act: {
@@ -8222,54 +8222,54 @@
         {
           id: "dew",
           name: "Gathering dew",
-          from: { nights: 2 },
-          learned: "Twice now you have woken with your cloak wet through. This time you wring it out over the cup.",
+          from: { nights: 3 },
+          learned: "More than once now you have woken with your cloak wet through. This time you wring it out over the cup.",
           text: "At first light, after a clear night, you can gather dew out of doors.",
           act: { label: "Gather the dew", hint: "30 min, about {got} water", mins: 30, once: "day" },
-          got: { hot: 2, ashen: 1.8, steppe: 2.4, cold: 1.8, wet: 3, "": 2.6 },
+          got: { hot: 1.3, ashen: 1.1, steppe: 1.7, cold: 1.3, wet: 2.4, "": 2 },
           said: "You drag your cloak through the grass and wring it out, again and again: {got} water."
         },
         {
           id: "low",
           name: "Digging in low places",
-          from: { dug: 2 },
+          from: { dug: 3 },
           learned: "Water lies nearer than one thinks, where the ground is lowest. You know now where to put the spade.",
           text: "You can dig for water on flat ground beside a river bed or at the foot of a hill, once in a place.",
           act: { label: "Dig in the low ground", hint: "1 h, 10 stamina", mins: 60, stamina: 10, once: "place" },
-          got: { hot: 2.4, ashen: 2.2, cold: 2, "": 3 },
+          got: { hot: 1.8, ashen: 1.6, cold: 1.6, "": 2.4 },
           said: "An arm\u2019s length down the earth is dark, and then it is wet: {got} water."
         },
         {
           id: "stuffed",
           name: "Grass in the coat",
-          from: { chilled: 1, nights: 3 },
+          from: { chilled: 2, nights: 5 },
           learned: "You remember what the shepherds do: dry grass, or leaves, or moss, between one shirt and the next.",
-          text: "Where anything grows you can stuff your clothes against the cold: for twelve hours you lose a third less warmth.",
+          text: "Where anything grows you can stuff your clothes against the cold: for twelve hours you lose a quarter less warmth.",
           act: { label: "Stuff your clothes with grass", hint: "15 min, warmer for 12 h", mins: 15, hours: 12 },
           said: "It itches, and it rustles when you walk, and you are warmer already.",
           spent: "The grass in your clothes has gone to dust.",
           while: [
-            { stat: "cold", op: "mul", value: 0.66 },
-            { stat: "stormCold", op: "mul", value: 0.66 }
+            { stat: "cold", op: "mul", value: 0.76 },
+            { stat: "stormCold", op: "mul", value: 0.76 }
           ]
         },
         {
           id: "bed",
           name: "Making a bed",
-          from: { nights: 3 },
+          from: { nights: 4 },
           learned: "You lay out branches, then grass, then the cloak, and leave a hollow for the hip. You should have done it the first night.",
-          text: "You rest a third better, wherever you lie.",
-          mods: [{ stat: "restGain", op: "mul", value: 1.35 }]
+          text: "You rest a fifth better, wherever you lie.",
+          mods: [{ stat: "restGain", op: "mul", value: 1.2 }]
         },
         {
           id: "burrow",
           name: "Going to ground",
-          from: { chilled: 2 },
+          from: { chilled: 3 },
           learned: "A beast caught out in this would not stand up in it. It would dig. So will you.",
-          text: "Anywhere outdoors you can dig yourself a hole, in snow or in earth, and be out of the wind. It lasts two days.",
+          text: "Anywhere outdoors you can dig yourself a hole, in snow or in earth, and be out of the wind. It lasts a day.",
           act: { label: "Dig in, out of the wind", hint: "30 min, 8 stamina", mins: 30, stamina: 8 },
           said: "It is no bigger than you are, and it is out of the wind.",
-          lasts: 48
+          lasts: 24
         }
       ],
       // a townsperson who thinks well of you, asked where they get their water
@@ -8292,7 +8292,7 @@
       kinds: {
         ice: {
           on: { rivers: "frozen", specials: "frozen" },
-          share: 0.34,
+          share: 0.4,
           hours: [10, 20],
           known: "thin ice",
           sign: "To the {dir} the ice is dark, and it talks: a low note, then a crack that runs. By night it will be hard again.",
@@ -8300,21 +8300,21 @@
         },
         sand: {
           on: { rivers: "wash", specials: "pan|ash|bog" },
-          share: 0.14,
+          share: 0.18,
           known: "soft ground",
           sign: "To the {dir} the ground shines like a wet plate, and no print goes over it. Every beast has gone round.",
           moment: "sand"
         },
         rock: {
           on: { mountains: 1, foothills: 1 },
-          share: 0.13,
+          share: 0.18,
           known: "loose rock",
           sign: "To the {dir} the slope is scarred, white where stones have come down. A pebble rolls while you look.",
           moment: "rock"
         },
         flood: {
           rivers: "wash|stream|brook|creek",
-          chance: 0.2,
+          chance: 0.36,
           // that a country's rivers rise on any one day
           from: [11, 21],
           // the hour it may come at
@@ -8327,7 +8327,7 @@
           moment: "flood"
         },
         fire: {
-          chance: { steppe: 0.16, hot: 0.09, ashen: 0.08, temperate: 0.06, wet: 0, cold: 0 },
+          chance: { steppe: 0.4, hot: 0.22, ashen: 0.2, temperate: 0.15, wet: 0, cold: 0 },
           from: [10, 16],
           lasts: 7 * 60,
           burns: 75,
@@ -8370,7 +8370,7 @@
             {
               id: "back",
               label: "Back, in your own footprints",
-              base: 0.86,
+              base: 0.76,
               at: { 1: -0.35, 2: -0.9 },
               flags: { heavy: -0.2, light: 0.08, dark: -0.1 },
               yes: { over: "back", text: "Heel into toe, heel into toe, holding your breath. It holds." },
@@ -8381,7 +8381,7 @@
               id: "crawl",
               label: "Lie flat and crawl across",
               hint: "20 min, cold",
-              base: 0.72,
+              base: 0.63,
               at: { 1: -0.1, 2: -0.9 },
               flags: { heavy: -0.25, light: 0.12, pole: 0.1 },
               yes: {
@@ -8397,7 +8397,7 @@
               id: "dash",
               label: "Run for the far bank",
               hint: "6 stamina",
-              base: 0.42,
+              base: 0.37,
               at: { 1: 0.05, 2: -0.9 },
               stat: { dex: 0.05 },
               cost: { stamina: 6 },
@@ -8421,7 +8421,7 @@
               label: "Throw {spare} away",
               hint: "it goes under",
               needs: "spare",
-              base: 0.5,
+              base: 0.44,
               at: { 0: 0.1, 2: -0.05 },
               flags: { heavy: 0.2 },
               yes: { stage: -1, drop: 1, text: "It goes through, and you do not. The ice comes up again a finger\u2019s breadth." },
@@ -8482,7 +8482,7 @@
             {
               id: "back",
               label: "Pull out, and go back",
-              base: 0.78,
+              base: 0.69,
               at: { 1: -0.35, 2: -0.55 },
               stat: { str: 0.03 },
               flags: { heavy: -0.15, tired: -0.1 },
@@ -8494,7 +8494,7 @@
               id: "flat",
               label: "Lie back and swim it",
               hint: "25 min",
-              base: 0.66,
+              base: 0.58,
               at: { 0: 0, 1: 0.04, 2: -0.1 },
               flags: { heavy: -0.25, light: 0.1 },
               yes: {
@@ -8511,7 +8511,7 @@
               label: "Feel for the hard ground with the {pole}",
               hint: "15 min",
               needs: "pole",
-              base: 0.82,
+              base: 0.72,
               at: { 1: -0.15, 2: -0.4 },
               yes: {
                 over: "on",
@@ -8527,7 +8527,7 @@
               label: "Throw your rope round something",
               hint: "15 min",
               needs: "rope",
-              base: 0.8,
+              base: 0.7,
               at: { 2: -0.05 },
               stat: { dex: 0.03 },
               yes: {
@@ -8544,7 +8544,7 @@
               label: "Throw {spare} away",
               hint: "it is gone",
               needs: "spare",
-              base: 0.6,
+              base: 0.53,
               flags: { heavy: 0.2 },
               yes: { stage: -1, drop: 1, text: "It is lighter without that. You come up a hand\u2019s breadth." },
               no: { drop: 1, text: "You watch it go under. You have not come up at all." },
@@ -8554,7 +8554,7 @@
               id: "thrash",
               label: "Fight your way across",
               hint: "12 stamina",
-              base: 0.34,
+              base: 0.3,
               at: { 1: -0.1, 2: -0.25 },
               stat: { str: 0.06 },
               cost: { stamina: 12 },
@@ -8584,7 +8584,7 @@
             {
               id: "back",
               label: "Go back on tiptoe",
-              base: 0.88,
+              base: 0.77,
               at: { 1: -0.5 },
               flags: { heavy: -0.1, dark: -0.1 },
               yes: { over: "back", text: "You go back as if somebody were asleep up there. They sleep on." },
@@ -8595,7 +8595,7 @@
               id: "wait",
               label: "Stand under the ledge till it is done",
               hint: "40 min",
-              base: 0.72,
+              base: 0.63,
               at: { 1: 0 },
               stat: { wis: 0.03 },
               yes: { over: "on", mins: 40, text: "It comes down in its own time, and past you. Then you go on." },
@@ -8606,7 +8606,7 @@
               id: "shout",
               label: "Shout, and bring it down now",
               hint: "15 min",
-              base: 0.62,
+              base: 0.55,
               at: { 1: -0.45 },
               stat: { cha: 0.03 },
               yes: {
@@ -8622,7 +8622,7 @@
               id: "dash",
               label: "Run across it",
               hint: "6 stamina",
-              base: 0.52,
+              base: 0.46,
               at: { 1: 0.08 },
               stat: { dex: 0.05 },
               cost: { stamina: 6 },
@@ -8668,7 +8668,7 @@
               id: "back",
               label: "Get out, now",
               hint: "4 stamina",
-              base: 0.86,
+              base: 0.76,
               at: { 1: -0.5 },
               cost: { stamina: 4 },
               flags: { heavy: -0.15, limp: -0.1, dark: -0.08 },
@@ -8684,7 +8684,7 @@
               id: "brace",
               label: "Lean on the {pole} and wade across",
               needs: "pole",
-              base: 0.7,
+              base: 0.62,
               at: { 1: -0.45 },
               stat: { str: 0.04 },
               flags: { heavy: 0.05 },
@@ -8701,7 +8701,7 @@
               label: "Tie yourself to something",
               hint: "until it drops, 2 h",
               needs: "rope",
-              base: 0.8,
+              base: 0.7,
               at: { 1: -0.1 },
               yes: {
                 over: "back",
@@ -8716,7 +8716,7 @@
               id: "swim",
               label: "Throw yourself across it",
               hint: "8 stamina",
-              base: 0.44,
+              base: 0.39,
               at: { 1: -0.12 },
               stat: { str: 0.03, dex: 0.03 },
               cost: { stamina: 8 },
@@ -8773,7 +8773,7 @@
               id: "across",
               label: "Run across the wind, not before it",
               hint: "8 stamina",
-              base: 0.8,
+              base: 0.7,
               at: { 1: -0.45 },
               cost: { stamina: 8 },
               flags: { limp: -0.2, heavy: -0.15, tired: -0.1 },
@@ -8786,7 +8786,7 @@
               label: "Burn a patch of your own, and stand in it",
               hint: "1 fuel",
               needs: "fuel",
-              base: 0.84,
+              base: 0.74,
               at: { 1: -0.3 },
               stat: { int: 0.03, wis: 0.02 },
               cost: { fuel: 1 },
@@ -8803,7 +8803,7 @@
               label: "Through it, under a wet cloak",
               hint: "1 water",
               needs: "wetcloak",
-              base: 0.6,
+              base: 0.53,
               at: { 1: 0.14 },
               cost: { water: 1 },
               yes: {
@@ -8817,7 +8817,7 @@
               id: "dig",
               label: "Scrape a hole and put your face in it",
               hint: "8 stamina",
-              base: 0.5,
+              base: 0.44,
               at: { 1: 0.12 },
               stat: { con: 0.04 },
               cost: { stamina: 8 },
@@ -8833,7 +8833,7 @@
               id: "before",
               label: "Run before it",
               hint: "12 stamina",
-              base: 0.4,
+              base: 0.35,
               at: { 1: -0.2 },
               stat: { dex: 0.04 },
               cost: { stamina: 12 },
@@ -8902,14 +8902,14 @@
           hours: 48,
           rest: 10,
           brew: 1,
-          wears: 0.8,
+          wears: 1.5,
           // hit points for each hour that you walk with it
           worse: "Your legs go their own way, and somebody is walking beside you who is not there. Lie down, or this is where it ends.",
           end: "You sit down to look at something, and forget what it was.",
           mods: [
             { stat: "restGain", op: "mul", value: 0.55 },
-            { stat: "waterDrain", op: "mul", value: 1.2 },
-            { stat: "cold", op: "mul", value: 1.25 }
+            { stat: "waterDrain", op: "mul", value: 1.35 },
+            { stat: "cold", op: "mul", value: 1.4 }
           ]
         },
         burns: {
@@ -8943,17 +8943,17 @@
         },
         chill: {
           ill: "fever",
-          at: 260,
+          at: 150,
           sign: "You have begun to cough, and it does not stop when you stop. You want to be warm and dry, soon."
         },
         foul: {
           ill: "fever",
-          at: 100,
+          at: 60,
           sign: "That water sits in you like a stone. If you drink more of the same there will be a price."
         },
         wound: {
           ill: "fever",
-          at: 900,
+          at: 500,
           sign: "The wound is hot, and there is a red line running up from it. It wants binding."
         }
       },
@@ -15052,6 +15052,8 @@
   for (const id in ILL) {
     const q = I.list[id];
     pairs(q.name, ILL[id][0]);
+    for (const n of ["Your " + q.name, q.name[0].toUpperCase() + q.name.slice(1)])
+      pairs(n, "What is wrong with you: " + ILL[id][0]);
     pairs(q.text, ILL[id][1]);
     pairs(q.well, ILL[id][2]);
   }
@@ -15384,12 +15386,12 @@
     sips: [
       "Small crunches",
       "You have stopped eating because the bowl was there. You are not proud of how long it took.",
-      "You get through a seventh less kibble."
+      "You get through a tenth less kibble."
     ],
     dry: [
       "Looking at an empty bowl",
       "You have sat before an empty bowl, mewing, and are still here: mouth shut, tail round your feet.",
-      "When you are out of kibble you last half as long again, and you know what can be licked off the skirting board. It is not good for you.",
+      "When you are out of kibble you last a third as long again, and you know what can be licked off the skirting board. It is not good for you.",
       "Lick the skirting board",
       "It tastes of socks and floor polish, and it is something: {got} of kibble."
     ],
@@ -15402,7 +15404,7 @@
     ],
     dew: [
       "Licking the lawn",
-      "Twice now you have woken with your floof wet through. This time you lick it off, and stop, and think.",
+      "More than once now you have woken with your floof wet through. This time you lick it off, and stop, and think.",
       "At first light, after a clear prowl-time, you can lick the lawn.",
       "Lick the lawn",
       "You go over the lawn blade by blade, with your eyes shut: {got} of kibble. You will not be taking questions."
@@ -15417,19 +15419,19 @@
     stuffed: [
       "Fluff in the floof",
       "You remember what grandmaw did: lint, or feathers, or a bit of the good jumper, tucked in under the fur.",
-      "Where anything grows you can tuck it into your floof: for twelve naps you lose a third less purr.",
+      "Where anything grows you can tuck it into your floof: for twelve naps you lose a quarter less purr.",
       "Tuck fluff into your floof",
       "It itches, and you look like two cats, and you are cosier already."
     ],
     bed: [
       "Turning round three times",
       "You turn round once, and again, and then once more, and lie down. You should have done it the first prowl-time.",
-      "You nap a third better, wherever you lie."
+      "You nap a fifth better, wherever you lie."
     ],
     burrow: [
       "If it fits, you sits",
       "A mouse caught out in this would not stand up in it. It would find a very small place. So will you.",
-      "Anywhere outdoors you can dig yourself a box, in fluff or in litter, and be out of the draught. It lasts two caturdays.",
+      "Anywhere outdoors you can dig yourself a box, in fluff or in litter, and be out of the draught. It lasts a caturday.",
       "Dig a box, and get in it",
       "It is no bigger than you are. It is perfect."
     ]
@@ -29762,7 +29764,7 @@
   });
   NOTES.push(
     (s) => woundsOf(s).map((w) => ({
-      label: "Your " + woundOf(w.id).name,
+      label: ((n) => / your /.test(n) ? n[0].toUpperCase() + n.slice(1) : "Your " + n)(woundOf(w.id).name),
       text: woundOf(w.id).text
     }))
   );
@@ -30860,7 +30862,7 @@
   function canTry2(s, a, f2) {
     if (a.needs && !f2[a.needs]) return false;
     if (a.not && f2[a.not]) return false;
-    for (const k in a.cost || {}) if ((s.player[k] || 0) < a.cost[k]) return false;
+    for (const k in a.cost || {}) if (k !== "stamina" && (s.player[k] || 0) < a.cost[k]) return false;
     return chanceOf2(s, a, f2) > 0;
   }
   function chanceOf2(s, a, f2) {
@@ -30870,6 +30872,7 @@
     if (p <= 0) return 0;
     for (const k in a.flags || {}) if (f2[k]) p += a.flags[k];
     for (const k in a.stat || {}) p += a.stat[k] * amod(scores(s.char)[k]);
+    if (a.cost && a.cost.stamina > s.player.stamina) p -= 0.22;
     p += 0.015 * (s.player.level - 1) - 0.08 * (m.used[a.id] || 0);
     return clamp(p, 0.06, 0.96);
   }
@@ -30936,7 +30939,7 @@
     const M5 = momentOf(m.id), a = M5.answers.find((q) => q.id === id), f2 = flagsOf(s);
     if (!a || !canTry2(s, a, f2)) return false;
     const chance = chanceOf2(s, a, f2), ok = srand(s) < chance, R2 = ok ? a.yes : a.no, text = fill4(R2.text, s, f2);
-    for (const k in a.cost || {}) s.player[k] -= a.cost[k];
+    for (const k in a.cost || {}) s.player[k] = Math.max(0, s.player[k] - a.cost[k]);
     m.used[id] = (m.used[id] || 0) + 1;
     emit(s, "momentAnswered", { id: m.id, answer: id, ok, chance, n: m.n });
     m.lines = m.lines.concat(text).slice(-3);
@@ -31756,6 +31759,7 @@
     if (!q || !q.at || q.id === "need" && !q.on || s.time > q.by) return null;
     const w = wayTo(s, q.at);
     return {
+      kind: q.id === "need" ? q.case : "camp",
       area: q.at[0],
       x: q.at[1],
       y: q.at[2],
@@ -33564,6 +33568,9 @@ gl_FragColor.a = celShine; // what gives light of its own; the glow (post.js) is
       },
       get empty() {
         return !parts3.length;
+      },
+      get count() {
+        return parts3.length;
       },
       build() {
         let n = 0;
@@ -41931,7 +41938,7 @@ void main() {
     return m;
   }
   var UP = { ice: 0.07, sand: 0.07, rock: 0.09, flood: 0.55, scorched: 0.08 };
-  function perilsMesh(s, at4, ground) {
+  function perilsMesh(s, at4, ground, roadPlace2) {
     if (!R.inOverworld(s)) return null;
     const out = new THREE.Group(), p = s.player, lay = (id, i) => {
       const [x, , z] = at4(i);
@@ -41973,6 +41980,10 @@ void main() {
         const c = fire2(0.8);
         c.position.set(x + 2, ground(x + 2, z), z);
         out.add(c);
+        const g = roadPlace2(q.kind);
+        g.position.set(x, ground(x, z), z);
+        g.rotation.y = Math.atan2(P4.x - x, P4.z - z);
+        out.add(g);
       }
     }
     return out.children.length ? out : null;
@@ -56822,20 +56833,51 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
       climateOf2(R.biomeOf(s))
     );
   }
-  function tentModel(col, s) {
+  var tentModel = (col, s) => kitted((K2) => tent(K2, 0, 0, 0, 0, col, s));
+  function kitted(fill6) {
     const K2 = { cloth: kit(), wood: kit(), plain: kit() }, g = new THREE.Group();
-    tent(K2, 0, 0, 0, 0, col, s);
+    fill6(K2);
     for (const [k, mat] of [
       [K2.cloth, kitMat({ map: surface("cloth"), side: THREE.DoubleSide })],
       [K2.wood, kitMat({ map: surface("wood") })],
       [K2.plain, kitMat({ side: THREE.DoubleSide })]
     ]) {
+      if (!k.count) continue;
       const m = new THREE.Mesh(k.build(), mat);
       m.castShadow = m.receiveShadow = true;
       g.add(m);
       addOutline(m, 2, 60);
     }
     return g;
+  }
+  function roadPlace(kind2) {
+    if (kind2 === "child") return tentModel(11569754, 1.25);
+    if (kind2 === "camp") return tentModel(6185044, 0.75);
+    if (kind2 === "mired") {
+      const g = kitted((K2) => PROPS.cart(K2, {}, null, 0, 0, 0));
+      g.position.y = -0.42;
+      g.rotation.set(0.1, 0.6, 0.3);
+      return new THREE.Group().add(g);
+    }
+    return kitted((K2) => {
+      for (let i = 0; i < 13; i++) {
+        const a = i / 13 * Math.PI * 2;
+        if (i === 4) continue;
+        K2.plain.add(new THREE.BoxGeometry(0.72, 0.5 + 0.2 * (i * 7 % 3), 0.42), i % 2 ? "#8a857a" : "#a09a8c", {
+          x: Math.sin(a) * 1.45,
+          y: 0.25,
+          z: Math.cos(a) * 1.45,
+          ry: a
+        });
+      }
+      K2.plain.add(new THREE.CylinderGeometry(1.3, 1.3, 0.04, 20), "#0c0a0c", { y: 0.12 }, { ink: 0, edge: 0 });
+      for (const [x, ry, rz] of [
+        [-0.8, 0.1, 0.03],
+        [-0.35, -0.08, -0.04],
+        [0.75, 0.3, 0.22]
+      ])
+        K2.wood.add(new THREE.BoxGeometry(0.34, 0.07, 3), "#7a5a3a", { x, y: 0.62, ry, rz }, { uv: 1 });
+    });
   }
   function part(name, more) {
     const g = new THREE.Group(), look3 = R.levelLook(V.S), m = made2(
@@ -57576,7 +57618,7 @@ diffuseColor.rgb = mix(pd, pn, smoothstep(0.3, 0.7, gNight));`
     if (!nb && !indoor) {
       const pm = printsMesh(V.S, at4, ground);
       if (pm) dynGroup.add(pm);
-      const pr = perilsMesh(V.S, at4, (x, z) => Math.max(footing(x, z), land3.waterAt ? land3.waterAt(x, z) : -Infinity));
+      const pr = perilsMesh(V.S, at4, (x, z) => Math.max(footing(x, z), land3.waterAt ? land3.waterAt(x, z) : -Infinity), roadPlace);
       if (pr) dynGroup.add(pr);
       const w = whoIsHere(V.S);
       if (w) {

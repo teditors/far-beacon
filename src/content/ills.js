@@ -60,14 +60,14 @@ export default {
         hours: 48,
         rest: 10,
         brew: 1,
-        wears: 0.8, // hit points for each hour that you walk with it
+        wears: 1.5, // hit points for each hour that you walk with it
         worse:
           'Your legs go their own way, and somebody is walking beside you who is not there. Lie down, or this is where it ends.',
         end: 'You sit down to look at something, and forget what it was.',
         mods: [
           { stat: 'restGain', op: 'mul', value: 0.55 },
-          { stat: 'waterDrain', op: 'mul', value: 1.2 },
-          { stat: 'cold', op: 'mul', value: 1.25 },
+          { stat: 'waterDrain', op: 'mul', value: 1.35 },
+          { stat: 'cold', op: 'mul', value: 1.4 },
         ],
       },
       burns: {
@@ -101,17 +101,17 @@ export default {
       },
       chill: {
         ill: 'fever',
-        at: 260,
+        at: 150,
         sign: 'You have begun to cough, and it does not stop when you stop. You want to be warm and dry, soon.',
       },
       foul: {
         ill: 'fever',
-        at: 100,
+        at: 60,
         sign: 'That water sits in you like a stone. If you drink more of the same there will be a price.',
       },
       wound: {
         ill: 'fever',
-        at: 900,
+        at: 500,
         sign: 'The wound is hot, and there is a red line running up from it. It wants binding.',
       },
     },

@@ -69,7 +69,8 @@ const fill = (t, s, f) =>
 function canTry(s, a, f) {
   if (a.needs && !f[a.needs]) return false;
   if (a.not && f[a.not]) return false;
-  for (const k in a.cost || {}) if ((s.player[k] || 0) < a.cost[k]) return false;
+  // being tired makes a thing less likely (chanceOf), and never forbids it: nobody may be left without an answer
+  for (const k in a.cost || {}) if (k !== 'stamina' && (s.player[k] || 0) < a.cost[k]) return false;
   return chanceOf(s, a, f) > 0;
 }
 function chanceOf(s, a, f) {
@@ -79,6 +80,7 @@ function chanceOf(s, a, f) {
   if (p <= 0) return 0; // no use at this stage
   for (const k in a.flags || {}) if (f[k]) p += a.flags[k];
   for (const k in a.stat || {}) p += a.stat[k] * amod(scores(s.char)[k]);
+  if (a.cost && a.cost.stamina > s.player.stamina) p -= 0.22;
   p += 0.015 * (s.player.level - 1) - 0.08 * (m.used[a.id] || 0);
   return clamp(p, 0.06, 0.96);
 }
@@ -156,7 +158,7 @@ function answerMoment(s, id) {
     ok = srand(s) < chance,
     R = ok ? a.yes : a.no,
     text = fill(R.text, s, f);
-  for (const k in a.cost || {}) s.player[k] -= a.cost[k];
+  for (const k in a.cost || {}) s.player[k] = Math.max(0, s.player[k] - a.cost[k]);
   m.used[id] = (m.used[id] || 0) + 1;
   emit(s, 'momentAnswered', { id: m.id, answer: id, ok, chance, n: m.n });
   m.lines = m.lines.concat(text).slice(-3);

@@ -760,7 +760,7 @@ on('usedItem', (s, base) => {
 });
 NOTES.push((s) =>
   woundsOf(s).map((w) => ({
-    label: 'Your ' + woundOf(w.id).name,
+    label: ((n) => (/ your /.test(n) ? n[0].toUpperCase() + n.slice(1) : 'Your ' + n))(woundOf(w.id).name),
     text: woundOf(w.id).text,
   })),
 );
