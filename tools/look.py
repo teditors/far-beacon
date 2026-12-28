@@ -6,7 +6,6 @@ import asyncio, os, sys
 from playwright.async_api import async_playwright
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-THREE = os.path.join(ROOT, 'node_modules/three/build/three.min.js')
 SET = sys.argv[1] if len(sys.argv) > 1 else 'after'
 QUAL = sys.argv[2] if len(sys.argv) > 2 else 'high'
 OUT = os.path.join(ROOT, 'docs/look', SET)
@@ -304,7 +303,6 @@ async def main():
         pg = await b.new_page(viewport={'width': W, 'height': H}, device_scale_factor=2 if SET in ('c11', 'c12', 'c13') else 1)
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.route('**/three.min.js', lambda r: r.fulfill(path=THREE))
         await pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
         await pg.goto('file://' + os.environ.get('PAGE', os.path.join(ROOT, 'dist/index.html'))); await pg.wait_for_timeout(1500)
         await pg.evaluate("(q) => { const g = window.__g; g.setQuality(q); if (g.autoQuality) g.autoQuality(false); }", QUAL)
@@ -342,4 +340,4 @@ async def main():
         print('%d KB in all, in %s' % (total // 1024, os.path.relpath(OUT, ROOT)))
         if errs: print('page errors:', errs[:3]); sys.exit(1)
         await b.close()
-asyncio.run(main())
+if __name__ == '__main__': asyncio.run(main())

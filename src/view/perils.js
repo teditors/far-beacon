@@ -1,6 +1,8 @@
 /* What the land and the people on the road look like when they are trouble (commission 12): dark ice, wet ground that
    shines, scarred slopes, a river over its banks, grass fires and their smoke, and the smoke of a camp you are looking
    for. Where they are and when comes from the rules (rules/hazards.js, rules/plans.js): what is drawn is what is there. */
+import * as THREE from 'three';
+import { plainLit } from './cel.js';
 import { P, R, TS, V } from './ctx.js';
 import { fire, flame, pillar } from './fx.js';
 import { Q } from './quality.js';
@@ -100,14 +102,16 @@ function matOf(id) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 256;
   PICTURES[id](cv.getContext('2d'), 256);
-  const m = new THREE.MeshLambertMaterial({
-    map: new THREE.CanvasTexture(cv),
-    transparent: true,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
-  });
+  const m = plainLit(
+    new THREE.MeshLambertMaterial({
+      map: new THREE.CanvasTexture(cv),
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+  );
   m.kept = true;
   m.dispose = () => {};
   return (MATS[id] = m);

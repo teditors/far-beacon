@@ -5,6 +5,7 @@
    each get their marks. The parts of a house (windows, doors, roofs, signs) are in houseparts.js, what stands in the
    streets in props.js. All of a town is merged by surface into a dozen meshes: a dozen draw calls a town.
    At night its windows and lamps glow (setNight, called each frame). */
+import * as THREE from 'three';
 import { R } from './ctx.js';
 import { P, WIND, kit, kitMat } from './kit.js';
 import { patch } from './cel.js';

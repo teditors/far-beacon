@@ -17,6 +17,7 @@
      crisp, irregular edge, with a thin darker line along it.
 
    Cost: three texture reads a pixel (five on High, one on Fallback). */
+import * as THREE from 'three';
 import { lerp } from './ctx.js';
 import { Q } from './quality.js';
 import { CEL, celMat, patch } from './cel.js';

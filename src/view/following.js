@@ -5,6 +5,7 @@
 
    drawFollowing(group, ground)   with everything else that can change (scene.js buildDynamic)
    followFrame(dt)                each frame, before the actors move */
+import * as THREE from 'three';
 import { FR, P, R, TS, HALF, V } from './ctx.js';
 import { SHIFTS, creatureActor, track } from './actors.js';
 import { blob } from './fx.js';

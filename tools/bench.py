@@ -3,11 +3,12 @@
 # Usage: python3 tools/bench.py [quality ...]   e.g. python3 tools/bench.py low medium high medium-plain
 # `only` leaves the general part out, for one of the others alone: python3 tools/bench.py low medium herd only
 # (a quality ending in -plain is that quality without the sky, the ground's grain and the weather)
+# Set PAGE=/path/to/another/index.html to measure an older version (up to v0.25 it needs three.min.js, r128, lying beside it).
 # Set CHROME=/path/to/chrome to use a particular browser. Numbers on a software renderer are slow but comparable.
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-THREE = os.path.join(ROOT, 'node_modules/three/build/three.min.js')
+PAGE = os.environ.get('PAGE', os.path.join(ROOT, 'dist/index.html'))
 SEEDS = [11, 222, 3333]
 QUALS = [a for a in sys.argv[1:] if not a.startswith('-') and a not in ('places', 'rooms', 'streets', 'herd', 'home', 'only')] or ['default']
 # `places`: also measure the new kinds of place (commission 4), each reached by god mode on Medium:
@@ -25,9 +26,9 @@ async def main():
         pg = await b.new_page(viewport={'width': 412, 'height': 915}, device_scale_factor=1)
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.route('**/three.min.js', lambda r: r.fulfill(path=THREE))
+        await pg.route('**/three.min.js', lambda r: r.fulfill(path=os.path.join(os.path.dirname(PAGE), 'three.min.js')))
         await pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
-        await pg.goto('file://' + os.environ.get('PAGE', os.path.join(ROOT, 'dist/index.html'))); await pg.wait_for_timeout(1500)
+        await pg.goto('file://' + PAGE); await pg.wait_for_timeout(1500)
         await pg.evaluate("()=>window.__g.autoQuality(false)")  # software drawing is slow: no stepping down
         out = {}
         for q in [] if 'only' in sys.argv else QUALS:

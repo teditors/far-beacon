@@ -5,6 +5,7 @@
    - serpent: a great snake, its head raised to strike, patterned down its back.
    Each species has its own cut (v, 0 to 3): ears, horns, crests, patterns. c is its own colour (the land's, scene.js);
    everything else is mixed from it, so a pack of anything still stands out against the ground. */
+import * as THREE from 'three';
 import { kit } from './kit.js';
 import { hull, loft, sculpt, sstep, tube } from './shape.js';
 import { Q } from './quality.js';

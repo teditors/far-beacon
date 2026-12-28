@@ -3,7 +3,6 @@
 import re, asyncio, os, sys
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-THREE = os.path.join(ROOT, 'node_modules/three/build/three.min.js')
 SHOTS = '--shots' in sys.argv
 async def main():
     os.makedirs(os.path.join(ROOT, 'build/shots'), exist_ok=True)
@@ -13,7 +12,6 @@ async def main():
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'ERR_FAILED' not in m.text else None)
-        await pg.route('**/three.min.js', lambda r: r.fulfill(path=THREE))
         await pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
         steps = []
         async def shot(name):

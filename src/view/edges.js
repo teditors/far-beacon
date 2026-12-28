@@ -3,6 +3,7 @@
    needs, at each point of a triangle, how far that point is from each of the triangle's three sides, where a side is
    such a corner; those distances are worked out here. An `edge` attribute holds them as (16 - metres) / 16, so that a
    model without one shows no lines; its fourth number is minus how glossy the part is. */
+import * as THREE from 'three';
 import { begin, idsOf, meet } from './weld.js';
 import { Q } from './quality.js';
 

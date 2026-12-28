@@ -1,6 +1,7 @@
 /* The people of the towns, drawn where their day has them (commission 11, rules/residents.js): asleep in their beds, at
    the table, by the fire, at the forge, walking to the well with a bucket, on watch with a lamp. Each is an actor
    (actors.js) with a pose. Only so many are drawn at once, the nearest first: no more than the town ever had. */
+import * as THREE from 'three';
 import { R, V } from './ctx.js';
 import { creatureActor, personActor, track } from './actors.js';
 import { kit, kitMat, P } from './kit.js';

@@ -1,4 +1,5 @@
 /* Entry point for the browser build. */
+import './view/engine.js'; // before the rest of the view
 import { Rules } from './rules/index.js';
 import './view/ui.js';
 

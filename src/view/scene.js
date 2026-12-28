@@ -1,4 +1,6 @@
 /* The 3D scene: lights, models, and the static and moving parts of the world. */
+import * as THREE from 'three';
+import { makeRenderer } from './engine.js';
 import { $, FR, G, HALF, P, R, TOWN_TS, TS, V, clamp, setGeometry } from './ctx.js';
 const clampI = (i, n) => (i < 0 ? 0 : i > n ? n : i);
 import { EW, MARGIN, PAD, SINK, makeTerrainG } from './terrain.js';
@@ -44,7 +46,7 @@ import { drawFollowing } from './following.js';
 import { HOUSE_TS, houseGroup, houseOrigin } from './rooms.js';
 
 /* ---------- scene ---------- */
-const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: Q.aa, powerPreference: 'high-performance' });
+const renderer = makeRenderer($('c'), Q.aa);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.ratio));
 const scene = new THREE.Scene(),
   camera = new THREE.PerspectiveCamera(70, 1, 0.3, 3000);

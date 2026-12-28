@@ -5,6 +5,7 @@
    Every function takes a `face`: a place on a wall and which way it looks (face(x, z, ry) below), and adds its pieces
    to the kits of buildings.js: wood, stone (with drawn surfaces), plain (flat colour: paint, snow, flowers, iron),
    glass (window panes) and glow (flames). On Fallback (Q.lite) the small pieces are left out. */
+import * as THREE from 'three';
 import { P, kit, kitMat, raw } from './kit.js';
 import { patch } from './cel.js';
 import { fine, grid, loft, sculpt, tube } from './shape.js';
@@ -51,10 +52,9 @@ function glassMat() {
         '#include <color_fragment>',
         `float gs = fract((vG.x + vG.y * 0.7) * 0.9);
 vec3 gd = mix(vec3(0.20, 0.27, 0.36), vec3(0.55, 0.68, 0.78), step(0.42, gs) * step(gs, 0.62) + step(0.7, gs) * step(gs, 0.75));
-diffuseColor.rgb = mix(gd, vColor * mix(0.82, 1.0, step(0.5, fract(vG.y * 0.32))), smoothstep(0.25, 0.75, gNight));`,
+diffuseColor.rgb = mix(gd, vColor.rgb * mix(0.82, 1.0, step(0.5, fract(vG.y * 0.32))), smoothstep(0.25, 0.75, gNight));`,
       );
   });
-  GLASS.extensions = { derivatives: true };
   GLASS.dispose = () => {};
   return GLASS;
 }

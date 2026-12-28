@@ -1,6 +1,7 @@
 /* How living creatures look (commission 12): the colour of their eyes and how they stand for each mood and for what they
    are about to do, where they stand in a meeting, those that run with them, and the prints they leave on the ground.
    What they feel and where they have been comes from the rules (rules/beasts.js, rules/encounters.js). */
+import * as THREE from 'three';
 import { P, R, V, toTile } from './ctx.js';
 import { Q } from './quality.js';
 import { drawPaw } from './catsplash.js';

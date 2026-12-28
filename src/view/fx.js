@@ -5,6 +5,7 @@
    - blob(): a shadow under someone's feet, so people and creatures stand on the ground rather than float over it.
    - pillar(): the smoke over a town and the beacon's beam, seen from far off.
    updateFx() moves the flames, smoke and light each frame; things removed from the scene are forgotten. */
+import * as THREE from 'three';
 import { P as PT, kit, raw } from './kit.js';
 import { tools } from './furniture.js';
 import { stuffMat } from './things.js';
@@ -48,7 +49,6 @@ function flame(w, h) {
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
-        extensions: { derivatives: true },
         vertexShader: `uniform vec2 size; varying vec2 q;
 void main() {
   vec4 o = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
@@ -246,7 +246,6 @@ function pillar(kind, h, w, c, o, from) {
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
-        extensions: { derivatives: true },
         vertexShader: `uniform vec2 size; varying vec2 vP; varying float vD;
 void main() {
   vec3 o = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;

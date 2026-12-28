@@ -12,6 +12,7 @@
    - affinity: their beast, carved and painted on a stone by the door in their colour, and over it.
    Walls are sheets of stones: a grid in which a stone is there or is not, so that decay takes stones away, the broken
    edge is ragged, and one looks through a gap at the far side of the hall. */
+import * as THREE from 'three';
 import { R } from './ctx.js';
 import { P, kit, kitMat, raw } from './kit.js';
 import { addOutline } from './outline.js';

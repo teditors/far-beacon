@@ -6,6 +6,7 @@
    - a vignette: the corners darkened a little, to hold the eye in the middle.
    Three small extra passes a frame.
    The look's own grade (above, `grade`) is in the last pass. */
+import * as THREE from 'three';
 import { Q } from './quality.js';
 import { NOW } from './mood.js';
 
@@ -112,15 +113,9 @@ function targets(renderer) {
   if (T && T.w === w && T.h === h) return T;
   if (T) for (const k of ['main', 'a', 'b']) if (T[k]) T[k].dispose();
   const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat },
-    main =
-      renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget
-        ? new THREE.WebGLMultisampleRenderTarget(w, h, opt)
-        : new THREE.WebGLRenderTarget(w, h, opt);
-  if (main.samples !== undefined) main.samples = 4;
-  if (renderer.capabilities.isWebGL2) {
-    // depth in 24 bits: with three's 16, a window's pane or a rug's pattern would sink into what it lies on
-    main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
-  }
+    main = new THREE.WebGLRenderTarget(w, h, Object.assign({ samples: 4 }, opt));
+  // depth in 24 bits: with fewer, a window's pane or a rug's pattern would sink into what it lies on
+  main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
   const qw = Math.max(1, w >> 2),
     qh = Math.max(1, h >> 2);
   T = { w, h, main, a: new THREE.WebGLRenderTarget(qw, qh, opt), b: new THREE.WebGLRenderTarget(qw, qh, opt), qw, qh };

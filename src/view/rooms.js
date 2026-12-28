@@ -6,6 +6,7 @@
    outside (its windows, posts and beams) shows within. One group a house, kept, a few draw calls.
    A house's grid lies over the town's: its tile (0, 0) is the town tile (ox, oy). houseOrigin gives where the middle
    of its grid lies in the town's frame, so the view can stand it exactly where the building is. */
+import * as THREE from 'three';
 import { R, TOWN_TS } from './ctx.js';
 import { P, kit, kitMat } from './kit.js';
 import { surface } from './paint.js';

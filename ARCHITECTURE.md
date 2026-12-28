@@ -63,6 +63,7 @@ src/
 tests/          see "Checking your work"
 tools/build.js  builds dist/index.html (one self-contained page) and build/rules.cjs (for tests)
 tools/check.js  runs every test
+tools/same.py   is the picture still the same? photographs two built pages and compares them
 ```
 
 ## How the pieces talk (the Lego rules)
@@ -429,8 +430,15 @@ a few shared bricks. A new piece of the look may have a switch while it is being
 than of the run (`LOOK_SWITCHES` and `lookOn(id)` in quality.js, listed in Menu, Settings); it goes when the piece is
 merged. What a level of quality draws is decided by `Q` alone.
 
+Three.js comes from npm (`devDependencies`) and is bundled into the page: a module that draws starts with
+`import * as THREE from 'three';`. The build shrinks the code (`node tools/build.js --plain` leaves it readable, for debugging).
+Colours are the game's own numbers from start to end: `engine.js` turns off Three's conversions, so `0xd0a060` in a model
+is that colour on the screen under full light. `cel.js` rewrites pieces of Three's own shaders (`THREE.ShaderChunk`), so **after
+moving to another version of Three.js**, compare before and after: `python3 tools/same.py old.html new.html medium`.
+
 | Module | What it does |
 | --- | --- |
+| `engine.js` | the renderer: the WebGL 2 context, and colours left as they are; loaded before anything else that draws |
 | `light.js` | the sun, the sky's light and the moon, by the hour |
 | `grounds.js` | the ground's eight kinds, the macro noise, crisp edges and flowers (C8.3) |
 | `roads.js` | roads as their own ribbons with made edges (C8.4) |

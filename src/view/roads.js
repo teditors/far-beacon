@@ -15,6 +15,7 @@
    The ribbon is one mesh per kind (its verge drawn translucent over the ground, so it blends whatever the ground's
    colour), the kerbs, blocks, posts and parapets are instanced: a handful of draw calls for all the roads in sight.
    `roadNear` tells the grass where not to grow. */
+import * as THREE from 'three';
 import { HALF, R, TS, mulberry } from './ctx.js';
 import { Q } from './quality.js';
 import { UNITS as U, board, courses, dataTexture, heights, noiseField, stones, toByte } from './paint.js';

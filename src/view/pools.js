@@ -5,6 +5,7 @@
      setPools({ list: [{ x, z, r, color, k }], size, blocked(x, z) })   size: metres across, round the origin
      setPools(null)   none here (nothing is read)
      flickerPools(t)  each frame: the lamps waver a little together */
+import * as THREE from 'three';
 import { CEL } from './cel.js';
 
 const PX = 224,

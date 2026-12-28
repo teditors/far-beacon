@@ -8,6 +8,7 @@
    - Fighting: the creature you fight crouches, lunges at you now and then, and flinches when hurt.
    Joints (bone numbers): 0 body, 1 and 2 the two halves of a gait (left leg and right foreleg, and so on), 3 and 4
    the arms, 5 the head, 6 a tail, 7 a serpent's body, 8 the eyes (on the head, and always bright). */
+import * as THREE from 'three';
 import { kit, linesOn } from './kit.js';
 import { celMat, patch } from './cel.js';
 import { addOutline, outlineMat, outlineOn } from './outline.js';
@@ -116,7 +117,7 @@ ${how.face ? '#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform ve
     .replace('#include <color_fragment>', '#include <color_fragment>\n' + (how.face ? FACE : ''))
     .replace(
       '#include <fog_fragment>',
-      'gl_FragColor.rgb = mix(gl_FragColor.rgb, vColor, vGlow);\ncelShine = vGlow;\n#include <fog_fragment>',
+      'gl_FragColor.rgb = mix(gl_FragColor.rgb, vColor.rgb, vGlow);\ncelShine = vGlow;\n#include <fog_fragment>',
     );
 }
 // The line round an actor, moving with its joints.

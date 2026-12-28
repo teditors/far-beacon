@@ -2,6 +2,7 @@
    beacon, the god's shrine, caves, the locked place, wells, doors to other worlds, camps, a wayfarer's fire, the places in
    the water seen from the shore, and the places in the sky seen from below. Each LANDMARKS[kind](S, site) returns a group
    standing on its own foot, its front to +z. Built with the kit, furniture.js's tools and masonry.js. */
+import * as THREE from 'three';
 import { R } from './ctx.js';
 import { P, kit, kitMat, raw } from './kit.js';
 import { grid, loft, sculpt, tube } from './shape.js';
@@ -126,7 +127,6 @@ function portalMat(c) {
   const col = new THREE.Color(c);
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    extensions: { derivatives: true },
     uniforms: {
       tm: DOOR_T,
       a: { value: col.clone().lerp(new THREE.Color(0x201840), 0.72) },
@@ -1269,7 +1269,6 @@ let MOON = null;
 function moonMat() {
   if (MOON) return MOON;
   MOON = new THREE.ShaderMaterial({
-    extensions: { derivatives: true },
     vertexShader:
       'varying vec3 q; void main(){ q = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec3 q;

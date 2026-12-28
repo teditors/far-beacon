@@ -10,6 +10,7 @@
    - ice: clear blue plates with white cracks between them, and snow blown over them in drifts.
    What is too fine to draw at a distance is left out there, so nothing glitters. Fallback has the depths, the sky and the
    foam. */
+import * as THREE from 'three';
 import { Q } from './quality.js';
 import { WIND } from './kit.js';
 import { celMat, patch } from './cel.js';

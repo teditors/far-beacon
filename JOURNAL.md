@@ -1,3 +1,37 @@
+# Commission 14
+
+The brief (COMMISSION.md): peoples you can tell apart, in a world worth looking at. Pieces, newest first.
+
+**From Andrew, playing v0.25:** he noticed that you veer off your line when walking blind (`veer` in `src/content/astray.js`), took it for a bug, and loves it. **It stays.**
+
+## C14.1 A new engine under the same picture
+
+**What it is.** The game drew with a Three.js from 2021 (r128), fetched from another site each time. It now draws with the current one (0.188), which is inside the page, on WebGL 2.
+**In play.** Nothing looks different, on purpose: the new light needs this under it. The page needs nothing from the network any more to start.
+
+**Is it the same picture?** `tools/same.py` (new) freezes the clock and the dice, photographs the 53 scenes of `tools/look.py` in both pages, and subtracts one from the other. The
+v0.25 page against itself gives exactly nought.
+
+| Level | Scenes | Furthest apart, of 255 | Points more than 8 apart, in any scene |
+| --- | --- | --- | --- |
+| Fallback | 52 | 0.9 | none |
+| Low | 53 | 1.1 | none |
+| Medium | 53 | 1.1 | none |
+| High | 53 | 1.1 | none |
+
+48 of the scenes on every level are within a tenth of one step. The furthest apart is always the dungeon: one step of brightness, a matter of rounding, which nobody can see.
+
+Pictures: `docs/look/c14/engine/` (left v0.25, middle now, right the difference, four times as strong).
+
+**Size.** 2315 KB with Three.js inside; v0.25 was 2751 KB and fetched another 600. The build now shrinks the code (`--plain` leaves it readable).
+
+**Choices made.**
+- Colours stay the game's own numbers: Three's newer colour management is off. Light and colour can be done properly where it shows, in our own shaders.
+- Shadows are read with the device's own comparison, so High's fine shadow edge takes four readings instead of sixteen.
+- No switch, as the brief says: v0.25 is there to compare with.
+
+---
+
 # Commission 13
 
 **On merging (v0.25):** Andrew merged all of it. The three switches (`home`, `company`, `stay`) went, with every check of them and the

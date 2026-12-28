@@ -2,6 +2,7 @@
    colour and place, merged into one geometry with the colours in its vertices. One merged model is one draw call, and
    with instancing a whole forest of them is one draw call too. Trees, buildings, people and creatures are all built
    with it. Parts with few sides keep cut faces; round parts are smooth. */
+import * as THREE from 'three';
 import { celMat, patch } from './cel.js';
 import { Q } from './quality.js';
 import { edgeOf, edged, hardSides, linesOn } from './edges.js';

@@ -7,6 +7,7 @@
    tunic, robe, apron, coat, vest, dress, armour; hairdo: crop, side, long, bun, braid, tail, curls, bald; beard: 0 none,
    1 short, 2 full, 3 long; hatKind: straw, cap, hood, wrap, helm, beret, fur; build: broad, slim or plain; and bits:
    cloak, scarf, satchel, pack, staff, hammer, quill... Which people wear what: dressOf. */
+import * as THREE from 'three';
 import { P as PT, kit, raw } from './kit.js';
 import { fine, loft, sculpt, soften, sstep, tube } from './shape.js';
 import { catHead, catTail } from './catkit.js';

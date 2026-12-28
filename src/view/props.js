@@ -1,6 +1,7 @@
 /* What stands in the streets (commission 10): barrels, crates, a potter's kiln, a market stall, washing on a line...
    PROPS[id](K, style, dice, x, z, ry) adds one to a town's kits (buildings.js); content/townlooks.js says which trade has
    which. Also the street lamp, and flags and banners of cloth. */
+import * as THREE from 'three';
 import { P, raw } from './kit.js';
 import { grid, loft, sculpt, tube } from './shape.js';
 import { IRON, dark, face, lantern, turn } from './houseparts.js';

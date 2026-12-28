@@ -11,6 +11,7 @@
 
    Everything comes from the seed and the level's id, so a level looks the same each time. It is merged into a few meshes
    in blocks of tiles, so that what is behind you is not drawn. DRESS below says what each kind of place has. */
+import * as THREE from 'three';
 import { R, mulberry } from './ctx.js';
 import { P, kit, linesOn, raw } from './kit.js';
 import { celMat, patch } from './cel.js';
@@ -1100,7 +1101,6 @@ const domeMat = (frag, uniforms) =>
     depthWrite: false,
     fog: false,
     defines: Q.lite ? { LITE: '' } : {},
-    extensions: { derivatives: true },
     uniforms,
     vertexShader:
       'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = vec4(p.xy, p.w * 0.99999, p.w); }',
@@ -1163,7 +1163,6 @@ function cloudSea(y) {
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
-      extensions: { derivatives: true },
       defines: Q.lite ? { LITE: '' } : {},
       uniforms: { tm: CLOUD_T, puffs: { value: puffs() }, sky: { value: new THREE.Color(0xcfe2f4) } },
       vertexShader:
@@ -1207,7 +1206,6 @@ function bubbles(size, r, open, at) {
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      extensions: { derivatives: true },
       uniforms: { tm: BUB_T },
       vertexShader:
         'attribute float s; uniform float tm; varying float vK; void main(){ vec3 p = position; float t = fract(p.y + tm * 0.09 * (0.7 + 0.3 * s)); p.y = t * 5.5; p.x += sin(t * 14.0 + s * 9.0) * 0.12; vec4 v = modelViewMatrix * vec4(p, 1.0); vK = 1.0 - smoothstep(12.0, 24.0, -v.z); gl_PointSize = s * 95.0 / max(0.5, -v.z); gl_Position = projectionMatrix * v; }',

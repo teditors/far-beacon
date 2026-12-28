@@ -1,6 +1,7 @@
 /* Light and weather, behind the quality setting (quality.js): a sky that darkens toward the top with a sun and a moon
    in it, and rain, snow, hail, dust, ash or falling stars while a storm blows. Each is one mesh, updated each frame
    from numbers the frame already has; Fallback has the sky alone, in a plainer shader. */
+import * as THREE from 'three';
 import { feline } from './themeflag.js';
 import { sunWhiskers } from './catworld.js';
 import { R, V, mulberry } from './ctx.js';
@@ -86,7 +87,6 @@ function makeDome() {
       defines: {},
       side: THREE.BackSide,
       depthWrite: false,
-      extensions: { derivatives: true },
       vertexShader:
         'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.999999; }', // behind everything
       fragmentShader: `varying vec3 vD;
@@ -265,7 +265,6 @@ function makeClouds() {
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
-        extensions: { derivatives: true },
         vertexShader:
           'varying vec2 vUv; varying float vFar; void main() { vUv = uv; vFar = modelMatrix[1][0]; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: `uniform sampler2D map; uniform vec3 lit; uniform vec3 mid; uniform vec3 low; uniform vec3 air; uniform vec3 sun; uniform float op; varying vec2 vUv;

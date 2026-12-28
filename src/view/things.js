@@ -4,6 +4,7 @@
    two draw calls (three with the furniture's outline); small things fold away to nothing beyond a few tens of metres
    (the vertex shader collapses each onto its own middle), so a level's far cups cost nothing and never crawl.
    Merged meshes are kept per place and what has been taken, so walking about rebuilds nothing. */
+import * as THREE from 'three';
 import { feline } from './themeflag.js';
 import { FURS } from './catkit.js';
 import { curledCat } from './catfoes.js';
@@ -138,13 +139,13 @@ if (uv.x > ${SKIN.fire - 400}.0) transformed.x += sin(windTime * 9.0 + position.
       .replace(
         '#include <map_fragment>',
         THREE.ShaderChunk.map_fragment.replace(
-          'vec4 tx = texture2D( map, vUv );',
-          `vec4 tx = vUv.x > ${SKIN.plain - 200}.0 ? vec4( 0.5, 1.0, 0.0, 0.0 ) : vUv.x > ${SKIN.cloth - 150}.0 ? texture2D( mapCloth, vUv ) : vUv.x > ${SKIN.stone - 150}.0 ? texture2D( mapStone, vUv ) : texture2D( map, vUv );`,
+          'vec4 tx = texture2D( map, vMapUv );',
+          `vec4 tx = vMapUv.x > ${SKIN.plain - 200}.0 ? vec4( 0.5, 1.0, 0.0, 0.0 ) : vMapUv.x > ${SKIN.cloth - 150}.0 ? texture2D( mapCloth, vMapUv ) : vMapUv.x > ${SKIN.stone - 150}.0 ? texture2D( mapStone, vMapUv ) : texture2D( map, vMapUv );`,
         ),
       )
       .replace(
-        'gl_FragColor = vec4( outgoingLight',
-        `if ( vUv.x > ${SKIN.fire - 400}.0 ) (outgoingLight = diffuseColor.rgb), (celShine = 1.0);\n\tgl_FragColor = vec4( outgoingLight`,
+        '#include <opaque_fragment>',
+        `if ( vMapUv.x > ${SKIN.fire - 400}.0 ) (outgoingLight = diffuseColor.rgb), (celShine = 1.0);\n#include <opaque_fragment>`,
       );
     if (extra) extra(sh);
   });

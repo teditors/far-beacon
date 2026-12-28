@@ -2,6 +2,7 @@
    is worked out here, each frame, and changes nothing. Out of doors they go a little ahead and to one side, where you can
    see them; where there is a wall there, they fall in behind, along the way you came yourself, so they never have to find
    a way of their own. When you stop they stop, and look about, or at you. Too far behind, they are simply there again. */
+import * as THREE from 'three';
 import { P, R, TOWN_TS, V } from './ctx.js';
 import { SHIFTS, track } from './actors.js';
 import { blob } from './fx.js';

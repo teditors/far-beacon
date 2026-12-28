@@ -6,6 +6,7 @@
    - scroungers: a fox, a jackal, a marten, a fennec that is mostly ears;
    - tuskers, high in the shoulder and low in the head, with a crest of bristles;
    - the lantern stag, pale, with a light between its antlers; and the walking hill, a tortoise with a garden on it. */
+import * as THREE from 'three';
 import { hull, loft, sculpt, sstep, tube } from './shape.js';
 import { Q } from './quality.js';
 

@@ -2,6 +2,7 @@
    split planks laid across two beams, on trestles that stand in the river, with a post-and-rail on each side; a paved way
    goes over on stone arches: piers with a sharp nose to the stream, a ring of dressed stones round each arch, and a
    parapet with its coping. One mesh for each bridge. roads.js says where they run and paves the stone ones. */
+import * as THREE from 'three';
 import { P, kit, raw } from './kit.js';
 import { dk, tools } from './furniture.js';
 import { asThing, stuffMat } from './things.js';

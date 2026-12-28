@@ -6,6 +6,7 @@
 
    homesAt(S)        every place of yours in sight, home first; each: { h (its record), lived (is it home?), x, z (metres, in the frame of the region the player is in), ry, tx, ty (its tile) }
    homeGroup(S, at, lift)   the model, its foot at y = 0 */
+import * as THREE from 'three';
 import { HALF, R, TS, V } from './ctx.js';
 import { P, kit, kitMat } from './kit.js';
 import { corners, dice, finish, kits, now, roof, styleOf } from './buildings.js';

@@ -7,6 +7,7 @@
    nearGroup(S, at, lift)       all of it, or null
    nearKey(S, at)               changes when something here does
    nearWall(S, at, a, b)        is that point in one of their walls? */
+import * as THREE from 'three';
 import { HALF, R, TS } from './ctx.js';
 import { P, kit, kitMat } from './kit.js';
 import { corners, dice, finish, kits, now, roof, styleOf } from './buildings.js';

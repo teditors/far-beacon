@@ -1,4 +1,5 @@
 /* Run control: saving, starting, acting, and the per-frame loop. */
+import * as THREE from 'three';
 import { veerNow } from './perils.js';
 import { $, CODEX, EYE, FR, G, KEY, OLD_KEYS, P, R, TOWN_TS, TS, V, VIEW, clamp, lerp, smooth, tileX, toTile } from './ctx.js';
 import {

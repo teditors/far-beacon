@@ -9,6 +9,7 @@
 
    The shape comes from the woodland's `tree.shape` in content if it has one, else from its name, so generated biomes
    (which reuse the named woodlands) need nothing new. A new shape is a function in SHAPES. */
+import * as THREE from 'three';
 import { patch } from './cel.js';
 import { P, kit, kitMat, swayPatch, swaying } from './kit.js';
 import { addOutline, outlineMat, outlineOn } from './outline.js';

@@ -14,13 +14,13 @@
 
    celMat(options, features) makes a material; features: { edge: metres, surf, leaf, rim, up, actor }. patch(mat, key, fn)
    adds to its shader (sway, joints...), as often as wanted: never set onBeforeCompile by hand. */
+import * as THREE from 'three';
 import { Q } from './quality.js';
 
 const fogBandsOn = () => !!Q.fogBands;
 
 /* ---------- numbers every cel material shares ---------- */
-const ON = typeof THREE !== 'undefined'; // (the tests read some view modules without three.js)
-const CEL = ON && {
+const CEL = {
   // where the half and the full light begin (the cosine to the sun), how strong the half is, how wide an edge at least
   celE: { value: new THREE.Vector4(0.02, 0.4, 0.62, 0.006) },
   celInk: { value: new THREE.Color(0x2a2a3a) }, // what the lines lean toward
@@ -36,10 +36,10 @@ function setBands(bands, soft) {
   else e.set(0.02, 0.4, 0.62, 0);
   e.w = 0.004 + 0.02 * Math.max(0, Math.min(1, soft === undefined ? 0.2 : soft));
 }
-if (ON) setBands(3, 0.2);
+setBands(3, 0.2);
 
 /* ---------- the shared pieces of shader ---------- */
-const SC = ON ? THREE.ShaderChunk : { shadowmap_pars_fragment: '' };
+const SC = THREE.ShaderChunk;
 const PARS = `
 #ifdef TOON
 uniform vec4 celE; uniform vec3 celInk; uniform float celFlat;
@@ -78,7 +78,7 @@ celGloss = vEdge.w;
 #endif
 #endif
 #ifdef USE_MAP
-  vec4 tx = texture2D( map, vUv );
+  vec4 tx = texture2D( map, vMapUv );
   #ifdef CEL_SURF
     // (drawn after the vertex colours: color_fragment, below)
   #elif defined( CEL_LEAF )
@@ -97,7 +97,7 @@ SC.color_fragment += `
     diffuseColor.rgb *= 0.78 + 0.44 * tx.r;
     vec3 sw = fwidth( tx.abg ) * 0.7 + 0.0005, se = smoothstep( 0.5 - sw, 0.5 + sw, tx.abg );
     // far off, joints and marks finer than a pixel or two run together: there they give way to a tone between
-    vec2 ft = fwidth( vUv );
+    vec2 ft = fwidth( vMapUv );
     se = mix( se, vec3( 0.15, 0.15, 0.8 ), smoothstep( 0.012, 0.04, max( ft.x, ft.y ) ) );
     diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.13 + 0.025, se.x );
     diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.74, 0.74, 0.8 ), se.y );
@@ -109,34 +109,26 @@ SC.normal_fragment_begin += `
 normal = normalize( vNormal ); // both faces of a leaf or a blade are lit alike
 #endif
 `;
-// Shadows from four samples, weighed between: a clean edge once cut in two (below), and gone softly at the far edge.
-SC.shadowmap_pars_fragment = SC.shadowmap_pars_fragment
-  .replace('float getShadow( sampler2D shadowMap,', 'float getShadowWas( sampler2D shadowMap,')
-  .replace(
-    'vec2 cubeToUV( vec3 v',
-    `float getShadow( sampler2D m, vec2 size, float bias, float radius, vec4 c ) {
+/* Shadows, weighed between the grains of the shadow map: a clean edge once cut in two (below), and gone softly at the far
+   edge. The device itself compares and weighs four grains at each reading. */
+SC.shadowmap_pars_fragment = SC.shadowmap_pars_fragment.replace(
+  'float getShadow( sampler2DShadow shadowMap,',
+  `float getShadow( sampler2DShadow m, vec2 size, float strength, float bias, float radius, vec4 c ) {
     c.xyz /= c.w; c.z += bias;
     vec2 e = abs( c.xy - 0.5 ) * 2.0; float far = max( e.x, e.y );
     if ( far >= 1.0 || c.z > 1.0 ) return 1.0;
     vec2 p = c.xy * size - 0.5, f = fract( p ), b = ( floor( p ) + 0.5 ) / size, d = 1.0 / size;
     float s;
     if ( radius > 1.5 ) {
-      // finer (High): four by four, weighed
-      s = 0.0;
-      for ( int j = -1; j <= 2; j ++ ) for ( int i = -1; i <= 2; i ++ ) {
-        vec2 o = vec2( float( i ), float( j ) ), w = max( vec2( 0.0 ), 2.0 - abs( o - f ) );
-        s += texture2DCompare( m, b + o * d, c.z ) * w.x * w.y;
-      }
-      s /= 16.0;
-    } else {
-      vec2 g = f * f * ( 3.0 - 2.0 * f );
-      s = mix( mix( texture2DCompare( m, b, c.z ), texture2DCompare( m, b + vec2( d.x, 0.0 ), c.z ), g.x ),
-        mix( texture2DCompare( m, b + vec2( 0.0, d.y ), c.z ), texture2DCompare( m, b + d, c.z ), g.x ), g.y );
-    }
-    return mix( s, 1.0, smoothstep( 0.86, 1.0, far ) );
+      // finer (High): four by four grains, weighed, in four readings
+      vec2 w0 = 3.0 - 2.0 * f, w1 = 1.0 + 2.0 * f, o0 = ( 2.0 - f ) / w0 - 1.0, o1 = f / w1 + 1.0;
+      s = ( texture( m, vec3( b + o0 * d, c.z ) ) * w0.x * w0.y + texture( m, vec3( b + vec2( o1.x, o0.y ) * d, c.z ) ) * w1.x * w0.y
+        + texture( m, vec3( b + vec2( o0.x, o1.y ) * d, c.z ) ) * w0.x * w1.y + texture( m, vec3( b + o1 * d, c.z ) ) * w1.x * w1.y ) / 16.0;
+    } else s = texture( m, vec3( b + f * f * ( 3.0 - 2.0 * f ) * d, c.z ) );
+    return mix( 1.0, mix( s, 1.0, smoothstep( 0.86, 1.0, far ) ), strength );
   }
-  vec2 cubeToUV( vec3 v`,
-  );
+  float getShadowWas( sampler2DShadow shadowMap,`,
+);
 // A person or a creature stands wholly in the light or in the shade: one point just sunward of them is asked.
 SC.shadowmap_pars_vertex += `
 #ifdef CEL_ACTOR
@@ -189,7 +181,7 @@ SC.lights_fragment_begin = `
     float nl = dot( normal, directionalLights[ 0 ].direction ) + celBump;
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
       if ( receiveShadow ) {
-        float s = getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] );
+        float s = getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowIntensity, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] );
         shade = cutS( 0.5, s );
       }
     #endif
@@ -269,9 +261,9 @@ gl_FragColor.a = celShine; // what gives light of its own; the glow (post.js) is
 #endif
 #ifdef USE_FOG
   #ifdef FOG_EXP2
-    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );
+    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
   #else
-    float fogFactor = smoothstep( abs( fogNear ), fogFar, fogDepth );
+    float fogFactor = smoothstep( abs( fogNear ), fogFar, vFogDepth );
     if ( fogNear < 0.0 ) {
       float fb = fogFactor * ${STEPS}.0, fi = floor( fb );
       fogFactor = mix( fogFactor, ( fi + smoothstep( 0.35, 0.65, fb - fi ) ) / ${STEPS}.0, 0.8 );
@@ -312,7 +304,6 @@ function celMat(o, f) {
   if (m.transparent) m.defines.CEL_BLEND = '';
   // lying on the ground (a road): leaves the picture's alpha, which says what shines, as it was
   if (f.laid) (m.blending = THREE.CustomBlending), (m.blendSrcAlpha = THREE.ZeroFactor), (m.blendDstAlpha = THREE.OneFactor);
-  m.extensions = { derivatives: true };
   return patch(m, 'cel', shared);
 }
 // Each frame: the look's ink and the sun.
@@ -320,4 +311,12 @@ function setCel(ink, sunDir) {
   if (ink) CEL.celInk.value.setRGB(ink[0], ink[1], ink[2]);
   if (sunDir) CEL.celSunW.value.copy(sunDir).normalize();
 }
-export { CEL, celMat, patch, setBands, setCel, fogBandsOn };
+// Three's own lit materials (signs, prints) count light in physical units, a third of ours: this makes theirs ours again.
+const plainLit = (mat) =>
+  patch(mat, 'lit', (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      'outgoingLight *= PI;\n#include <opaque_fragment>',
+    );
+  });
+export { CEL, plainLit, celMat, patch, setBands, setCel, fogBandsOn };

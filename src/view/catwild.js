@@ -3,6 +3,7 @@
    - budgies, a gull, a heron and a parrot, for the birds;
    - a kitten, for the fox; a lawnmower, for the boar: it goes in a straight line;
    - the Red Dot, for the lantern stag; and for the walking hill, a bed that nobody has made. */
+import * as THREE from 'three';
 import { hull, loft, sculpt, tube } from './shape.js';
 import { WILD } from './wildmodels.js';
 

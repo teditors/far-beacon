@@ -4,6 +4,7 @@
    colour, what stands in shade gets SHADE times it, in the shade's own hue; the sun's light is simply the difference
    between the two. So snow at noon never burns out, and a wood at night is never black. Between the two the cel shader
    (cel.js) draws its bands. */
+import * as THREE from 'three';
 import { lerp } from './ctx.js';
 import { hemi, sun } from './scene.js';
 

@@ -10,6 +10,7 @@
      only: the steps cost what they always cost.
    The overlay is plain page elements (styles in shell.html, under body.theme-feline), never in the way of a tap. View
    only: the rules know nothing of it. catFrame(dt) runs every frame from run.js. */
+import * as THREE from 'three';
 import { P, R, V, VIEW } from './ctx.js';
 import { scene } from './scene.js';
 import { TH } from './themeflag.js';

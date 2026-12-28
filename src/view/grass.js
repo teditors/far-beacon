@@ -5,6 +5,7 @@
    and wet lands and on flower meadows, sparse and straw-coloured in hot ones, none on snow, water, roads, bare rock,
    high mountains or in towns.
    Quality: none on Low; a ring of `Q.grass` metres on Medium and High (High denser). */
+import * as THREE from 'three';
 import { R, mulberry } from './ctx.js';
 import { Q } from './quality.js';
 import { swaying } from './kit.js';

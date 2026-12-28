@@ -2,6 +2,7 @@
    traveller stands, the hour and the weather, blended across a border between two biomes as the sky already was.
    NOW.look is what the light (light.js), the sky (sky.js), the fog (run.js) and the finish (post.js) read; it is null
    indoors, and they then do as they did in commission 5. */
+import * as THREE from 'three';
 import { R, V } from './ctx.js';
 import { COLS, NUMS, lookContext, lookFor } from './look.js';
 
