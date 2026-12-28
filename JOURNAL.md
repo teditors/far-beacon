@@ -5,6 +5,9 @@ people at home in the towns with days of their own, and the two meeting. Pieces,
 
 ## The whole of it
 
+The brief is done, on `commission/11`, with every check passing. Not merged: that is Andrew's to say. When it is, the four
+switches go (CLAUDE.md, "How features are built").
+
 | | Piece | Switch | Commit |
 | --- | --- | --- | --- |
 | C11.1 | The signs of the lost people | `script` | `db1de38` |
@@ -41,8 +44,8 @@ people at home in the towns with days of their own, and the two meeting. Pieces,
   hurts. It never stays long enough to read a whole line: about 5 or 6 signs a world. What reading gives a player is places,
   finds and people more than wins.
 - Frames are timed on a software renderer, so only the comparison means anything: no slower anywhere. Triangles are up by 6%
-  at most (open land on Medium). Fallback was not timed
-  again. It draws the carved stones as well (two draw calls, small textures), because they are part of the game, not the look.
+  at most (open land on Medium). Fallback, timed
+  twice each: 28.8 ms before and 29.4 now, with two draw calls more for the carved stones, which are part of the game.
 - The script can be worked out in all of 200 worlds; the first useful line needs about four places within ten squares.
 
 **What is still weak**
