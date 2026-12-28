@@ -135,6 +135,28 @@ import './relics.js';
 import './lairs.js';
 import './farfinds.js';
 import { serviceInfo, useService } from './townlife.js';
+import {
+  clockHour,
+  doorNow,
+  kinWord,
+  knock,
+  levelOf,
+  livedIn,
+  meet,
+  nowAt,
+  peopleIn,
+  peopleNear,
+  peopleOf,
+  personById,
+  residentsOn,
+  sayingsOf,
+  spotsOf,
+  talkInfo,
+  talkUse,
+  trustOf,
+  trustWord,
+  whereIs,
+} from './residents.js';
 import { classMove } from './roster.js';
 import './hamlets.js';
 import './tiers.js';
@@ -312,6 +334,26 @@ const api = {
   beastOf,
   classMove,
   serviceInfo,
+  clockHour,
+  doorNow,
+  kinWord,
+  knock,
+  levelOf,
+  livedIn,
+  meet,
+  nowAt,
+  peopleIn,
+  peopleNear,
+  peopleOf,
+  personById,
+  residentsOn,
+  sayingsOf,
+  spotsOf,
+  talkInfo,
+  talkUse,
+  trustOf,
+  trustWord,
+  whereIs,
   useService,
   stormOfNow: stormOf,
   askErrand,
@@ -507,6 +549,8 @@ const ACTIONS = [
   'takeThing',
   'readMarks',
   'liftSlab',
+  'knock',
+  'talkUse',
 ];
 for (const k of ACTIONS) {
   const fn = api[k];

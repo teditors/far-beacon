@@ -19,6 +19,13 @@ const door = (s) => {
   const d = R.townDoor(s);
   return R.localPos(s, R.townArea(s), d.x, d.y);
 }; // the tile below the town's south side, where the road comes in
+// The hours the town keeps (C11): is this door open to it now? The elder can be woken; for a shop it does not wait.
+const openNow = (s, kind) => {
+  const id = R.curTown(s).id || 'town',
+    d = R.doorNow(s, id, kind);
+  if (d === 'shut' && kind === 'elder') R.knock(s, kind);
+  return R.doorNow(s, id, kind) !== 'shut';
+};
 let trail = [];
 // The world's great trouble, when it is not the relic: where its next step is, in this region's frame.
 const plotMain = (s) => {
@@ -312,11 +319,14 @@ function maintain(s, stats) {
   if (st && st.kind === 'wayfarer' && st.way === 'waterseller' && !st.gone) {
     for (let i = 0; i < 6 && p.water < R.waterCap(s) - 1 && p.coin >= 2; i++) R.useService(s, 'water');
   }
-  if (R.atTown(s) && st && st.kind === 'elder' && !s.quest.told) {
+  if (R.atTown(s) && st && st.kind === 'elder' && !s.quest.told && openNow(s, 'elder')) {
     R.talkElder(s);
     stats.town = R.clock(s).day;
   }
-  if (R.atTown(s) && st && st.kind === 'shop') {
+  if (R.atTown(s) && st && st.kind === 'shop' && !openNow(s, 'shop')) {
+    stats.shopped = true;
+    stats.shut = (stats.shut || 0) + 1;
+  } else if (R.atTown(s) && st && st.kind === 'shop') {
     stats.shopped = true;
     if (!R.stat(s, 'nightSight', 0)) {
       const l = s.town.stock.find((i) => i.base === 'lantern');
@@ -345,6 +355,7 @@ function maintain(s, stats) {
   }
   if (R.atTown(s) && st && st.kind === 'inn') {
     stats.rested = true;
+    while (openNow(s, 'shop') === false && p.fuel < 4 && p.coin >= 2 && s.town.fuel > 0) R.buyFuel(s);
     if (p.hp < p.hpMax * 0.7 && p.coin >= 5) R.inn(s);
   }
   if (p.stamina < 25 || (p.hp < p.hpMax * 0.5 && R.inShelter(s))) {
@@ -438,6 +449,7 @@ function interior(s, stats) {
     if (pg && pg.town === hid) {
       const e = at('elder');
       if (onIt(e)) {
+        openNow(s, 'elder');
         R.talkElder(s);
         const ch = R.plotChoices(s);
         if (ch.length) R.choosePlot(s, ch[0].plot, (ch.find((c) => c.id === 'peace') || ch[0]).id);

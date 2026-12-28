@@ -1,3 +1,72 @@
+# Commission 11
+
+The brief (COMMISSION.md): depth, not breadth. A script of the lost people that the player learns to read by evidence,
+people at home in the towns with days of their own, and the two meeting. Pieces, newest first.
+
+## C11.2 People at home
+
+**What it is.** Everybody in a town has a name, a household, a trade and a day. They sleep in their beds, eat together, walk
+to work, carry water from the well, sit by the fire, go to the inn, and are home before dark. Bigger towns have a watch who
+walks the streets at night with a lamp. When it storms they go in.
+
+**In play.**
+- Walk up to anyone awake, in the street or in their house, and talk. They say something short that fits them, the hour, the
+  weather, the year and the trouble the land is in. They seldom repeat themselves.
+- They remember you. How they feel is told in words ("They do not know you"). Coming back, a bundle of wood, or something
+  they like from your pack warms them.
+- About half the grown people know a sign or two of the old script, by their trade: a mason the numbers, a fisher water, the
+  mapmaker the quarters of the sky. A stranger gets a shrug; somebody who knows you shows you one, a friend all of theirs.
+- Doors keep hours. The shop shuts at eight in the evening. The inn never shuts, and sells wood when the shop does not. The
+  elder gets up if you knock, and so does the healer, for two coin.
+- You cannot lie down in somebody's front room any more. A friend finds you a bed for nothing.
+
+**Choices made.**
+- Nobody is simulated. Where a person is comes from the seed and the clock alone, so an old save's town has always been
+  lived in, and nothing runs while you are away.
+- The streets draw as many people as they did before, the nearest first, so a phone does no more work.
+- The keepers of doors are inside at work, and their buttons are still at the door, so no errand is longer than it was.
+- People are not walls: nobody can stand in your way.
+- The shop first shut at half past six. The bot missed it often enough to matter a little, so it is open till eight.
+
+**Checked** (`tests/residents.test.js`): 5376 people in 265 towns and 65 kinds of land followed for a day and a night,
+every ten minutes: always somewhere, always near enough to speak to, never in a doorway, never two in one place in bed,
+nobody up in the dead of night but the watch.
+
+**Switch.** `residents`. Off, the old townsfolk stand in the streets and the keepers at their doors.
+
+**Where.** `content/residents.js`, `rules/residents.js`, `view/residents.js`, poses in `view/actors.js`.
+
+**Verdict.** A town is somewhere people live now, and coming back to one means something. Weak: in a day's visit nobody
+becomes a friend without a gift, which may be right.
+
+## C11.1 The signs of the lost people
+
+**What it is.** A script of 36 signs, one for each word, different in every world. They are cut over springs and caves, on the
+walls of ruins and on standing stones, some beside a picture that shows what they say.
+
+**In play.**
+- Look at the carvings and they are copied into the Notebook. Tap a sign to see everywhere you met it, and note a guess.
+- A guess is never marked right or wrong by itself. Three right ones held together are certain, or the world agrees: you go
+  where a line sent you, and it is there.
+- When all of a line is read it does something. It puts a hidden spring, a cache or a shelter on the map, under a flat stone
+  that was always there, or it tells what became of the lost people. Searching a ruin no longer simply tells you that.
+- The notebook belongs to the world: the next traveller has it.
+
+**Choices made.**
+- Each sign is a word, not a letter: a language cannot be worked out on a phone in an evening, thirty-six words can.
+- Signs joined from two others (moon and fire...) can be guessed from their parts.
+- A line is always made from a place that is there, never the other way round, so no inscription can be wrong.
+- Scholars, scribes and the like start with two signs.
+
+**Checked** (`tests/script.test.js`, 200 worlds): a solver that uses only what a player can see works out all 36 signs in the
+lands about and about 29 in the first country. The first useful line needs about four places within ten squares. 5195
+claims, all true.
+
+**Switch.** `script`. **Commit** `db1de38`.
+
+**Verdict.** The working out holds up: a first line comes clear in an hour or two of walking and the spring is there. It has
+been played only by Claude and by a solver, so whether it is fun on a phone is for Andrew to say.
+
 # Commission 10
 
 **On merging (v0.21):** Andrew merged all of it. The two switches of the look (the lines and the glow, in Settings) went,

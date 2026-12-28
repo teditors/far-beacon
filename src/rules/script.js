@@ -589,6 +589,7 @@ function inLine(s, note) {
 
 export {
   scriptOn,
+  isKnown,
   lexicon,
   wordOf,
   signShape,

@@ -39,7 +39,7 @@ import {
 } from './areas.js';
 import { carryCap, stat, waterCap } from './stats.js';
 import { advance } from './systems.js';
-import { ACTIONS as ACTION_HOOKS, COSTS, MOVES } from './hooks.js';
+import { ACTIONS as ACTION_HOOKS, COSTS, LAST_ACTIONS, MOVES } from './hooks.js';
 
 /* Actions */
 // How much foul water hurts you: not at all if something makes you safe from it.
@@ -801,7 +801,8 @@ function actions(s) {
   else if (!s.camp && inOverworld(s) && inShelter(s) && p.items.some((i) => i.base === 'campkit'))
     a.push({ id: 'makeCamp', label: 'Pitch camp here', hint: '2 h' });
   // aloft, there is nothing to do but look about, and what flying itself offers
-  return p.aloft ? a.filter((x) => x.air || x.id === 'survey' || x.id === 'mend') : a;
+  if (p.aloft) return a.filter((x) => x.air || x.id === 'survey' || x.id === 'mend');
+  return LAST_ACTIONS.reduce((l, f) => f(s, l), a);
 }
 function forecast(s) {
   const n = stormOf(s).name;

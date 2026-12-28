@@ -288,6 +288,21 @@ export default {
       },
 
       words: {
+        // the people of the towns, by trade (C11)
+        mason: 'scratching-post builder',
+        masons: 'scratching-post builders',
+        fisher: 'fishbowl watcher',
+        farmer: 'catnip grower',
+        goatherd: 'kitten-minder',
+        weaver: 'yarn untangler',
+        potter: 'vase pusher',
+        carter: 'cardboard-box hauler',
+        gravedigger: 'litter raker',
+        washer: 'ear-licker',
+        candlemaker: 'sunbeam polisher',
+        campaigner: 'tomcat',
+        stablehand: 'Roomba groomer',
+        innkeeper: 'keeper of the cushions',
         // the peoples: every race a breed
         human: 'Tabby',
         humans: 'Tabbies',

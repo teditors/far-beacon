@@ -209,6 +209,22 @@ chance. The rules only say which theme a world wears and turn text into it; the 
   things.js builds a room (`catOn`, the curled cat in catfoes.js).
 - **Another theme** is another entry in `themes` with the same fields; models and sounds for it would read `TH.id`.
 
+## The lost people's script, and people at home (commission 11)
+
+- **The script** (`rules/script.js`, content `content/script.js`, shapes `rules/glyphs.js`, drawn by `view/script.js`):
+  `lexicon(s)` gives this world's 36 signs, `marksIn(s, area)` the marks cut in a region. Both are worked out from the
+  seed and from the places that are there; only what the player has done is kept, in `s.script` (it belongs to the world,
+  so the next traveller has it). Every line that says something is made from a real place or a real trait, never the
+  other way round, so none can be false. `tests/script.test.js` solves worlds by evidence alone and checks every claim.
+- **People at home** (`rules/residents.js`, content `content/residents.js`, drawn by `view/residents.js`): `peopleOf(s,
+  town)` is who lives there, `whereIs(s, person, time)` where they are and in what pose. Both are functions of the seed
+  and the time: nothing runs while you are away. `peopleIn(s, area)` is what the view draws. `doorNow` and `knock` are
+  opening hours. Kept: `s.folk[town][person]` (what has passed between you) and `s.name[town]` (what the town thinks of
+  you). They are not obstacles and hold up no quest: the inn never shuts, the elder and the healer get up.
+- **Poses**: `track(..., { pose })` in `view/actors.js`; `POSES` lists them. Sitting is done in the shader (`aPose`), lying
+  down by turning the whole figure.
+- `LAST_ACTIONS` (hooks.js): `(s, list) => list`, a last look at the buttons when all are gathered, to take some away.
+
 ## The look (commission 6)
 
 The art direction is in `ART.md`. What a place looks like is content (`content/looks.js`): layers of palette and style

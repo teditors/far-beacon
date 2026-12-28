@@ -1317,6 +1317,36 @@ section('The script of the lost people', ['script'], () => {
   );
 });
 
+section('The people of the towns', ['residents'], () => {
+  const X = C.residents,
+    kinds = X.trades.concat(X.elders).map((t) => [t.name, t.w || '', t.where, t.signs.join(', '), t.likes.join(', ')]);
+  line(
+    'Everyone who lives in a town has a name, a household, a trade and a day of their own (commission 11): `rules/residents.js`. ' +
+      'Some know a few signs of the lost people, by their work.',
+  );
+  line();
+  table(['Trade', 'How often', 'Works', 'Signs', 'Likes'], kinds);
+  table(
+    ['Keeper of a door', 'Open', 'Signs', 'Likes'],
+    Object.keys(X.keepers).map((k) => [
+      X.keepers[k].name,
+      X.hours[k][1] - X.hours[k][0] >= 24 ? 'always' : X.hours[k].join(' to '),
+      X.keepers[k].signs.join(', '),
+      X.keepers[k].likes.join(', '),
+    ]),
+  );
+  table(
+    ['Trust', 'From'],
+    X.trust.map((t) => ['They ' + t.text, t.at]),
+  );
+  line('What they say, by what is going on:');
+  line();
+  table(
+    ['When', 'Lines'],
+    Object.keys(X.say).map((k) => [k, X.say[k].length]),
+  );
+});
+
 section('Themes: Super Feline Mode', ['themes'], () => {
   for (const t of C.themes) {
     const T = (x) => R.themed(x, t.id);

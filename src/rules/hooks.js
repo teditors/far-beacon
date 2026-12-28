@@ -12,6 +12,8 @@ const NOTES = [];
 const SKETCHERS = [];
 // ACTIONS: functions (s, site, list) that may push buttons onto the list of actions for where the player stands.
 const ACTIONS = [];
+// LAST_ACTIONS: functions (s, list) => list, run on the finished list of buttons (a shut door's change to a knock).
+const LAST_ACTIONS = [];
 // TALK: { info(s), use(s, option, arg) } for people a piece puts in the world; the first whose info(s) answers speaks.
 const TALK = [];
 // ITEM_HOOKS: functions (s, item, options) that may finish an item genItem has just made.
@@ -65,6 +67,7 @@ export {
   OBJECTIVES,
   COSTS,
   LOOKS,
+  LAST_ACTIONS,
   LEVELS,
   PLACES,
   NOTES,
