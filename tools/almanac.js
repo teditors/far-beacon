@@ -1356,6 +1356,41 @@ section('Sealed doors, and what guardians fear', ['script'], () => {
   );
 });
 
+section('Where the signs and the people meet', ['ties'], () => {
+  const X = C.ties;
+  line(
+    'Made for each world out of who lives in a town and what is cut in the country round it (`rules/ties.js`): up to ' +
+      X.most.town +
+      ' in the town of the story, and one in some of the others. Each is something the townspeople have and cannot read, or know and cannot use.',
+  );
+  line();
+  table(
+    ['What the town says', 'What it is'],
+    [
+      [X.rhyme.talk, 'an evening song that is the answer to a sealed door'],
+      [X.lintel.talk, 'signs over a door; read them to the family'],
+      [
+        X.stone.talk,
+        X.stone.signs +
+          ' signs with their meaning: for a friend, ' +
+          X.stone.price +
+          ' coin, a thing of the old people, or while they sleep',
+      ],
+      [X.grave.talk, 'a grave in the country with the same mark tells where they came from'],
+      [X.halves.talk, 'each knows half of where a hidden place is'],
+    ],
+  );
+  line('Over a door:');
+  line();
+  table(
+    ['Signs', 'Read'],
+    X.lintel.kinds.map((k) => [k.t.join(' '), k.text]),
+  );
+  line('In the old song each picture of a door has another name:');
+  line();
+  table(['Picture', 'In the song'], Object.entries(X.rhyme.words));
+});
+
 section('The people of the towns', ['residents'], () => {
   const X = C.residents,
     kinds = X.trades.concat(X.elders).map((t) => [t.name, t.w || '', t.where, t.signs.join(', '), t.likes.join(', ')]);

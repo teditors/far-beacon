@@ -118,7 +118,7 @@ import { newGame } from './worldgen.js';
 
 import { serialize, deserialize } from './save.js';
 import { SWITCHES, worldNotes } from './hooks.js';
-import { localPos, townArea } from './areas.js';
+import { enterArea, localPos, townArea } from './areas.js';
 import { keyRuin, beastOf } from './quest.js';
 import { yearOf } from './year.js';
 import './pantheon.js';
@@ -222,9 +222,19 @@ import {
   wordOf,
 } from './script.js'; // commission 11: after everything that puts places on the land
 import { beastsOf, guardOf, isOpen as sealOpen, scare, sealHere, takeShaft, trySeal, weakOf } from './carvings.js';
+import { rumour } from './townlife.js';
+import { allTies, bare as stoneBare, copyStone, songOf, tiesIn, tiesOn } from './ties.js';
 import { setTheme, themeById, themeOf, themeRolled, themed } from './theme.js'; // commission 9: words only
 
 const api = {
+  enterArea,
+  rumour,
+  allTies,
+  stoneBare,
+  copyStone,
+  songOf,
+  tiesIn,
+  tiesOn,
   beastsOf,
   guardOf,
   sealOpen,
@@ -566,6 +576,7 @@ const ACTIONS = [
   'liftSlab',
   'trySeal',
   'takeShaft',
+  'copyStone',
   'knock',
   'amends',
   'talkUse',

@@ -1267,6 +1267,11 @@ function openMenu() {
           text: 'Townspeople keep hours. Shops shut in the evening; the inn never does, and you can knock for the elder or the healer. Walk up to anyone awake to talk. Come back, or bring something they like, and they will know you: some can tell you a sign or two, and a friend will find you a bed. What stands in their houses is theirs: the button says who is looking.',
         })
       : null,
+    R.tiesOn(V.S)
+      ? el('p', {
+          text: 'Some townspeople live with the old writing and cannot read it: over a door, on a stone in a back room, in a song, on a family’s own things. Listen to what the town says of them. What they know can help you read, and what you have read can matter a great deal to them.',
+        })
+      : null,
     el('h3', { text: 'Goal' }),
     el('p', {
       text:

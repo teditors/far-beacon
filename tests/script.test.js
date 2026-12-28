@@ -12,55 +12,17 @@ const ids = C.script.words.map((w) => w.id);
 const at = (k) => ({ x: k % 36, y: Math.floor(k / 36) });
 
 /* ---------- what a player could think each sign stands for, from where it was seen ---------- */
+const { shownBy, solve } = require('./reader');
 function evidence(s, area) {
   const out = [];
   for (const m of R.marksIn(s, area)) {
     if (m.kind === 'slab') continue; // found only by reading, or by luck
     for (const l of m.lines) {
-      let shown = null;
-      if (l.scene) {
-        const sc = C.script.scenes.find((x) => x.id === l.scene);
-        shown = sc.t.concat(sc.also || []);
-      } else if (l.name) shown = ['building', 'house', 'door'];
-      else if (l.jars) shown = ['gift'].concat(l.t);
-      else if (l.way)
-        shown = l.t; // (‘road’ or ‘go’ would be on every one of them, and no sign but the way changes)
-      else if (!l.claim && !l.axis && !l.text)
-        shown = { spring: ['water'], well: ['water'], cave: ['cave', 'hill', 'under', 'door'], cache: ['gift', 'stone'] }[m.kind];
-      if (l.t.length === 1 && l.t[0] === 'foul') shown = ['water', 'foul', 'bad'];
-      if (shown) out.push({ t: l.t, shown: new Set(shown), scene: l.scene, place: m.id, m });
+      const shown = shownBy(m.kind, l, l.t);
+      if (shown) out.push({ t: l.t, shown, scene: l.scene, place: m.id, m });
     }
   }
   return out;
-}
-/* Work the signs out: each can be only a word that every place it was met allows, that no other sign has, and whose
-   picture was never shown without it. Counting strokes speak for themselves. */
-function solve(E, L) {
-  const done = {};
-  for (let on = true; on; ) {
-    on = false;
-    const taken = new Set(Object.values(done));
-    for (const id of L.ids) {
-      if (done[id]) continue;
-      if (L.by[id].n && L.by[id].n < 5) {
-        done[id] = id;
-        on = true;
-        break;
-      }
-      const seen = E.filter((e) => e.t.includes(id));
-      if (!seen.length) continue;
-      let can = [...seen[0].shown].filter((w) => !taken.has(w) && seen.every((e) => e.shown.has(w)));
-      can = can.filter((w) => !E.some((e) => e.scene && !e.t.includes(id) && e.t.includes(w)));
-      const p = L.by[id].parts;
-      if (p && p.every((q) => done[q])) can = can.filter((w) => L.by[w].parts); // made of two signs, so not a plain word
-      if (can.length === 1) {
-        done[id] = can[0];
-        on = true;
-        break;
-      }
-    }
-  }
-  return done;
 }
 const tally = { home: 0, all: 0, first: 0, places: 0, far: 0, claims: 0, counted: 0 };
 for (let i = 0; i < N; i++) {

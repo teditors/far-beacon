@@ -17,6 +17,7 @@ const steps = [
   ['theme', 'node', ['tests/theme.test.js']],
   ['script', 'node', ['tests/script.test.js']],
   ['residents', 'node', ['tests/residents.test.js']],
+  ['ties', 'node', ['tests/ties.test.js']],
   ['almanac', 'node', ['tools/almanac.js', '--check']],
 ];
 if (!quick) steps.push(['playtest', 'node', ['tests/playtest.js', '40']], ['browser', 'python3', ['tests/smoke.py']]);

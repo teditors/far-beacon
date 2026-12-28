@@ -90,6 +90,7 @@ const MARKS = new Map();
 /* MARKERS: by the kind of an area, functions (s, rec, map, { list, hidden }) that add what else is cut there (carvings.js:
    to a country's marks once they are made, and to the levels of other places, which have none but these). KEEPERS, by kind
    too: (s, rec, map) => what must be worked out once and kept in the book for that, asked for before anything is made. */
+const MORE_LINES = []; // (s, mark) => lines found on it besides, by whoever looks (ties.js)
 const MARKERS = {},
   KEEPERS = {};
 const theMarks = (s, area) => {
@@ -326,16 +327,20 @@ const markAt = (s, k) => marksIn(s, s.area).find((m) => m.k === k) || null;
 const markHere = (s) => markAt(s, idx(s.player.x, s.player.y));
 const packLine = (l) => {
   const o = { t: l.t.join(' ') };
-  for (const f of ['scene', 'claim', 'axis', 'jars', 'way', 'name', 'who', 'text', 'weak', 'spot', 'site'])
+  for (const f of ['scene', 'claim', 'axis', 'jars', 'way', 'name', 'who', 'text', 'weak', 'spot', 'site', 'grave'])
     if (l[f] !== undefined) o[f] = l[f];
   return o;
 };
 const tokens = (l) => l.t.split(' ');
 // Write a mark down: from then on it can be read anywhere. Returns true if it was new.
 function copy(s, mk) {
-  const b = book(s);
-  if (b.n[mk.id]) return false;
-  b.n[mk.id] = { a: mk.area, k: mk.k, d: mk.kind, l: mk.lines.map(packLine), at: Math.round(s.time) };
+  const b = book(s),
+    lines = mk.lines.concat(...MORE_LINES.map((f) => f(s, mk))).map(packLine),
+    had = b.n[mk.id];
+  // (a stone looked at before may have a line that meant nothing then)
+  if (had && had.l.length >= lines.length) return false;
+  if (had) had.l.push(...lines.slice(had.l.length));
+  else b.n[mk.id] = { a: mk.area, k: mk.k, d: mk.kind, l: lines, at: Math.round(s.time) };
   readNew(s);
   return true;
 }
@@ -471,6 +476,8 @@ const MANY = {
   ruin: '',
   wall: 'Signs are cut in the wall here.',
   seal: 'A shut door of stone, with pictures round it and a line of signs.',
+  lintel: '',
+  two: '',
   gate: 'Round the lock stand small pictures, and over them a line of signs.',
 };
 function noticed(s) {
@@ -525,7 +532,7 @@ function readMarks(s) {
     if (s.over) return true;
     copy(s, mk);
     gainXp(s, 5);
-  }
+  } else copy(s, mk);
   return true;
 }
 function liftSlab(s) {
@@ -561,7 +568,7 @@ ACTIONS.push((s, st, a) => {
   if (s.combat || !scriptOn(s) || s.player.aloft) return;
   const mk = markHere(s);
   if (hiddenHere(s)) a.push({ id: 'liftSlab', label: 'Lift the flat stone', hint: '15 min' });
-  if (mk && (MANY[mk.kind] !== undefined || mk.kind === 'picture' || mk.kind === 'stone'))
+  if (mk && mk.kind !== 'two' && (MANY[mk.kind] !== undefined || mk.kind === 'picture' || mk.kind === 'stone'))
     a.push({
       id: 'readMarks',
       label:
@@ -570,6 +577,7 @@ ACTIONS.push((s, st, a) => {
           wall: 'Look at the carvings',
           seal: 'Look at the sealed door',
           gate: 'Look at the signs on the door',
+          lintel: 'Look at the signs over the door',
         }[mk.kind] || 'Look at the stone',
       hint: peek(s).n[mk.id] ? 'in your notebook' : '15 min',
     });
@@ -613,6 +621,8 @@ function whereMet(s, note, l) {
       seal: 'On a sealed door',
       gate: 'On the door of the locked place',
       inner: 'In a room behind a sealed door',
+      lintel: 'Over a family’s door',
+      two: 'On a stone in two tongues',
     }[note.d] || 'On a stone'
   );
 }
@@ -634,6 +644,8 @@ function inLine(s, note) {
 }
 
 export {
+  MORE_LINES,
+  onMap as showPlace,
   KEEPERS,
   MARKERS,
   agree,

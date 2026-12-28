@@ -370,6 +370,9 @@ function maintain(s, stats) {
   }
   if (R.weight(s) > R.carryCap(s)) p.water = Math.max(0, p.water - (R.weight(s) - R.carryCap(s)) - 0.1);
 }
+// READ=1: a bot that also reads. It looks at the carvings near its way, works out what it can from them, opens the doors it
+// can read and uses what is written about guardians. It never goes far for any of it.
+const READ = process.env.READ ? require('./reader') : null;
 function fight(s, stats) {
   let g = 0;
   while (s.combat && !s.over && g++ < 80) {
@@ -396,6 +399,13 @@ function fight(s, stats) {
       const mv = R.actions(s).find((x) => x.id === 'classMove' && x.arg !== 'vanish');
       if (mv && p.stamina > 30 && R.classMove(s, mv.arg)) continue;
     } // a class's own fight move, when it can afford one
+    if (READ && !s.combat.scared) {
+      const w = R.actions(s).find((x) => x.id === 'scare');
+      if (w && R.scare(s, w.arg)) {
+        stats.scared = (stats.scared || 0) + 1;
+        continue;
+      }
+    }
     if (a.includes('firebolt') && p.mana >= 2) R.firebolt(s);
     else if (a.includes('smite') && p.mana >= 2) R.smite(s);
     else if (a.includes('power') && p.stamina > 30) R.power(s);
@@ -809,6 +819,18 @@ function play(seed) {
         }
       }
     }
+    if (
+      READ &&
+      !R.aloft(s) &&
+      p.water > R.waterCap(s) * 0.5 &&
+      !stats.wg &&
+      !stats.refill &&
+      !s.weather.storm &&
+      p.stamina > 30
+    ) {
+      if (READ.here(s, stats)) continue;
+      t = READ.detour(s, stats, +process.env.READ > 1 ? +process.env.READ : 4) || t;
+    }
     // near the walled town a greedy walk gets caught on the wall, so there the bot plans its way round
     const tr = R.townInRegion(s, s.area),
       nearTown = !!tr && Math.max(Math.abs(p.x - tr.x), Math.abs(p.y - tr.y)) <= 5;
@@ -906,6 +928,19 @@ console.log(
     .map((r) => r.seed + ' ' + r.lastGoal)
     .join(' | '),
 );
+if (READ) {
+  const sum = (k) => res.reduce((a, r) => a + (r[k] || 0), 0);
+  console.log(
+    'read: copied',
+    sum('copied'),
+    ' stones lifted',
+    sum('slabs'),
+    ' doors opened',
+    sum('doors'),
+    ' guardians scared',
+    sum('scared'),
+  );
+}
 console.log('noLight runs', res.filter((r) => r.noLight).length);
 // DEATHS=1 lists every world's deaths: where each traveller was going, and what killed them
 if (process.env.DEATHS)

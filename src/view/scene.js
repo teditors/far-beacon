@@ -1199,7 +1199,7 @@ function drawArea(id, kind, nb, L) {
     drawPeople(dynGroup, id, ts, at, blob, climateOf(R.biomeOf(V.S)), cap, P);
   }
   // the stones their signs are cut in (C11)
-  if (!nb && (!indoor || kind === 'vault')) {
+  if (!nb) {
     const sg = stonesGroup(V.S, id, at, [FR.x, FR.y, FR.z, V.shift ? V.shift.x + ',' + V.shift.z : ''].join(), ts);
     if (sg) dynGroup.add(sg);
   }

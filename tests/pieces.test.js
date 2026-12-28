@@ -16,7 +16,7 @@ const findSeed = (fn, from = 1) => {
 // are the ones listed.
 {
   need(
-    R.SWITCHES.map(([id]) => id).join() === 'script,residents,crime,felineroll',
+    R.SWITCHES.map(([id]) => id).join() === 'script,residents,crime,ties,felineroll',
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
   const all = { year: true, plots: true, weather: true, thirst: true, interiors: true, felineroll: true },

@@ -221,6 +221,10 @@ chance. The rules only say which theme a world wears and turn text into it; the 
   kept, so that a line does not change when a beast dies. A mark with a `door` is a sealed door: `sealHere`, `trySeal`,
   `takeShaft`; opened ones are in `s.script.o`. `weakOf(s, species)` is what a species fears; `scare` uses it in a fight,
   offered only for lines the traveller has copied. `LORE` (hooks.js) is what an elder who keeps the old lore says.
+- **Where the two meet** (`rules/ties.js`, content `content/ties.js`): `tiesIn(s, town)` makes a town's few out of who lives
+  there and what is really cut round it, from a stream of its own; `USE[kind]` is what happens when you talk of it, through
+  `TALK_MORE`. Kept: `s.ties[id]`, a few flags each. `MORE_LINES` (script.js) adds a line to a stone that already stands,
+  worked out when it is looked at, because a town is made after the marks of its country.
 - **People at home** (`rules/residents.js`, content `content/residents.js`, drawn by `view/residents.js`): `peopleOf(s,
   town)` is who lives there, `whereIs(s, person, time)` where they are and in what pose. Both are functions of the seed
   and the time: nothing runs while you are away. `peopleIn(s, area)` is what the view draws. `doorNow` and `knock` are

@@ -7,6 +7,119 @@
            The view picks one (view/catpov.js); the rules never see them. */
 export default {
   lines: [
+    // where the scratches and the townspeople meet (C11)
+    [
+      '(.+) looks into the fire and sings it low: "(.+)" Then: "My grandmother had it from hers\\. It goes with the shut door in the (.+), (.+) of the town\\."(.*)',
+      '$1 stares at the fire, then yowls, low: "$2" Then: "My grandmother had it from hers. It goes with the SHUT DOOR in the $3, $4 of the town."$5',
+    ],
+    [
+      '"That one\\? It is an evening song\\. Come when the lamps are lit\\."',
+      '"That one? It is for yowling at night. Come back when somebody is trying to sleep."',
+    ],
+    [
+      '"(.*)Old (.+) sings a thing of an evening\\. Something about touching this and then that\\. Nobody knows what it is for\\."',
+      '"$1Old $2 yowls a thing of an evening. Something about batting this and then that. Nobody knows what it is for."',
+    ],
+    [
+      '"It was there when my great-grandfather came\\. Nobody has ever been able to read it\\."',
+      '"It was there when my great-grandfather was carried in by the scruff. We sharpen beside it, never on it."',
+    ],
+    [
+      '"We whitewash round it\\. It would be bad luck to whitewash over it\\."',
+      '"I rub my cheek on it every morning. I could not tell you why."',
+    ],
+    [
+      '"My mother said it is a blessing\\. Her mother said it is a curse\\. That is all I know\\."',
+      '"My mother said it is a blessing. Her mother said it is about fish. That is all I know."',
+    ],
+    [
+      '"(.*)There is old writing over (.+)’s door\\. They would give a good deal to know what it says\\."',
+      '"$1There are old scratches over $2’s door. They would give a whole tin to know what it says."',
+    ],
+    [
+      '“(.+)” (.+) looks at you, then at the doorstep, then fetches a bar\\. Under the step is a pot\\. They count it out on the table and push a third of it across to you: (.+) coin, and (.+)\\.',
+      '“$1” $2 looks at you, then at the doorstep, and digs like it is a flowerbed. Under the step is a pot. They bat a third of it across the table to you, one by one: $3 shinies, and $4.',
+    ],
+    [
+      '“(.+)” (.+) has the floor up before you have finished\\. .+',
+      '“$1” $2 has the floor up before you have finished. An hour later there is a wet black hole, and then the whole street is sitting round it, dabbing. You drink first. Nobody falls in. Nobody admits to falling in.',
+    ],
+    [
+      '“(.+)” "Keepers," says (.+)\\. "We were the keepers\\." .+',
+      '“$1” "Keepers," says $2. "We were the keepers. We guarded the door. I KNEW I was guarding something." They show you marks their mother used to knead into the blanket, and never explained.',
+    ],
+    [
+      '"Who told you about that\\?" A pause\\. "It is not a thing I show\\. .+',
+      '"Who told you about that?" Washing. More washing. "I do not show it. Half is their scratches and half is ours. It cost my father a whole windowsill."',
+    ],
+    [
+      '"You, yes\\. It is in the back room\\. Take your time\\."(.*)',
+      '"You, yes. It is in the back room. I shall sit on it a moment first. There."$1',
+    ],
+    [
+      '(.+) puts the coin away before saying, "The back room\\. Do not touch it\\."',
+      '$1 sits on the shinies before saying, "The back room. No sharpening."',
+    ],
+    [
+      '(.+) turns it to the light for a long while\\. "Theirs," they say\\. "Go on through\\. Look as long as you like\\."',
+      '$1 sniffs it from every side for a long while. "Theirs," they say. "Go on through. Stare as long as you like."',
+    ],
+    [
+      '(.+) steps between you and the stone\\. "Not that\\. That is not for visitors\\."',
+      '$1 sits down in front of the stone, very wide. "Not that. That is not for visitors."',
+    ],
+    [
+      'An iron shutter is over the stone, and it is locked\\. (.+) will have the key\\.',
+      'An iron shutter is over the stone. Shut. You put a paw under it as far as the elbow. $1 will have the key.',
+    ],
+    [
+      'The key rings against its nail\\. "Out," says (.+), sitting up\\. "Out of my house\\."',
+      'The key goes TING, and $1 is awake and arched like a bridge. "Out. Out of my house."',
+    ],
+    [
+      'The same words twice, in their writing and in ours\\. You copy them down\\.(.*)',
+      'The same words twice, in their scratches and in ours. You copy them down, and only sit on the page once.$1',
+    ],
+    [
+      '"(.*)(\\b\\S+) has a stone with two kinds of writing on it, in the back room\\. Ask to see it and they change the subject\\."',
+      '"$1$2 has a stone with two kinds of scratches on it, in the back room. Ask to see it and they start washing."',
+    ],
+    [
+      '"That is our mark\\. We put it on the bread, .+" "My uncle said (.+)"',
+      '"That is our mark. We knead it into the bread and the blanket and, once, the dog. I could not tell you why." "My uncle said $1"',
+    ],
+    [
+      '"It is just our mark\\. .+" "My uncle said (.+)"',
+      '"It is just our mark. I rub it on everything. Nobody else smells of that one." "My uncle said $1"',
+    ],
+    [
+      '(.+) asks you to say it again\\. Then they call the rest of the house in, and you say it a third time\\. "(.+)," says .+\\. "So that is what it means\\." By evening the whole of (.+) knows .+(The place is on your map\\.)',
+      '$1 asks you to say it again. Then they call the rest of the litter in, and you say it a third time. "$2," says $1. "So that is what it means." They bump your forehead, one after another. By evening the whole of $3 knows whose kittens they are, and who read it to them. "They will have buried something there. Dig." $4',
+    ],
+    [
+      '"(.*)(\\b\\S+)’s people put the same two signs on everything\\. Ask them why and they shrug\\."',
+      '"$1$2’s litter rub the same two signs on everything. Ask them why and they look at the wall."',
+    ],
+    [
+      '"(.+)\\? We do not speak\\. (.+) years now\\. It was over (.+)\\."',
+      '"$1? We hiss. $2 years now. It was over $3. And a sunbeam."',
+    ],
+    [
+      '"We found something once, (.+) and I, before all that\\. A flat stone with a sign on it\\. It was near the (.+) that is (.+) of the town\\. .+"(.*)',
+      '"We found something once, $1 and I, when we still shared a box. A flat stone with a scratch on it. It was near the $2 that is $3 of the town. Where, exactly, $1 would remember. I will not be asking."$4',
+    ],
+    [
+      '"There was a flat stone, yes, with a sign on it\\. Under (.+), (.+) of the door of some old ([^.]+)\\. Which one, only (.+) could tell you, and .+ can keep it\\."(.*)',
+      '"There was a flat stone, yes. I sat on it. Under $1, $2 of the door of some old $3. Which one, only $4 could tell you, and $4 can choke on it like a hairball."$5',
+    ],
+    [
+      '(.+) says nothing for a while\\. "(.+) said that\\?" They get their coat\\. .+',
+      '$1 says nothing for a while. "$2 said that?" They go out by the window. When you next look they are sitting in the street, exactly four feet apart, not looking at each other. By dark it is two feet.',
+    ],
+    [
+      '"(.*)(\\b\\S+) and (\\S+) have not spoken for (.+) years\\. They used to go out to the ruins together, those two\\."',
+      '"$1$2 and $3 have not touched noses for $4 years. They used to go out to the ruins together, those two."',
+    ],
     // doors that open to a reader, and what a guardian fears (C11): the lost cats left scratches on everything
     [
       'The three stones sink, and the door swings in on its own weight\\. (.+)',

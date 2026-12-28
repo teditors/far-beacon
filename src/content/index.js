@@ -44,6 +44,7 @@ import music from './music.js';
 import things from './things.js';
 import rooms from './rooms.js';
 import carvings from './carvings.js';
+import ties from './ties.js';
 import script from './script.js';
 import residents from './residents.js';
 import feline from './feline.js';
@@ -94,6 +95,7 @@ export const CONTENT = Object.assign(
   things,
   rooms,
   carvings,
+  ties,
   script,
   residents,
   feline,

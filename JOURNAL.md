@@ -5,14 +5,10 @@ people at home in the towns with days of their own, and the two meeting. Pieces,
 
 ## Where this stands, and what comes next
 
-Done: the thin slice (C11.1 signs, C11.2 people), theft (C11.3) and more to read (C11.4). Everything is in the game together
-and pushed. Next, a piece at a time, each with its tests:
+Done: signs (C11.1), people (C11.2), theft (C11.3), more to read (C11.4) and where the signs and the people meet (C11.5).
+Everything is in the game together and pushed. Next:
 
-1. **Where the two meet** (a switch of its own, say `ties`): made from parts, two or three a world. The stone in two scripts
-   in a rich house's private room; an old woman's evening rhyme that is the order of a sealed door's signs; a fisher's door
-   carving nobody there can read; a grave that tells a family where it came from; two people who each know half and do not
-   speak. What there is to hang them on: `peopleOf`, `trustOf`, `TALK_MORE`, `marksIn`, `s.folk`, `eyesOn`.
-2. **To finish**: a bot that reads (does it pay?); `tools/look.py` pictures for `docs/look/`; the summary the brief asks for,
+1. **To finish**: a bot that reads (does it pay?); `tools/look.py` pictures for `docs/look/`; the summary the brief asks for,
    with one world's script worked out step by step; a CHANGELOG row.
 
 Measured so far, against v0.21 on the same machine:
@@ -21,6 +17,41 @@ Measured so far, against v0.21 on the same machine:
 - The bot's wins of 150 worlds, v0.21 and then now: 30 and 31 (`OFF=5`), 23 and 15 (`OFF=1005`), 18 and 16 (`OFF=5005`). All
   over 8%. The middle set is lower: with `NO=residents` it won 25, but making the bot wait for a shut shop changed nothing,
   and a fourth set (`OFF=9005`, before theft) was 26 and 26. Probably chance; measure it again after the next piece.
+
+## C11.5 Where the signs and the people meet
+
+**What it is.** The townspeople live with the old writing and cannot read it. What they have can teach you, and what you have
+learnt can matter to them. A world's first town has two of these, other towns one or none.
+
+**In play.** You hear of them as town talk ("Bree and Primula have not spoken for four years").
+- **The old song.** Somebody old sings of an evening: "First touch the box that eats a family at night; then touch the one who
+  does not knock..." It is the answer to a sealed door, by riddle, for somebody who cannot read a sign of it yet.
+- **Over the door.** Signs over a family's door that nobody there can read. Copy them, work them out, and tell the family:
+  there is a pot under the step, or water under the house, or they were keepers.
+- **The stone in two tongues**, in a back room, behind an iron shutter: eight signs with their meaning. Its owner will not
+  show it to a stranger. Be a friend, pay 25 coin, give them a thing of the old people, or come at night while they sleep
+  with the key by the bed. It may ring on its nail.
+- **The mark of the house.** A family puts two signs on everything and does not know why. A stone in the country has the same
+  two. Read it, and you can tell them which ruin their people came from. The whole town hears of it, and something was left
+  for them there.
+- **Two who do not speak.** Each knows half of where a hidden place is and will not ask the other. Hear both and you have it.
+  Then you can carry word between them.
+
+**Choices made.**
+- Everything is made from what is really there: the song from a door's own answer, the grave from a ruin on the map, the two
+  halves from a hidden place. So nothing can be told that is not so.
+- By day the shutter keeps the stone, because most back rooms are empty then and it would have been free for the taking.
+- They are not needed for anything, and none can be lost for good. An owner you woke can still be asked.
+
+**Checked** (`tests/ties.test.js`, the first town of 52 worlds): each kind is played to its end from what is said and read: the
+song opens its door, the grave's way leads to a ruin, one half is never enough, nobody is told what has not been read, the
+stone is copied only while its owners sleep.
+
+**Switch.** `ties`. It needs `script` and `residents`. Off, the towns are as they were.
+
+**Where.** `content/ties.js`, `rules/ties.js`; the board over a door, the stone and its shutter in `view/script.js`.
+
+**Verdict.** The mark of the house is the best thing in the commission: a long walk to say one sentence to somebody.
 
 ## C11.4 More to read
 
@@ -52,7 +83,7 @@ Measured so far, against v0.21 on the same machine:
 **Checked** (`tests/script.test.js`, 50 worlds with every level built): 808 doors each ask for what they open to, 653 lines on
 guardians and 1,150 ways on are all true, and one can climb out again from the bottom of a straight stair.
 
-**Switch.** `script`. Off, none of this is there and the elder tells everything as before.
+**Commit** `f5082dc`. **Switch.** `script`. Off, none of this is there and the elder tells everything as before.
 
 **Where.** `content/carvings.js`, `rules/carvings.js`, the door in `view/script.js`.
 
