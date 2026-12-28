@@ -15,7 +15,7 @@ decisions; a journey that changes. Under way, one piece at a time; pieces, newes
 
 ## C12.6 The great beasts, and people who mean you harm
 
-Commit: `PENDING`. Switch: `great`. Pictures: `great-beast.jpg`, `leader.jpg`, `brigand-kneels.jpg`, `below.jpg` in `docs/look/c12/`.
+Commit: `8a9460b`. Switch: `great`. Pictures: `great-beast.jpg`, `leader.jpg`, `brigand-kneels.jpg`, `below.jpg` in `docs/look/c12/`.
 Its menus: "The great ones, and people who mean you harm" in the Almanac.
 
 **What it changes in play**
