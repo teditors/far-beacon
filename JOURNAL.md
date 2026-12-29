@@ -22,7 +22,8 @@ Towns belong to peoples now. You can tell whose a town is from its skyline, what
 | C14.10 | Super Feline Mode on every people, wayfarers, How to play | the same | `7a4821c` |
 | C14.11 | the naming test and what it changed | the same | `7fe1c92` |
 | C14.12 | no more freeze at every step in a town (after Andrew's first report) | none | `19e6849` |
-| C14.13 | what is behind you is not drawn | none | the commit after it |
+| C14.13 | what is behind you is not drawn | none | `e0e62d7` |
+| C14.14 | surfaces no longer flicker | none | the commit after it |
 
 **Measured**, v0.25 and now, drawn in software here. *High can only be measured on the phone: Andrew's first report is in C14.12.*
 
@@ -50,6 +51,35 @@ are nearer 1600 than 1500. Shadows do not sway with the trees.
 3. The town plan is still one for all. The bones could say how wide a street is, and where the great building stands.
 4. `odd` in the frame is a list of special cases (`lean`, `plain`, `town`); with four more peoples it wants to be parts one can put together.
 5. *Condition* is in the frame and has one value. The ground for it is ready: `fixes.js` and `lands.js` already change a finished town from outside.
+
+---
+
+## C14.14 Surfaces that flickered
+
+**Andrew, on C14.12**: "Walking in towns isn't choppy anymore. Some surfaces seem to flicker."
+
+**What it was.** Where two faces of different colours lie in exactly one plane, the graphics chip cannot tell which is in front, and the answer changes as one walks: the underside of the Afronauts' upper decks, the tops of their
+drums, beams let into walls. `tools/fighting.py` counts such faces in a town. Before, over a thousand square metres of them in some towns, most of it hidden between storeys. Each part of a town is now a hair larger or smaller
+than its neighbours (up to a centimetre), so there is always one in front. What lies on the ground was layered by hand and is left alone. What the tool still finds is mostly inside walls and under snow.
+
+**His two reports on C14.12** (High; the second in brackets where it differs by more than a little):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 33.3 | 92 | 2% | 31.8 (29.3) | 228 | 2.41M |
+| Forest, morning | 16.7 | 25.1 | 67 | 1% | 29.4 (31.9) | 244 | 2.91M |
+| Evening, far sight | 16.7 | 16.8 | 42 | 0% | 31.0 | 275 | 2.90M |
+| Storm | 16.7 | 33.4 | 208 | 3% | 31.0 | 252 | 1.98M |
+| Town, day | 16.7 | 33.2 | 150 | 3% | 39.0 (34.5) | 312 | 3.81M |
+| Town, night | 25.0 | 33.3 | 92 | 1% | 42.9 | 383 | 4.42M |
+| Town, on foot | 16.7 | 50.0 | 125 | 5% | 38.2 | 379 | 4.15M |
+| A room | 16.7 | 16.8 | 17 | 0% | 26.4 | 121 | 965k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 18.8 | 64 | 225k |
+
+Page to first picture 2.6 s and 2.1 s; heap 1144 MB. The same thing measured twice differs by up to 4 ms, so a smaller gain than that proves nothing.
+
+**The old page in the phone.** He chose the new build and got the one before: the list of builds was fresh, the game itself came out of the browser's store. The list's links now name the commit, so that this cannot happen
+(`tools/site.sh`; it is `main` that publishes, so only once this is merged).
 
 ---
 

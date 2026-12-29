@@ -75,12 +75,42 @@ function warped(fn, run) {
     warp = null;
   }
 }
+/* In a town thousands of parts meet, and where two faces lie in exactly one plane the graphics chip cannot tell which is in
+   front: they flicker as one walks. So each part of a town's kits is grown by a hair of its own, up to a centimetre, no two of
+   twenty-one alike and those that follow each other well apart (tools/fighting.py looks for what is left). */
+let nth = 0;
+function hair(g) {
+  const p = g.attributes.position.array,
+    n = g.attributes.normal && g.attributes.normal.array,
+    e = ((nth++ * 5) % 21) * 0.0005;
+  if (!e) return;
+  let top = -Infinity;
+  for (let i = 1; i < p.length; i += 3) top = Math.max(top, p[i]);
+  if (top < 0.4) return; // what lies on the ground is laid in thin layers by hand, and stays so
+  let sheet = !!n;
+  for (let i = 3; sheet && i < n.length; i += 3) sheet = n[i] * n[0] + n[i + 1] * n[1] + n[i + 2] * n[2] > 0.999;
+  for (let k = 0; k < 3; k++) {
+    if (sheet) {
+      // a sheet has no thickness to grow: it is moved the way it faces
+      const l = Math.hypot(n[0], n[1], n[2]) || 1;
+      for (let i = k; i < p.length; i += 3) p[i] += (n[k] / l) * e;
+      continue;
+    }
+    let lo = Infinity,
+      hi = -Infinity;
+    for (let i = k; i < p.length; i += 3) (lo = Math.min(lo, p[i])), (hi = Math.max(hi, p[i]));
+    const half = (hi - lo) / 2,
+      mid = lo + half;
+    if (half > 0.001) for (let i = k; i < p.length; i += 3) p[i] = mid + (p[i] - mid) * (1 + e / half);
+  }
+}
 /* A model being put together. add(geometry, colour, place, opts) puts in one part: opts.flat gives it cut faces,
    opts.shade(y) darkens it by height (for a crown darker underneath), opts.jitter gives each part (each face, if cut) a
    tone of its own, opts.round lights a blob as the ball it stands for, opts.gloss (0 to 1) gives it a drawn highlight, opts.ink: 0
    leaves it without a line round it, opts.edge: 0 without inner lines. build() gives one non-indexed BufferGeometry
    with position, normal, colour, uv and edge. Shapes with more form than these: shape.js. */
-function kit() {
+// apart: for a town's kits (hair, above)
+function kit(apart) {
   const parts = [];
   let anyBone = false,
     anyBend = false,
@@ -117,6 +147,7 @@ function kit() {
       }
       g.applyMatrix4(placeMatrix(place));
       if (warp) warp(g.attributes.position.array);
+      if (apart) hair(g);
       if (opts.flat || !g.attributes.normal) g.computeVertexNormals();
       if (opts.flat) {
         // one normal per face

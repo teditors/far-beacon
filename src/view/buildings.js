@@ -274,7 +274,7 @@ function switchKit(table, cur) {
   const self = {
     cur,
     add(...a) {
-      (table[self.cur] = table[self.cur] || kit()).add(...a);
+      (table[self.cur] = table[self.cur] || kit(true)).add(...a);
       return self;
     },
   };
@@ -336,27 +336,27 @@ function twoKits(main, slight) {
 function kits(st) {
   const walls = {},
     roofs = {},
-    decal = kit(),
-    two = () => (st.folk ? twoKits(kit(), kit()) : kit());
+    decal = kit(true),
+    two = () => (st.folk ? twoKits(kit(true), kit(true)) : kit(true));
   return {
     decal,
-    ground: kit(),
-    cobble: kit(),
-    pave: kit(), // slabs of stone underfoot: put in what lies on top first, so that nothing under it is painted twice
+    ground: kit(true),
+    cobble: kit(true),
+    pave: kit(true), // slabs of stone underfoot: put in what lies on top first, so that nothing under it is painted twice
     walls,
     roofs,
     wall: switchKit(walls, st.walls + ':0'),
     roof: switchKit(roofs, st.roofTex + ':0'),
     wood: two(),
     stone: two(),
-    cloth: kit(),
-    plain: st.folk ? paintKit(two(), decal) : kit(), // flat colour: paint, iron, snow, flowers, fruit
-    glass: kit(), // window panes
-    glow: kit(), // flames and lanterns
+    cloth: kit(true),
+    plain: st.folk ? paintKit(two(), decal) : kit(true), // flat colour: paint, iron, snow, flowers, fruit
+    glass: kit(true), // window panes
+    glow: kit(true), // flames and lanterns
     chrome: two(), // polished metal
-    neon: kit(), // edges that are dark by day and alight at night
+    neon: kit(true), // edges that are dark by day and alight at night
     clocks: [], // { x, y, z, ry, s }: clock faces, whose hands show the hour (setClocks)
-    cats: kit(), // C9: cats on the roofs, in their own colours
+    cats: kit(true), // C9: cats on the roofs, in their own colours
     lamps: [],
     smoke: [],
     signs: [], // { id, at }: the signs over doors (houseparts.js signOf)
