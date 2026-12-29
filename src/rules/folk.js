@@ -6,7 +6,7 @@
    In new worlds a town's race is one of those the world offers, and one whose culture would live in that land (SETTLERS).
    In old ones the race stays, and a culture that would never live there gives way to another of the world's. */
 import { C, byId, on, say, stream } from './core.js';
-import { HABITS, NOTES, SETTLERS, SKETCHERS, STRANGERS, SWITCHES, TALK_MORE } from './hooks.js';
+import { FOLK_MORE, HABITS, NOTES, SETTLERS, SKETCHERS, STRANGERS, SWITCHES, TALK_MORE } from './hooks.js';
 import { allTowns, curTown, inTown, regionId, townArea, townById, withTown } from './areas.js';
 import { offerOf } from './roster.js';
 import { ensureBiomes } from './biomegen.js';
@@ -95,9 +95,10 @@ const mixOf = (a, b) => ({ bones: a, skin: b, body: b, habits: a });
 const pure = (id) => ({ bones: id, skin: id, body: id, habits: id });
 function raceFolk(s, raceId) {
   const forced = String((s.gen || {}).folk || '').split('*'); // 'burghers*afronauts': that mix, for Tinker
-  if (forced.length === 2 && culture(forced[0]) && culture(forced[1])) return mixOf(forced[0], forced[1]);
+  if (forced.length === 2 && culture(forced[0]) && culture(forced[1]))
+    return s.gen.how && s.gen.how !== 'marriage' ? pure(forced[0]) : mixOf(forced[0], forced[1]); // (meeting.js has the others)
   const [a, b] = raceCultures(s, raceId);
-  if (!b || !mixable(a, b)) return pure(a);
+  if (!b || a === b || !(s.world.mixed || mixable(a, b))) return pure(a); // (any two may marry, in a world made since commission 15)
   return stream(s.seed, 'folk:race:' + raceId)() < 0.5 ? mixOf(a, b) : mixOf(b, a);
 }
 const cans = (parts, land) => Math.min(...[parts.bones, parts.skin].map((id) => fits(culture(id), land)));
@@ -123,7 +124,7 @@ function folkAt(s, t) {
   const { bones, skin } = parts,
     mixed = bones !== skin,
     own = W.of[bones];
-  return {
+  const f = {
     parts,
     mixed,
     id: mixed ? bones + '*' + skin : bones,
@@ -135,6 +136,8 @@ function folkAt(s, t) {
     near: nearOf(W, parts), // the other peoples of this world: what the finders have to build with
     tiles: t.tiles || 0, // the pieces the player has added to the curve-builders' bench
   };
+  for (const more of FOLK_MORE) more(s, t, f, W); // how two peoples met there (meeting.js)
+  return f;
 }
 // The people of the open land of a biome (its hamlets): the culture of this world that is most at home there.
 function folkOfLand(s, biome) {
@@ -182,7 +185,7 @@ SETTLERS.push((s, t) => {
     many = (id) => has.filter((q) => q === id).length,
     w = offer.map((q) => {
       const p = raceFolk(s, q.id);
-      return (cans(p, land) ** 2 * (q.hybrid ? 0.5 : 1)) / (1 + many(p.bones));
+      return (cans(p, land) ** 2 * (q.hybrid ? (s.world.mixed ? C.mixing.hybrids : 0.5) : 1)) / (1 + many(p.bones));
     }),
     all = w.reduce((a, b) => a + b, 0);
   if (!all) {
@@ -228,7 +231,11 @@ function tellOf(s, t) {
     'These are ' +
     f.name +
     '. ' +
-    (f.mixed ? c.seen + '; and yet: ' + skin.seen.charAt(0).toLowerCase() + skin.seen.slice(1) + '. ' : seenOf(f) + '. ') +
+    (f.how
+      ? culture(f.how === 'ruins' ? f.two.id : f.parts.bones).seen + '. ' + f.seen + ' '
+      : f.mixed
+        ? c.seen + '; and yet: ' + skin.seen.charAt(0).toLowerCase() + skin.seen.slice(1) + '. '
+        : seenOf(f) + '. ') +
     c.manner +
     ' ' +
     (f.odd ? f.odd.seen : c.does)
@@ -268,7 +275,9 @@ TALK_MORE.push({
     if (id !== 'askWays') return null;
     const f = folkAt(s, townById(s, p.town)),
       list = f.odd ? f.odd.says : culture(f.parts.habits).talk,
-      day = Math.floor((s.time + 360) / 1440);
+      day = Math.floor((s.time + 360) / 1440),
+      met = f.how && f.says(p, day);
+    if (met) return met;
     return filled(s, list[(p.seed + day) % list.length]);
   },
 });
@@ -347,7 +356,10 @@ NOTES.push((s) =>
     .map((t) => ({ label: folkAt(s, t).name.replace(/^t/, 'T') + ' of ' + t.name, text: tellOf(s, t) })),
 );
 
+const cultureFits = (id, land) => fits(culture(id), land);
 export {
+  cultureFits,
+  townLand,
   clockSays,
   dayCount,
   houseDay,

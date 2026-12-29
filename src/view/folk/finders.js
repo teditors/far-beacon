@@ -38,7 +38,8 @@ function flags(B, x0, y0, z0, x1, y1, z1, n, k, big) {
     sag = Math.hypot(l, y1 - y0) * 0.1;
   if (B.lite) n = Math.ceil(n / 2);
   const p = (t) => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - sag * 4 * t * (1 - t), z0 + (z1 - z0) * t];
-  for (let i = 0; i < 3; i++) stick(B, B.K.plain, '#7a6a58', ...p(i / 3), ...p((i + 1) / 3), 0.024);
+  const m = B.lite ? 3 : Math.max(3, Math.ceil(n / 2));
+  for (let i = 0; i < m; i++) stick(B, B.K.plain, '#7a6a58', ...p(i / m), ...p((i + 1) / m), 0.024);
   for (let i = 0; i < n; i++) {
     const [x, y, z] = p((i + 0.5) / n),
       w = (big || 1) * (0.42 + (((i + k) * 7) % 3) * 0.07),

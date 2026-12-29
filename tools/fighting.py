@@ -1,11 +1,11 @@
 # Surfaces that fight: two faces in the same plane, turned the same way, over the same spot, in different colours. The
 # graphics chip cannot tell which is in front, so they flicker as one walks. Looks through the towns of each people.
-# Usage: python3 tools/fighting.py [peoples] [lands] [quality]    e.g. python3 tools/fighting.py afronauts,burghers hot,cold high
+# Usage: python3 tools/fighting.py [peoples] [lands] [quality]    e.g. python3 tools/fighting.py 'afronauts,burghers*domes=ruins' hot,cold high
 import asyncio, os, sys
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 arg = lambda i, d: (sys.argv[i] if len(sys.argv) > i else d).split(',')
-FIND = r"""async ([folk, land, q]) => { const g = window.__g; g.autoQuality(false); g.setQuality(q); g.newWorld(2, { folk, land, palette: 'earth' }); document.querySelectorAll('#modal-close').forEach((b) => b.click());
+FIND = r"""async ([folk, land, q]) => { const g = window.__g; g.autoQuality(false); g.setQuality(q); g.newWorld(2, { folk: folk.split('=')[0], how: folk.split('=')[1] || '', land, palette: 'earth' }); document.querySelectorAll('#modal-close').forEach((b) => b.click());
   const S = g.S; Rules.setTheme(S, null); Rules.setGodMode(S, true); Rules.jumpTo(S, 'town:town'); g.refresh(); g.buildStatic();
   let town = null; g.scene.traverse((o) => { if (o.userData.townGroup && !town) town = o; }); town.updateMatrixWorld(true); const inv = town.matrixWorld.clone().invert();
   const GAP = 0.0004, planes = new Map(), T = [];
@@ -26,7 +26,8 @@ FIND = r"""async ([folk, land, q]) => { const g = window.__g; g.autoQuality(fals
       if (a.map === b.map && Math.hypot(a.c[0]-b.c[0], a.c[1]-b.c[1], a.c[2]-b.c[2]) < 0.09) continue; const k = Math.min(a.id, b.id) + ',' + Math.max(a.id, b.id); if (seen.has(k)) continue; seen.add(k);
       // how much of the smaller lies in the other: a few points of it asked
       const [s, o] = a.area < b.area ? [a, b] : [b, a]; let hit = 0, all = 0; for (let u = 1; u < 7; u++) for (let v = 1; v < 7 - u + 1; v++) { const f = u / 8, h = v / 8, e = 1 - f - h; all++; if (within(s.q[0][0]*f+s.q[1][0]*h+s.q[2][0]*e, s.q[0][1]*f+s.q[1][1]*h+s.q[2][1]*e, o.q)) hit++; }
-      const area = s.area * hit / all; if (area < 0.02) continue; const col = [hex(s.c), hex(o.c)].sort().join(' '), way = Math.abs(s.n[1]) > 0.9 ? (s.n[1] > 0 ? 'top' : 'underside') : Math.abs(s.n[1]) > 0.2 ? 'slope' : 'side', key = way + ' at ' + s.p[0][1].toFixed(1) + ' m  ' + col, r = found.get(key) || { key, area: 0, n: 0, at: s.p[0].map((v) => +v.toFixed(2)) }; r.area += area; r.n++; found.set(key, r); } }
+      const area = s.area * hit / all; if (area < 0.02) continue; const rim = [0, 2].some((k) => Math.abs(s.n[k]) > 0.9 && Math.abs(s.p[0][k]) > 69.5) && Math.max(...s.p.map((v) => v[1])) < 0.4; if (rim) continue; // (the paving's edge, where the town ends: in the ground)
+      const col = [hex(s.c), hex(o.c)].sort().join(' '), way = Math.abs(s.n[1]) > 0.9 ? (s.n[1] > 0 ? 'top' : 'underside') : Math.abs(s.n[1]) > 0.2 ? 'slope' : 'side', key = way + ' at ' + s.p[0][1].toFixed(1) + ' m  ' + col, r = found.get(key) || { key, area: 0, n: 0, at: s.p[0].map((v) => +v.toFixed(2)) }; r.area += area; r.n++; found.set(key, r); } }
   return { looked: T.length, found: [...found.values()].sort((a, b) => b.area - a.area) }; }"""
 async def main():
     total = 0

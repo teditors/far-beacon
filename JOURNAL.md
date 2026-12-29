@@ -2,6 +2,37 @@
 
 The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it. Under way. Pieces, newest first.
 
+## C15.3 Towns of two peoples, and how they met
+
+**What it is.** Any two of the six may now share a town, and you can tell by looking how that came about.
+
+- **Marriage.** Shapes of one, surfaces of the other, and in the square **one new thing that neither had**, a different one for each pair: a clock with fins that will leave at noon, a clock that has
+  melted, a tree of stone with glass fruit, a band with nobody in it, a dragon made of other people's teacups. Fifteen in all.
+- **Conquest.** The rulers' great building, wall and gates among the others' houses, their banner over every door. Asked, half the town grumbles and the other half cannot see why.
+- **Trade.** Whole houses of both, side by side; stalls, signs, lamps and clothes of both. The shop has four more things to sell.
+- **Ruins.** Grey broken walls with dark windows, vines and fallen stone, and in each hole the warm new roof of somebody else, smoke, lamps and washing.
+
+People speak of it when asked about their ways, and **the elder can tell how the town came to be**.
+
+**How often.** About one town in eight (244 of 1969 in 300 worlds: 94 marriages, 57 markets, 48 ruins, 45 conquests), and only of two peoples who both live in that world. The two never wear the same palette.
+
+**Switch**: `mixing` (Tinker, new worlds only), on trial. Older worlds have what they had: only hybrids of Burghers and Afronauts mix there. **Code**: `src/content/mixing.js`, `src/rules/meeting.js`, `src/view/folk/meeting.js`, `src/view/folk/both.js`.
+The new world screen can ask for any pair and any way of meeting.
+
+**Choices.** A ruin is the same house as ever, with everything above a jagged line pressed down to that line: so every people's ruins came free, and are their own. A town that was taken always has a wall, which one in
+four has otherwise.
+
+**Can one tell?** A fresh pair of eyes, shown twelve unnamed towns of two (Medium), named both peoples 12 times in 12, how they met 12 in 12 and who was who 12 in 12. The same test of the six peoples by
+themselves: near to 72 of 72 in all four palettes, a town on the skyline 22 of 24; both misses were among six pictures the tool had taken from under the ground, and those taken again (and six more)
+were 12 of 12, though one of those was a guess, the town being behind trees. Weakest: a town of the day keepers against one of the Afronauts, walled and far off.
+
+**What it costs** (`tools/townbench.py`, Medium, a frame in the square, software drawing): Burghers alone 234 ms; a market 256, a conquest 248, a marriage 242, ruins 243 (290 before what has fallen was left out altogether).
+The bot wins 33 of 60 with it and 33 of 60 without: it changes nothing the bot does.
+
+**Mended on the way.** On another people's roofs the dome people's cupola hung in the air; the finders' walls broke where nobody had said who their neighbours were; the ruins had clock hands and
+window panes hanging where the wall was gone; black sherds on white roofs were only noise from across a street. `tools/fighting.py` no longer fills its list with the buried edge of the paving, and
+takes any way of meeting, as `tools/townbench.py` does.
+
 ## C15.2 Three more peoples
 
 **What it is.** Three peoples more, each whole: houses, great building, street, wall, clothes, rooms, music, a habit to join and an impossible town.

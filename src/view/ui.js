@@ -1365,13 +1365,15 @@ function openNewWorld() {
   };
   const troubles = [['', 'Rolled']].concat(R.C.plots.kinds.filter((k) => k.main).map((k) => [k.id, k.name]));
   const FK = R.C.folk,
-    ours = (id) => R.byId(FK.cultures, id).ours,
-    peoples = [['', 'Rolled']].concat(FK.cultures.map((c) => [c.id, c.ours])).concat(
-      FK.mixes.flatMap(([a, b]) => [
-        [a + '*' + b, 'Mixed: shapes of the ' + ours(a) + ', surfaces of the ' + ours(b)],
-        [b + '*' + a, 'Mixed: shapes of the ' + ours(b) + ', surfaces of the ' + ours(a)],
-      ]),
-    ),
+    peoples = [['', 'Rolled']]
+      .concat(FK.cultures.map((c) => [c.id, c.ours]))
+      .concat(
+        FK.cultures.flatMap((a) =>
+          FK.cultures
+            .filter((b) => b !== a)
+            .map((b) => [a.id + '*' + b.id, 'Mixed: ' + a.ours + ' (shapes, or the first) and ' + b.ours]),
+        ),
+      ),
     lands = [['', 'Rolled']].concat(Object.keys(FK.lands).map((k) => [k, FK.lands[k].name.replace(/^t/, 'T')]));
   const details = el('details', { id: 'nw-more' }, [
     el('summary', { text: 'World settings' }),
@@ -1391,6 +1393,17 @@ function openNewWorld() {
       choose('maxDoors', 'How many doors', M.maxDoors, cur('maxDoors')),
       choose('trouble', 'The great trouble', troubles, cur('trouble')),
       choose('folk', 'The peoples of its towns', peoples, cur('folk')),
+      choose(
+        'how',
+        'How two of them met, where they are mixed',
+        [
+          ['', 'They married'],
+          ['conquest', "One took the other's town"],
+          ['trade', 'At a market'],
+          ['ruins', 'One lives in what the other left'],
+        ],
+        cur('how'),
+      ),
       choose('palette', 'Their colours', [['', 'Rolled']].concat(R.C.folk.palettes.map((p) => [p.id, p.name])), cur('palette')),
       choose('land', 'The land', lands, cur('land')),
       choose('odd', 'A town where it ought not to be', M.odd, cur('odd')),

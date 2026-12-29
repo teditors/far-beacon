@@ -25,7 +25,8 @@ const iron = (B) => (B.C.id === 'neon' ? mix(B.C.frame, B.C.cloth[1], 0.3) : mix
 const glaze = (B, i) => {
   const c = B.C.cloth[(((i || 0) % B.C.cloth.length) + B.C.cloth.length) % B.C.cloth.length];
   if (icy(B)) return mix(c, ['#d4f0fa', '#8cc8e6', '#a8dcf0'][(i || 0) % 3], 0.72);
-  return B.C.id === 'chalk' || B.C.id === 'neon' ? c : mix(c, ['#1f8a94', '#3f9a5a', '#e2a63a', '#2f62a8'][(i || 0) % 4], 0.4);
+  if (B.C.id === 'chalk') return mix(c, '#8c8c94', 0.5); // (black sherds among white ones are only noise from across a street)
+  return B.C.id === 'neon' ? c : mix(c, ['#1f8a94', '#3f9a5a', '#e2a63a', '#2f62a8'][(i || 0) % 4], 0.4);
 };
 // where the wall of a swelling storey stands, u from -1 to 1 along its front (half: half its width; deep: half its depth)
 const EDGE = 4.2; // how square a storey is: 2 is round

@@ -316,6 +316,7 @@ FOLK_VIEWS = {
     'house': (14, "let best = null; for (const b of doorOf('house')) { const q = front(b, 20, 0.5, 0.16); if (!best || q > best.q) best = { q, b }; } front(best.b, 20, 0.5, 0.16);"),
     'street': (10.5, "look(at(18, 30)[0], at(18, 30)[1], 0, 0, 0.1);"),
     'plaza': (16, "look(at(15, 22)[0], at(15, 22)[1], at(21, 10)[0], at(21, 10)[1], 0.14);"),
+    'both': (13, "look(at(18.3, 19.6)[0], at(18.3, 19.6)[1], at(20.1, 15.9)[0], at(20.1, 15.9)[1], 0.12);"),  # what a marriage of two peoples has made
     'night': (22.5, "look(at(18, 30)[0], at(18, 30)[1], 0, 0, 0.12);"),
     'market': (9.5, "look(at(20, 24)[0], at(20, 24)[1], at(14, 13)[0], at(14, 13)[1], 0.22);"),
     # what each people does together, at its hour
@@ -338,7 +339,7 @@ FOLK_VIEWS = {
     'person': (11, "await wait(600); " + PERSON % (2.6, 2.6, -0.06)),
     'close': (11, "await wait(600); " + PERSON % (1.0, 1.0, 0.0)),
     # from the road, as far off as the town is wide twice over: outside, over the land
-    'far': (16, "const d = Rules.townDoor(S); Rules.travelTo(S, Rules.townArea(S), d.x, d.y); g.refresh(); g.buildStatic(); g.refresh(); const a = g.V.townAt; if (!a) return false; let b = null; for (const R of [190, 160, 220, 130]) for (let i = 0; i < 48; i++) { const w = (i / 48) * 6.283, x = a.x + Math.sin(w) * R, z = a.z + Math.cos(w) * R, h = g.V.terrain.height(x, z) + 1.7; if (Math.abs(x) > 480 || Math.abs(z) > 480) continue; let hid = 0; for (let t = 0.03; t < 0.62; t += 0.03) hid = Math.max(hid, g.V.terrain.height(x + (a.x - x) * t, z + (a.z - z) * t) - h - (a.y + 1 - h) * t); const v = Math.min(h - a.y, 14) * 0.4 - hid * 60 - Math.abs(R - 190) * 0.05; if (!b || v > b.v) b = { v, x, z }; } if (!b) return false; g.P.x = b.x; g.P.z = b.z; S.player.x = Math.floor((b.x + 504) / 28); S.player.y = Math.floor((b.z + 504) / 28); g.refresh(); g.P.x = b.x; g.P.z = b.z; g.P.yaw = Math.atan2(-(a.x - b.x), -(a.z - b.z)); g.P.pitch = 0.05;"),
+    'far': (16, "const d = Rules.townDoor(S); Rules.travelTo(S, Rules.townArea(S), d.x, d.y); g.refresh(); g.buildStatic(); g.refresh(); const a = g.V.townAt; if (!a) return false; let b = null; for (const R of [190, 160, 220, 130]) for (let i = 0; i < 48; i++) { const w = (i / 48) * 6.283, x = a.x + Math.sin(w) * R, z = a.z + Math.cos(w) * R, h = g.V.terrain.height(x, z) + 1.7; if (Math.abs(x) > 480 || Math.abs(z) > 480) continue; let hid = 0; for (let t = 0.03; t < 0.62; t += 0.03) hid = Math.max(hid, g.V.terrain.height(x + (a.x - x) * t, z + (a.z - z) * t) - h - (a.y + 1 - h) * t); const v = Math.min(h - a.y, 14) * 0.4 - hid * 60 - Math.abs(R - 190) * 0.05; if (!b || v > b.v) b = { v, x, z }; } if (!b) return false; g.P.x = b.x; g.P.z = b.z; S.player.x = Math.floor((b.x + 504) / 28); S.player.y = Math.floor((b.z + 504) / 28); g.refresh(); g.P.x = b.x; g.P.z = b.z; g.P.y = g.V.terrain.height(b.x, b.z) + 1.7; g.P.yaw = Math.atan2(-(a.x - b.x), -(a.z - b.z)); g.P.pitch = 0.05;"),
 }
 async def folk():
     import io, base64
@@ -364,7 +365,7 @@ async def folk():
                       S.weather.storm = false; S.weather.changeAt = 1e9; Rules.setGodMode(S, true); S.creatures.forEach((c) => (c.cool = 999));
                       const r = await (new Function('g', 'S', 'wait', 'return (async () => {' + js + '})()'))(g, S, wait); document.getElementById('modal').hidden = true;
                       for (const e of document.body.children) if (!e.querySelector('canvas') && e.tagName !== 'CANVAS') e.style.cssText = 'visibility:hidden;opacity:0'; return r !== false; }""".replace('FELINE', 'true' if os.environ.get('FELINE') else 'false'),
-                      [seed, dict({'folk': row[0], 'land': row[1].strip('!'), 'palette': row[2]}, **({'odd': 1} if '!' in row[1] else {})), IN_TOWN % (hour, js)])
+                      [seed, dict({'folk': row[0].split('=')[0], 'how': (row[0] + '=').split('=')[1], 'land': row[1].strip('!'), 'palette': row[2]}, **({'odd': 1} if '!' in row[1] else {})), IN_TOWN % (hour, js)])
                     if not ok: print('  skipped', row, v); continue
                     im = Image.open(io.BytesIO(await pg.screenshot(type='png'))).convert('RGB')
                     if os.environ.get('LABELS', '1') == '1' and not j: ImageDraw.Draw(im).text((6, 5), ' '.join(row), fill=(255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0))

@@ -1,5 +1,6 @@
 /* The peoples in Super Feline Mode (commission 14): the same towns, as a cat sees them. Merged into feline.js. */
 import folk from './folk.js';
+import mixing from './mixing.js';
 
 const F = folk.folk,
   exact = {},
@@ -72,6 +73,43 @@ cat('finders', {
     '"Look at that kettle. Somebody stopped sitting in that kettle. *Imagine.*"',
   ],
 });
+// towns of two peoples: what their cats say of it
+const met = (id, name, says, other) => {
+  const w = mixing.mixing.ways[id];
+  pairs(w.name, name);
+  says.forEach((t, i) => pairs(w.says[i], t));
+  (other || []).forEach((t, i) => pairs(w.other[i], t));
+};
+met('marriage', 'two litters in one basket', [
+  '"My mother\'s side chose the box. My father\'s side scratched it. The two of them are still discussing the shelf."',
+  '"You are looking at the thing in the square. We are the only ones who have it. We have all sat on it."',
+  '"Which am I? On which side of the family is the cream better? That one."',
+]);
+met(
+  'conquest',
+  'a box somebody else sat in',
+  [
+    '"Ours were the boxes. Theirs is the fence. You will notice which side of it the bowls are on."',
+    '"They count us every spring. Every spring we stand somewhere else, and blink."',
+    '"My grandfather\'s cushion lay where their big box is. He says that the sun was better when it was his."',
+  ],
+  [
+    '"There was no fence when we came. Think of it! Any cat could have strolled in."',
+    '"They hiss. They hissed before we came, too: it is in their own yowls."',
+    '"We gave them a big box, a fence and a smooth carpet. One day somebody will purr, and I shall have to sit down."',
+  ],
+);
+met('trade', 'two bowls side by side', [
+  '"I bring them what they cannot catch, and they bring it back to me with a string on it."',
+  '"There are two meows for everything here, and a third one for the price."',
+  '"My neighbour thinks that my box is ridiculous. I sit on her flowers. It is a good street."',
+]);
+met('ruins', 'a warm spot somebody left', [
+  '"It was standing empty. An empty box is a sad thing. Now it is a sad thing with a cat in it."',
+  '"We do not know what this box was for. We nap in it. If they come back, we shall look at them."',
+  '"There is a step on that shelf that nobody can explain. We have all sat on it, to be sure."',
+]);
+pairs(mixing.mixing.ask.label, 'Ask how the two litters met');
 pairs('Dance', 'Wiggle');
 pairs('Breathe', 'Purr');
 pairs('Choose', 'Pounce');

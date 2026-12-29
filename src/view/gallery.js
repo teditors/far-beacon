@@ -15,7 +15,7 @@ import { BOUND, PLANTS, fieldModel } from './fields.js';
 import { bridgeMesh } from './bridges.js';
 import { ruinGroup } from './ruins.js';
 import { fire } from './fx.js';
-import { buildingModel } from './buildings.js';
+import { bothModel, buildingModel } from './buildings.js';
 import { feline } from './themeflag.js';
 import { FURS } from './catkit.js';
 import { curledCat } from './catfoes.js';
@@ -201,6 +201,11 @@ function make(name) {
       land,
       n: +(what.split('~')[1] || 0),
     });
+  }
+  // both-<bones*skin>-<land>-<palette>: what a marriage of two peoples has made that neither had
+  if (fam === 'both') {
+    const [who, land, palette] = what.replace(/~.*/, '').split('-');
+    return bothModel(V.S, land, { parts: R.mixOf(...who.split('*')), palette, land });
   }
   if (fam === 'fire') return fire(1);
   return null;

@@ -254,7 +254,10 @@ const townKey = (id) => 'town' + V.S.seed + ':' + (id || 'town') + ':' + (V.S.re
 function folkKey(id) {
   const t = R.townById(V.S, id || 'town'),
     f = t && R.folkAt(V.S, t);
-  return f ? ':' + [f.parts.bones, f.parts.skin, f.palette, f.land, f.tiles || 0].join() : '';
+  return f
+    ? ':' +
+        [f.parts.bones, f.parts.skin, f.palette, f.land, f.tiles || 0, f.how || '', f.two ? f.two.id + f.two.palette : ''].join()
+    : '';
 }
 function* townG(map, id, ts) {
   const g = yield* townGroupG(V.S, id || 'town', map, ts),

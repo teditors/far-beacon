@@ -1995,6 +1995,31 @@ section('The people of the towns', ['residents'], () => {
   );
 });
 
+section('Towns of two peoples', ['mixing'], () => {
+  const X = C.mixing,
+    of = (id) => C.folk.cultures.find((c) => c.id === id).ours,
+    all = Object.values(X.shares).reduce((a, b) => a + b, 0);
+  line(
+    'About one town in eight is of two peoples, both of whom live elsewhere in the same world. A town of a hybrid race is a marriage; of the others ' +
+      Math.round(X.chance * 100) +
+      '%' +
+      ' are one of the rest (' +
+      Object.entries(X.shares)
+        .map(([k, n]) => k + ' ' + Math.round((n / all) * 100) + '%')
+        .join(', ') +
+      '). {one} are those whose town it is, {two} the others.',
+  );
+  line();
+  table(['How they met', 'What you see', 'What is said of it', 'How it came about'], Object.values(X.ways).map((w) => [w.name, w.seen, w.says.concat(w.other || []).join(' '), w.elder])); // prettier-ignore
+  line();
+  line('What a marriage has made that neither of the two had:');
+  line();
+  table(
+    ['Of', 'In the square'],
+    Object.entries(X.things).map(([k, v]) => [k.split('+').map(of).join(' and '), v]),
+  );
+});
+
 section('The peoples of the towns', ['folk'], () => {
   const F = C.folk,
     of = (id) => F.cultures.find((c) => c.id === id).ours;
@@ -2004,9 +2029,9 @@ section('The peoples of the towns', ['folk'], () => {
       ' of these cultures (or one more, where a land would be empty), and gives each of its races one. A world made before commission 15 keeps the ' +
       F.perWorld.join(' or ') +
       ' it had, of the first three. ' +
-      'The names here are ours; the game never says them. A hybrid race of ' +
+      'The names here are ours; the game never says them. A hybrid race whose parents are of two peoples has the shapes and habits of one and the surfaces and clothes of the other (in a world made before commission 15, only of ' +
       F.mixes.map((m) => m.map(of).join(' and ')).join(', or of ') +
-      ' has the shapes and habits of one and the surfaces and clothes of the other.',
+      ').',
   );
   line();
   table(

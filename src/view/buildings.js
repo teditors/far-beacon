@@ -37,6 +37,7 @@ import { drawn, folkBuilding, folkLamp } from './folk/frame.js';
 import { bubbleMat } from './folk/bubble.js';
 import { combMat, patchMat, tileMat } from './folk/broken.js';
 import { landTown } from './folk/lands.js';
+import { fallen, marry, shared } from './folk/meeting.js';
 import { folkThing, streets, townOf, wallBlock, loreStone } from './folk/street.js';
 
 // small seeded dice for one town
@@ -995,7 +996,8 @@ function* townGroupG(S, townId, map, ts) {
   const own = townOf(st), // what this people puts between its houses, if it has its own (folk/street.js)
     open = (x, y) => x >= 0 && y >= 0 && x < W && y < W && T[y * W + x] !== R.WALL && !map.sites[y * W + x],
     town = own && streets(K, st, r, { ts, c, W, at, open, free: (x, y) => open(x, y) && !sills.has(y * W + x) });
-  if (own) own.paving(town);
+  const whose = own && shared(town, st, streets); // which people makes what, in a town of two
+  if (own) townOf(whose.paving.st).paving(whose.paving);
   else K.cobble.add(P.box(13 * ts, 0.1, 13 * ts), st.plinth, { y: 0.06 }, { uv: 3, jitter: 0.03 });
   // buildings
   const kindAt = {};
@@ -1046,13 +1048,15 @@ function* townGroupG(S, townId, map, ts) {
   }
   yield;
   // the outer wall, and towers by each gate
-  if (walled) yield* outerWall(K, st, r, map, ts, at, town);
+  if (walled) yield* outerWall(K, st, r, map, ts, at, own && whose.wall, own && whose.old);
   if (own && !Q.lite) own.square(town), yield;
+  if (own) whose.after(), yield;
   if (own) landTown(town); // what the land has done to it
   yield;
   // street lamps along the main streets, and the trade's things beside the houses
+  let lit = 0;
   const step = Math.max(2, Math.round(5 / Math.max(0.3, st.lanterns))),
-    light = (x, z) => (st.folk ? folkLamp(K, st, r, x, z) : lamp(K, st, x, z));
+    light = (x, z) => (st.folk ? folkLamp(K, own ? whose.lamp(lit++) : st, r, x, z) : lamp(K, st, x, z));
   for (let i = 3; i < W - 3; i += step)
     for (const [x, y] of [
       [c - 2, i],
@@ -1082,7 +1086,7 @@ function* townGroupG(S, townId, map, ts) {
     ].find(([dx, dy]) => T[(y + dy) * W + x + dx] === R.WALL);
     if (!by) continue;
     const name = st.props[placed % st.props.length];
-    if (own && placed % 3) folkThing(town, placed, at(x), at(y), Math.atan2(-by[0], -by[1]));
+    if (own && placed % 3) folkThing(whose.thing(placed), placed, at(x), at(y), Math.atan2(-by[0], -by[1]));
     else PROPS[name](K, st, r, at(x), at(y), by[0] ? Math.PI / 2 : 0);
     placed++;
   }
@@ -1111,7 +1115,7 @@ function* townGroupG(S, townId, map, ts) {
   return yield* finish(K, st, group);
 }
 // A walled town's wall: stone with battlements, a log palisade, or banked mud, by climate; towers at the gates.
-function* outerWall(K, st, r, map, ts, at, town) {
+function* outerWall(K, st, r, map, ts, at, town, old) {
   K.wall.cur = (st.outer === 'mud' ? 'adobe' : st.walls) + ':0';
   K.roof.cur = st.roofTex + ':0';
   const W = R.W,
@@ -1140,8 +1144,10 @@ function* outerWall(K, st, r, map, ts, at, town) {
     if (town) {
       const B = wallBlock(town, px, pz, Math.atan2(out[0], out[1])),
         corner = (x === 0 || x === W - 1) && lies;
-      if (nearGate || corner) townOf(st).gate(town, B, ts * 1.1, nearGate);
-      else townOf(st).wall(town, B, ts);
+      const theirs = townOf(town.st),
+        run = () => (nearGate || corner ? theirs.gate(town, B, ts * 1.1, nearGate) : theirs.wall(town, B, ts));
+      if (old) fallen(px, pz, run);
+      else run();
       continue;
     }
     if (st.outer === 'palisade') {
@@ -1240,6 +1246,29 @@ function buildingModel(S, climate, kind, sign, folk) {
   while (!it.next().done);
   return group;
 }
-export { townGroup, townGroupG, hamletGroup, styleOf, setNight, setClocks, PROPS, climateOf, GLOW, signOf, buildingModel };
+// The thing in the square of a marriage of two peoples, alone (folk/both.js).
+function bothModel(S, land, folk) {
+  const st = Object.assign(styleOf(S, null, { id: '', parts: { climate: land } }), { folk }),
+    K = kits(st),
+    group = new THREE.Group(),
+    T = streets(K, st, dice(5), { ts: 4, c: 0, W: 1, at: () => 0, open: () => true, free: () => true });
+  T.st.folk = Object.assign({ two: { id: folk.parts.skin } }, folk);
+  marry(T, true);
+  return now(finish(K, st, group));
+}
+export {
+  bothModel,
+  townGroup,
+  townGroupG,
+  hamletGroup,
+  styleOf,
+  setNight,
+  setClocks,
+  PROPS,
+  climateOf,
+  GLOW,
+  signOf,
+  buildingModel,
+};
 // for a house put together elsewhere (homestead.js)
 export { corners, dice, finish, kits, now, roof };

@@ -33,6 +33,7 @@ const pipe = (r, t, seg, a0, a) => new THREE.TorusGeometry(r, t, 7, seg || 24, a
    all of it, 0.5 half) */
 function blow(B, o) {
   B.skin.dome(B, Object.assign({ h: o.r, bubble: 1 }, o));
+  if (!B.skin.tube) return o.y + (o.h || o.r) * 0.95; // (nobody else's dome is nearly a whole ball)
   return o.y + o.r * (o.cut === undefined ? 1.45 : 1 - o.cut);
 }
 // a round passage from one bubble to another

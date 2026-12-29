@@ -424,6 +424,12 @@ the race, so it can be asked of any save.
   stone full of holes, boards over one another: kits `tiles`, `comb`, `patch`). Each fades into its mean colour where its pieces would be smaller than a point of the screen: keep it so, or it crawls.
 - The finders build with what the other peoples of the world left: `folkAt(...).near` lists them, and `from(B, i)` in `finders.js` is a building as one of those would make it.
 
+- **Towns of two peoples** (commission 15; the words and the numbers are in `content/mixing.js`). `rules/meeting.js` says which towns and how they met: `folkAt(s, t).how` (`marriage`, `conquest`, `trade`, `ruins`),
+  `.two` (the second people: id, name, palette), `.seen`. A marriage comes of a hybrid race; the others are written in the town as it is founded (`t.how`, `t.other`).
+  `view/folk/meeting.js` builds them from the parts the peoples have already and names none of them: `twos` says whose a house is (outside, its rooms and whoever lives there), `buildMet` makes a building,
+  `shared` says which people makes the paving, the wall, the lamps and the things in the street. `view/folk/both.js` has the one new thing of each marriage, by pair: **a new people needs one with every other**,
+  there and in `things` (a test checks). To see one: `python3 tools/look.py 'folk:burghers*domes=ruins:hot:earth:hall,street,plaza'`; the new things: `python3 tools/gallery.py 'both-domes*curves-hot-earth~1'`.
+
 ### How to add a culture, step by step
 
 Copy the nearest one and change it a piece at a time: the game runs after every step, because a culture without its shapes gives way to the old look. Give yourself one sentence first: *what do
@@ -448,7 +454,7 @@ you see from a mile away?* If that needs an "and", think again.
    it was made with, so nobody's towns change hands in an old save (`tests/fixtures/three-peoples.json` checks).
 10. **Sign it in**: `FOLK` in `frame.js`, `WEAR` in `wear.js`, and, if its children with another people are to be mixed, a pair in `mixes`. In Super Feline Mode their `talk` is said by cats: `src/content/felinefolk.js`.
 11. **Look at it**, small first: `python3 tools/look.py 'folk:<id>,burghers:cold,hot:earth,neon:far,hall,street,person' medium out.jpg`. If you cannot tell people, land and palette apart at the size of a stamp, change the shape and
-    not the detail. Then the other palettes, `<id>*burghers` and `burghers*<id>`, `FELINE=1`, the views `room`, `elder` and `inn`, a `!` after a land for the impossible town, and `low` and `fallback`.
+    not the detail. Then the other palettes, `<id>*burghers` and `burghers*<id>`, `FELINE=1`, the four ways of meeting (`<id>*burghers=conquest`, `=trade`, `=ruins`), the views `room`, `elder` and `inn`, a `!` after a land for the impossible town, and `low` and `fallback`.
 12. **Weigh it**: `python3 tools/townbench.py`. On Low it should cost what the others do. Then `node tools/almanac.js` and `node tools/check.js`.
 
 ## The look (commission 6)

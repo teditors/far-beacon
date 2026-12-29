@@ -18,7 +18,7 @@ const findSeed = (fn, from = 1) => {
   need(
     R.SWITCHES.map(([id]) => id)
       .sort()
-      .join() === 'felineroll,morefolk', // (on trial: commission 15)
+      .join() === 'felineroll,mixing,morefolk', // (on trial: commission 15)
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
   const all = {
@@ -144,6 +144,49 @@ const findSeed = (fn, from = 1) => {
     );
   }
   need(more > 25, 'the new peoples are in only ' + more + ' of 60 worlds');
+  // towns of two peoples: about one in eight, both of them living in that world, and what is said fits how they met
+  const M = R.C.mixing;
+  let all = 0;
+  const met = { marriage: 0, conquest: 0, trade: 0, ruins: 0 };
+  for (let i = 1; i <= 90; i++) {
+    const s = R.newGame(i * 13);
+    for (const t of R.allTowns(s)) {
+      const f = R.folkAt(s, t),
+        l = R.worldFolk(s).list;
+      all++;
+      if (!f.how) continue;
+      met[f.how]++;
+      const tell = R.tellOf(s, t);
+      need(!f.odd && f.two.id !== f.parts.bones && l.includes(f.two.id) && l.includes(f.parts.bones), 'seed ' + i * 13 + ': two peoples who do not both live there'); // prettier-ignore
+      need(f.how === 'marriage' || f.two.palette !== f.palette, 'seed ' + i * 13 + ': two peoples of one colour');
+      need(!/[{}]|undefined/.test(tell) && tell.includes(f.two.name.slice(4)), 'seed ' + i * 13 + ': badly told: ' + tell);
+      need(M.things[R.pairOf(f)], 'nothing new was made by ' + R.pairOf(f));
+    }
+  }
+  const share = Object.values(met).reduce((a, b) => a + b, 0) / all;
+  need(share > 0.07 && share < 0.19 && Object.values(met).every((n) => n > all * 0.004), 'towns of two peoples: ' + JSON.stringify(met) + ' of ' + all); // prettier-ignore
+  for (let i = 1; i <= 6; i++)
+    for (const [off, was] of [
+      [{ mixing: true }, 0],
+      [{ morefolk: true }, 0],
+    ]) {
+      // prettier-ignore
+      const s = R.newGame(i * 13, off);
+      need(!R.allTowns(s).some((t) => t.how || R.folkAt(s, t).how) || was, 'mixing is off, and two peoples met');
+    }
+  for (const how of ['conquest', 'trade', 'ruins']) {
+    const w = R.newGame(5, {}, { folk: 'domes*curves', how }),
+      g = R.folkAt(w, w.town),
+      elder = R.peopleOf(w, 'town').find((p) => p.keeper === 'elder');
+    need(
+      g.how === how && g.parts.bones === 'domes' && !g.mixed && g.two.id === 'curves',
+      'asked for ' + how + ' and got ' + g.how,
+    );
+    need(elder, 'nobody to tell how a town came about');
+    if (how === 'conquest') need(w.areas.town.walled, 'a town was taken, and has no wall');
+    const back = R.deserialize(R.serialize(w)).state;
+    need(R.folkAt(back, back.town).how === how, how + ' is forgotten in a save');
+  }
   const s = R.newGame(3, {}, { folk: 'burghers*afronauts', palette: 'neon', land: 'cold', odd: 0 }),
     f = R.folkAt(s, s.town);
   need(

@@ -11,6 +11,7 @@
        below    things flat on the floor of the room, from its middle
 
    A new people adds an entry to INSIDE, by the name of its skin. */
+import { second, twos } from './meeting.js';
 import * as THREE from 'three';
 import { R } from '../ctx.js';
 import { P, raw } from '../kit.js';
@@ -212,7 +213,11 @@ function folkOfHouse(S, id) {
   const rec = S.areas[id],
     t = R.townById(S, (rec && rec.town) || (/^h:(.*):\d+_\d+$/.exec(id) || [])[1]);
   if (!t) return null;
-  const folk = R.folkAt(S, t);
+  let folk = R.folkAt(S, t);
+  if (folk.two && folk.how !== 'marriage') {
+    const b = R.interiorsOn(S, t.id || 'town') && R.buildingsOf(S, t.id || 'town').find((q) => q.id === id);
+    if (twos(folk, id, b ? b.kind : null)) folk = second({ folk }).folk;
+  }
   if (!FOLK[folk.parts.skin] || !INSIDE[folk.parts.skin]) return null;
   // the same dice as nothing outside: a house is not the colour of its rooms
   let h = 0;

@@ -19,6 +19,7 @@ import { Q } from '../quality.js';
 import { coloursOf, stuffOf } from './colour.js';
 import { fixes } from './fixes.js';
 import { oddOf } from './odd.js';
+import { buildMet } from './meeting.js';
 import * as burghers from './burghers.js';
 import * as afronauts from './afronauts.js';
 import * as daykeepers from './daykeepers.js';
@@ -168,8 +169,14 @@ function shell(B, m, wall) {
 
 /* One building of a town whose people have a culture. Leaves b.doorAt, as buildings.js does. */
 function folkBuilding(K, st, r, b) {
-  const B = start(K, st, r, b),
-    bones = FOLK[st.folk.parts.bones].bones,
+  // (in a town of two peoples: whose it is, and what the others have done to it)
+  if (st.folk.how && st.folk.how !== 'marriage') return buildMet(K, st, r, b, (s, more) => made(K, s, r, b, more), start).top;
+  return made(K, st, r, b).top;
+}
+function made(K, st, r, b, more) {
+  const B = start(K, st, r, b);
+  if (more) more(B);
+  const bones = FOLK[st.folk.parts.bones].bones,
     odd = oddOf(st.folk),
     build = () => (b.kind === 'elder' ? bones.great(B) : bones.house(B));
   let top;
@@ -190,7 +197,7 @@ function folkBuilding(K, st, r, b) {
   b.doorAt = { x, z, ry: B.front };
   if (!(odd && odd.plain)) fixes(B, top);
   if (b.kind || (b.sign && b.sign !== 'house')) B.skin.sign(B, b.kind === 'elder' ? 'hall' : b.kind || b.sign);
-  return top;
+  return { B, top };
 }
 
 // A street lamp of theirs at (x, z) of the town.

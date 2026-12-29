@@ -89,7 +89,7 @@ function lifeTown(s, rec) {
     c = 18,
     big = size.id === 'town' || size.id === 'city',
     plaza = { hamlet: 3, village: 4, town: 5, city: 6 }[size.id],
-    walled = rw() < size.walled,
+    walled = rw() < size.walled || s.town.how === 'conquest', // (whoever took a town has put a wall round it)
     ring = (x, y) => big && Math.max(Math.abs(x - c), Math.abs(y - c)) === 12,
     street = (x, y) => Math.abs(x - c) <= 1 || Math.abs(y - c) <= 1 || ring(x, y),
     used = new Array(W * H).fill(0);

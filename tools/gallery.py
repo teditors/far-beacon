@@ -16,7 +16,7 @@ OUT = sys.argv[4] if len(sys.argv) > 4 else os.path.join(ROOT, 'build', 'gallery
 CW, CH = map(int, os.environ.get('CELL', '260x300').split('x'))
 COLS = int(os.environ.get('COLS', '0'))
 LABELS = os.environ.get('LABELS', '1') == '1'
-VIEW = {'f': {'yaw': 0}, 'q': {'yaw': 0.75}, 's': {'yaw': 1.57}, 'b': {'yaw': 2.6}, 'h': {'yaw': 0.35, 'at': 0.9, 'dist': 0.3, 'pitch': 0.02},
+VIEW = {'l': {'yaw': 0.4}, 'f': {'yaw': 0}, 'q': {'yaw': 0.75}, 's': {'yaw': 1.57}, 'b': {'yaw': 2.6}, 'h': {'yaw': 0.35, 'at': 0.9, 'dist': 0.3, 'pitch': 0.02},
         'n': {'yaw': 0.6, 'real': 25, 'fov': 9}, 'w': {'yaw': 0.9, 'phase': 0.6, 'fresh': True}, 'W': {'yaw': 1.57, 'phase': 1.6, 'fresh': True}}
 LIGHT = {'r': 'room', 'd': 'dark', 'm': 'night'}
 async def main():

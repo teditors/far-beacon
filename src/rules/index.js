@@ -182,6 +182,7 @@ import {
   tellOf,
   worldFolk,
 } from './folk.js';
+import { holdsWithTwo, pairOf } from './meeting.js'; // towns of two peoples: after folk.js, which settles them
 import './kin.js'; // after the sky and the sea: the kin come with them
 import { nearestUnknown } from './wayfarers.js';
 import './deepen.js';
@@ -627,6 +628,8 @@ const api = {
   folkOfLand,
   folkOfStranger,
   folkAt,
+  holdsWithTwo,
+  pairOf,
   landOf,
   mixOf,
   raceFolk,

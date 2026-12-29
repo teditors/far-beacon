@@ -1,6 +1,7 @@
 /* The people of the towns, drawn where their day has them (commission 11, rules/residents.js): asleep in their beds, at
    the table, by the fire, at the forge, walking to the well with a bucket, on watch with a lamp. Each is an actor
    (actors.js) with a pose. Only so many are drawn at once, the nearest first: no more than the town ever had. */
+import { twos } from './folk/meeting.js';
 import * as THREE from 'three';
 import { R, V } from './ctx.js';
 import { creatureActor, personActor, track } from './actors.js';
@@ -47,13 +48,19 @@ function held(what) {
 /* How the people of a town dress, for personActor (commission 14): null where they have no culture of their own to show.
    Kept from one look to the next, as the whole street asks. */
 let bodies = { key: '' };
-function bodyOf(town) {
+function bodyOf(town, p) {
   const key = V.S.seed + JSON.stringify(V.S.gen || 0);
   if (bodies.key !== key) bodies = { key };
-  if (bodies[town] !== undefined) return bodies[town];
-  const t = R.townById(V.S, town),
-    f = t && R.folkAt(V.S, t);
-  return (bodies[town] = f ? { body: f.parts.body, palette: R.byId(R.C.folk.palettes, f.palette) } : null);
+  if (bodies[town] === undefined) {
+    const t = R.townById(V.S, town),
+      f = t && R.folkAt(V.S, t);
+    bodies[town] = f && { f, one: { body: f.parts.body, palette: R.byId(R.C.folk.palettes, f.palette) }, two: f.two && { body: f.two.id, palette: R.byId(R.C.folk.palettes, f.two.palette) } }; // prettier-ignore
+  }
+  const b = bodies[town];
+  if (!b) return null;
+  // in a town of two peoples: the rulers' own, or those whose house it is
+  const his = p && b.two && (b.f.how === 'conquest' ? R.holdsWithTwo(b.f, p) : twos(b.f, p.home, p.keeper));
+  return his ? b.two : b.one;
 }
 // ...and of someone met on the road
 function bodyOnRoad(name) {
@@ -72,7 +79,7 @@ function figure(p, w, climate) {
       kp ? kp[2] : null,
       what,
       w.pose === 'lie' ? 'bed' : climate,
-      bodyOf(p.town),
+      bodyOf(p.town, p),
     );
   if (p.age === 'child') m.scale.multiplyScalar(0.6 + (p.seed % 5) * 0.035);
   return m;
