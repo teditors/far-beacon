@@ -4,6 +4,73 @@ The brief (COMMISSION.md): peoples you can tell apart, in a world worth looking 
 
 **From Andrew, playing v0.25:** he noticed that you veer off your line when walking blind (`veer` in `src/content/astray.js`), took it for a bug, and loves it. **It stays.**
 
+## Summary
+
+Towns belong to peoples now. You can tell whose a town is from its skyline, what land it stands in from its street, and all of it in four schemes of colour, on a new engine and in a new light.
+
+| Piece | What you see | Switch | Commit |
+| --- | --- | --- | --- |
+| C14.1 | the same picture on Three.js 0.188, now inside the page | none | `4ac0bf3` |
+| C14.2 | Menu, Settings, Run the benchmark; High is not lost quietly | none | `c34e796` |
+| C14.3 | long views, real shade, lamps, mist, night skies (High) | none | `e3e55cd` |
+| C14.4 | two peoples, a thin slice, and the first mixed pair | `peoples` (rules), `folk` (look) | `76fe0c3` |
+| C14.5 | the burghers, whole | the same | `768527e` |
+| C14.6 | the Afronauts, whole, and music on the one | the same | `46b14cc` |
+| C14.7 | the daykeepers, whole; towns drawn more cheaply | the same | `9d69a9c` |
+| C14.8 | six lands in the streets; four impossible towns | the same | `b7d6595` |
+| C14.9 | rooms of their own | the same | `86f8a97` |
+| C14.10 | Super Feline Mode on every people, wayfarers, How to play | the same | `7a4821c` |
+| C14.11 | the naming test and what it changed | the same | the commit of this summary |
+
+**Measured**, v0.25 and now, drawn in software here. *High can only be measured on the phone, and no report has come yet.*
+
+| | v0.25 | now |
+| --- | --- | --- |
+| A frame in the open, Fallback / Low / Medium | 32.5 / 137.7 / 151.5 ms | 32.1 / 135.1 / 156.7 ms |
+| Triangles there, Low / Medium | 511 / 682 thousand | 609 / 866 thousand |
+| From opening the page to a world on the screen (three tries) | 5.8 to 6.3 s | 5.5 to 6.9 s |
+| The page | 2.8 MB, and Three.js fetched from outside | 2.5 MB (made small), nothing fetched |
+| The bot, 150 worlds, two sets of seeds, `peoples` off and on | 68, 72 wins | 68, 72 wins |
+| The naming test, near and from the skyline alone | | 36 of 36, 12 of 12 |
+
+In the middle of a town Low costs about what the same town costs with `folk` off, and up to a fifth more in the dry, wet, ash and grass lands (C14.7, C14.8).
+
+**The three best.** The town square at eight in the evening, when a whole town comes down on the same beat as the lamps and the music. The mixed pair: a stepped gable with portholes looks like something
+somebody meant. And the burghers in the waste, who have nearly finished sweeping it.
+
+**Still weak.** *Too many Afronauts*: only they live in the cold, and there is much cold. *The furniture is everybody's*: red carved chairs in a ship. The village well is the same everywhere, and so are the beams over
+the gates. The walls of a town take only their stone from the land. The burghers cost the most to draw. From far off a pale daykeepers' town is the hardest to know. The burghers' ruffs and tall hats
+are nearer 1600 than 1500. Shadows do not sway with the trees.
+
+**What commission 15 should change in the frame.**
+1. Another people for the cold first; that alone settles the balance.
+2. Furniture asked for from the skin, as walls are: `chair`, `table`, `bed`, `chest`, `lamp` would do most of it.
+3. The town plan is still one for all. The bones could say how wide a street is, and where the great building stands.
+4. `odd` in the frame is a list of special cases (`lean`, `plain`, `town`); with four more peoples it wants to be parts one can put together.
+5. *Condition* is in the frame and has one value. The ground for it is ready: `fixes.js` and `lands.js` already change a finished town from outside.
+
+---
+
+## C14.11 The naming test, and what it changed
+
+**The test** (`tools/naming.py`): 36 pictures of houses, streets and people and 12 skylines, every people in every palette, in four lands, on Medium, shuffled and numbered. A fresh agent that had never seen
+the game was told in words which three peoples there are and had to say whose each picture is. **Near: 36 of 36. Skylines: 12 of 12** (asked for: 9 in 10 and 8 in 10). The same places turn up for each people, which helps
+a clever guesser a little. It was least sure of the daykeepers: their *people* judged alone, and their skyline when pale.
+
+**What it changed.** The daykeepers' women have a woven panel on the breast and a band down to the hem instead of buttons and a sash, and their hair stands up in two clear loops; more men wear the cloak, some have feathers
+in the topknot, and the European belt is gone. Their windows have poles and a rolled mat, not shining panes. The lamps let into the Afronauts' roads have a rim: by day they looked like stains.
+
+**Left as it is.** The great smoke over every town is a signpost of the rules (it is how you find the first one), so it stays the same for all.
+
+**Also mended.** Tests started side by side could read a half-written build and fall over.
+
+**Pictures** in `docs/look/c14/`, on High: `then-and-now`, one sheet for each people, `culture-by-land`, `culture-by-palette`, `mixed-pair`, `impossible-towns`.
+
+> **Andrew, please run the benchmark on High once more**, in this version: Menu, Settings, **Run the benchmark**, then **Copy the report**. With the Long run too, if the phone can lie still for ten minutes. High is
+> the one thing nobody but you can measure.
+
+---
+
 ## C14.10 Cats, wayfarers, and a page in How to play
 
 **What it is.** The peoples reach the last corners. *In Super Feline Mode* every people's houses have ears (on the top step of the gable, on the dome, one on each of the two houses at the top of the great

@@ -6,16 +6,20 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
 function buildRules() {
+  // made beside its place and then put there in one step, so that tests started together never read half a file
+  const out = path.join(ROOT, 'build/rules.cjs'),
+    made = out + '.' + process.pid;
   esbuild.buildSync({
     entryPoints: [path.join(ROOT, 'src/rules/index.js')],
     bundle: true,
     format: 'cjs',
     platform: 'node',
     banner: { js: '"use strict";' },
-    outfile: path.join(ROOT, 'build/rules.cjs'),
+    outfile: made,
     logLevel: 'error',
   });
-  return path.join(ROOT, 'build/rules.cjs');
+  fs.renameSync(made, out);
+  return out;
 }
 // The version shown in Menu comes from package.json. To release: set "version" there, build, commit, then tag v<version>.
 function versionLabel() {

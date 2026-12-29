@@ -944,7 +944,7 @@ function torso(k, L, B) {
     const l = skirt(0.07, 0.235, 0.21, 9, 0.085, cloth);
     belt(trim, 0.03);
     // the sash's two ends, and a broad band down the front
-    for (const x of [0.03, 0.062])
+    for (const x of L.blouse ? [] : [0.03, 0.062])
       k.add(
         loft(
           [

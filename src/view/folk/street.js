@@ -40,7 +40,7 @@ function loreStone(T, x, z, ry, i) {
     h = 2.3 + ((i * 7) % 5) * 0.24,
     c = mix(T.L.stone, '#8a887e', 0.5);
   put(
-    T.K.stone,
+    T.K.plain, // (the stone kit has the joints of blocks in it)
     sculpt(T.lite ? 9 : 14, T.lite ? 6 : 9, (a, b, d) => {
       const up = (b + 1) / 2,
         q = 0.62 - 0.2 * up + 0.05 * Math.sin(a * 5 + i * 2 + b * 3);
@@ -51,7 +51,7 @@ function loreStone(T, x, z, ry, i) {
     -0.1,
     0,
     null,
-    { uv: 1.8 },
+    { jitter: 0.05 },
   );
   if (T.lite) return;
   for (const [g, col] of T.B.skin.motif(T.B, 0.5)) put(T.K.plain, g, mix(col, c, 0.45), 0, h * 0.56, 0.37, { rx: -0.03 }, { edge: 0, ink: 0 }); // prettier-ignore

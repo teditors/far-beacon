@@ -151,8 +151,10 @@ const town = {
           for (const [x, z] of [
             [o, at(i)],
             [at(i), o],
-          ])
+          ]) {
+            K.plain.add(P.cyl(0.2, 0.2, 0.04, 10), shine(T), { x, y: 0.12, z }, flat); // a rim, or by day they look like stains
             K.neon.add(P.cyl(0.13, 0.13, 0.04, 8), C.cloth[(i + (s > 0 ? 1 : 0)) % 3], { x, y: 0.13, z }, flat);
+          }
         }
       }
     // the floor: tiles of colour, some of them lit from under, in rings about the well

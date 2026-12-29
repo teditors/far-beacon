@@ -66,7 +66,7 @@ ROOMCAM = """const L = Rules.houseOf(S, S.area), ts = 5 * 28 / 36 / 3, h = 18 * 
       if (!best || v > best.v) best = { v, x, z, yaw }; } }
   if (!best) return false; g.P.x = best.x; g.P.z = best.z; g.P.yaw = best.yaw; g.P.pitch = -0.2; await wait(600);"""
 HOUSE = """const p = Rules.places(S).filter((p) => p.group === 'Houses')[%d]; if (!p) return false;
-  Rules.jumpTo(S, p.id); %s g.refresh(); g.buildStatic(); g.refresh(); """ + ROOMCAM.replace('ROOM', '-1') + '}'
+  Rules.jumpTo(S, p.id); %s g.refresh(); g.buildStatic(); g.refresh(); """ + ROOMCAM.replace('ROOM', '-1')
 DOOR = """const bs = Rules.buildingsOf(S, S.area); const b = bs.find((x) => x.kind === 'house') || bs[0]; if (!b) return false;
   const ts = 5 * 28 / 36, h = 18 * ts, dx = b.door.ox - b.door.x, dy = b.door.oy - b.door.y;
   const qx = (b.door.x + 0.5) * ts - h, qz = (b.door.y + 0.5) * ts - h;
@@ -338,7 +338,7 @@ FOLK_VIEWS = {
     'person': (11, "await wait(600); " + PERSON % (2.6, 2.6, -0.06)),
     'close': (11, "await wait(600); " + PERSON % (1.0, 1.0, 0.0)),
     # from the road, as far off as the town is wide twice over: outside, over the land
-    'far': (16, "const d = Rules.townDoor(S); Rules.travelTo(S, Rules.townArea(S), d.x, d.y); g.refresh(); g.buildStatic(); g.refresh(); const a = g.V.townAt; if (!a) return false; let b = null; for (let i = 0; i < 24; i++) { const w = (i / 24) * 6.283, x = a.x + Math.sin(w) * 190, z = a.z + Math.cos(w) * 190, h = g.V.terrain.height(x, z); if (Math.abs(x) > 480 || Math.abs(z) > 480) continue; let v = h; for (let t = 0.1; t < 0.6; t += 0.1) v -= Math.max(0, g.V.terrain.height(x + (a.x - x) * t, z + (a.z - z) * t) - h - 1) * 6; if (!b || v > b.v) b = { v, x, z }; } if (!b) return false; g.P.x = b.x; g.P.z = b.z; S.player.x = Math.floor((b.x + 504) / 28); S.player.y = Math.floor((b.z + 504) / 28); g.refresh(); g.P.x = b.x; g.P.z = b.z; g.P.yaw = Math.atan2(-(a.x - b.x), -(a.z - b.z)); g.P.pitch = 0.05;"),
+    'far': (16, "const d = Rules.townDoor(S); Rules.travelTo(S, Rules.townArea(S), d.x, d.y); g.refresh(); g.buildStatic(); g.refresh(); const a = g.V.townAt; if (!a) return false; let b = null; for (const R of [190, 160, 220, 130]) for (let i = 0; i < 48; i++) { const w = (i / 48) * 6.283, x = a.x + Math.sin(w) * R, z = a.z + Math.cos(w) * R, h = g.V.terrain.height(x, z) + 1.7; if (Math.abs(x) > 480 || Math.abs(z) > 480) continue; let hid = 0; for (let t = 0.03; t < 0.62; t += 0.03) hid = Math.max(hid, g.V.terrain.height(x + (a.x - x) * t, z + (a.z - z) * t) - h - (a.y + 1 - h) * t); const v = Math.min(h - a.y, 14) * 0.4 - hid * 60 - Math.abs(R - 190) * 0.05; if (!b || v > b.v) b = { v, x, z }; } if (!b) return false; g.P.x = b.x; g.P.z = b.z; S.player.x = Math.floor((b.x + 504) / 28); S.player.y = Math.floor((b.z + 504) / 28); g.refresh(); g.P.x = b.x; g.P.z = b.z; g.P.yaw = Math.atan2(-(a.x - b.x), -(a.z - b.z)); g.P.pitch = 0.05;"),
 }
 async def folk():
     import io, base64
@@ -383,6 +383,9 @@ async def main():
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
+        # an older version (PAGE=...), up to v0.25, wants three.min.js (r128), lying beside it
+        old = os.path.join(os.path.dirname(os.environ.get('PAGE', '')), 'three.min.js')
+        if os.path.exists(old): await pg.route('**/three.min.js', lambda r: r.fulfill(path=old))
         await pg.goto('file://' + os.environ.get('PAGE', os.path.join(ROOT, 'dist/index.html'))); await pg.wait_for_timeout(1500)
         await pg.evaluate("(q) => { const g = window.__g; g.setQuality(q); if (g.autoQuality) g.autoQuality(false); }", QUAL)
         total = 0

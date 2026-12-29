@@ -18,7 +18,7 @@ import { autoQuality, PF } from './perf.js';
 import { Q, SET } from './quality.js';
 import { renderer } from './scene.js';
 
-const MARK = 'C14.10'; // which state of the picture this measures: change it whenever a milestone changes the picture
+const MARK = 'C14.11'; // which state of the picture this measures: change it whenever a milestone changes the picture
 const at = (h) => h * 60 - 360; // the hour of the day as the rules count it
 /* Where to stand and look: of a ring of spots near the traveller and sixteen ways to look from each, the one with the
    longest clear sight over dry land. */

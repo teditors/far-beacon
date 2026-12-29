@@ -305,7 +305,9 @@ const skin = {
     for (const s of [-1, 1]) put(B.K.plain, P.box(0.13, h + 0.12, 0.11), c, x + s * (w / 2 + 0.06), y, 0.04, null, { edge: 0 });
     put(B.K.plain, P.box(w + 0.42, 0.14, 0.13), c, x, y + h / 2 + 0.07, 0.04, null, { edge: 0 });
     put(B.K.plain, P.box(w + 0.56, 0.12, 0.17), pale(B), x, y - h / 2 - 0.05, 0.05, null, { edge: 0 });
-    put(B.K.wood, P.box(0.07, h, 0.05), B.L.wood, x, y, 0.05, null, { ink: 0 });
+    // no pane in it: poles across the dark, and a mat rolled up under the lintel
+    for (const s of [-1, 0, 1]) put(B.K.wood, P.box(0.085, h, 0.06), B.L.wood, x + s * w * 0.29, y, 0.05, null, { ink: 0 });
+    put(B.K.plain, P.box(w * 0.98, h * 0.24, 0.12), second(B), x, y + h * 0.38, 0.06, null, { edge: 0 });
   },
   door(B, put, x, m) {
     // no door: a woven cloth, let down when they are out and drawn aside when they are in; over it, the sign of a day

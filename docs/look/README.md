@@ -86,6 +86,19 @@ The meter (Menu, Settings, "Show the performance meter") names the look's layers
 | `town-night` | a town at night, with the watch on their round |
 | `over-the-door` | old writing over a family's door |
 
+**Commission 14, peoples you can tell apart**: `c14/`, on High.
+
+| Picture | What it shows |
+| --- | --- |
+| `then-and-now` | six views in v0.25 (above) and now (below) |
+| `burghers`, `afronauts`, `daykeepers` | each people: a street, the great building, somebody, what they do together, a room, the town from the road |
+| `culture-by-land`, `culture-by-palette` | the three peoples in six lands and in four palettes |
+| `mixed-pair` | burghers and Afronauts mixed, both ways round |
+| `impossible-towns` | the four towns that should not be there |
+| `engine/` | v0.25, the same on the new engine, and the difference |
+
+Any other: `python3 tools/look.py folk:<peoples>:<lands>:<palettes>:<views> high out.jpg`.
+
 **Commission 12, the wild and the road**: `c12/`. Meetings and creatures: `a-warning`, `a-pack-meets-you`, `pack-parts`, `pack-behind`,
 `the-brute`, `the-serpent`, `the-wight`, `great-beast`, `leader`. Signs and the harmless: `prints-at-a-spring`, `a-herd`, `birds-over-a-kill`. The
 troubles of the journey: `dark-ice` and `thin-ice-moment` (before and after stepping on it), `grass-fire`, `flood`, `who-follows`,
