@@ -31,6 +31,7 @@ import {
   windowAt,
 } from './houseparts.js';
 import { PROPS, flag, lamp } from './props.js';
+import { pulse } from './folk/beat.js';
 import { drawn, folkBuilding, folkLamp } from './folk/frame.js';
 import { folkThing, streets, townOf, wallBlock } from './folk/street.js';
 
@@ -174,10 +175,11 @@ function haloMat() {
 // night: 0 by day, 1 at night. Windows go from glass to warm light, the halos round lamps fade in.
 function setNight(night) {
   NIGHT.value = night;
-  GLOW.color.setScalar(0.72 + 0.28 * night);
-  NEON.color.setScalar(0.32 + 0.68 * night);
+  const one = pulse(); // in a town of the Afronauts all of it swells on the one
+  GLOW.color.setScalar((0.72 + 0.28 * night) * one);
+  NEON.color.setScalar((0.32 + 0.68 * night) * one);
   if (HALO) {
-    HALO.opacity = night * 0.85;
+    HALO.opacity = night * 0.85 * one;
     HALO.visible = night > 0.05;
   }
 }

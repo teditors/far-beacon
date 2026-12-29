@@ -9,6 +9,7 @@
    Sound starts only after the player's first tap or key (phones demand it), stops when the page is hidden, and is one
    look switch ('sound') with music and effects volumes and a mute in Menu, Settings. It costs a few oscillators and
    filtered noise at any one time. */
+import { BAR, SPB, beatOn, until } from './folk/beat.js';
 import { P, R, V } from './ctx.js';
 import { SET, saveSettings } from './quality.js';
 import { eventPiece, makeTune, nextBar } from './score.js';
@@ -146,6 +147,61 @@ function pad(t, m, vel, dur, out, wave) {
   }
   f.connect(g).connect(out);
 }
+// a reed of electricity whose mouth opens and shuts on each note
+function wah(t, m, vel, dur, out) {
+  const f = A.createBiquadFilter(),
+    g = A.createGain();
+  f.type = 'lowpass';
+  f.Q.value = 7;
+  f.frequency.setValueAtTime(420, t);
+  f.frequency.linearRampToValueAtTime(2300, t + 0.07);
+  f.frequency.exponentialRampToValueAtTime(520, t + Math.max(0.16, dur * 0.9));
+  env(g, t, 0.006, vel * 0.42, Math.max(0.12, dur * 0.95));
+  for (const [type, det] of [
+    ['sawtooth', -5],
+    ['square', 4],
+  ]) {
+    const o = A.createOscillator();
+    o.type = type;
+    o.frequency.value = mtof(m);
+    o.detune.value = det;
+    o.connect(f);
+    o.start(t);
+    o.stop(t + dur + 0.4);
+  }
+  f.connect(g).connect(out);
+}
+// a thick string struck with the thumb: a click, then all belly
+function slap(t, m, vel, dur, out) {
+  const o = A.createOscillator(),
+    f = A.createBiquadFilter(),
+    g = A.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(mtof(m) * 1.03, t);
+  o.frequency.exponentialRampToValueAtTime(mtof(m), t + 0.03);
+  f.type = 'lowpass';
+  f.Q.value = 5;
+  f.frequency.setValueAtTime(1500, t);
+  f.frequency.exponentialRampToValueAtTime(180, t + 0.22);
+  env(g, t, 0.004, vel * 1.5, Math.max(0.14, dur * 0.7));
+  o.connect(f).connect(g).connect(out);
+  o.start(t);
+  o.stop(t + dur + 0.4);
+}
+/* Sets of drums, by the bar: [beat, what, how loud]. what: a pitch for a skin, 'snap', 'hat' or 'log'. */
+const KITS = {
+  strut: [[0, 62, 0.42], [1.75, 62, 0.16], [2.5, 62, 0.26], [1, 'snap', 0.1], [3, 'snap', 0.1], ...[0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((b) => [b, 'hat', b % 1 ? 0.03 : 0.018]), [3.75, 'hat', 0.02]], // prettier-ignore
+  logs: [[0, 96, 0.2], [1.5, 'log', 0.13], [2.5, 'log', 0.08], [3, 128, 0.1], [3.5, 'log', 0.06]], // prettier-ignore
+};
+function kitBar(name, t, spb, out) {
+  for (const [b, what, v] of KITS[name]) {
+    const at = t + b * spb;
+    if (typeof what === 'number') drum(at, v, out, what);
+    else if (what === 'snap') noiseHit(at, v, 1900, 0.13, out, 'bandpass', 0.7), drum(at, v * 0.6, out, 210);
+    else if (what === 'hat') noiseHit(at, v, 8200, 0.045, out, 'highpass');
+    else drum(at, v, out, 260), noiseHit(at, v * 0.2, 1100, 0.05, out, 'bandpass', 6);
+  }
+}
 // a drum: a falling sine and a breath of noise
 function drum(t, vel, out, pitch) {
   const o = A.createOscillator(),
@@ -257,6 +313,8 @@ function playNote(n, t, dur, out) {
       else if (voice === 'lute') pluck(tt, m, v, out);
       else if (voice === 'organ') organ(tt, m, v * 0.8, d, out);
       else if (voice === 'pipe') pipe(tt, m, v, d, out);
+      else if (voice === 'wah') wah(tt, m, v, d, out);
+      else if (voice === 'slap') slap(tt, m, v, d, out);
       else if (voice === 'pad') pad(tt, m, v * 0.4, Math.max(1, d), out, 'sine');
       else if (voice === 'drone') pad(tt, m, v, Math.max(1, d), out, 'sine');
       else bell(tt, m, v * 0.6, out);
@@ -295,7 +353,9 @@ function placeKey() {
   if (R.levelLook(S)) return 'deep';
   if (rec.kind === 'town') {
     const t = R.curTown(S),
-      cul = t === S.town ? S.townCulture : t && t.culture;
+      cul = t === S.town ? S.townCulture : t && t.culture,
+      folk = t && R.folkOn(S) && !(cul && cul.rare) && R.folkAt(S, t).parts.habits;
+    if (folk && R.C.music.places['folk:' + folk]) return 'folk:' + folk + ':' + (t.id || 'town');
     return 'town:' + ((cul && cul.rare) || (t && t.size) || 'town');
   }
   if (R.aloft && R.aloft(S)) return 'sky';
@@ -333,6 +393,7 @@ function music(now) {
     M.key = key;
     M.tune = makeTune(X, key, Math.floor(Math.random() * 1e9));
     M.next = Math.max(M.next, now + 0.1);
+    if (M.tune.place.onBeat) M.next = now + until(BAR) + (until(BAR) < 0.12 ? BAR * SPB : 0); // on the one
   }
   const tu = M.tune,
     pl = tu.place,
@@ -352,6 +413,7 @@ function music(now) {
       if (b && b.voices.pad) catVoice(b.voices.pad, t, bar.chord[0], 0.05, len * 1.9, out);
       else for (const m of bar.chord) pad(t, m, 0.024, len * 1.9, out, 'triangle');
     }
+    if (pl.kit) kitBar(pl.kit, t, bar.spb, out);
     if (pl.drums)
       for (let i = 0; i < bar.beats; i++)
         if (i !== 3 || Math.random() < 0.5) drum(t + i * bar.spb, i === 0 ? 0.3 : 0.18, out, i === 0 ? 90 : 120);
@@ -472,7 +534,8 @@ function world(now, dt) {
   level(AMB.bustle, rec.kind === 'town' ? 0.045 + 0.02 * Math.sin(now * 0.5) : 0, 1);
   // the town: now and then a hammer, a cart, a voice-like murmur
   if (rec.kind === 'town' && now > nextClink) {
-    nextClink = now + 1.5 + Math.random() * 4;
+    const wait = 1.5 + Math.random() * 4;
+    nextClink = beatOn() ? now + until(1) + SPB * Math.round(wait / SPB) - 0.02 : now + wait; // (hammers on the beat, where there is one)
     if (Math.random() < 0.5) noiseHit(now, 0.05, 2400 + Math.random() * 1200, 0.12, sfxBus, 'bandpass', 8);
     else pluck(now, 72 + Math.floor(Math.random() * 5) * 2, 0.02, sfxBus);
   }

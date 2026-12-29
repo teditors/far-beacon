@@ -20,7 +20,7 @@ import {
 } from './scene.js';
 import { keepPage } from './page.js';
 import { closeModal, lock, openCreate, render, showEnd } from './ui.js';
-import { Q, SET } from './quality.js';
+import { Q, SET, lookOn } from './quality.js';
 import { aimSun } from './shadows.js';
 import { farLights } from './farland.js';
 import { cloudShade } from './clouds.js';
@@ -32,6 +32,7 @@ import { guard } from './oops.js';
 import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
 import { WIND } from './kit.js';
 import { setClocks, setNight } from './buildings.js';
+import { setBeat } from './folk/beat.js';
 import { mateFrame } from './company.js';
 import { followFrame } from './following.js';
 import { homesAt, inWall } from './homestead.js';
@@ -207,6 +208,15 @@ const input = { fx: 0, fy: 0, keys: {} },
   nightC = new THREE.Color(0x121827),
   stormC = new THREE.Color(0x8d8f8c),
   sunDir = new THREE.Vector3();
+// does the town you are in keep a beat (the Afronauts: folk/beat.js)? Asked every frame, so kept by town
+let beatOf = { key: '' };
+function townBeat() {
+  const S = V.S,
+    key = S.seed + S.area + JSON.stringify(S.off) + JSON.stringify(S.gen || 0);
+  if (beatOf.key !== key)
+    beatOf = { key, yes: R.folkOn(S) && lookOn('folk') && R.folkAt(S, R.curTown(S)).parts.habits === 'afronauts' };
+  return beatOf.yes;
+}
 const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function tick(dt, now) {
   if (V.bench || !V.S || V.S.over || !$('modal').hidden) return;
@@ -476,6 +486,7 @@ function frame() {
   nightNow = clamp(1 - day * 1.3 + (storm ? 0.3 : 0), 0, 1);
   setNight(nightNow);
   setClocks(shown.t + 360);
+  if (V.S) setBeat(V.S.areas[V.S.area] && V.S.areas[V.S.area].kind === 'town' && townBeat());
   if (Q.farland) farLights(nightNow);
   const sa = ((h - 6) / 14) * Math.PI;
   sunDir.set(-Math.cos(sa) * 300, Math.max(20, Math.sin(sa) * 300), 120);

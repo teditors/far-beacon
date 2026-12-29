@@ -4,6 +4,25 @@ The brief (COMMISSION.md): peoples you can tell apart, in a world worth looking 
 
 **From Andrew, playing v0.25:** he noticed that you veer off your line when walking blind (`veer` in `src/content/astray.js`), took it for a bug, and loves it. **It stays.**
 
+## C14.6 The Afronauts, whole: everything on the one
+
+**What it is.** Their streets, their square and their beat. The square is a floor of coloured tiles, lit from under at night, with stacks of speakers at its corners and a mirror ball on a bent mast.
+Three stripes run down each street and open round a star. Beside the houses: egg chairs, dishes that listen to the sky, tall glasses with something warm moving in them, a round little car on fat wheels.
+A walled town has a smooth fence with a line of light, and rockets for gate posts.
+
+**Their obsession, in play.** The town has one beat, ninety-two to the minute, and everything is on it: lamps and lit floors swell on the first beat of each bar, hammers fall on it, feet fall on it as
+people walk, and so does the music, which begins its bars there. At eight in the evening most of the town is in the square, dancing, down together on every beat and arms up on the one. You can step in.
+
+**The music is original**, composed by the game's own composer as before (`strut` in `src/content/music.js`): a bass that leans on the first beat and answers off it, a reed of electricity, a dry
+little set of drums. Each of their towns has its own tune. The day-counters have theirs as well: a clay flute over a log drum.
+
+**Careful with light.** The lamps swell once a bar, less than once in two seconds, by about a third; a check in `tests/pieces.test.js` listens to a minute of it. With reduced motion asked for they do
+not swell at all.
+
+**Weak.** By day the lit tiles of the floor look dull. The well in the middle is still a village well.
+
+---
+
 ## C14.5 The burghers, whole: streets, walls, and seven o'clock
 
 **What it is.** The burghers' towns now have streets of their own, not only houses: cobbles with a gutter as straight as a ruler, stalls in two rows that face each other, clipped trees in pairs, brooms on

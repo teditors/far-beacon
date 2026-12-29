@@ -1289,13 +1289,40 @@ async function lookChecks() {
 }
 // The score (commission 7, view only): src/view/score.js composes from content/music.js with no sound.
 async function scoreChecks() {
+  // the beat the Afronauts' lamps swell to (commission 14): the music's own tempo, and never a flash
+  const B = await import('../src/view/folk/beat.js'),
+    now = performance.now;
+  let t = 0;
+  performance.now = () => t;
+  need(Math.abs(B.SPB - 60 / R.C.music.dances.strut.tempo) < 1e-9, 'the lamps and the music do not share a beat');
+  need(B.pulse() === 1, 'lamps swell where there is no beat');
+  B.setBeat(true);
+  let ups = 0,
+    dir = 0,
+    turn = B.pulse(),
+    least = 9,
+    most = 0;
+  for (t = 0; t < 60000; t += 1000 / 60) {
+    const v = B.pulse();
+    (least = Math.min(least, v)), (most = Math.max(most, v));
+    // a flash is a rise and fall of a tenth or more
+    if (dir <= 0 && v > turn + 0.1) (dir = 1), ups++, (turn = v);
+    else if (dir >= 0 && v < turn - 0.1) (dir = -1), (turn = v);
+    else if (dir > 0 ? v > turn : v < turn) turn = v;
+  }
+  need(
+    ups / 60 < 1 && least > 0.6 && most < 1.15,
+    'the lamps flash: ' + ups + ' a minute, ' + least.toFixed(2) + ' to ' + most.toFixed(2),
+  );
+  B.setBeat(false);
+  performance.now = now;
   const S = await import('../src/view/score.js'),
     X = R.C.music;
   for (const k in X.places) {
     const p = X.places[k];
     need(X.dances[p.dance], 'music: ' + k + ' names no dance');
     need(X.modes[p.mode], 'music: ' + k + ' names no mode');
-    need(['harpsichord', 'lute', 'bell', 'organ', 'pipe'].includes(p.voice), 'music: ' + k + ' has an unknown voice');
+    need(['harpsichord', 'lute', 'bell', 'organ', 'pipe', 'wah'].includes(p.voice), 'music: ' + k + ' has an unknown voice');
   }
   for (const k in X.dances)
     for (const c of X.dances[k].cells) {

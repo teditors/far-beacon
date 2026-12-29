@@ -9,6 +9,7 @@
    Joints (bone numbers): 0 body, 1 and 2 the two halves of a gait (left leg and right foreleg, and so on), 3 and 4
    the arms, 5 the head, 6 a tail, 7 a serpent's body, 8 the eyes (on the head, and always bright). */
 import * as THREE from 'three';
+import { BAR, beatOn, beats } from './folk/beat.js';
 import { kit, linesOn } from './kit.js';
 import { celMat, patch } from './cel.js';
 import { addOutline, outlineMat, outlineOn } from './outline.js';
@@ -405,6 +406,10 @@ function animateActors(dt, px, pz, still) {
     const st = a.stance;
     a.swing += ((moving ? 0.45 + 0.25 * pace : a.fight ? 0.18 : st ? (st.pace || 0) * 0.6 : 0) - a.swing) * Math.min(1, dt * 6);
     a.phase += dt * (moving ? Math.min(a.speed, a.base * 1.8) * 2.4 : a.fight ? 5 : st && st.pace ? 3 : 1.2);
+    // on the one (C14): where the town has a beat, feet fall on it, and those who dance do it together
+    const beat = beatOn() && a.mesh.userData.actor && a.mesh.userData.actor.kind === 'person' && !still,
+      dance = beat && a.pose && a.pose.beat && !moving;
+    if (beat && moving) a.phase = beats() * Math.PI * (a.speed > 2 ? 2 : 1);
     const u = a.u,
       t = clock + a.seed;
     u.aPhase.value = a.phase;
@@ -514,6 +519,19 @@ function animateActors(dt, px, pz, still) {
       a.mesh.rotation.x = -Math.PI / 2;
       if (a.key) keep.set(a.key, { pos: g.position.clone(), yaw: a.yaw, phase: a.phase });
       continue;
+    }
+    if (dance) {
+      // down on every beat, over to one side and the other, and on the one both arms go up
+      const b = beats() + 0.08,
+        bar = b % BAR,
+        side = Math.sin((b * Math.PI) / 2 + (a.seed > 50 ? 0 : Math.PI));
+      bob -= 0.07 * Math.abs(Math.cos(b * Math.PI)) ** 2;
+      sway += side * 0.13;
+      tilt += side * 0.07;
+      const up = Math.max(0, 1 - Math.abs(bar - 0.15) * 1.6) + Math.max(0, 1 - Math.abs(bar - 4.15) * 1.6);
+      pv.y = 0.35 + 0.25 * side + 1.1 * up;
+      pv.z = 0.35 - 0.25 * side + 1.1 * up;
+      pv.w = 0.75 - 0.4 * up;
     }
     if (a.high && !moving) bob += (a.high - 0.82 * a.mesh.scale.y) * u.aPose.value.x; // down onto the seat
     // lying low, a long body keeps only part of its height

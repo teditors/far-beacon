@@ -1653,6 +1653,8 @@ For the view only (commission 7): a tune for each kind of place, composed bar by
 | air | 4 | 66 | walk |
 | chorale | 4 | 54 | beat |
 | march | 4 | 108 | beat |
+| strut | 4 | 92 | strut |
+| count | 4 | 76 | long |
 | drift | 4 | 50 | none |
 | fight | 4 | 132 | beat |
 
@@ -1666,6 +1668,8 @@ For the view only (commission 7): a tune for each kind of place, composed bar by
 | town:city | minuet | ionian | 67 | harpsichord | inner |
 | town:unfallen | sarabande | dorian | 62 | harpsichord | inner |
 | town:pilgrims | chorale | aeolian | 60 | organ | inner |
+| folk:afronauts | strut | dorian | 64 | wah |  |
+| folk:daykeepers | count | minpenta | 62 | pipe | drone |
 | in:hall | march | ionian | 62 | harpsichord | inner |
 | in:temple | chorale | dorian | 57 | organ | inner |
 | in:library | sarabande | harmonic | 64 | harpsichord | inner |

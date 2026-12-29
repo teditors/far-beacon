@@ -5,11 +5,12 @@
    dances: how a kind of piece moves.
      beats    beats a bar          sub      notes a beat in the finest rhythm (2: eighths, 3: a gigue's triplets)
      tempo    beats a minute       cells    rhythms of one bar of the tune, in subs (a negative number is a rest)
-     bass     'beat' a note a beat, 'walk' notes stepping to the next chord, 'long' one or two a bar, 'drone' a held
+     bass     'strut' leaning on the first beat, then off it, 'beat' a note a beat, 'walk' notes stepping to the next chord, 'long' one or two a bar, 'drone' a held
               tonic and fifth, 'none'
    places: what plays where. The key is the place (see `placeKey` in score.js), the value:
      dance    from dances           mode     from modes            root     the key note (MIDI; 60 is middle C)
-     voice    'harpsichord', 'lute', 'bell', 'organ' or 'pipe'
+     voice    'harpsichord', 'lute', 'bell', 'organ', 'pipe' or 'wah'
+     kit      a set of drums (sound.js KITS); onBeat: its bars begin on the town's own beat (view/folk/beat.js)
      inner    a second voice in thirds and sixths under the tune (counterpoint)
      pad, drone, drums   the old score's washes and drums under it
      ornament how often a long note is trilled or turned (0 to 1)
@@ -137,6 +138,34 @@ export default {
         ],
         bass: 'beat',
       },
+      // the Afronauts' strut (C14): everything leans on the one, and the tune answers off the beat
+      strut: {
+        beats: 4,
+        sub: 4,
+        tempo: 92,
+        cells: [
+          [3, -1, 2, 1, -3, 1, 2, -3],
+          [2, 1, -1, 3, -1, 2, -2, 1, 1, -2],
+          [4, -2, 1, 1, -2, 3, 1, -2],
+          [1, 1, -2, 3, -3, 1, 1, 2, -2],
+          [3, 3, 2, -4, 1, 1, 2],
+        ],
+        bass: 'strut',
+      },
+      // the daykeepers' count (C14): clay flutes over a slow log drum, five and then three
+      count: {
+        beats: 4,
+        sub: 2,
+        tempo: 76,
+        cells: [
+          [3, 2, 3],
+          [2, 1, 2, 3],
+          [5, 3],
+          [1, 1, 1, 2, 3],
+          [-2, 3, 3],
+        ],
+        bass: 'long',
+      },
       // the land's slow airs: a few notes a bar over washes of sound, resting often
       drift: { beats: 4, sub: 1, tempo: 50, cells: [[2, 2], [1, 1, 2], [3, 1], [4], [-2, 2], [2, -2]], bass: 'none' },
       fight: {
@@ -160,6 +189,9 @@ export default {
       'town:city': { dance: 'minuet', mode: 'ionian', root: 67, voice: 'harpsichord', inner: true, ornament: 0.45 },
       'town:unfallen': { dance: 'sarabande', mode: 'dorian', root: 62, voice: 'harpsichord', inner: true, ornament: 0.5 },
       'town:pilgrims': { dance: 'chorale', mode: 'aeolian', root: 60, voice: 'organ', inner: true, ornament: 0 },
+      // peoples with a music of their own (C14): each town of theirs has its own tune
+      'folk:afronauts': { dance: 'strut', mode: 'dorian', root: 64, voice: 'wah', kit: 'strut', onBeat: true, ornament: 0 },
+      'folk:daykeepers': { dance: 'count', mode: 'minpenta', root: 62, voice: 'pipe', kit: 'logs', drone: true, ornament: 0.15 },
       // inside buildings (the interiors piece)
       'in:hall': { dance: 'march', mode: 'ionian', root: 62, voice: 'harpsichord', inner: true, ornament: 0.4 },
       'in:temple': { dance: 'chorale', mode: 'dorian', root: 57, voice: 'organ', inner: true, ornament: 0 },
