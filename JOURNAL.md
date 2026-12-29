@@ -2,6 +2,40 @@
 
 The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it. Under way. Pieces, newest first.
 
+## C15.4 The other countries, each its own
+
+**What it is.** The five countries that were only the green one in other colours now have trees, ground and small things of their own.
+
+- **Hot**: flat-topped acacias, now and then a baobab one can steer by, tall ribbed cactuses with arms, barrel cactuses in flower,
+  century plants, red towers that ants have built. Sand is sand, without green marks in it.
+- **Steppe**: deep golden grass to the knee; trees the wind has bent, all the same way; tumbleweed.
+- **Burnt**: a forest of black boles with a few stripped white ones, ash blown into drifts, black glass, slag, and **embers still alive in the
+  cracks of the ground**, best seen at night. They swell and fade slowly, and harm nobody.
+- **Cold**: firs under loads of snow, snow on the forest floor, blades of ice standing out of the ground, and low red shrubs.
+- **Wet**: leaves one could shelter under, by the bog.
+
+Only the picture changes. **Switch**: `land`, as before. **Code**: `src/view/land/farther.js`, `small.js`, `woods.js` (`ELSEWHERE`), `soil.js`, `lay.js`.
+
+**Medium and Low were too dear, and are not now.** `tools/bench.py`, milliseconds a frame drawn in software here, the first two measured in one run
+and the last two in another:
+
+| | v0.26 | before this piece was trimmed | v0.26 again | now |
+| --- | --- | --- | --- | --- |
+| Medium | 156 | 233 | 171 | 197 (+15%) |
+| Low | 140 | 210 | 158 | 168 (+6%) |
+
+So C15.1 to C15.3 may well have been over the brief's quarter on Medium too. What did it: trees of nearly one colour are drawn together, stones carry their colour with them instead of being
+drawn country by country, bare patches are not asked for grass at all, and the ground below High is read four times a point and not six,
+with its cliffs in beds but not in blocks. Woods below High are a little thinner (0.62 and 0.45 of High's, were 0.7 and 0.55), and grass reaches 44 and 32 m (was 54 and 40).
+High keeps everything, and gains by the first three.
+
+**Two faults mended.** Standing exactly over a corner of the ground, one saw a large flat dark patch before one's feet (it was in v0.26 too). And
+cliffs' colours showed the ground's triangles near to.
+
+**Still weak.** Cold open tundra without snow is plain. The biome naming test has not been held yet.
+
+**Please run the benchmark** on High (it says `C15.4`), with the phone cool.
+
 ## C15.3 Towns of two peoples, and how they met
 
 **What it is.** Any two of the six may now share a town, and you can tell by looking how that came about.

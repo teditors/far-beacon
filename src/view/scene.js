@@ -25,8 +25,9 @@ import { makeTurf, tread } from './land/turf.js';
 import { plantWoods } from './land/woods.js';
 import { plantStones, stoneMat, stoneModel } from './land/stones.js';
 import { soilMaterial, soilTextures } from './land/soil.js';
-import { clearing, grassAsker, groundReader, layAt, roadLattice } from './land/lay.js';
+import { clearing, countryAt, grassAsker, groundReader, layAt, roadLattice } from './land/lay.js';
 import { makeScatter, rockMat, rockModel, spireModel } from './rocks.js';
+import './land/small.js';
 import { seaSheet, waterMesh } from './water.js';
 import { blob, fire, pillar, water } from './fx.js';
 import { PROPS, tent } from './props.js';
@@ -745,6 +746,7 @@ function* buildLand(S, timed) {
           k8[4] -= e;
           k8[0] += e;
         }
+        if (LY) countryAt(T, x, z, here.forest, k8);
         if (Q.lite) {
           // Fallback: the kinds' tints go into the colour here, and how grassy it is beside it
           col.set(plainTint([c.r * shade, c.g * shade, c.b * shade], k8), k * 4);
@@ -1059,7 +1061,7 @@ function* buildLand(S, timed) {
   if (stones)
     for (const s of stones.values()) {
       yield;
-      const mat = stoneMat(s.climate, s.colour),
+      const mat = stoneMat(s.climate),
         lod = makeLODs(group, (d) => [stoneModel(s.name, s.v, d ? 1 : 0), mat], s.list, s.tint, { close: 1e-6, near: 260 });
       if (lod) (group.userData.lods = group.userData.lods || []).push(lod);
     }

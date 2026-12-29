@@ -31,10 +31,10 @@ const TREAD = 64; // points across the picture of what has been trodden, one to 
 const SWARD = {
   temperate: { n: 1, tall: 0.42, tip: 0xc9d65f, dry: 0.3, seeds: 0.4, flowers: 0.5 },
   wet: { n: 1, tall: 0.46, tip: 0xa8c66a, dry: 0.22, seeds: 0.3, flowers: 0.3 },
-  steppe: { n: 0.95, tall: 0.6, tip: 0xe2c878, dry: 0.5, seeds: 0.9, flowers: 0.25 },
-  hot: { n: 0.2, tall: 0.34, tip: 0xd8c088, dry: 0.6, seeds: 0.3, flowers: 0.06 },
-  ashen: { n: 0.14, tall: 0.32, tip: 0x9a8f74, dry: 0.5, seeds: 0.1, flowers: 0 },
-  cold: { n: 0.1, tall: 0.34, tip: 0xc8b88a, dry: 0.6, seeds: 0.2, flowers: 0 },
+  steppe: { n: 1, tall: 0.72, tip: 0xe6c468, dry: 1.25, seeds: 0.9, flowers: 0.25 },
+  hot: { n: 0.34, tall: 0.4, tip: 0xdcc084, dry: 1.5, seeds: 0.3, flowers: 0.06 },
+  ashen: { n: 0.2, tall: 0.26, tip: 0x5c5452, dry: 1.7, seeds: 0.1, flowers: 0 },
+  cold: { n: 0.16, tall: 0.36, tip: 0xcdbb8c, dry: 1.2, seeds: 0.2, flowers: 0 },
 };
 const climate = (b) => (b.parts && b.parts.climate) || { salt: 'hot', moor: 'wet', taiga: 'cold' }[b.id] || 'temperate';
 /* lie: height, slope (x, z), metres clear of anything that keeps grass off. grow: the blades' own colour, and how much grows.
@@ -82,7 +82,17 @@ function* landPictures(T, ask) {
     t.needsUpdate = true;
     return t;
   };
+  // is there anything to grow between these places? (a patch of bare snow or sand is not drawn at all)
+  const grows = (x0, z0, x1, z1) => {
+    const to = (v) => clamp((v + half) / cell, 0, n - 1),
+      i1 = Math.ceil(to(x1)),
+      j1 = Math.ceil(to(z1));
+    for (let j = Math.floor(to(z0)); j <= j1; j++)
+      for (let i = Math.floor(to(x0)); i <= i1; i++) if (grow[(j * n + i) * 4 + 3] > 4) return true;
+    return false;
+  };
   return {
+    grows,
     lie: tex(lie, THREE.FloatType, THREE.NearestFilter),
     grow: tex(grow, THREE.UnsignedByteType, THREE.LinearFilter),
     sort: tex(sort, THREE.UnsignedByteType, THREE.LinearFilter),
@@ -496,6 +506,7 @@ function* makeTurf(group, T, macro, ask) {
               dz = (j + 0.5) * L - z,
               d = Math.hypot(dx, dz);
             if (d > far || d < near || n >= q.most || !inView(dx, dz, L * 0.71 - 8)) continue;
+            if (!pics.grows(i * L, j * L, (i + 1) * L, (j + 1) * L)) continue;
             const o = n * 16;
             M.fill(0, o, o + 16);
             M[o] = M[o + 5] = M[o + 10] = M[o + 15] = 1;

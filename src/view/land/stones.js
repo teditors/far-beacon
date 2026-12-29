@@ -207,15 +207,16 @@ const CAPS = {
   ashen: [0x3a3838, 0.86],
 };
 const MATS = {};
-function stoneMat(climate, colour) {
-  const key = climate + colour + Q.label;
+function stoneMat(climate) {
+  const key = climate + Q.label;
   if (MATS[key]) return MATS[key];
-  const m = celMat({ vertexColors: true }, {});
+  const m = celMat({ vertexColors: true }, {}),
+    hi = Q.outline > 2;
+  if (hi) m.defines = Object.assign(m.defines || {}, { STONE_HI: '' }); // (its cracks and flecks: High only)
   m.dispose = () => {};
-  return (MATS[key] = patch(m, 'stone', (sh) => {
+  return (MATS[key] = patch(m, 'stone' + (hi ? '-hi' : ''), (sh) => {
     const c = CAPS[climate] || CAPS.temperate;
     Object.assign(sh.uniforms, {
-      stC: { value: new THREE.Color(colour) },
       stCap: { value: new THREE.Color(c[0]) },
       stE: { value: c[1] },
       lWet: LAND.wet,
@@ -236,7 +237,7 @@ function stoneMat(climate, colour) {
       .replace(
         '#include <common>',
         `#include <common>
-varying vec3 vSt, vStN; uniform vec3 stC, stCap; uniform float stE, lWet, lSnow;
+varying vec3 vSt, vStN; uniform vec3 stCap; uniform float stE, lWet, lSnow;
 float stH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float stNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(stH(i), stH(i + vec2(1, 0)), f.x), mix(stH(i + vec2(0, 1)), stH(i + vec2(1, 1)), f.x), f.y); }`,
       )
@@ -245,15 +246,20 @@ float stNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 
         `#include <color_fragment>
 {
   // beds, by height: each a tone, a dark seam between; a few cracks down; what lies on top
-  float along = abs(vStN.x) > abs(vStN.z) ? vSt.z : vSt.x, w1 = stNoise(vec2(along * 0.7, vSt.y * 0.5)), w2 = stNoise(vSt.xz * 2.3 + vSt.y);
+  float along = abs(vStN.x) > abs(vStN.z) ? vSt.z : vSt.x, w1 = stNoise(vec2(along * 0.7, vSt.y * 0.5)), w2 = 0.5;
+  #ifdef STONE_HI
+    w2 = stNoise(vSt.xz * 2.3 + vSt.y);
+  #endif
   float by = vSt.y * 1.55 + w1 * 0.9 + along * 0.1, bn = floor(by), bf = by - bn, h = stH(vec2(bn, 3.0));
   float aw = fwidth(by) * 0.8 + 0.01, seen = 1.0 - smoothstep(0.25, 0.7, aw), side = smoothstep(0.85, 0.6, abs(vStN.y));
   float tone = 0.94 + 0.12 * h;
   tone *= 1.0 - 0.34 * (1.0 - smoothstep(0.07 - aw, 0.07 + aw, bf)) * step(0.3, h);
   tone *= 1.0 + 0.12 * smoothstep(0.86 - aw, 0.86 + aw, bf);
+  #ifdef STONE_HI
   float cx = along * 1.1 + h * 7.0 + w1 * 0.8, cf = abs(fract(cx) - 0.5), cw = fwidth(cx) * 0.7 + 0.01;
   tone *= 1.0 - 0.3 * smoothstep(0.485 - cw, 0.485 + cw, cf) * step(0.55, stH(vec2(floor(cx), bn)));
-  diffuseColor.rgb *= stC * mix(1.0, tone, seen * side);
+  #endif
+  diffuseColor.rgb *= mix(1.0, tone, seen * side); // (each stone's colour comes with it: its land's own)
   diffuseColor.rgb *= 1.0 + 0.1 * cutS(0.66, w2) - 0.1 * (1.0 - cutS(0.3, w2));
   float cap = cutS(stE, vStN.y + (w2 - 0.5) * 0.34);
   diffuseColor.rgb = mix(diffuseColor.rgb, stCap * (0.9 + 0.2 * cutS(0.5, w2)), cap);
@@ -317,7 +323,7 @@ const LIE = {
   },
 };
 const climateOf = (b) => (b.parts && b.parts.climate) || { salt: 'hot', moor: 'wet', taiga: 'cold' }[b.id] || 'temperate';
-/* Puts out the stones of the land; colours: each biome's own stone. Returns a Map: key -> { name, v, climate, colour, list, tint }. */
+/* Puts out the stones of the land; colours: each biome's own stone. Returns a Map: key -> { name, v, climate, list, tint }. */
 function* plantStones({ T, EW, MARGIN, land, colours, ok, arrive }) {
   const lists = new Map(),
     m = new THREE.Matrix4(),
@@ -325,20 +331,22 @@ function* plantStones({ T, EW, MARGIN, land, colours, ok, arrive }) {
     e = new THREE.Euler(),
     v = new THREE.Vector3(),
     sc = new THREE.Vector3(),
+    tone = colours.map((c) => new THREE.Color(c)),
     cl = land.biomes.map(climateOf);
   const lay = (bi, name, r, px, pz, w, h, ry, sink) => {
-    const va = r() < 0.5 ? 0 : 1,
-      key = name + va + cl[bi] + colours[bi];
+    const va = r() < 0.5 || Q.outline < 3 ? 0 : 1, // (two of each form on High, one below)
+      key = name + va + cl[bi];
     let L = lists.get(key);
-    if (!L) lists.set(key, (L = { name, v: va, climate: cl[bi], colour: colours[bi], list: [], tint: [] }));
+    if (!L) lists.set(key, (L = { name, v: va, climate: cl[bi], list: [], tint: [] }));
     e.set((r() - 0.5) * 0.1, ry === null ? r() * 6.283 : ry, (r() - 0.5) * 0.1);
     q.setFromEuler(e);
     sc.set(w, h, w);
     v.set(px, T.height(px, pz) - (sink || 0) * h, pz);
     m.compose(v, q, sc);
     for (let i = 0; i < 16; i++) L.list.push(m.elements[i]);
-    const t = 0.9 + r() * 0.18;
-    L.tint.push(t, t, t * (0.97 + r() * 0.05));
+    const t = 0.9 + r() * 0.18,
+      c = tone[bi];
+    L.tint.push(t * c.r, t * c.g, t * c.b * (0.97 + r() * 0.05));
   };
   const slope = (x, z, out) => {
     out[0] = (T.height(x + 3, z) - T.height(x - 3, z)) / 6;

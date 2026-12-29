@@ -488,6 +488,7 @@ const scatterModel = (name, c) =>
   });
 // (commission 15) stones and flowers have their own way now (land/stones.js, land/turf.js), and bushes mostly stand with the trees
 const FEWER = { flowers: 0, stones: 0, shrub: 0.35, berries: 0.7 };
+const EXTRA = {}; // what land/small.js adds
 const landsNow = () => {
   if (!lookOn('land') || Q.lite) return LANDS;
   const out = {};
@@ -496,6 +497,10 @@ const landsNow = () => {
     for (const w of ['open', 'wood']) {
       out[c][w] = {};
       for (const n in LANDS[c][w]) if (FEWER[n] !== 0) out[c][w][n] = LANDS[c][w][n] * (FEWER[n] || 1);
+      const more = (EXTRA[c] && EXTRA[c][w]) || {};
+      for (const n in more)
+        if (more[n]) out[c][w][n] = more[n];
+        else delete out[c][w][n];
     }
   }
   return out;
@@ -585,4 +590,4 @@ function makeScatter(group, T, seed, ok) {
     },
   };
 }
-export { climate, lump as leafLump, makeScatter, rockMat, rockModel, scatterModel, spireModel, SCATTER };
+export { EXTRA, climate, lump as leafLump, makeScatter, rockMat, rockModel, scatterModel, spireModel, SCATTER };

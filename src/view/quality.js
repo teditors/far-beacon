@@ -28,8 +28,8 @@ const OLD_HIGH = {
   treeNear: 170,
   grass: 45,
   grassMax: 14000,
-  turf: { rings: [10, 25, 54], thick: 0.36, flowers: 20 },
-  woods: 0.7, // how thick the woods stand (land/woods.js)
+  turf: { rings: [9, 21, 44], thick: 0.32, flowers: 17 },
+  woods: 0.62, // how thick the woods stand (land/woods.js)
   texPx: 256,
   aniso: 8,
   post: true, // bloom, colour grading and a vignette (C5.19)
@@ -63,8 +63,8 @@ const QUALITY = {
   },
   low: Object.assign({}, OLD_HIGH, {
     label: 'Low',
-    turf: { rings: [8, 19, 40], thick: 0.27, flowers: 14 },
-    woods: 0.55,
+    turf: { rings: [7, 16, 32], thick: 0.24, flowers: 12 },
+    woods: 0.45,
     plainFolk: true,
     treeClose: 30,
     toon: true,

@@ -8,6 +8,7 @@ import { Q } from '../quality.js';
 import { shapeOf } from '../plants.js';
 import { feline } from '../themeflag.js';
 import './trees.js';
+import './farther.js';
 
 /* A wood by its chief tree. Each kind: [shape (null: the chief tree itself), share, height, width (both times the chief tree's own), leaf
    colour, how far it goes that way]. more: how many trees for each the rules name. great: one very old tree to so many tiles. */
@@ -94,6 +95,98 @@ const WOODS = {
     ],
   },
 };
+/* The same woods in a harder country, where they are something else: by chief tree and climate. */
+const ELSEWHERE = {
+  // a park of flat-topped trees over thorn, and somewhere in it a giant
+  'thorn hot': {
+    more: 1.5,
+    great: 9,
+    kinds: [
+      ['acacia', 0.3, 2.9, 3.6, 0x7f8c42, 0.8],
+      [null, 0.36, 1.25, 1.3, 0x8a8450, 0.4],
+      ['candelabra', 0.1, 2.3, 1.9, 0x5f8a4e, 0.9],
+      ['bush', 0.12, 0.7, 1.4, 0x8c8a4c, 0.7],
+      ['snag', 0.06, 1.8, 0.7],
+      ['windfall', 0.06, 0.3, 3],
+    ],
+    old: ['baobab', 5.4, 5.6, 0x7c9048, 0.85],
+  },
+  'thorn steppe': {
+    more: 1.5,
+    great: 10,
+    kinds: [
+      ['windbent', 0.32, 2.5, 2.6, 0x7e8f45, 0.8],
+      [null, 0.34, 1.25, 1.3, 0x8c8a4a, 0.5],
+      ['bush', 0.22, 0.7, 1.4, 0x8f9048, 0.7],
+      ['snag', 0.06, 1.8, 0.7],
+      ['windfall', 0.06, 0.3, 3],
+    ],
+    old: ['acacia', 4.6, 9, 0x8a9444, 0.8],
+  },
+  'thorn ashen': {
+    more: 1.6,
+    great: 9,
+    kinds: [
+      [null, 0.5, 1.3, 1.3, 0x5c5450, 0.6],
+      ['charred', 0.28, 2.4, 1.2, 0x2c2729, 0.5],
+      ['snag', 0.12, 1.8, 0.7],
+      ['windfall', 0.1, 0.3, 3],
+    ],
+    old: ['charred', 6, 3.2, 0x2c2729, 0.6],
+  },
+  // a burnt forest: black boles standing close, white ones here and there that the fire has stripped
+  'dead ashen': {
+    more: 2.8,
+    great: 7,
+    kinds: [
+      ['charred', 0.46, 1.5, 2.1, 0x2c2729, 0.5],
+      [null, 0.2, 1.5, 1.5, 0x3a3436, 0.6],
+      ['dead', 0.14, 1.3, 1.4, 0xb8b0a4, 0.85],
+      ['snag', 0.08, 0.9, 1.5],
+      ['windfall', 0.12, 0.16, 5.5],
+    ],
+    old: ['charred', 2.7, 5.2, 0x2c2729, 0.6],
+  },
+  'dead hot': {
+    more: 1.8,
+    great: 9,
+    kinds: [
+      [null, 0.5, 1.3, 1.5, 0xc0b098, 0.75],
+      ['acacia', 0.12, 1.1, 5.6, 0x8a8c48, 0.9],
+      ['snag', 0.18, 0.9, 1.5],
+      ['bush', 0.08, 0.3, 1.6, 0x8c8a4c, 0.8],
+      ['windfall', 0.12, 0.16, 5.5],
+    ],
+    old: ['baobab', 1.9, 7.6, 0x7c9048, 0.9],
+  },
+  // a frozen forest, with young firs coming up between the bones of it
+  'dead cold': {
+    more: 2.7,
+    great: 9,
+    kinds: [
+      [null, 0.44, 1.4, 1.5, 0x8a8580, 0.45],
+      ['snowfir', 0.2, 0.95, 2.2, 0x3c5c50, 0.9],
+      ['firling', 0.12, 0.34, 1.7, 0x47705a, 0.9],
+      ['snag', 0.14, 0.9, 1.5],
+      ['windfall', 0.1, 0.16, 5.5],
+    ],
+    old: ['snowfir', 2.4, 6.2, 0x35544a, 0.9],
+  },
+  'conifer cold': {
+    more: 1.55,
+    great: 8,
+    kinds: [
+      [null, 0.26, 1.4, 1.25],
+      ['snowfir', 0.34, 1.25, 1.2, 0x35544a, 0.5],
+      ['scots', 0.1, 1.5, 1.3, 0x4c6c48, 0.7],
+      ['firling', 0.2, 0.3, 0.62, 0x47705a, 0.5],
+      ['snag', 0.05, 0.5, 0.55],
+      ['windfall', 0.05, 0.09, 2.3],
+    ],
+    old: ['snowfir', 2.1, 2, 0x2c4a3c, 0.6],
+  },
+};
+const LEANS = 0.9; // which way the wind has bent the trees that it bends (radians)
 /* What stands outside the woods, by climate: edge: bushes at a wood's border, to a tile; copse and lone: the chance that a tile has a few
    trees together, or one alone. bank: willows by water. */
 const OUTSIDE = {
@@ -113,10 +206,24 @@ const OUTSIDE = {
     lonely: ['willow', 8, 4.6, 0x7a9a52],
     few: ['willow', 'bush', 'birch'],
   },
-  steppe: { edge: 0.8, copse: 0.012, lone: 0.012, bank: 0.12, lonely: ['oak', 8, 6.5, 0x8c9048], few: ['bush', 'sapling'] },
-  hot: { edge: 0.6, copse: 0.008, lone: 0.008, bank: 0.05, lonely: ['snag', 6, 1.6, 0x8a7a60], few: ['thorn'] },
-  ashen: { edge: 0.6, copse: 0.012, lone: 0.014, bank: 0, lonely: ['dead', 9, 1.8, 0x3c3438], few: ['dead', 'snag'] },
-  cold: { edge: 1, copse: 0.022, lone: 0.012, bank: 0, lonely: ['conifer', 15, 3.4, 0x35544a], few: ['conifer', 'firling'] },
+  steppe: { edge: 0.8, copse: 0.022, lone: 0.014, bank: 0.12, lonely: ['acacia', 7.5, 6.4, 0x8a9444], few: ['bush', 'windbent'] },
+  hot: {
+    edge: 0.6,
+    copse: 0.016,
+    lone: 0.012,
+    bank: 0.05,
+    lonely: ['baobab', 9, 5, 0x7c9048],
+    few: ['thorn', 'acacia', 'candelabra'],
+  },
+  ashen: { edge: 0, copse: 0.02, lone: 0.014, bank: 0, lonely: ['charred', 12, 3.2, 0x2c2729], few: ['charred', 'dead', 'snag'] },
+  cold: {
+    edge: 1,
+    copse: 0.022,
+    lone: 0.012,
+    bank: 0,
+    lonely: ['snowfir', 14, 4, 0x35544a],
+    few: ['snowfir', 'conifer', 'firling'],
+  },
 };
 const climateOf = (b) => (b.parts && b.parts.climate) || { salt: 'hot', moor: 'wet', taiga: 'cold' }[b.id] || 'temperate';
 const GREEN = { temperate: 0x6a9440, wet: 0x5c8848, steppe: 0x96964a, hot: 0x8c8450, ashen: 0x4a4038, cold: 0x3c5c4c };
@@ -131,6 +238,11 @@ const SIZE = {
   snag: [4, 1],
   conifer: [11, 2.7],
   firling: [2.6, 1.1],
+  acacia: [5, 3.8],
+  candelabra: [3.6, 1.6],
+  windbent: [4, 2.7],
+  charred: [6.5, 1.6],
+  snowfir: [7.5, 2.1],
 };
 
 /* Puts out the trees of the land. o: { T, EW, MARGIN, land, ok(x, z), clear(x, z) }. Yields as it goes; returns the lists: a Map from a
@@ -144,7 +256,15 @@ function* plantWoods({ T, EW, MARGIN, land, ok, arrive }) {
     sc = new THREE.Vector3(),
     band = Math.ceil(Q.treeNear / TS),
     a = new THREE.Color(),
+    // (a kind whose colour is near to one that stands here already is drawn with it: each list is a draw call of its own, or six)
+    apart = Q.outline > 2 ? 14 : 44,
+    unlike = (a, b) => Math.hypot((a >> 16) - (b >> 16), ((a >> 8) & 255) - ((b >> 8) & 255), (a & 255) - (b & 255)),
+    known = {},
     listOf = (shape, color) => {
+      const kin = (known[shape] = known[shape] || []),
+        same = kin.find((c) => unlike(c, color) < apart);
+      if (same === undefined) kin.push(color);
+      else color = same;
       const key = shape + ':' + color;
       let L = lists.get(key);
       if (!L)
@@ -155,7 +275,8 @@ function* plantWoods({ T, EW, MARGIN, land, ok, arrive }) {
     woods = land.biomes.map((b) => {
       const f = b.forest,
         chief = feline() ? shapeOf(f) : shapeOf(f),
-        w = WOODS[chief === 'cattree' ? 'broad' : chief] || WOODS.broad,
+        kind = chief === 'cattree' ? 'broad' : chief,
+        w = ELSEWHERE[kind + ' ' + climateOf(b)] || WOODS[kind] || WOODS.broad,
         tone = (hex, k) => (hex === undefined ? f.tree.color : a.set(f.tree.color).lerp(new THREE.Color(hex), k).getHex());
       return {
         tree: f.tree,
@@ -183,7 +304,9 @@ function* plantWoods({ T, EW, MARGIN, land, ok, arrive }) {
       };
     });
   const stand = (L, near, r, px, pz, h, w, lean) => {
-    e.set(lean ? (r() - 0.5) * lean : 0, r() * 6.283, lean ? (r() - 0.5) * lean : 0);
+    const lx = lean ? (r() - 0.5) * lean : 0,
+      turn = r();
+    e.set(lx, L.forest.tree.shape === 'windbent' ? LEANS + (turn - 0.5) * 0.7 : turn * 6.283, lean ? (r() - 0.5) * lean : 0);
     q.setFromEuler(e);
     sc.set(w, h, w);
     v.set(px, T.height(px, pz) - Math.min(0.3, h * 0.05), pz);

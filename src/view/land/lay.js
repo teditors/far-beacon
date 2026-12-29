@@ -48,7 +48,32 @@ function layAt(T, road, x, z, out, o) {
   out[o] = wood * 255;
   out[o + 1] = damp * 255;
   out[o + 2] = road ? clamp(1 - (road(x, z) - 1.8) / 2.6, 0, 1) * 255 : 0;
-  out[o + 3] = 0;
+  out[o + 3] = 128 + 127 * DRY.now;
+}
+/* What country it is, as far as the ground's paint must know: from 0 (green) up to 1 where it is dry, down to -1 where it is
+   burnt; taken a few metres to each side, so that one country turns into the next. And what a wood's floor and the open
+   ground are made of there: k, the eight kinds of grounds.js. */
+const OF = { steppe: 0.4, hot: 1, ashen: -1 },
+  DRY = { now: 0, map: null, list: [], cold: [], steppe: [] };
+function countryAt(T, x, z, forest, k) {
+  const land = T.land;
+  if (DRY.map !== land.biomes) {
+    const c = land.biomes.map(
+      (b) => (b.parts && b.parts.climate) || { salt: 'hot', moor: 'wet', taiga: 'cold' }[b.id] || 'temperate',
+    );
+    DRY.map = land.biomes;
+    DRY.list = c.map((n) => OF[n] || 0);
+    DRY.cold = c.map((n) => n === 'cold');
+    DRY.steppe = c.map((n) => n === 'steppe');
+  }
+  let v = 0;
+  for (const [i, j] of [[-9, -9], [9, -9], [-9, 9], [9, 9]]) v += DRY.list[land.biome[T.etile(x + i, z + j)]] || 0; // prettier-ignore
+  DRY.now = v / 4;
+  const b = land.biome[T.etile(x, z)];
+  // snow lies in a cold wood too, between the boles; and a steppe is grass where another dry country would be sand
+  const move = (from, to, share) => ((k[to] += k[from] * share), (k[from] -= k[from] * share));
+  if (DRY.cold[b] && forest > 0) move(4, 3, 0.62), move(0, 3, 0.4);
+  if (DRY.steppe[b]) move(1, 0, 0.7), move(5, 0, 0.35), move(4, 0, 0.35);
 }
 /* How many metres a point is from whatever keeps grass off: the made road, water, a town, a field, a home, the trodden ground
    of a place. */
@@ -124,4 +149,4 @@ function grassAsker(T, read, clear, specs) {
     return q;
   };
 }
-export { latticeOf, roadLattice, layAt, clearing, groundReader, grassAsker };
+export { latticeOf, roadLattice, layAt, countryAt, clearing, groundReader, grassAsker };

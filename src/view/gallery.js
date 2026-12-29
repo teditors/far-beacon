@@ -125,7 +125,19 @@ function make(name) {
     ]);
   if (fam === 'scatter')
     return new THREE.Mesh(
-      scatterModel(what, { cactus: 'hot', pear: 'hot', dry: 'hot', drift: 'cold', charred: 'ashen' }[what] || 'temperate'),
+      scatterModel(
+        what,
+        {
+          cactus: 'hot',
+          pear: 'hot',
+          dry: 'hot',
+          drift: 'cold',
+          charred: 'ashen',
+          tumbleweed: 'steppe',
+          tundra: 'cold',
+          umbrellas: 'wet',
+        }[what] || 'temperate',
+      ),
       stuffMat(),
     );
   if (fam === 'field') {

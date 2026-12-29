@@ -8,7 +8,8 @@
    - THREE SIZES of difference: the grain under your boots, patches a few strides wide, and broad lands of lusher and drier
      growth. Two readings of each grain, one turned and larger, take turns, so that no repeat shows.
    - WHAT LIES THERE (the attribute `lay`): 0 how far one is under trees (leaves, moss), 1 how near water (dark, damp), 2 how
-     worn (by a road), 3 a place kept bare.
+     worn (by a road), 3 what country it is: over a half dry (straw for moss, gold for green), under a half burnt (ash in
+     drifts, and here and there a crack with the fire still in it).
    - WET (weather.js): the ground darkens, shines low against the sky, and the hollows fill; rain opens rings on them. */
 import * as THREE from 'three';
 import { Q } from '../quality.js';
@@ -181,7 +182,7 @@ function soilMaterial(far) {
         `#include <common>
 uniform sampler2D gA, gB, gC, gM; uniform float lWet, lRain, lSnow, windTime; uniform vec3 lSky;
 varying vec4 vSurf, vSurf2, vLay, vLie; varying vec2 vGround;
-float pool = 0.0, sheen = 0.0;
+float pool = 0.0, sheen = 0.0, ember = 0.0;
 float hash1(float n) { return fract(sin(n * 91.345) * 47453.545); }
 float maxOf(vec4 v) { return max(max(v.x, v.y), max(v.z, v.w)); }
 ${near && hi ? RINGS : ''}`,
@@ -190,12 +191,13 @@ ${near && hi ? RINGS : ''}`,
       .replace(
         '#include <fog_fragment>',
         `// still water lies in the hollows and has the sky in it; wet ground shines low against the light
-{
+if (pool + sheen > 0.0) {
   float look = abs(dot(normalize(vViewPosition), normalize(vNormal)));
   float mir = pool * (0.26 + 0.3 * smoothstep(0.62, 0.55, look)) * (1.0 - 0.6 * smoothstep(25.0, 90.0, length(vViewPosition))) + sheen * 0.42 * smoothstep(0.34, 0.06, look);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, lSky, mir);
   ${near && hi ? 'if (lRain > 0.02 && pool > 0.5) gl_FragColor.rgb = mix(gl_FragColor.rgb, min(vec3(1.0), lSky * 1.35 + 0.08), rings(vGround * 4.8, windTime) * lRain * 0.55);' : ''}
 }
+gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.34, 0.07) * (0.82 + 0.18 * sin(windTime * 0.6 + vGround.x * 1.7)), ember);
 #include <fog_fragment>`,
       );
   }));
@@ -206,8 +208,8 @@ const paint = (near, hi) => `
 vec4 M = texture2D(gM, vGround * (4.8 / 168.0)), M2 = texture2D(gM, vGround * (4.8 / 43.0) + 0.37);
 // the grains: read where the macro has slid them${hi ? ', and in places from a second reading, larger and turned' : ''}
 vec2 uv = vGround + (M.rg - 0.5) * 0.7;
-vec4 A = texture2D(gA, uv), B = texture2D(gB, uv), C = texture2D(gC, uv);
-A.x = texture2D(gA, uv * 2.7).x; // (grass is the finest of them)
+vec4 A = texture2D(gA, uv), B = texture2D(gB, uv);
+${hi ? 'vec4 C = texture2D(gC, uv); A.x = texture2D(gA, uv * 2.7).x; // (grass is the finest of them)' : 'vec4 C = vec4(B.x, A.z, B.y, A.w);'}
 ${
   hi
     ? `vec2 uv2 = mat2(0.8, -0.6, 0.6, 0.8) * vGround * 0.43 + 0.37;
@@ -244,35 +246,59 @@ if (lum > knee) diffuseColor.rgb *= (knee + (lum - knee) * 0.4) / lum;
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.665, 0.73), 0.72 * w1.w);
 // under trees: fallen leaves in drifts over moss and earth
 float open = 1.0 - w1.w;
-float litter = smoothstep(0.0, 0.06, vLay.x * 1.2 + (M2.b - 0.5) * 1.3 + (C.x - 0.5) * 0.7 - 0.5) * open;
-float mossy = smoothstep(0.0, 0.05, max(vLay.x * 0.8, vLay.y * 0.7) + (M2.g - 0.5) * 1.5 + (C.y - 0.5) * 0.5 - 0.62) * open * (1.0 - litter);
+float dry = clamp(vLay.w * 2.0 - 1.02, 0.0, 1.0), burnt = clamp(1.0 - vLay.w * 2.0, 0.0, 1.0);
+if (dry + burnt > 0.0) { // dry country: grass goes to straw and gold. burnt country: charcoal, with pale ash blown into drifts
+  float bl = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.36, 1.06, 0.5) * bl, min(1.0, dry * 1.5) * 0.62 * w1.x * (0.6 + 0.4 * p1));
+  float drift = smoothstep(0.0, 0.05, M.r * 0.55 + M2.g * 0.5 - 0.53 - (grain - 0.5) * 0.12) * burnt;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.95, 0.96) * bl * 0.78, burnt * 0.8);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.44, 0.425, 0.43), drift * 0.62);
+  ember = burnt * (1.0 - drift) * (w2.w + w1.z * 0.6 + w2.x * 0.5) * smoothstep(0.55, 0.62, M2.a) * smoothstep(0.27, 0.2, grain) * (1.0 - smoothstep(30.0, 80.0, dst));
+}
+float litter = 0.0, mossy = 0.0, wild = max(vLay.x, vLay.y);
+if (wild > 0.02) {
+litter = smoothstep(0.02, 0.09, vLay.x) * smoothstep(0.0, 0.06, vLay.x * 1.2 + (M2.b - 0.5) * 1.3 + (C.x - 0.5) * 0.7 - 0.5) * open;
+mossy = smoothstep(0.0, 0.05, max(vLay.x * 0.8, vLay.y * 0.7) + (M2.g - 0.5) * 1.5 + (C.y - 0.5) * 0.5 - 0.62) * open * (1.0 - litter) * smoothstep(0.03, 0.2, wild) * (1.0 - dry) * (1.0 - burnt);
 float L0 = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
 vec3 leafC = mix(vec3(1.3, 0.92, 0.56), vec3(1.12, 0.96, 0.62), smoothstep(0.45, 0.55, M2.a)) * (0.13 + 0.6 * L0);
+leafC = mix(mix(leafC, vec3(1.18, 0.98, 0.66) * (0.12 + 0.66 * L0), dry), vec3(0.92, 0.88, 0.9) * (0.05 + 0.6 * L0), burnt);
+litter *= 1.0 - 0.35 * dry;
 diffuseColor.rgb = mix(diffuseColor.rgb, leafC, litter * 0.88);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 1.12, 0.42) * (0.1 + 0.72 * L0), mossy * 0.8);
 diffuseColor.rgb *= 1.0 - 0.14 * vLay.x * open;
 grain = mix(grain, C.x, litter); grain = mix(grain, C.y, mossy);
+}
 // the drawing: a light tone and a dark one and two between, each kind as strong as suits it
 float lt = cutS(mix(0.68, 0.62, w1.x), grain), dk = 1.0 - cutS(mix(0.32, 0.38, w1.x), grain);
 float kl = dot(w1, vec4(0.17, 0.1, 0.12, 0.09)) + dot(w2, vec4(0.16, 0.2, 0.3, 0.09)) + litter * 0.1;
 float kd = dot(w1, vec4(0.17, 0.13, 0.26, 0.1)) + dot(w2, vec4(0.22, 0.34, 0.26, 0.24)) + litter * 0.12;
 vec3 lie = normalize(vLie.xyz);
 vec3 gp = vec3(vGround.x * 4.8, vLie.w, vGround.y * 4.8), gn = normalize(cross(dFdy(gp), dFdx(gp)) + 1e-9);
-float steep = max(1.0 - lie.y, (1.0 - abs(gn.y)) * 0.85);
+float steep = max(1.0 - lie.y, (1.0 - abs(gn.y)) * 0.85 * smoothstep(5.0, 16.0, dst)); // (near to, a face's own slope would show its edges)
 float cliff = smoothstep(-0.012, 0.012, steep - 0.225 + (M.a - 0.5) * 0.09 + (M2.r - 0.5) * 0.1 - (grain - 0.5) * 0.07) * (1.0 - w1.w * 0.6);
 if (cliff > 0.0) {
   // steep ground is rock in beds of unequal thickness: each its own tone, a lit lip, a dark seam under it, split from top to bottom
   // into blocks, some standing forward; weather streaks run down it, and moss or grass sits on the ledges
   float run = abs(lie.x) > abs(lie.z) ? vGround.y : vGround.x, by = vLie.w * 0.36 + 0.42 * sin(vLie.w * 0.62 + M.r * 5.0) + (M.g - 0.5) * 1.3 + (M2.a - 0.5) * 0.35 + (M.r - 0.5) * 3.0;
   float bw = clamp(fwidth(vLie.w) * 0.5 + 0.004, 0.004, 0.5), bed = floor(by), bf = by - bed, h = hash1(bed), h2 = hash1(bed + 31.0);
-  float jx = run * (0.8 + h * 1.6) + h * 17.0 + (M.a - 0.5) * 0.9 + sin(vLie.w * 1.9 + h * 9.0) * 0.07, jw = clamp(fwidth(run) * 2.0 + 0.004, 0.004, 0.5), jn = floor(jx), jf = jx - jn, jh = hash1(jn + bed * 7.3);
+${
+  hi
+    ? `  float jx = run * (0.8 + h * 1.6) + h * 17.0 + (M.a - 0.5) * 0.9 + sin(vLie.w * 1.9 + h * 9.0) * 0.07, jw = clamp(fwidth(run) * 2.0 + 0.004, 0.004, 0.5), jn = floor(jx), jf = jx - jn, jh = hash1(jn + bed * 7.3);
   float seen = (1.0 - smoothstep(0.25, 0.5, max(bw, jw * 0.6))) * (0.3 + 0.7 * smoothstep(0.24, 0.42, steep)); // (beds seen from above would look like planks)
   float tone = 0.9 + 0.13 * floor(h * 3.0) + (jh > 0.72 ? -0.1 : jh < 0.2 ? 0.09 : 0.0);
+`
+    : '  float jh = 0.5, seen = (1.0 - smoothstep(0.25, 0.5, bw)) * (0.3 + 0.7 * smoothstep(0.24, 0.42, steep)), tone = 0.9 + 0.13 * floor(h * 3.0);'
+}
   tone *= 1.0 + 0.2 * smoothstep(0.84 - bw, 0.84 + bw, bf);
   tone *= 1.0 - 0.42 * (1.0 - smoothstep(0.09 + 0.08 * h2 - bw, 0.09 + 0.08 * h2 + bw, bf));
-  tone *= 1.0 - 0.34 * (1.0 - smoothstep(0.035 - jw, 0.035 + jw, min(jf, 1.0 - jf))) * step(0.35, jh);
+${
+  hi
+    ? `  tone *= 1.0 - 0.34 * (1.0 - smoothstep(0.035 - jw, 0.035 + jw, min(jf, 1.0 - jf))) * step(0.35, jh);
   tone *= 1.0 - 0.1 * smoothstep(0.55, 0.6, texture2D(gM, vec2(run * 0.35, vLie.w * 0.006)).g);
   tone *= 1.0 + (0.1 * cutS(0.62, A.z) - 0.2 * (1.0 - cutS(0.34, A.z))) * fine;
+`
+    : ''
+}
   float gl = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
   vec3 face = mix(diffuseColor.rgb, gl * vec3(1.08, 1.0, 0.9), 0.62) * mix(1.0, 0.92 + 0.16 * h2, seen);
   float ledge = smoothstep(0.72, 0.8, bf + (M2.b - 0.5) * 0.9) * step(0.45, h2) * w1.x;
@@ -289,8 +315,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.66, 0.71, 0.78), fresh * 0.92);
 // damp by the water, dark in the rain; and the hollows fill
 float damp = max(vLay.y * 0.75, lWet) * (1.0 - fresh) * (1.0 - w1.w * 0.8);
 diffuseColor.rgb *= mix(vec3(1.0), vec3(0.72, 0.74, 0.78), damp * (0.55 + 0.45 * (w2.x + w2.y + w2.z + litter)));
+if (lWet > 0.02) {
 sheen = lWet * (1.0 - fresh) * (0.35 + 0.65 * max(max(w2.x, w2.y), w2.z)) * (0.75 + 0.5 * cutS(0.5, grain));
-{
   float hollow = M2.b * 0.55 + M.a * 0.2 + M.b * 0.25 + (w2.x + w2.z) * 0.05 + vLay.z * 0.14 - w1.x * 0.035;
   float fill = lWet * 0.2 + hollow - 0.765 - steep * 3.2 - (grain - 0.5) * 0.045;
   pool = cutS(0.0, fill) * step(0.05, lWet) * (1.0 - fresh) * (1.0 - cliff);

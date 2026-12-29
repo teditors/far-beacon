@@ -556,7 +556,7 @@ function finishFrame() {
     P.pitch = lerp(P.pitch, V.aim.pitch, still ? 1 : 1 - Math.exp(-frameDt * 7));
     if ((V.aim.left -= frameDt) <= 0) V.aim = null;
   }
-  camera.position.set(P.x, P.y, P.z);
+  camera.position.set(P.x + 0.031, P.y, P.z + 0.017); // (never straight above a corner of the ground: the faces that meet there would lose their paint)
   camera.rotation.set(P.pitch, P.yaw, 0);
   if (Q.air) {
     const at = P.x + P.z + P.yaw * 9 + P.pitch * 9;
