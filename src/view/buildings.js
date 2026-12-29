@@ -12,7 +12,7 @@ import { share } from './weld.js';
 import { patch } from './cel.js';
 import { addOutline, outlineOn, smoothNormals } from './outline.js';
 import { surface } from './paint.js';
-import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { feline } from './themeflag.js';
 import { roofCat, roofEars } from './catworld.js';
 import { FURS } from './catkit.js';
@@ -56,8 +56,6 @@ const hash = (str) => {
 };
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
 
-LOOK_SWITCHES.push(['folk', 'Towns built the way their people build']);
-
 /* ---------- the style of a town ---------- */
 function climateOf(biome) {
   const L = R.C.townLooks;
@@ -98,7 +96,7 @@ function styleOf(S, townId, biome) {
   st.banners = st.banners.map((c) => (c === 'god' ? hex(R.godOf(S).color) : c));
   st.biome = biome;
   // the people who live there, if they have a culture that can be drawn (commission 14): see folk/frame.js
-  if ((t || !townId) && !ra.lost && R.folkOn(S) && lookOn('folk')) {
+  if ((t || !townId) && !ra.lost) {
     const f = t ? R.folkAt(S, t) : R.folkOfLand(S, biome); // (a hamlet is of the people who like that land best)
     if (drawn(f.parts)) (st.folk = f), (st.banners = R.byId(R.C.folk.palettes, f.palette).cloth);
   }

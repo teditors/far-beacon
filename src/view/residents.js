@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { R, V } from './ctx.js';
 import { creatureActor, personActor, track } from './actors.js';
 import { kit, kitMat, P } from './kit.js';
-import { Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { feline } from './themeflag.js';
 
 const CLOTH = [0x6a6a5a, 0x7a5a3a, 0x4a5a7a, 0x8a6a4a, 0x5a6a4a, 0x8a4a3a, 0x6a5a7a, 0xa08a60];
@@ -48,7 +48,6 @@ function held(what) {
    Kept from one look to the next, as the whole street asks. */
 let bodies = { key: '' };
 function bodyOf(town) {
-  if (!R.folkOn(V.S) || !lookOn('folk')) return null;
   const key = V.S.seed + JSON.stringify(V.S.gen || 0);
   if (bodies.key !== key) bodies = { key };
   if (bodies[town] !== undefined) return bodies[town];
@@ -58,7 +57,7 @@ function bodyOf(town) {
 }
 // ...and of someone met on the road
 function bodyOnRoad(name) {
-  const f = lookOn('folk') && R.folkOfStranger(V.S, name);
+  const f = R.folkOfStranger(V.S, name);
   return f ? { body: f.id, palette: R.byId(R.C.folk.palettes, f.palette) } : null;
 }
 function figure(p, w, climate) {

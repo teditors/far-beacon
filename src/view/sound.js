@@ -354,7 +354,7 @@ function placeKey() {
   if (rec.kind === 'town') {
     const t = R.curTown(S),
       cul = t === S.town ? S.townCulture : t && t.culture,
-      folk = t && R.folkOn(S) && !(cul && cul.rare) && R.folkAt(S, t).parts.habits;
+      folk = t && !(cul && cul.rare) && R.folkAt(S, t).parts.habits;
     if (folk && R.C.music.places['folk:' + folk]) return 'folk:' + folk + ':' + (t.id || 'town');
     return 'town:' + ((cul && cul.rare) || (t && t.size) || 'town');
   }
@@ -582,7 +582,7 @@ function strikes(S, rec, now) {
   const hour = Math.floor((S.time + 360) / 60),
     was = struck;
   struck = hour;
-  if (was === null || hour === was || hour - was > 2 || rec.kind !== 'town' || !R.folkOn(S)) return;
+  if (was === null || hour === was || hour - was > 2 || rec.kind !== 'town') return;
   if (R.folkAt(S, R.curTown(S)).parts.habits !== 'burghers') return;
   for (let i = 0; i < ((hour + 11) % 12) + 1; i++)
     bell(now + 0.1 + i * 1.25, 52, 0.09, sfxBus), bell(now + 0.1 + i * 1.25, 59, 0.03, sfxBus);

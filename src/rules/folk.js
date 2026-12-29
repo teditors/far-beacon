@@ -6,7 +6,7 @@
    In new worlds a town's race is one of those the world offers, and one whose culture would live in that land (SETTLERS).
    In old ones the race stays, and a culture that would never live there gives way to another of the world's. */
 import { C, byId, on, say, stream } from './core.js';
-import { HABITS, NOTES, SETTLERS, SKETCHERS, STRANGERS, SWITCHES, TALK_MORE } from './hooks.js';
+import { HABITS, NOTES, SETTLERS, SKETCHERS, STRANGERS, TALK_MORE } from './hooks.js';
 import { allTowns, curTown, inTown, regionId, townArea, townById, withTown } from './areas.js';
 import { offerOf } from './roster.js';
 import { ensureBiomes } from './biomegen.js';
@@ -142,13 +142,11 @@ function folkOfLand(s, biome) {
     odd: null,
   };
 }
-const folkOn = (s) => !(s.off && s.off.peoples);
 
 /* ---------- settling a new world ---------- */
 /* Run as a town is founded: its race becomes one this world really has, whose people would live in this land. The dice that
    made the town are not touched: the names of its elder and merchant come from a stream of their own. */
 SETTLERS.push((s, t) => {
-  if (!folkOn(s)) return;
   const land = t.id ? townLand(s, t) : landOf(biomeAt(s, firstTownRegion(s))), // the first town is made at home, and moved by the quest
     r = stream(s.seed, 'folk:town:' + (t.id || 'town')),
     offer = offerOf(s.seed, s.gen)
@@ -236,7 +234,7 @@ function dayCount(s, day) {
 const filled = (s, text) =>
   text.replace('{clock}', clockSays(s)).replace('{day}', dayCount(s).text).replace('{good}', dayCount(s).good);
 on('did', (s) => {
-  if (!folkOn(s) || !inTown(s)) return;
+  if (!inTown(s)) return;
   const t = curTown(s),
     day = Math.floor((s.time + 360) / 1440);
   if (t.metDay === day) return;
@@ -250,7 +248,7 @@ on('did', (s) => {
 });
 // Asked about their ways they answer, each with their own few things to say; in the impossible town, about that.
 TALK_MORE.push({
-  options: (s, p) => (folkOn(s) && p.age !== 'child' && townById(s, p.town) ? [Object.assign({ id: 'askWays' }, F().ask)] : []),
+  options: (s, p) => (p.age !== 'child' && townById(s, p.town) ? [Object.assign({ id: 'askWays' }, F().ask)] : []),
   use(s, p, id) {
     if (id !== 'askWays') return null;
     const f = folkAt(s, townById(s, p.town)),
@@ -263,7 +261,7 @@ TALK_MORE.push({
 const DAY = (s) => Math.floor((s.time + 360) / 1440);
 const habitAt = (s, town) => {
   const t = townById(s, town);
-  return folkOn(s) && t ? culture(folkAt(s, t).parts.habits).habit : null;
+  return t ? culture(folkAt(s, t).parts.habits).habit : null;
 };
 // the day of the count a house looks toward, for the daykeepers: one of the twenty names
 const houseDay = (s, home) => Math.floor(stream(s.seed, 'folk:day:' + home)() * F().days.names.length);
@@ -288,7 +286,7 @@ HABITS.push({
 });
 // The hour at which it begins is told to whoever is in the town.
 on('did', (s) => {
-  if (!folkOn(s) || !inTown(s) || s.over) return;
+  if (!inTown(s) || s.over) return;
   const t = curTown(s),
     h = habitAt(s, t.id || 'town'),
     hour = Math.floor((s.time + 360) / 60),
@@ -318,7 +316,6 @@ TALK_MORE.push({
 });
 // Someone met on the road is of one of this world's peoples too, and dressed like them.
 function folkOfStranger(s, name) {
-  if (!folkOn(s)) return null;
   const W = worldFolk(s),
     id = pickOf(stream(s.seed, 'folk:road:' + name), W.list);
   return { id, name: W.of[id].name, palette: W.of[id].palette };
@@ -328,13 +325,10 @@ STRANGERS.push((s, name) => {
   return f && 'One of the ' + f.name + ', by ' + culture(f.id).known + ', and a long way from home.';
 });
 NOTES.push((s) =>
-  folkOn(s)
-    ? allTowns(s)
-        .filter((t) => t.met)
-        .map((t) => ({ label: folkAt(s, t).name.replace(/^t/, 'T') + ' of ' + t.name, text: tellOf(s, t) }))
-    : [],
+  allTowns(s)
+    .filter((t) => t.met)
+    .map((t) => ({ label: folkAt(s, t).name.replace(/^t/, 'T') + ' of ' + t.name, text: tellOf(s, t) })),
 );
-SWITCHES.push(['peoples', 'Peoples with a culture of their own (towns look, and are, as their race has it)']);
 
 export {
   clockSays,
@@ -343,7 +337,6 @@ export {
   folkAt,
   folkOfLand,
   folkOfStranger,
-  folkOn,
   landOf,
   mixOf,
   raceFolk,

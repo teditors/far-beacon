@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { R, V } from '../ctx.js';
 import { kit, kitMat, P } from '../kit.js';
-import { Q, lookOn } from '../quality.js';
+import { Q } from '../quality.js';
 import { sculpt } from '../shape.js';
 
 let made = { key: '' };
@@ -12,7 +12,7 @@ const RY = { s: 0, n: Math.PI, e: Math.PI / 2, w: -Math.PI / 2 };
 /* The flowers of today in town `id`, as a group in the town's own frame, or null. */
 function feastOf(S, id) {
   const t = R.townById(S, id);
-  if (!t || !R.folkOn(S) || !lookOn('folk')) return null;
+  if (!t) return null;
   const f = R.folkAt(S, t);
   if (f.parts.habits !== 'daykeepers' || !R.interiorsOn(S, id)) return null;
   const today = R.dayCount(S).i,

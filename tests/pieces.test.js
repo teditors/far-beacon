@@ -18,7 +18,7 @@ const findSeed = (fn, from = 1) => {
   need(
     R.SWITCHES.map(([id]) => id)
       .sort()
-      .join() === 'felineroll,peoples',
+      .join() === 'felineroll',
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
   const all = {
@@ -43,6 +43,7 @@ const findSeed = (fn, from = 1) => {
       home: true,
       company: true,
       stay: true,
+      peoples: true,
       felineroll: true,
     },
     s = R.newGame(5, all);

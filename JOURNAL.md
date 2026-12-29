@@ -1,6 +1,10 @@
 # Commission 14
 
-The brief (COMMISSION.md): peoples you can tell apart, in a world worth looking at. Pieces, newest first.
+**On merging (v0.26):** Andrew merged all of it. The two switches (`peoples` in the run, `folk` in the look) went, with every check of them; the same bot
+plays the same 40 worlds with the same result. An old save with it switched off has it on again. The older way of building stays for one kind of town: those of the people who never fell.
+Not yet tried when it was merged: the benchmark on the phone with C14.16, and the long run, to see how High does on a warm phone. The brief itself (`COMMISSION.md`) can be had from the commit `d126e7a`.
+
+The brief (COMMISSION.md): peoples you can tell apart, in a world worth looking at. Finished and merged. Pieces, newest first.
 
 **From Andrew, playing v0.25:** he noticed that you veer off your line when walking blind (`veer` in `src/content/astray.js`), took it for a bug, and loves it. **It stays.**
 
@@ -13,7 +17,7 @@ Towns belong to peoples now. You can tell whose a town is from its skyline, what
 | C14.1 | the same picture on Three.js 0.188, now inside the page | none | `4ac0bf3` |
 | C14.2 | Menu, Settings, Run the benchmark; High is not lost quietly | none | `c34e796` |
 | C14.3 | long views, real shade, lamps, mist, night skies (High) | none | `e3e55cd` |
-| C14.4 | two peoples, a thin slice, and the first mixed pair | `peoples` (rules), `folk` (look) | `76fe0c3` |
+| C14.4 | two peoples, a thin slice, and the first mixed pair | `peoples` (rules), `folk` (look), merged in v0.26 | `76fe0c3` |
 | C14.5 | the burghers, whole | the same | `768527e` |
 | C14.6 | the Afronauts, whole, and music on the one | the same | `46b14cc` |
 | C14.7 | the daykeepers, whole; towns drawn more cheaply | the same | `9d69a9c` |
@@ -25,7 +29,7 @@ Towns belong to peoples now. You can tell whose a town is from its skyline, what
 | C14.13 | what is behind you is not drawn | none | `e0e62d7` |
 | C14.14 | surfaces no longer flicker | none | `5edeaa6` |
 | C14.15 | lighter towns, less kept in memory | none | `7fd8c90` |
-| C14.16 | no hitch as a town comes into sight | none | the commit after it |
+| C14.16 | no hitch as a town comes into sight | none | `d126e7a` |
 
 **Measured**, v0.25 and now, drawn in software here. *High can only be measured on the phone: Andrew's first report is in C14.12.*
 

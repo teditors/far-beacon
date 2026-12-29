@@ -6,7 +6,7 @@ import { makeRenderer } from './engine.js';
 import { $, FR, G, HALF, P, R, TOWN_TS, TS, V, clamp, setGeometry } from './ctx.js';
 const clampI = (i, n) => (i < 0 ? 0 : i > n ? n : i);
 import { EW, MARGIN, PAD, SINK, makeTerrainG } from './terrain.js';
-import { Q, SET, lookOn } from './quality.js';
+import { Q, SET } from './quality.js';
 import { PF, perfBuild } from './perf.js';
 import { surface } from './paint.js';
 import { groundsMaterial, kindsOf, plainTint, specialKind } from './grounds.js';
@@ -247,7 +247,7 @@ function interiorGroup(map, rec, ts, id) {
 const townKey = (id) => 'town' + V.S.seed + ':' + (id || 'town') + ':' + (V.S.realm || '') + folkKey(id);
 // whose town it is: the same world can be made again with another people chosen
 function folkKey(id) {
-  const t = R.folkOn(V.S) && lookOn('folk') && R.townById(V.S, id || 'town'),
+  const t = R.townById(V.S, id || 'town'),
     f = t && R.folkAt(V.S, t);
   return f ? ':' + [f.parts.bones, f.parts.skin, f.palette, f.land].join() : '';
 }

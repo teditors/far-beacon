@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { R } from '../ctx.js';
 import { P, raw } from '../kit.js';
-import { Q, lookOn } from '../quality.js';
+import { Q } from '../quality.js';
 import { grid } from '../shape.js';
 import { FOLK } from './frame.js';
 import { coloursOf, mix, stuffOf, tone } from './colour.js';
@@ -207,7 +207,6 @@ function sill(put, k, q, c) {
 }
 /* Whose house it is: { folk, C, L } or null. id: the house, whose town its record or the start of its name gives. */
 function folkOfHouse(S, id) {
-  if (!R.folkOn(S) || !lookOn('folk')) return null;
   const rec = S.areas[id],
     t = R.townById(S, (rec && rec.town) || (/^h:(.*):\d+_\d+$/.exec(id) || [])[1]);
   if (!t) return null;

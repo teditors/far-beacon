@@ -20,7 +20,7 @@ import {
 } from './scene.js';
 import { keepPage } from './page.js';
 import { closeModal, lock, openCreate, render, showEnd } from './ui.js';
-import { Q, SET, lookOn } from './quality.js';
+import { Q, SET } from './quality.js';
 import { aimSun } from './shadows.js';
 import { farLights } from './farland.js';
 import { cloudShade } from './clouds.js';
@@ -214,8 +214,7 @@ let beatOf = { key: '' };
 function townBeat() {
   const S = V.S,
     key = S.seed + S.area + JSON.stringify(S.off) + JSON.stringify(S.gen || 0);
-  if (beatOf.key !== key)
-    beatOf = { key, yes: R.folkOn(S) && lookOn('folk') && R.folkAt(S, R.curTown(S)).parts.habits === 'afronauts' };
+  if (beatOf.key !== key) beatOf = { key, yes: R.folkAt(S, R.curTown(S)).parts.habits === 'afronauts' };
   return beatOf.yes;
 }
 const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

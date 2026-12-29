@@ -44,7 +44,7 @@ function townFolk(s, townId) {
   const t = townById(s, townId),
     map = t && s.areas[townId] && mapOf(s, townId);
   if (!map || !map.terrain) return null;
-  const key = [s.seed, s.realm || '', townId, s.off && s.off.peoples ? 'plain' : ''].join('|'),
+  const key = [s.seed, s.realm || '', townId].join('|'),
     have = TOWNS.get(key);
   if (have && have.T === map.terrain) return have;
   const r = stream(s.seed, 'residents:' + townId),

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { R } from '../ctx.js';
 import { personActor } from '../actors.js';
 import { P, kit, kitMat } from '../kit.js';
-import { Q, lookOn } from '../quality.js';
+import { Q } from '../quality.js';
 
 const TS = 35 / 9,
   NEAR = 7.4 * TS,
@@ -27,7 +27,7 @@ function gear() {
 function skaters(S, id, body) {
   on = [];
   const t = R.townById(S, id);
-  if (!t || !t.odd || Q.lite || !R.folkOn(S) || !lookOn('folk')) return null;
+  if (!t || !t.odd || Q.lite) return null;
   const f = R.folkAt(S, t),
     m = Math.floor(S.time + 360) % 1440;
   if (!f.odd || f.parts.bones !== 'daykeepers' || f.land !== 'cold' || m < 7 * 60 || m > 19 * 60) return null;
