@@ -19,6 +19,7 @@ const steps = [
   ['theme', 'node', ['tests/theme.test.js']],
   ['script', 'node', ['tests/script.test.js']],
   ['residents', 'node', ['tests/residents.test.js']],
+  ['rest', 'node', ['tests/rest.test.js']],
   ['ties', 'node', ['tests/ties.test.js']],
   ['beasts', 'node', ['tests/beasts.test.js']],
   ['wildlife', 'node', ['tests/wildlife.test.js']],

@@ -3,6 +3,8 @@ import { MATE } from './company.js';
 import { mapGlyph, whoIsHere } from './perils.js';
 import { GAPS } from './beasts.js';
 import { gallery } from './gallery.js';
+import { ACTORS } from './actors.js';
+import { sunk } from './rest.js';
 import { $, G, P, R, V, VIEW, clamp, el, f1 } from './ctx.js';
 import { guard, showError, errors } from './oops.js';
 import { act, codex, codexTotal, enter, frame, input, load, loop, placePlayer, randomSeed, save, start, sync } from './run.js';
@@ -2136,6 +2138,7 @@ window.__g = {
   following: FOLLOWING,
   MATE, // who walks with you, where they are drawn
   gallery, // any model alone, for tools/gallery.py
+  sunk: () => sunk(ACTORS, scene), // who is in the floor, the bed or a chair (tools/sinking.py)
   get S() {
     return V.S;
   },

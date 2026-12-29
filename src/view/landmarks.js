@@ -469,10 +469,11 @@ const LANDMARKS = {
           T.w(raw(P.box(0.13, 0.9, 0.13).rotateZ(s * 0.75)), 0x6a4c32, { x: s * 1.34, y: 2.8 });
         });
         T.w(raw(P.cyl(0.17, 0.17, 2.9, 10).rotateZ(PI / 2)), 0x9a7450, { y: 2.2 });
+        T.m(raw(P.cyl(0.05, 0.05, 3.96, 8).rotateZ(PI / 2)), 0x4a4a52, { y: 2.2 }); // its axle, through both posts to the crank
         for (let i = 0; i < 5; i++)
           T.c(raw(new THREE.TorusGeometry(0.19, 0.035, 5, 10).rotateY(PI / 2)), 0xd8c090, { x: -0.16 + i * 0.075, y: 2.2 });
-        T.m(raw(P.cyl(0.035, 0.035, 0.55, 6)), 0x4a4a52, { x: 1.86, y: 2.42 });
-        T.w(raw(P.cyl(0.05, 0.05, 0.34, 7).rotateZ(PI / 2)), 0x8a6440, { x: 2.0, y: 2.66 });
+        T.m(raw(P.cyl(0.035, 0.035, 0.55, 6)), 0x4a4a52, { x: 1.95, y: 2.43 });
+        T.w(raw(P.cyl(0.05, 0.05, 0.34, 7).rotateZ(PI / 2)), 0x8a6440, { x: 2.1, y: 2.66 });
         T.c(P.cyl(0.028, 0.028, 0.75, 5), 0xd8c090, { x: 0, y: 1.82 });
         // the bucket: staves and two hoops
         T.w(

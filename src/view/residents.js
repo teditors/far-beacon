@@ -5,6 +5,11 @@ import { twos } from './folk/meeting.js';
 import * as THREE from 'three';
 import { R, V } from './ctx.js';
 import { creatureActor, personActor, track } from './actors.js';
+import { blanketMesh, lay, seatOf } from './rest.js';
+import { curledCat } from './catfoes.js';
+import { FURS } from './catkit.js';
+import { topOf } from './heights.js';
+import { asThing, geoOf, stuffMat } from './things.js';
 import { kit, kitMat, P } from './kit.js';
 import { Q } from './quality.js';
 import { feline } from './themeflag.js';
@@ -84,6 +89,14 @@ function figure(p, w, climate) {
   if (p.age === 'child') m.scale.multiplyScalar(0.6 + (p.seed % 5) * 0.035);
   return m;
 }
+// where on the seat's own model somebody sits
+function onSeat(w, ts) {
+  const a = (w.x + w.px - w.on.x - w.on.px) * ts,
+    b = (w.y + w.pz - w.on.y - w.on.pz) * ts,
+    s = Math.sin(w.on.ry),
+    c = Math.cos(w.on.ry);
+  return [a * c - b * s, a * s + b * c];
+}
 /* Draw everyone in an area. at(k, dx, dz): a tile and an offset in metres to a point; blob(r): a shadow; cap: how many
    at most. Returns how many were drawn. */
 let drawnAt = -1e9,
@@ -112,6 +125,37 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
     g.position.set(x, y, z);
     g.rotation.y = w.ry;
     group.add(g);
+    // measured from the bed or the seat itself, and from who is on it (rest.js)
+    let laid = null,
+      over = null,
+      high = w.h;
+    if (w.pose === 'lie') {
+      const bed = w.on ? geoOf(V.S, area, w.on) : geoOf(V.S, area, { k: 'bed', g: 0, x: p.seed % 7, y: p.seed % 5 }),
+        side = w.on
+          ? ((w.x + w.px - w.on.x - w.on.px) * Math.cos(w.ry) - (w.y + w.pz - w.on.y - w.on.pz) * Math.sin(w.ry)) * ts
+          : 0;
+      laid = lay(m, bed, side);
+      over = blanketMesh(laid);
+      over.visible = false; // until they are in it (actors.js)
+      const there = new THREE.Group(); // it stays where the bed is while they walk to it
+      there.position.set(x - Math.cos(w.ry) * side, y, z + Math.sin(w.ry) * side);
+      there.rotation.y = w.ry;
+      if (!w.on) {
+        // no bed for them: a pallet of straw on the floor
+        const straw = new THREE.Mesh(asThing(bed), stuffMat());
+        straw.userData.bed = 1;
+        there.add(straw);
+      }
+      there.add(over);
+      // Super Feline Mode: their cat sleeps on their feet, as cats do
+      if (feline() && p.age !== 'child' && p.seed % 3 && !Q.lite) {
+        const cat = new THREE.Mesh(asThing(curledCat(FURS[p.seed % FURS.length])), stuffMat());
+        cat.position.set(side, topOf(laid.over).at(side, 0.62) - 0.02, 0.62);
+        cat.rotation.y = p.seed % 6;
+        over.add(cat);
+      }
+      group.add(there);
+    } else if (w.on) high = seatOf(geoOf(V.S, area, w.on), ...onSeat(w, ts));
     track(g, m, {
       key,
       near: jumped ? 0.01 : ts > 2 ? 45 : 14,
@@ -120,10 +164,12 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
       roam: w.walking || still ? 0 : w.pose === 'play' ? ts * 0.42 : ts > 2 ? ts * 0.14 : 0,
       rise: false,
       pose: w.pose,
-      high: w.h * 1,
+      high,
+      laid,
+      over,
     });
     // Super Feline Mode: most of them have a cat, which goes where they go
-    if (feline() && !w.walking && p.age !== 'child' && p.seed % 3 && !Q.lite) {
+    if (feline() && !w.walking && w.pose !== 'lie' && p.age !== 'child' && p.seed % 3 && !Q.lite) {
       const cg = new THREE.Group();
       cg.add(creatureActor('housecat', 0xffffff, [0x2a2a30, 0xd88a3a, 0xe8e0d4, 0x8a8a90][p.seed % 4]));
       cg.position.set(x + Math.min(1.1, ts * 0.45), y, z + 0.4);

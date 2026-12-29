@@ -125,7 +125,7 @@ const pillow = (T, x, y, z, w, d, c) =>
     { edge: 0 },
   );
 // a blanket over a bed: w across, from z0 to z1, lying at y and hanging `drop` down each side, its edge in folds
-const cover = (T, c, w, y, z0, z1, drop, thick) => {
+const cover = (T, c, w, y, z0, z1, drop, thick, stripes) => {
   const n = lite() ? 3 : 9,
     R = [
       [-0.5, -drop],
@@ -137,22 +137,39 @@ const cover = (T, c, w, y, z0, z1, drop, thick) => {
       [0.5, -0.03],
       [0.5, -drop],
     ];
+  const at = (t, q, up) => {
+    const [a, b] = R[q],
+      side = q === 0 || q === R.length - 1,
+      fold = side ? Math.sin(t * 21 + q) * 0.018 : 0;
+    return [
+      a * w + Math.sign(a) * (side ? 0.02 + fold + (up || 0) : 0),
+      y + b + (side ? Math.sin(t * 9) * 0.015 : Math.sin(t * 7 + q) * 0.008) + (up || 0),
+      z0 + (z1 - z0) * t,
+    ];
+  };
+  // (the straight between two folds, so that a stripe lies on the cloth as it is drawn)
+  const on = (t, q, up) => {
+    const i = Math.min(n - 1, Math.floor(t * n)),
+      f = t * n - i,
+      A = at(i / n, q, up),
+      B = at((i + 1) / n, q, up);
+    return A.map((v, k) => v + (B[k] - v) * f);
+  };
   T.c(
-    grid(n + 1, R.length - 1, false, (r, q) => {
-      const t = r / n,
-        [a, b] = R[q],
-        side = q === 0 || q === R.length - 1,
-        fold = side ? Math.sin(t * 21 + q) * 0.018 : 0;
-      return [
-        a * w + Math.sign(a) * (side ? 0.02 + fold : 0),
-        y + b + (side ? Math.sin(t * 9) * 0.015 : Math.sin(t * 7 + q) * 0.008),
-        z0 + (z1 - z0) * t,
-      ];
-    }),
+    grid(n + 1, R.length - 1, false, (r, q) => at(r / n, q)),
     c,
     {},
     { edge: 0 },
   );
+  // stripes woven in: [colour, wide, ...where along it], following every fold
+  if (stripes)
+    for (const s of stripes.slice(2))
+      T.c(
+        grid(4, R.length - 1, false, (r, q) => on((s - z0) / (z1 - z0) + ((r / 3 - 0.5) * stripes[1]) / (z1 - z0), q, 0.005)),
+        stripes[0],
+        {},
+        { ink: 0, edge: 0 },
+      );
   // its foot, falling over the end
   T.c(P.box(w * 0.98, drop * 0.8 + thick, 0.03), dk(c, 0.94), { y: y + thick / 2 - drop * 0.4, z: z1 }, { edge: 0 });
 };
@@ -282,12 +299,10 @@ const MODELS = {
           T.w(P.ball(0.058, 8, 6), wood, { x: a * 0.47, y: b < 0 ? 1.06 : 0.64, z: b * 0.95 })
         ),
       );
-    T.c(P.box(0.88, 0.17, 1.84), LINEN, { y: 0.46 });
-    cover(T, blanket, 0.94, 0.53, -0.32, 0.96, 0.17, 0.05);
+    T.c(P.box(0.8, 0.17, 1.84), LINEN, { y: 0.46 });
+    const stripes = lite() ? null : [rich ? GOLD : mix(blanket, 0xf0e0b0, 0.55), 0.07, 0.15, 0.45, 0.75];
+    cover(T, blanket, 0.9, 0.53, -0.32, 0.96, 0.17, 0.05, stripes);
     T.c(P.box(0.955, 0.03, 0.2), 0xfaf6ea, { y: 0.6, z: -0.37 }, { edge: 0 }); // the sheet turned down
-    if (!lite())
-      for (const z of [0.15, 0.45, 0.75])
-        T.c(P.box(0.93, 0.01, 0.07), rich ? GOLD : mix(blanket, 0xf0e0b0, 0.55), { y: 0.592, z }, { ink: 0, edge: 0 });
     if (!rich) return pillow(T, 0, 0.55, -0.7, 0.66, 0.36);
     both((s) => pillow(T, s * 0.22, 0.55, -0.7, 0.42, 0.36));
     corners((a, b) => turned(T, wood, a * 0.47, b * 0.95, 0, 2.1, 0.045));
@@ -337,7 +352,7 @@ const MODELS = {
       {},
       { edge: 0 },
     );
-    cover(T, 0x8a7a54, 0.78, 0.4, -0.1, 0.88, 0.1, 0.03);
+    cover(T, 0x8a7a54, 0.86, 0.4, -0.1, 0.88, 0.1, 0.03);
     pillow(T, 0, 0.38, -0.68, 0.5, 0.28);
   },
   cradle(T, c) {

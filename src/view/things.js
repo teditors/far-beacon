@@ -18,6 +18,7 @@ import { dyeOf } from './folk/inside.js';
 import { BROKEN, MODELS as FURNITURE, SKIN, tools } from './furniture.js';
 import { TRINKETS } from './trinkets.js';
 import { surface } from './paint.js';
+import { topOf } from './heights.js';
 
 const C = (hex) => new THREE.Color(hex);
 const MODELS = Object.assign({}, TRINKETS, FURNITURE);
@@ -186,18 +187,47 @@ function bigMat() {
 const BUILT = new Map(); // a place's merged things, by place, what is left and the quality
 /* The things of area `id` (and what was dropped there), as a group in the area's own frame. pos(t) gives a thing's place:
    [x, y, z] of its tile's middle plus its offset, in metres. ts: metres a tile. */
+/* Small things lie on what is really under them: the rules know only about how high each kind of furniture is (content/things.js, `top`), the
+   model knows exactly (heights.js). What was left on a bed stands on the floor at its foot: somebody sleeps there. */
+function settle(t, x, y, z, stands) {
+  for (const [f, geo, [fx, fy, fz]] of stands) {
+    const dx = x - fx,
+      dz = z - fz,
+      s = Math.sin(f.ry || 0),
+      c = Math.cos(f.ry || 0),
+      lx = dx * c - dz * s,
+      lz = dx * s + dz * c;
+    if (Math.abs(lx) > 0.9 || Math.abs(lz) > 1.05) continue;
+    const top = topOf(geo),
+      h = top.at(lx, lz);
+    if (h < 0.1 || h > t.h + 0.16 || h < t.h - 0.4) continue; // (not on this one, or on a shelf half way up it)
+    if (!/^(bed|cot)$/.test(f.k)) return [x, fy + h - t.h, z];
+    const a = Math.max(-0.3, Math.min(0.3, lx)),
+      b = top.z1 + 0.17;
+    return [fx + a * c + b * s, fy - t.h, fz - a * s + b * c];
+  }
+  return [x, y, z];
+}
 // Super Feline Mode (C9): a cat asleep on a bed (nearly always), and on many a table, chest, bench and rug: any
 // furniture with a top big enough to curl up on and low enough to reach. Seeded by the thing, the same every time.
-function catOn(list, t, geo, x, y, z) {
+function catOn(list, t, geo, x, y, z, taken) {
+  if (taken && taken.has(t.id)) return; // somebody is in it
   if (!geo.boundingBox) geo.computeBoundingBox();
   const b = geo.boundingBox,
-    top = b.max.y,
+    top = topOf(geo).at(0, 0), // where it is to lie, not the headboard's height
     wide = Math.min(b.max.x - b.min.x, b.max.z - b.min.z);
   if (top > 1.3 || wide < 0.42 || /chair|stool|pew|throne|coffin|anvil/.test(t.k)) return;
   const h = Math.abs((t.x * 73856093) ^ (t.y * 19349663) ^ (String(t.k).length * 83492791) ^ Math.round((t.px || 0) * 1000)),
     bed = /bed|cot|cradle/.test(t.k);
   if ((h % 100) / 100 > (bed ? 0.9 : 0.35)) return;
   list.push({ plain: true, g: curledCat(FURS[(h >> 7) % FURS.length]), x, y: y + top, z, ry: ((h >> 3) % 628) / 100 });
+}
+// the model of a thing that stands in area `id`, in the colours it has there
+function geoOf(S, id, t) {
+  const dye = dyeOf(S, id),
+    own = dye && dye(t),
+    mark = R.C.civ && S.civ ? (R.trait(S, 'affinity') || {}).color : undefined;
+  return modelGeo(t.k, own === undefined || own === null ? colourOf(t, mark) : own, t.old, t);
 }
 function thingsGroup(S, id, ts, pos, frame, list) {
   const left = list || R.thingsLeft(S, id),
@@ -224,6 +254,9 @@ function thingsGroup(S, id, ts, pos, frame, list) {
       );
     });
   if (!left.length && !dropped.length) return null;
+  // (Super Feline Mode: a cat gets off the bed somebody goes to)
+  const abed = feline() && !list ? R.peopleIn(S, id).filter((e) => e.w.pose === 'lie' && e.w.on) : [],
+    taken = new Set(abed.map((e) => e.w.on.id));
   const key = [
     id,
     S.seed,
@@ -234,7 +267,7 @@ function thingsGroup(S, id, ts, pos, frame, list) {
     S.gen ? JSON.stringify(S.gen) : '',
     frame,
     ts,
-    feline() ? 'cat' : '',
+    feline() ? 'cat' + [...taken].join() : '',
   ].join('|');
   let g = BUILT.get(key);
   if (!g) {
@@ -242,14 +275,16 @@ function thingsGroup(S, id, ts, pos, frame, list) {
       mark = R.C.civ && S.civ ? (R.trait(S, 'affinity') || {}).color : undefined,
       big = [],
       small = [];
-    for (const t of left.concat(dropped)) {
+    const all = left.concat(dropped).filter((t) => R.thingKind(t.k)),
+      stands = all.filter((t) => R.thingKind(t.k).fixed && R.thingKind(t.k).top).map((t) => [t, geoOf(S, id, t), pos(t)]);
+    for (const t of all) {
       const kd = R.thingKind(t.k);
-      if (!kd) continue;
-      const [x, y, z] = pos(t);
+      let [x, y, z] = pos(t);
+      if (!kd.fixed && t.h > 0.2) [x, y, z] = settle(t, x, y, z, stands);
       const own = dye && dye(t),
         geo = modelGeo(t.k, own === undefined || own === null ? colourOf(t, mark) : own, t.old, t);
       (kd.fixed ? big : small).push({ g: geo, x, y: y + (t.h || 0), z, ry: t.ry || 0 });
-      if (kd.fixed && feline()) catOn(big, t, geo, x, y + (t.h || 0), z); // C9: a cat asleep on it, often
+      if (kd.fixed && feline()) catOn(big, t, geo, x, y + (t.h || 0), z, taken); // C9: a cat asleep on it, often
     }
     g = new THREE.Group();
     g.userData.things = id;
@@ -290,4 +325,4 @@ const stuffMat = bigMat;
 // a model by itself, ready for stuffMat
 const asThing = (g) =>
   g.userData.thing || (g.userData.thing = Object.assign(merge([{ g, x: 0, y: 0, z: 0, ry: 0 }]), { dispose() {} }));
-export { asThing, merge, stuffMat, thingsGroup, MODELS as THING_MODELS };
+export { asThing, geoOf, merge, stuffMat, thingsGroup, MODELS as THING_MODELS };

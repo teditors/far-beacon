@@ -33,9 +33,11 @@ function catHead(k, fur, eye, H, y) {
     );
     // the muzzle's two cheeks
     k.add(PT.ball(0.055, 8, 6), light, { x: s * 0.045, y: y - 0.06, z: 0.15, sz: 0.8 }, o);
-    // almond eyes, shining (bone 8), with a slit
-    k.add(PT.ball(0.034, 8, 6), eye, { x: s * 0.07, y: y + 0.03, z: 0.155, sx: 1.25, sy: 0.85 }, { bone: 8, pivot: H });
-    k.add(PT.box(0.008, 0.045, 0.01), 0x101010, { x: s * 0.07, y: y + 0.03, z: 0.19 }, o);
+    // almond eyes, shining (bone 8), with a slit; or shut, asleep (eye: null)
+    if (eye === null)
+      k.add(PT.box(0.07, 0.009, 0.012), 0x2a2024, { x: s * 0.07, y: y + 0.025, z: 0.168, rz: -s * 0.22, ry: s * 0.35 }, o);
+    else k.add(PT.ball(0.034, 8, 6), eye, { x: s * 0.07, y: y + 0.03, z: 0.155, sx: 1.25, sy: 0.85 }, { bone: 8, pivot: H });
+    if (eye !== null) k.add(PT.box(0.008, 0.045, 0.01), 0x101010, { x: s * 0.07, y: y + 0.03, z: 0.19 }, o);
     // whiskers, three a side
     for (const w of [-1, 0, 1])
       k.add(

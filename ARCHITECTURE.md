@@ -259,7 +259,11 @@ chance. The rules only say which theme a world wears and turn text into it; the 
   elder's. `item.thing.from` is the house a stolen thing came from; `SELL_CHECKS` lets a merchant refuse it. `TALK_MORE`
   (residents.js) is how other pieces add things to ask of people.
 - **Poses**: `track(..., { pose })` in `view/actors.js`; `POSES` lists them. Sitting is done in the shader (`aPose`), lying
-  down by turning the whole figure.
+  down by turning the whole figure. **How high** a bed, a pillow, a seat or a table is comes from its model, not from a number: `topOf(geo)`
+  in `view/heights.js` is a height map of any model, and `view/rest.js` lays a person on it, lifts the head onto the pillow, and lets a blanket
+  fall over them. Small things settle on what is really under them (`settle` in things.js), and a sleeping animal lies on its belly
+  (`rest` in beasts.js). `tests/rest.test.js` lays every people on every bed; `python3 tools/sinking.py` goes into houses and measures
+  everybody there. A new bed, seat, people or thing to wear needs nothing more, but what one would not wear in bed goes in `IN_BED_NO` (people.js).
 - `LAST_ACTIONS` (hooks.js): `(s, list) => list`, a last look at the buttons when all are gathered, to take some away.
 
 ## Living creatures, and meetings with them (commission 12)
@@ -532,6 +536,7 @@ moving to another version of Three.js**, compare before and after: `python3 tool
 | `weather.js` | what falls in a storm, as small cards moved by the shader, and the splashes of rain (`FALL`: each kind) |
 | `rocks.js` | rocks and spires in three details, and the scatter of small things near the traveller (`LANDS`: what each climate has) |
 | `masonry.js` | what ruins and landmarks are built with: a wall as a sheet of stones, round stones, crags, small things gathered into one mesh |
+| `heights.js`, `rest.js` | how high any model's upper side is, and people lying and sitting on it without sinking (C15.5) |
 | `actors.js` | makes people and creatures move, their joints worked in the vertex shader; they walk from where they were drawn (never jump), wander, rise in, fall when killed; `shiftActors` when the frame moves |
 | `fx.js` | fires, drawn columns of smoke and light (`pillar`), pools of water and blob shadows |
 | `water.js` | rivers, lakes and the sea: a surface over beds carved by terrain.js (`T.water`, `waterAt`), rippling and mirroring the sky in its shader |

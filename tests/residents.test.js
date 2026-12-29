@@ -54,6 +54,20 @@ for (let i = 0; i < N; i++) {
       if (!indoors) continue;
       const L = R.houseLayout(s, id, b);
       rooms[b.id] = { L, seen: reach(L.terrain, L.entry.y * W + L.entry.x), ways: new Set(L.open.map((o) => o[0])) };
+      // nobody is given a place to stand, or a pallet, where furniture is (C15.5)
+      const sp = R.spotsOf(L),
+        solid = L.things.filter((t) => R.thingKind(t.k).fixed && !['rug', 'icon', 'cobweb', 'tapestry', 'curtain'].includes(t.k)),
+        off = (q, t) => [Math.abs(t.x + t.px - q.x - q.px) * 1.3, Math.abs(t.y + t.pz - q.y - q.pz) * 1.3];
+      for (const q of sp.pallets)
+        for (const t of solid) {
+          const [a, c] = off(q, t),
+            [w, l] = q.ry ? [c, a] : [a, c];
+          ok(w > 0.7 || l > 1.2, seed + ' ' + b.id + ': a pallet on a ' + t.k);
+        }
+      for (const q of sp.hearth)
+        if (q.pose === 'warm')
+          for (const t of solid)
+            ok(['hearth', 'stove'].includes(t.k) || Math.hypot(...off(q, t)) > 0.4, seed + ' ' + b.id + ': warms at a ' + t.k);
       if (L.empty) ok(!people.some((p) => p.home === b.id), seed + ': somebody lives in an empty house');
     }
     // a day and a night, every ten minutes: day two, so that the night before is a real one too

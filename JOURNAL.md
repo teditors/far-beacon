@@ -2,6 +2,32 @@
 
 The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it. Under way. Pieces, newest first.
 
+## C15.5 Nobody sinks into the bed
+
+From Andrew's pictures: heads lost in pillows, somebody half under the floor, a blanket's stripes dipping through the blanket, a well whose
+crank was joined to nothing.
+
+**The cause was one habit.** Each pose had a height written down for it (a bed is 0.55 m, a cot 0.45), and every new people, hairdo, bed and
+cushion made it a little more wrong. **Now nothing is written down: it is measured.** Any model can be asked how high its upper side is at
+any point, and a sleeper is lowered until their own back touches that, their head lifted until it lies on the pillow.
+
+- **A blanket falls over whoever is in bed**, shaped by who is under it, in the bed's own colour, with the sheet turned down.
+- **Somebody without a bed has a straw pallet**, laid where there is room for one. They lay on (in) the bare floor.
+- One alone in a bed lies in the middle of it. Nobody goes to bed in shoulder wings, a scarf, or holding a hammer.
+- **Toys and books left on a bed** stood up through the sleeper. They stand on the floor at its foot now. Cups and plates lie on the real top of
+  their table; on a straw bed they had floated a hand's breadth in the air.
+- Somebody eating with no chair left ate sitting on nothing, shins through the floor. They stand now. Nobody warms themselves standing in a stool.
+- **Super Feline Mode** had it worse: cats asleep inside the sleepers. A cat gets off a bed somebody goes to, and theirs sleeps on their feet. Cats shut their eyes.
+- **Sleeping animals** lie on their bellies: a hound asleep was up to 17 cm in the ground, a deer stood 20 cm over it.
+- Stripes are woven into the blanket and follow its folds; mattresses no longer show through the side. The well's crank has an axle, through both posts.
+
+**So that it stays so**: `tests/rest.test.js` lays seven kinds of dress, at every age, on every bed at every check (504 sleepers, cats among them), and
+`python3 tools/sinking.py` walks into houses of every people at night, at supper, in the evening and at work, measures everybody, and
+photographs whoever is wrong. The last sweep before this was pushed: 119 asleep in houses of all six peoples, nobody wrong; the one before it, with
+suppers and work, about 1,500 looked at.
+
+No switch: these are faults mended. **Code**: `src/view/heights.js`, `rest.js`, `things.js` (`settle`), `actors.js`, `src/rules/residents.js` (`pallets`).
+
 ## C15.4 The other countries, each its own
 
 **What it is.** The five countries that were only the green one in other colours now have trees, ground and small things of their own.
