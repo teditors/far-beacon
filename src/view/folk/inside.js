@@ -19,6 +19,7 @@ import { grid } from '../shape.js';
 import { FOLK } from './frame.js';
 import { coloursOf, mix, stuffOf, tone } from './colour.js';
 import { hoop, plate, starPts } from './cut.js';
+import { ROOMS as MORE } from './inside-more.js';
 
 const flat = { edge: 0, ink: 0 };
 const CEIL = 2.9;
@@ -198,6 +199,7 @@ const INSIDE = {
     };
   },
 };
+Object.assign(INSIDE, MORE);
 // the wooden frame of a window with a sill, a rail over it and a bar across
 function sill(put, k, q, c) {
   for (const e of [-1, 1]) put(k.wood, P.box(0.09, q.h + 0.1, 0.1), c, (e * (q.w + 0.08)) / 2, q.y, 0.02, null, { along: true });

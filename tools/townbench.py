@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = os.environ.get('PAGE', os.path.join(ROOT, 'dist/index.html'))
 QUALS = (sys.argv[1] if len(sys.argv) > 1 else 'low,medium').split(',')
-FOLK = (sys.argv[2] if len(sys.argv) > 2 else 'burghers,afronauts,daykeepers').split(',')
+FOLK = (sys.argv[2] if len(sys.argv) > 2 else 'burghers,afronauts,daykeepers,domes,curves,finders').split(',')
 SEED = int(sys.argv[3]) if len(sys.argv) > 3 else 2
 async def main():
     async with async_playwright() as p:

@@ -98,7 +98,7 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
     const g = new THREE.Group(),
       m = figure(p, w, climate),
       key = 'p:' + p.town + ':' + p.id,
-      still = ['lie', 'sit', 'eat', 'work', 'warm', 'groove', 'feast'].includes(w.pose);
+      still = ['lie', 'sit', 'eat', 'work', 'warm', 'groove', 'feast', 'breathe', 'tile', 'rummage'].includes(w.pose);
     g.add(m);
     if (w.pose !== 'lie' && w.pose !== 'sit' && w.pose !== 'eat') g.add(blob(0.5));
     if (['carry', 'lamp', 'sweep', 'feast'].includes(w.pose)) m.add(held(w.pose));

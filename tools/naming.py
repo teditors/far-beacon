@@ -8,7 +8,7 @@ import json, os, random, subprocess, sys
 from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT, QUAL, SEED = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else 'medium', int(sys.argv[3]) if len(sys.argv) > 3 else 5
-WHO, PALS, LANDS = ['burghers', 'afronauts', 'daykeepers'], ['earth', 'chalk', 'sunset', 'neon'], ['temperate', 'hot', 'steppe', 'wet']
+WHO, PALS, LANDS = ['burghers', 'afronauts', 'daykeepers', 'domes', 'curves', 'finders'], ['earth', 'chalk', 'sunset', 'neon'], ['temperate', 'hot', 'steppe', 'wet']
 W, H = 480, 400
 os.makedirs(OUT, exist_ok=True)
 rnd = random.Random(SEED)

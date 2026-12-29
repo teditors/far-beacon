@@ -18,7 +18,7 @@ const findSeed = (fn, from = 1) => {
   need(
     R.SWITCHES.map(([id]) => id)
       .sort()
-      .join() === 'felineroll',
+      .join() === 'felineroll,morefolk', // (on trial: commission 15)
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
   const all = {
@@ -118,6 +118,32 @@ const findSeed = (fn, from = 1) => {
     }
   }
   need(odd < 8, odd + ' impossible towns in 80 worlds');
+  // the peoples of commission 15 live only in worlds made since: an older one keeps the peoples it had, in every town
+  const told = JSON.parse(require('fs').readFileSync(__dirname + '/fixtures/three-peoples.json', 'utf8'));
+  for (const file in told) {
+    const o = R.deserialize(require('fs').readFileSync(__dirname + '/fixtures/' + file, 'utf8')).state,
+      now = R.allTowns(o).map((t) => [
+        t.id || 'town',
+        t.race,
+        R.folkAt(o, t).id,
+        R.folkAt(o, t).name,
+        R.folkAt(o, t).palette,
+        t.odd || 0,
+      ]);
+    need(JSON.stringify(now) === JSON.stringify(told[file]), file + ': the towns have other people now');
+  }
+  let more = 0;
+  for (let i = 1; i <= 60; i++) {
+    const s = R.newGame(i),
+      l = R.worldFolk(s).list;
+    need(l.length >= 3 && l.length <= 6, 'seed ' + i + ': ' + l.length + ' peoples in one world');
+    if (l.some((id) => R.byId(F.cultures, id).since)) more++;
+    need(
+      !R.worldFolk(R.newGame(i, { morefolk: true })).list.some((id) => R.byId(F.cultures, id).since),
+      'morefolk is off, and they came',
+    );
+  }
+  need(more > 25, 'the new peoples are in only ' + more + ' of 60 worlds');
   const s = R.newGame(3, {}, { folk: 'burghers*afronauts', palette: 'neon', land: 'cold', odd: 0 }),
     f = R.folkAt(s, s.town);
   need(
@@ -1332,7 +1358,9 @@ async function lookChecks() {
         c.id + ' does not say once what it thinks of the ' + l + ' land',
       );
   }
-  const looks = require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/odd.js'), 'utf8');
+  const looks =
+    require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/odd.js'), 'utf8') +
+    require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/odd-more.js'), 'utf8');
   for (const c of F.cultures)
     for (const l in c.odd)
       need(
@@ -1344,7 +1372,9 @@ async function lookChecks() {
     const s = R.newGame(seed, null, set);
     return [s.town, ...(s.towns || [])].filter((t) => t && R.folkAt(s, t).odd).map((t) => R.folkAt(s, t));
   };
-  const rooms = require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/inside.js'), 'utf8');
+  const rooms =
+    require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/inside.js'), 'utf8') +
+    require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/inside-more.js'), 'utf8');
   for (const c of F.cultures)
     need(rooms.includes('\n  ' + c.id + '(I) {'), c.id + ' has no rooms of its own (view/folk/inside.js)');
   let some = 0;

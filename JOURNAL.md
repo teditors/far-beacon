@@ -2,6 +2,40 @@
 
 The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it. Under way. Pieces, newest first.
 
+## C15.2 Three more peoples
+
+**What it is.** Three peoples more, each whole: houses, great building, street, wall, clothes, rooms, music, a habit to join and an impossible town.
+(The names are ours; the game never says them.)
+
+- **The dome people.** Bubbles of glass triangles with a garden pressed against every pane, that moves behind the bars as you walk by, and glows green
+  at night. Two doors, one behind the other, with a small room of glass between. Pale layered suits, a leaf at the collar, a seedling under a bell on the back. Twice a day the vents
+  turn and everybody stands still and breathes; you may too. At home in cold, heat and ash. *Impossible:* in a mild green meadow, sealed tight, with a second bubble going up over the whole square
+  and the flowers outside each under a glass of its own.
+- **The curve-builders.** Tall spires full of holes, some lit at night, one always unfinished, with scaffolding and a crane. Walls that swell, windows like eyes, a roof like a dragon's back,
+  chimneys in helmets, all in broken tile. A bench winds round the square. **You may add a piece of tile to it, and it is there when you come back**, one for each time. *Impossible:* on the ice,
+  all of it carved of ice, begun again each autumn.
+- **The finders.** A leaning heap with a crow's nest and its flags. Walls of doors, a boat for a roof, a cistern on legs, a stack of chairs. **They build with pieces of the other peoples of
+  this very world**: a stepped gable, a chrome fin, a serpent's head, a bubble, a piece of spire, and windows the way those others make them. So they look different in
+  every world, and tell you who else is in it. *Impossible:* where nobody ever threw anything away. They have one spoon. It is in a museum.
+
+**What it changes in play.** Each new world has 3 to 5 of the six peoples (it was 2 or 3 of three). Nothing is worth more with one than with another: the gain from
+joining in is the same. **Old worlds keep their peoples**: which roll a world was made with is written in it, and three saves frozen from v0.26 check every town.
+
+**Switch**: `morefolk` (Tinker, new worlds only), on trial. **Code**: `src/content/morefolk.js`; `src/view/folk/` `domes`, `curves`, `finders`, each with `-town` and `wear-`; `bubble.js`, `broken.js`.
+
+**What it costs.** Medium, drawn in software, milliseconds a frame in the square and in a street (`tools/townbench.py`):
+
+| | old three | dome people | curve-builders | finders |
+| --- | --- | --- | --- | --- |
+| square | 225, 198, 196 | 195 | 232 | 217 |
+| street | 214, 202, 193 | 194 | 239 | 209 |
+
+**Choices.** The gardens, the broken tile, the honeycomb and the nailed boards are painted by shaders on plain shapes, which is why these towns cost about what the old ones do. The brief wanted a thin
+version of all three first; they came out nearly whole, so what is left is finish, not substance.
+
+**Not done yet.** The naming test by somebody who has not seen them (`tools/naming.py` makes the sheets with all six now): I made them, so my own eyes do not count. Mixed towns are
+still only the old pair. In the finders' habit you choose from the heap in words only.
+
 ## C15.1 The land, a first slice
 
 **What it is.** The land is drawn anew, with one country (the green, temperate one) carried furthest and the other five in the same

@@ -26,9 +26,12 @@
                the modules in view/folk/ and of the entries in `habits` below
    mixes: the pairs of cultures whose children (hybrid races) have a mixed culture; other pairs follow one parent
    palettes: each a rule, not a list: see view/folk/colour.js for what the fields do */
+import more from './morefolk.js';
+
 export default {
   folk: {
     perWorld: [2, 3], // cultures in one world: few, so that they are learnt
+    perWorldNow: [3, 5], // ...and in worlds made since commission 15, which have the peoples of morefolk.js too (`since: 2`)
     odd: 0.02, // the chance that a world has an impossible town
     lands: {
       hot: { name: 'the dry country' },
@@ -202,6 +205,7 @@ export default {
           '"Tall shoes. You get the news a little earlier up here."',
         ],
       },
+      ...more,
     ],
     // the day count of the daykeepers: a number of thirteen and a name of twenty, both moving on each day
     days: {

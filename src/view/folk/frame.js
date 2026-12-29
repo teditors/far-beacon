@@ -22,8 +22,11 @@ import { oddOf } from './odd.js';
 import * as burghers from './burghers.js';
 import * as afronauts from './afronauts.js';
 import * as daykeepers from './daykeepers.js';
+import * as curves from './curves.js';
+import * as domes from './domes.js';
+import * as finders from './finders.js';
 
-const FOLK = { burghers, afronauts, daykeepers };
+const FOLK = { burghers, afronauts, daykeepers, domes, curves, finders };
 const H0 = 3.3; // the height of the ground storey: over the rooms' ceilings (rooms.js)
 // what every skin must answer, and the bones may ask for
 const SKIN = [

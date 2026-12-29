@@ -34,6 +34,8 @@ import {
 import { PROPS, flag, lamp } from './props.js';
 import { pulse } from './folk/beat.js';
 import { drawn, folkBuilding, folkLamp } from './folk/frame.js';
+import { bubbleMat } from './folk/bubble.js';
+import { combMat, patchMat, tileMat } from './folk/broken.js';
 import { landTown } from './folk/lands.js';
 import { folkThing, streets, townOf, wallBlock, loreStone } from './folk/street.js';
 
@@ -353,6 +355,11 @@ function kits(st) {
     cloth: kit(true),
     plain: st.folk ? paintKit(two(), decal) : kit(true), // flat colour: paint, iron, snow, flowers, fruit
     glass: kit(true), // window panes
+    bubble: kit(true), // glass with a garden painted behind it, in triangles (folk/bubble.js)
+    panes: kit(true), // ...and flat, in a wall or a roof
+    tiles: kit(true), // broken tile set in white (folk/broken.js)
+    patch: kit(true), // ...boards and signs over one another
+    comb: kit(true), // ...and soft stone full of holes
     glow: kit(true), // flames and lanterns
     chrome: two(), // polished metal
     neon: kit(true), // edges that are dark by day and alight at night
@@ -421,6 +428,11 @@ function* finish(K, st, group) {
   yield* add(K.cats, kitMat(), true);
   yield;
   yield* add(K.glass, glassMat());
+  if (!K.bubble.empty) yield* add(K.bubble, bubbleMat(false), true);
+  if (!K.panes.empty) yield* add(K.panes, bubbleMat(true));
+  if (!K.tiles.empty) yield* add(K.tiles, tileMat(), true);
+  if (!K.patch.empty) yield* add(K.patch, patchMat(), true);
+  if (!K.comb.empty) yield* add(K.comb, combMat(), true);
   yield* add(K.glow, GLOW);
   yield* add(K.neon, NEON);
   yield* add(K.chrome, kitMat({ side: THREE.DoubleSide }, { chrome: true }), true);

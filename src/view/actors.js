@@ -218,6 +218,9 @@ const POSES = {
   sweep: { v: [0, 0.75, 0.75, 0.45], move: ['z', 0.35, 3] },
   feast: { v: [0, 0.35, 0.35, 0.95], move: ['z', 0.4, 1.4] },
   groove: { v: [0, 0.5, 0.5, 0.5], beat: 1 },
+  rummage: { v: [0, 0.6, 0.7, 0.75], move: ['z', 0.45, 2.6] },
+  tile: { v: [0, 0.75, 0.75, 0.6], move: ['z', 0.18, 1.6] }, // pressing something small into a wall
+  breathe: { v: [0, 0.22, 0.22, 0.25], move: ['z', 0.12, 0.8] }, // hands a little open, in and out
   lie: { v: [0, -0.12, -0.12, -0.12], lie: 1 },
 };
 const NOPOSE = { v: [0, 0, 0, 0] };

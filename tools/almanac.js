@@ -2000,8 +2000,10 @@ section('The peoples of the towns', ['folk'], () => {
     of = (id) => F.cultures.find((c) => c.id === id).ours;
   line(
     'Each world has ' +
+      F.perWorldNow.join(' to ') +
+      ' of these cultures (or one more, where a land would be empty), and gives each of its races one. A world made before commission 15 keeps the ' +
       F.perWorld.join(' or ') +
-      ' of these cultures (or one more, where a land would be empty), and gives each of its races one. ' +
+      ' it had, of the first three. ' +
       'The names here are ours; the game never says them. A hybrid race of ' +
       F.mixes.map((m) => m.map(of).join(' and ')).join(', or of ') +
       ' has the shapes and habits of one and the surfaces and clothes of the other.',

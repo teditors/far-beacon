@@ -45,7 +45,40 @@ cat('afronauts', {
     '"Tall paws. You get the dinner a little earlier up here."',
   ],
 });
+cat('domes', {
+  talk: [
+    '"You lent me that yawn, you know. The fig tree has it now. You will get it back."',
+    '"One pane was scratched, in my mother\'s time. We remember where everybody was sitting."',
+    '"We do not dislike the weather. We watch it from the window, with our tails going."',
+    '"This catnip is the grandchild of a catnip that came here in a pocket."',
+    '"Please, both doors. In or out. No, not half way. That is the whole idea."',
+  ],
+});
+cat('curves', {
+  talk: [
+    '"My grandfather began that scratching post. My daughter has had a very good idea about the top."',
+    '"Straight? Show me one straight tail that is happy."',
+    '"We hang string from a beam and bat at it. That is the whole of the mathematics."',
+    '"When it is finished? I do not know the word. Is it a kind of fish?"',
+    '"Nobody drops a plate here. One *nudges* a plate."',
+  ],
+});
+cat('finders', {
+  talk: [
+    '"Rubbish? There is no such thing. There is only a thing that has not been knocked off the right shelf yet."',
+    '"That door has been a door in four towns. It says ours is the best one for sitting in."',
+    '"I found a cat flap once with no door. It took me nine years to find the door."',
+    '"The other peoples come here to scratch their old things. We let them. We even let them sniff them."',
+    '"Look at that kettle. Somebody stopped sitting in that kettle. *Imagine.*"',
+  ],
+});
 pairs('Dance', 'Wiggle');
+pairs('Breathe', 'Purr');
+pairs('Choose', 'Pounce');
+pairs('Add it', 'Paw it in');
+pairs('Stand still and breathe', 'Sit still and purr');
+pairs('Add a piece of tile', 'Paw in a piece of tile');
+pairs('Bring something useless, and choose something', 'Bring something chewed, and choose something to bat');
 pairs('Take the other broom', 'Chase the other broom');
 pairs('Step in on the one', 'Step in on the first purr');
 pairs('Sweep', 'Bat at it');

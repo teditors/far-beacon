@@ -1655,6 +1655,9 @@ For the view only (commission 7): a tune for each kind of place, composed bar by
 | march | 4 | 108 | beat |
 | strut | 4 | 92 | strut |
 | count | 4 | 76 | long |
+| breath | 4 | 46 | none |
+| round | 6 | 104 | long |
+| scrap | 4 | 112 | walk |
 | drift | 4 | 50 | none |
 | fight | 4 | 132 | beat |
 
@@ -1670,6 +1673,9 @@ For the view only (commission 7): a tune for each kind of place, composed bar by
 | town:pilgrims | chorale | aeolian | 60 | organ | inner |
 | folk:afronauts | strut | dorian | 64 | wah |  |
 | folk:daykeepers | count | minpenta | 62 | pipe | drone |
+| folk:curves | round | mixolydian | 67 | lute |  |
+| folk:finders | scrap | mixolydian | 60 | lute |  |
+| folk:domes | breath | lydian | 65 | pipe | drone |
 | in:hall | march | ionian | 62 | harpsichord | inner |
 | in:temple | chorale | dorian | 57 | organ | inner |
 | in:library | sarabande | harmonic | 64 | harpsichord | inner |
@@ -2441,19 +2447,25 @@ What they say, by what is going on:
 
 ## The peoples of the towns
 
-Each world has 2 or 3 of these cultures (or one more, where a land would be empty), and gives each of its races one. The names here are ours; the game never says them. A hybrid race of Burghers and Afronauts has the shapes and habits of one and the surfaces and clothes of the other.
+Each world has 3 to 5 of these cultures (or one more, where a land would be empty), and gives each of its races one. A world made before commission 15 keeps the 2 or 3 it had, of the first three. The names here are ours; the game never says them. A hybrid race of Burghers and Afronauts has the shapes and habits of one and the surfaces and clothes of the other.
 
 | Culture | At home in | Can manage in | Never in | What you see | Their one obsession |
 | --- | --- | --- | --- | --- | --- |
 | Burghers | temperate, wet | steppe, ashen | cold, hot | Beams in the walls, gables like stairs, and a clock on the town hall | The street is swept twice a day, and the clock is right. |
 | Aztec-inspired | wet, hot | temperate, steppe, ashen | cold | Walls that rise in steps, broad stairs, and painted stone looking out toward the days | Every house faces a day of the count, and is freshly painted when its day comes round. |
 | Afronauts | cold, ashen | hot, steppe, wet, temperate | nowhere | Chrome and coloured light, domes on legs, and a ship where the town hall ought to be | Everything happens on the one: the lamps, the hammers and the footsteps keep one slow beat. |
+| Dome people | cold, hot, ashen | steppe, wet | temperate | Round houses like great bubbles, each with a green garden pressed up against the glass | Every door is two doors, and one waits between them, a moment, while the air makes up its mind. |
+| Curve-builders | hot, temperate | wet, steppe, ashen | cold | Tall spires full of holes, no two alike, with scaffolding on them; and not a straight line in the place | No line is straight, and nothing is ever finished: every day everybody adds one piece of broken tile to something. |
+| Finders | steppe, ashen | temperate, hot, cold | wet | A great leaning heap of a town with a crow's nest and a hundred flags; and no two doors in it from the same place | Nothing is rubbish. It is only waiting for somebody to see what it is. |
 
 | Culture | What they do together | When | Join in |
 | --- | --- | --- | --- |
 | Burghers | sweeping the street | 7 to 7.5, 18 to 18.4 | Take the other broom: A quarter of an hour. They will remember it. |
 | Aztec-inspired | eating before the house whose day it is | 12 to 14 | Eat with them on their day: A quarter of an hour. They will remember it. |
 | Afronauts | dancing on the one | 19.9 to 21 | Step in on the one: A quarter of an hour. They will remember it. |
+| Dome people | standing quite still, breathing with the garden | 6.9 to 7.4, 17.9 to 18.4 | Stand still and breathe: A quarter of an hour. They will remember it. |
+| Curve-builders | pressing a piece of broken tile into the long bench, and standing back to look | 10.2 to 10.9, 16.4 to 17.1 | Add a piece of tile: A quarter of an hour. It will be there when you come back. |
+| Finders | up to the elbows in the heap, holding things to the light | 8.6 to 9.3, 15.3 to 16 | Bring something useless, and choose something: A quarter of an hour. They will remember it. |
 
 About one world in 50 has one town where no such town ought to be:
 
@@ -2463,6 +2475,9 @@ About one world in 50 has one town where no such town ought to be:
 | Burghers | hot | Everybody is sweeping. The street is swept, and the waste beyond the gate is swept as far as the first dune. |
 | Aztec-inspired | cold | Gardens lie frozen fast in the canals, and gardeners pole between them on skates. |
 | Afronauts | temperate | There is no ship. They have been here for ever, they say, in the mildest country there is, and look up at the clouds with narrowed eyes. |
+| Dome people | temperate | Every bubble is sealed tight, in the mildest meadow there is. Somebody behind the glass has seen you breathing, and has called the others to look. |
+| Curve-builders | cold | The spires, the houses, the bench in the square: all of it is carved of ice, and all of it drips a little at noon. |
+| Finders | wet | Nobody has ever thrown anything away here: there was never anybody. In the square, behind a rope and under glass, is one spoon. |
 
 | Palette | Its rule |
 | --- | --- |
@@ -2475,7 +2490,7 @@ Days of the count: numbers 1 to 13, and Heron (fishing), Wind (letting go), Hous
 
 ## Themes: Super Feline Mode
 
-**Super Feline Mode** (`feline`): the same rules, every word in its own. Rolled by itself in about 1 world in 50 (switch `felineroll`). 1799 whole texts, 139 phrases and 923 words are renamed; names built from content get a name in its style ({n}paws, Mew{l}, {n}whiskers, {n}kins, Purr{l}, {n}fluff, {n}mittens, Sir {n}, {n}-Meow); a text with nothing renamed gets a flourish (Mrrp. Purr. (meow) Mew! *tail flick* Prrrt? *slow blink* Nya.).
+**Super Feline Mode** (`feline`): the same rules, every word in its own. Rolled by itself in about 1 world in 50 (switch `felineroll`). 1820 whole texts, 139 phrases and 923 words are renamed; names built from content get a name in its style ({n}paws, Mew{l}, {n}whiskers, {n}kins, Purr{l}, {n}fluff, {n}mittens, Sir {n}, {n}-Meow); a text with nothing renamed gets a flourish (Mrrp. Purr. (meow) Mew! *tail flick* Prrrt? *slow blink* Nya.).
 
 | Race | As a cat |
 | --- | --- |
@@ -4318,7 +4333,28 @@ Days of the count: numbers 1 to 13, and Heron (fishing), Wind (letting go), Hous
 | "The glasses? The stars look at us all night. It is only polite." | "The goggles? The red dots look at us all through the dark. It is only polite." |
 | "No, she does not fly now. She is parked. There is a difference, and it is attitude." | "No, the big can does not open now. She is parked. There is a difference, and it is cattitude." |
 | "Tall shoes. You get the news a little earlier up here." | "Tall paws. You get the dinner a little earlier up here." |
+| "You lent me that breath, you know. The fig tree has it now. You will get it back." | "You lent me that yawn, you know. The fig tree has it now. You will get it back." |
+| "One pane broke, in my mother's time. We remember where everybody was standing." | "One pane was scratched, in my mother's time. We remember where everybody was sitting." |
+| "We do not dislike the weather. We think of it as somebody else's." | "We do not dislike the weather. We watch it from the window, with our tails going." |
+| "This bean is the grandchild of a bean that came here in a pocket." | "This catnip is the grandchild of a catnip that came here in a pocket." |
+| "Please, both doors. No, not both at once. That is the whole idea." | "Please, both doors. In or out. No, not half way. That is the whole idea." |
+| "My grandfather began that spire. My daughter has had a very good idea about the top." | "My grandfather began that scratching post. My daughter has had a very good idea about the top." |
+| "Straight? Show me one straight thing that is alive." | "Straight? Show me one straight tail that is happy." |
+| "We hang chains from a beam and look at them in a mirror. That is the whole of the mathematics." | "We hang string from a beam and bat at it. That is the whole of the mathematics." |
+| "When it is finished? I do not know the word. Is it a kind of tile?" | "When it is finished? I do not know the word. Is it a kind of fish?" |
+| "Nobody drops a plate here. One *launches* a plate." | "Nobody drops a plate here. One *nudges* a plate." |
+| "Rubbish? There is no such thing. There is only a thing that has not met the right person." | "Rubbish? There is no such thing. There is only a thing that has not been knocked off the right shelf yet." |
+| "That door has been a door in four towns. It says ours is the best one for looking out of." | "That door has been a door in four towns. It says ours is the best one for sitting in." |
+| "I found a key once with no lock. It took me nine years to find the lock." | "I found a cat flap once with no door. It took me nine years to find the door." |
+| "The other peoples come here to see their old things. We let them. We even let them touch." | "The other peoples come here to scratch their old things. We let them. We even let them sniff them." |
+| "Look at that kettle. Somebody stopped wanting that kettle. *Imagine.*" | "Look at that kettle. Somebody stopped sitting in that kettle. *Imagine.*" |
 | Dance | Wiggle |
+| Breathe | Purr |
+| Choose | Pounce |
+| Add it | Paw it in |
+| Stand still and breathe | Sit still and purr |
+| Add a piece of tile | Paw in a piece of tile |
+| Bring something useless, and choose something | Bring something chewed, and choose something to bat |
 | Take the other broom | Chase the other broom |
 | Step in on the one | Step in on the first purr |
 | Sweep | Bat at it |

@@ -14,6 +14,9 @@ import { loft, sculpt, tube } from '../shape.js';
 import { Q } from '../quality.js';
 import { slab, starPts } from './cut.js';
 import { HAIR as DAY_HAIR, daykeepers } from './wear-daykeepers.js';
+import { HATS as CURVE_HATS, curves } from './wear-curves.js';
+import { HATS as FINDER_HATS, finders } from './wear-finders.js';
+import { HAIR as DOME_HAIR, HATS as DOME_HATS, domes } from './wear-domes.js';
 
 const EYE_Y = 1.638;
 const dk = (hex, k) => new THREE.Color(hex).multiplyScalar(k).getHex();
@@ -589,8 +592,9 @@ function halo(k, L, o, T, t) {
   );
 }
 
-Object.assign(HAIR_OF, DAY_HAIR);
-const WEAR = { burghers, afronauts, daykeepers };
+Object.assign(HAIR_OF, DAY_HAIR, DOME_HAIR);
+Object.assign(HATS_OF, DOME_HATS, CURVE_HATS, FINDER_HATS);
+const WEAR = { burghers, afronauts, daykeepers, domes, curves, finders };
 const num = (c) => parseInt(String(c).slice(1), 16);
 /* Dress a rolled look as folk ({ body, palette }) do. pal: the palette's entry in content/folk.js. */
 function wear(L, r, what, body, pal) {

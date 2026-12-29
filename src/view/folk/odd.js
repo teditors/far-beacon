@@ -9,6 +9,7 @@ import { Q } from '../quality.js';
 import { sculpt } from '../shape.js';
 import { mix } from './colour.js';
 import { raft } from './daykeepers-town.js';
+import { ODD_MORE } from './odd-more.js';
 
 const flat = { edge: 0, ink: 0 };
 const disc = (w, d, n) => raw(new THREE.CircleGeometry(1, n || 12)).rotateX(-Math.PI / 2).scale(w, 1, d); // prettier-ignore
@@ -145,6 +146,7 @@ const ODD = {
     },
   },
 };
+Object.assign(ODD, ODD_MORE);
 const oddOf = (folk) => (folk.odd && ODD[folk.parts.bones + ':' + folk.land]) || null;
 const oddTown = (T, tools) => {
   const o = oddOf(T.st.folk);

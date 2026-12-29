@@ -166,6 +166,12 @@ export default {
         ],
         bass: 'long',
       },
+      // the dome people's breath (C15): long notes in and long notes out, with room left after each
+      breath: { beats: 4, sub: 1, tempo: 46, cells: [[3, -1], [2, 2], [4], [1, 3], [-1, 3], [2, -2]], bass: 'none' }, // prettier-ignore
+      // the curve-builders' round (C15): in six, never landing twice in the same place, each turn begun again before it is done
+      round: { beats: 6, sub: 2, tempo: 104, cells: [[2, 1, 3, 2, 1, 3], [3, 3, 2, 4], [1, 1, 1, 3, 2, 4], [4, 2, 3, 3], [2, 2, 2, 1, 5]], bass: 'long' }, // prettier-ignore
+      // the finders' tune (C15): pots, a horn and whatever has strings, every bar made of the ends of other bars
+      scrap: { beats: 4, sub: 2, tempo: 112, cells: [[1, 1, 2, -1, 3], [2, 1, 1, 1, 3], [-1, 1, 1, 1, 2, 2], [3, 1, 2, 1, 1], [1, 2, 1, 2, 2]], bass: 'walk' }, // prettier-ignore
       // the land's slow airs: a few notes a bar over washes of sound, resting often
       drift: { beats: 4, sub: 1, tempo: 50, cells: [[2, 2], [1, 1, 2], [3, 1], [4], [-2, 2], [2, -2]], bass: 'none' },
       fight: {
@@ -192,6 +198,9 @@ export default {
       // peoples with a music of their own (C14): each town of theirs has its own tune
       'folk:afronauts': { dance: 'strut', mode: 'dorian', root: 64, voice: 'wah', kit: 'strut', onBeat: true, ornament: 0 },
       'folk:daykeepers': { dance: 'count', mode: 'minpenta', root: 62, voice: 'pipe', kit: 'logs', drone: true, ornament: 0.15 },
+      'folk:curves': { dance: 'round', mode: 'mixolydian', root: 67, voice: 'lute', ornament: 0.35 },
+      'folk:finders': { dance: 'scrap', mode: 'mixolydian', root: 60, voice: 'lute', kit: 'logs', ornament: 0.25 },
+      'folk:domes': { dance: 'breath', mode: 'lydian', root: 65, voice: 'pipe', drone: true, ornament: 0 },
       // inside buildings (the interiors piece)
       'in:hall': { dance: 'march', mode: 'ionian', root: 62, voice: 'harpsichord', inner: true, ornament: 0.4 },
       'in:temple': { dance: 'chorale', mode: 'dorian', root: 57, voice: 'organ', inner: true, ornament: 0 },
