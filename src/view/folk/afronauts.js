@@ -4,8 +4,9 @@
    bones: the shapes; skin: what they are made of. See frame.js. */
 import * as THREE from 'three';
 import { P, raw } from '../kit.js';
-import { loft } from '../shape.js';
-import { bead, hoop, pane, slab, starPts } from './cut.js';
+import { Q } from '../quality.js';
+import { loft, sculpt } from '../shape.js';
+import { bead, hoop, pane, plate, round, slab, starPts } from './cut.js';
 import { stick } from './stick.js';
 import { mix } from './colour.js';
 
@@ -23,6 +24,55 @@ function struts(B, y, rx, rz, r) {
         y1: y,
         r,
       });
+}
+/* The one hall of theirs that never flew (odd.js): it simply grew here, they say. A round hill of grass over the hall, with
+   portholes in it, a tree on top, and washing out. */
+function grown(B) {
+  const { w, d, K } = B,
+    R = Math.max(w, d) / 2 + 1.6,
+    y = B.H0,
+    green = ['#6b9446', '#5c8440', '#79a252'];
+  B.mass({ y: 0, w, h: B.H0, d, ground: true, great: true });
+  B.skin.disc(B, { y: y + 0.2, r: R, h: 1.2 });
+  const hill = (r, h, y0, c) =>
+    B.put(
+      K.plain,
+      sculpt(B.lite ? 16 : 26, B.lite ? 6 : 10, (a, b, c2) => [a * r, Math.max(0, b) * h, c2 * r]),
+      c,
+      0,
+      y0,
+      0,
+    );
+  hill(R * 0.94, 6.4, y + 0.6, green[0]);
+  hill(R * 0.55, 4.4, y + 5, green[1]);
+  for (let i = 0; i < (B.lite ? 5 : 9); i++) {
+    const a = (i / (B.lite ? 5 : 9)) * Math.PI * 2;
+    B.skin.window(B, B.face(Math.sin(a) * R * 0.9, Math.cos(a) * R * 0.9, a), 0, y + 2.4, 1.1, 1, {});
+  }
+  if (!Q.lite)
+    for (let i = 0; i < (B.lite ? 20 : 70); i++) {
+      const a = i * 2.4,
+        q = Math.sqrt((i + 6) / 80),
+        r = R * 0.92 * q;
+      B.put(K.plain, P.box(0.2, 0.2, 0.2), B.C.cloth[i % B.C.cloth.length], Math.sin(a) * r, y + 0.7 + (q < 0.56 ? 4.4 + 4.4 * Math.sqrt(1 - (r / (R * 0.55)) ** 2) : 6.4 * Math.sqrt(1 - (r / (R * 0.94)) ** 2)), Math.cos(a) * r, { rx: 0.7, rz: 0.7 }, flat); // prettier-ignore
+    }
+  // the tree, which has nothing to hide
+  const top = y + 9.4;
+  B.put(K.wood, P.cyl(0.28, 0.45, 4.4, 8), B.L.wood, 0, top + 2, 0, null, { uv: 1.4 });
+  for (const [x, u, z, s] of [
+    [0, 5.4, 0, 2.5],
+    [1.6, 4.3, 0.6, 1.7],
+    [-1.6, 4.5, -0.5, 1.8],
+  ])
+    B.put(
+      K.plain,
+      sculpt(10, 7, (a, b, c) => [a * s, b * s * 0.8, c * s]),
+      green[s > 2 ? 2 : 0],
+      x,
+      top + u,
+      z,
+    );
+  return top + 8;
 }
 const bones = {
   house(B) {
@@ -71,6 +121,7 @@ const bones = {
     return top;
   },
   great(B) {
+    if (B.st.folk.odd && B.st.folk.land === 'temperate') return grown(B);
     // the ship itself: they never moved out of it. It stands on its legs over the hall, as high as a church
     const { w, d } = B,
       y = B.H0 + 3.2,
@@ -343,6 +394,15 @@ const skin = {
         flat,
       );
     }
+  },
+  // their sign, s across, as flat pieces one over another [[geometry, colour]...]: a star in a ring of light
+  motif(B, s) {
+    const c = stripes(B);
+    return [
+      [round(s * 0.5), B.C.light],
+      [round(s * 0.43, 0.012), '#2a2436'],
+      [plate(starPts(s * 0.4, 5, 0.42), 0.024), c[1]],
+    ];
   },
   leg(B, o) {
     const x1 = o.x1 === undefined ? o.x : o.x1,

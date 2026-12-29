@@ -115,7 +115,12 @@ const town = {
       [3.1 * ts, size],
       [size, 3.1 * ts],
     ])
-      K.pave.add(P.box(w, 0.1, d), floor, { y: w > d ? 0.07 : 0.075 }, { uv: 3.4, edge: 0, jitter: 0.02 });
+      K.pave.add(
+        P.box(w, 0.1, d),
+        floor,
+        { x: w < d ? at(c) : 0, y: w > d ? 0.07 : 0.075, z: w < d ? 0 : at(c) },
+        { uv: 3.4, edge: 0, jitter: 0.02 },
+      );
     pave(T, size, 0.05, mix(L.stone, L.earth, 0.4), 'pave', 3.2);
     // down each side of the streets: a canal a stride across, with its curb, or where water is dear a painted band
     const strip = (w, d, x, z) => {
@@ -132,6 +137,7 @@ const town = {
           o = (((i * 0.618) % 1) - 0.5) * 0.5;
         K.plain.add(P.box(w < d ? 0.07 : 0.7, 0.02, w < d ? 0.7 : 0.07), mix(water(T), '#ffffff', 0.45), { x: x + (w < d ? o : q * w), y: 0.155, z: z + (w < d ? q * d : o) }, none); // prettier-ignore
       }
+      if (T.st.folk.odd) return; // (nobody needs a slab to cross ice, and the gardeners come this way)
       for (let i = 0, n = Math.round(long / 7.8); i < n; i++) {
         const q = (i + 0.5) / n - 0.5;
         K.stone.add(P.box(w < d ? w + 0.7 : 1.5, 0.12, w < d ? 1.5 : d + 0.7), floor, { x: x + (w < d ? 0 : q * w), y: 0.2, z: z + (w < d ? q * d : 0) }, { uv: 2 }); // prettier-ignore
@@ -210,11 +216,12 @@ const town = {
 function wheel(T, R) {
   const deep = (col) => (new THREE.Color(col).getHSL({}).l > 0.62 ? mix(col, T.C.frame, 0.45) : col); // so that a pale sign shows on it
   const { K, C, B } = T,
+    O = T.at(T.c),
     rim = (r0, r1, y, col, kit, from, to) =>
       kit.add(
         raw(new THREE.RingGeometry(r0, r1, to ? 3 : 48, 1, from || 0, to || Math.PI * 2)).rotateX(-Math.PI / 2),
         col,
-        { y },
+        { x: O, y, z: O },
         none,
       );
   rim(1.5, R, 0.146, pale(B), K.plain);
@@ -241,7 +248,7 @@ function wheel(T, R) {
             .rotateY(ry)
             .scale(1, 0.4, 1),
           col,
-          { x: x + X, y: 0.158, z: z + Z },
+          { x: O + x + X, y: 0.158, z: O + z + Z },
           none,
         );
       },
@@ -257,8 +264,8 @@ function wheel(T, R) {
   }
   for (let i = 0; i < 13; i++) {
     const a = (i / 13) * Math.PI * 2;
-    K.plain.add(P.cyl(0.26, 0.26, 0.03, 12), C.cloth[i % 2 ? 0 : 1], { x: Math.cos(a) * R * 0.46, y: 0.155, z: Math.sin(a) * R * 0.46 }, none); // prettier-ignore
+    K.plain.add(P.cyl(0.26, 0.26, 0.03, 12), C.cloth[i % 2 ? 0 : 1], { x: O + Math.cos(a) * R * 0.46, y: 0.155, z: O + Math.sin(a) * R * 0.46 }, none); // prettier-ignore
   }
   rim(R * 0.33, R * 0.38, 0.153, paint(B), K.plain);
 }
-export { town };
+export { raft, town };

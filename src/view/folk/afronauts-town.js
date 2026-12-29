@@ -124,7 +124,7 @@ const town = {
       [3.1 * ts, size],
       [size, 3.1 * ts],
     ])
-      K.plain.add(P.box(w, 0.1, d), road, { y: w > d ? 0.07 : 0.075 }, flat);
+      K.plain.add(P.box(w, 0.1, d), road, { x: w < d ? at(c) : 0, y: w > d ? 0.07 : 0.075, z: w < d ? 0 : at(c) }, flat);
     // three stripes down the middle of each street, that open round a star now and then
     const long = size / 2 - 6.5 * ts,
       far = 6.5 * ts + long / 2;

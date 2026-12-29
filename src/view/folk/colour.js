@@ -57,7 +57,12 @@ function across(list, t) {
   return mix(list[Math.floor(t)], list[Math.floor(t) + 1], t % 1);
 }
 function coloursOf(st, r, b) {
-  const p = R.byId(R.C.folk.palettes, st.folk.palette),
+  // the colours of the ground are those of this ground, except for a people that takes no notice of where it is
+  const base = R.byId(R.C.folk.palettes, st.folk.palette),
+    p =
+      base.lands && !R.byId(R.C.folk.cultures, st.folk.parts.skin).apart
+        ? Object.assign({}, base, base.lands[st.folk.land])
+        : base,
     west = st.span ? b.cx / st.span + 0.5 : r(),
     great = b.kind === 'elder';
   return {
@@ -73,7 +78,12 @@ function coloursOf(st, r, b) {
     light: p.light,
     metal: p.metal || '#d0a040', // gilding: weathercocks, bells, the rims of clocks
     glow: p.glows ? pick(r, p.glows) : null,
-    flowers: p.one ? ['#f6f4ee', '#d8d8dc'] : [p.cloth[0], p.cloth[1], p.cloth[2]],
+    flowers:
+      st.folk.odd && st.folk.land === 'cold'
+        ? ['#d8eaf4', '#f0dce6', '#c4dcec']
+        : p.one
+          ? ['#f6f4ee', '#d8d8dc']
+          : [p.cloth[0], p.cloth[1], p.cloth[2]],
   };
 }
 export { STUFF, coloursOf, mix, pick, stuffOf, tone };

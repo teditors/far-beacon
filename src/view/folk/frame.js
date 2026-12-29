@@ -13,11 +13,12 @@
    doorOff, open, kind), C its colours (colour.js), L its land's materials, skin. In B's own frame z runs out of its front,
    x to the right as you come out of the door; B.w across the front, B.d deep. Up to H0 stand the walls the rules know, with
    the door where they put it; above that the bones may do as they please. */
-import { P } from '../kit.js';
+import { P, warped } from '../kit.js';
 import { face, turn } from '../houseparts.js';
 import { Q } from '../quality.js';
 import { coloursOf, stuffOf } from './colour.js';
 import { fixes } from './fixes.js';
+import { oddOf } from './odd.js';
 import * as burghers from './burghers.js';
 import * as afronauts from './afronauts.js';
 import * as daykeepers from './daykeepers.js';
@@ -41,6 +42,7 @@ const SKIN = [
   'fin',
   'lamp',
   'newel',
+  'motif', // their sign, flat, for sails and streamers (lands.js)
 ];
 const RY = { s: 0, n: Math.PI, e: Math.PI / 2, w: -Math.PI / 2 };
 
@@ -165,10 +167,25 @@ function shell(B, m, wall) {
 function folkBuilding(K, st, r, b) {
   const B = start(K, st, r, b),
     bones = FOLK[st.folk.parts.bones].bones,
-    top = b.kind === 'elder' ? bones.great(B) : bones.house(B);
+    odd = oddOf(st.folk),
+    build = () => (b.kind === 'elder' ? bones.great(B) : bones.house(B));
+  let top;
+  if (odd && odd.lean && b.kind !== 'elder') {
+    // sinking: everything over the ground storey leans, each house its own way
+    const a = r() * Math.PI * 2,
+      k = 0.045 + r() * 0.04,
+      dx = Math.sin(a) * k,
+      dz = Math.cos(a) * k;
+    top = warped((p) => {
+      for (let i = 0; i < p.length; i += 3) {
+        const up = p[i + 1] - H0;
+        if (up > 0) (p[i] += up * dx), (p[i + 2] += up * dz);
+      }
+    }, build);
+  } else top = build();
   const [x, z] = B.at(B.doorX, B.d / 2);
   b.doorAt = { x, z, ry: B.front };
-  fixes(B, top);
+  if (!(odd && odd.plain)) fixes(B, top);
   if (b.kind || (b.sign && b.sign !== 'house')) B.skin.sign(B, b.kind === 'elder' ? 'hall' : b.kind || b.sign);
   return top;
 }

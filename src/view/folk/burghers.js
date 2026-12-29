@@ -7,6 +7,7 @@ import { P, raw } from '../kit.js';
 import { Q } from '../quality.js';
 import { loft, sculpt } from '../shape.js';
 import { IRON, dark } from '../houseparts.js';
+import { plate } from './cut.js';
 import { gable } from './gable.js';
 import { stick } from './stick.js';
 import { mix, tone } from './colour.js';
@@ -525,6 +526,16 @@ const skin = {
         }
       }
     }
+  },
+  // their sign, s across, as flat pieces one over another [[geometry, colour]...]: a lozenge parted down the middle
+  motif(B, s) {
+    const q = s / 2,
+      half = (e, k) => plate(e > 0 ? [[0, -q * k], [q * 0.8 * k, 0], [0, q * k]] : [[0, q * k], [-q * 0.8 * k, 0], [0, -q * k]], 0.012); // prettier-ignore
+    return [
+      [plate([[0, -q], [q * 0.8, 0], [0, q], [-q * 0.8, 0]]), B.C.id === 'neon' ? '#d8d4ee' : '#f6f0de'], // prettier-ignore
+      [half(1, 0.8), B.C.door],
+      [half(-1, 0.8), B.C.frame],
+    ];
   },
   // a post with its foot and two brackets; leaning, if its head stands elsewhere (x1, z1)
   leg(B, o) {

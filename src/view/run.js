@@ -33,6 +33,7 @@ import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
 import { WIND } from './kit.js';
 import { setClocks, setNight } from './buildings.js';
 import { setBeat } from './folk/beat.js';
+import { glide } from './folk/skate.js';
 import { mateFrame } from './company.js';
 import { followFrame } from './following.js';
 import { homesAt, inWall } from './homestead.js';
@@ -486,6 +487,7 @@ function frame() {
   nightNow = clamp(1 - day * 1.3 + (storm ? 0.3 : 0), 0, 1);
   setNight(nightNow);
   setClocks(shown.t + 360);
+  glide(performance.now());
   if (V.S) setBeat(V.S.areas[V.S.area] && V.S.areas[V.S.area].kind === 'town' && townBeat());
   if (Q.farland) farLights(nightNow);
   const sa = ((h - 6) / 14) * Math.PI;

@@ -4,6 +4,41 @@ The brief (COMMISSION.md): peoples you can tell apart, in a world worth looking 
 
 **From Andrew, playing v0.25:** he noticed that you veer off your line when walking blind (`veer` in `src/content/astray.js`), took it for a bug, and loves it. **It stays.**
 
+## C14.8 The land comes into the town, and four towns that should not be there
+
+**What it is.** Until now a town in the desert and a town in the bog differed by their light. Now you see where you are from the street:
+
+| Land | What it does to a town |
+| --- | --- |
+| Dry | sails of cloth hung across the streets, throwing shade you can walk in; palms; sand between the houses |
+| Wet | plank walks beside the streets, puddles, reeds, porches over the doors, damp up the walls |
+| Cold | snow swept into banks along the streets, icicles, woodpiles, and somebody has made a snowman |
+| Ash | ropes from post to post to hold on to when it blows, a lamp on each post, earth heaped against the walls |
+| Grass | tall streamers that show the wind, tall grass, hay |
+| Green | grass, trees, flowers at the foot of the walls |
+
+Each is built once, and carries the sign of the people who put it up: a parted lozenge, a star in a ring, a day with steps going up to it. A new people only has to say what its sign looks like.
+
+**The colours of the ground are now those of this ground.** In the "Earth" palette the walls and roofs are ochre in the dry country, moss and lime in the wet, slate and dark wood in the cold, straw in the grass
+country, soot and rust in the ash. The Afronauts take no notice, as ever.
+
+**The impossible towns** (about one world in fifty; ask for one with World settings, "A town where it ought not to be"):
+
+- *Burghers on the ice.* Every house leans, each its own way. The town hall is straight. It has been measured.
+- *Burghers in the salt waste.* The sand is swept into heaps, in rows, with a number on each.
+- *Daykeepers on the ice.* The gardens are frozen fast in the canals, and the gardeners pole past on skates.
+- *Afronauts where nobody landed.* No ship: the hall is a green hill with portholes and a tree on it. Over the square hang a painted sun and painted clouds, to show how the weather is done.
+
+A test sees to it that every people has such a land, with words and a look for it.
+
+**Also mended.** The square and its wheel, and the middle of the streets, were laid half a tile off the well.
+
+**What it costs.** On Medium about a twentieth. On Low, towns in the dry and ash country take about a tenth longer to draw than with the peoples off; elsewhere the same.
+
+**Weak.** The wall round a town and the gates take nothing from the land but their stone.
+
+---
+
 ## C14.7 The daykeepers, whole: stairs into the sky, and a day for every house
 
 **What it is.** The third people, after Mexica building at its height. Their hall is a stair into the sky: four painted stages, a broad double stair up the front with serpents looking out at its

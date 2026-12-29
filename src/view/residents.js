@@ -122,4 +122,4 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
   }
   return Math.min(cap, list.length);
 }
-export { figure, drawPeople };
+export { bodyOf, figure, drawPeople };

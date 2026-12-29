@@ -33,6 +33,7 @@ import {
 import { PROPS, flag, lamp } from './props.js';
 import { pulse } from './folk/beat.js';
 import { drawn, folkBuilding, folkLamp } from './folk/frame.js';
+import { landTown } from './folk/lands.js';
 import { folkThing, streets, townOf, wallBlock } from './folk/street.js';
 
 // small seeded dice for one town
@@ -963,9 +964,12 @@ function* townGroupG(S, townId, map, ts) {
   st.seed = S.seed + ':' + (townId || 'town');
   // the ground: streets of packed earth, the plaza paved
   K.ground.add(P.box(size, 0.1, size), st.ground, { y: 0.03 }, { uv: 2.5, jitter: 0.04 });
+  // buildings you can walk into (C7): the rules say where each one's door is
+  const ruled = R.interiorsOn && R.interiorsOn(S, townId || 'town') ? R.buildingsOf(S, townId || 'town') : [];
+  const sills = new Set(ruled.map((b) => b.door.oy * W + b.door.ox));
   const own = townOf(st), // what this people puts between its houses, if it has its own (folk/street.js)
     open = (x, y) => x >= 0 && y >= 0 && x < W && y < W && T[y * W + x] !== R.WALL && !map.sites[y * W + x],
-    town = own && streets(K, st, r, { ts, c, W, at, open });
+    town = own && streets(K, st, r, { ts, c, W, at, open, free: (x, y) => open(x, y) && !sills.has(y * W + x) });
   if (own) own.paving(town);
   else K.cobble.add(P.box(13 * ts, 0.1, 13 * ts), st.plinth, { y: 0.06 }, { uv: 3, jitter: 0.03 });
   // buildings
@@ -974,8 +978,6 @@ function* townGroupG(S, townId, map, ts) {
     const s = map.sites[k];
     if (s.kind === 'elder' || s.kind === 'inn' || s.kind === 'shop') kindAt[k] = s.kind;
   }
-  // buildings you can walk into (C7): the rules say where each one's door is
-  const ruled = R.interiorsOn && R.interiorsOn(S, townId || 'town') ? R.buildingsOf(S, townId || 'town') : [];
   for (const b of blocks(map, walled)) {
     yield;
     const rb = ruled.find((x) => x.x0 === b.x0 && x.y0 === b.y0);
@@ -1021,6 +1023,7 @@ function* townGroupG(S, townId, map, ts) {
   // the outer wall, and towers by each gate
   if (walled) outerWall(K, st, r, map, ts, at, town);
   if (own && !Q.lite) own.square(town);
+  if (own) landTown(town); // what the land has done to it
   yield;
   // street lamps along the main streets, and the trade's things beside the houses
   const step = Math.max(2, Math.round(5 / Math.max(0.3, st.lanterns))),

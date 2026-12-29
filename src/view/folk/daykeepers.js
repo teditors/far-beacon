@@ -8,7 +8,7 @@ import { P, raw } from '../kit.js';
 import { R, V } from '../ctx.js';
 import { Q } from '../quality.js';
 import { loft, sculpt } from '../shape.js';
-import { slab } from './cut.js';
+import { plate, slab } from './cut.js';
 import { flight, stage } from './flight.js';
 import { gable } from './gable.js';
 import { glyph } from './glyph.js';
@@ -457,6 +457,22 @@ const skin = {
       if (!B.lite && i % 2)
         B.put(B.K.plain, raw(P.cone(0.3, 0.9, 4)).scale(1, 1, 0.3), paint(B), x + px * 0.9, o.y + o.h * 0.24, z + pz * 0.9, { ry: Math.atan2(px, pz), rx: 1.35 }, none); // prettier-ignore
     }
+  },
+  // their sign, s across, as flat pieces one over another [[geometry, colour]...]: the day, with steps going up to it all round
+  motif(B, s) {
+    const q = s / 14,
+      stepped = [[7, 3], [5, 3], [5, 5], [3, 5], [3, 7]], // prettier-ignore
+      all = [];
+    for (let i = 0; i < 4; i++) {
+      const c = [1, 0, -1, 0][i],
+        n = [0, 1, 0, -1][i];
+      for (const [x, y] of stepped) all.push([(x * c - y * n) * q, (x * n + y * c) * q]);
+    }
+    return [
+      [plate(all), pale(B)],
+      [new THREE.CircleGeometry(4.2 * q, 16).translate(0, 0, 0.012), paint(B)],
+      [new THREE.CircleGeometry(2.1 * q, 12).translate(0, 0, 0.024), pale(B)],
+    ];
   },
   leg(B, o) {
     const x1 = o.x1 === undefined ? o.x : o.x1,

@@ -26,8 +26,9 @@ import { seaSheet, waterMesh } from './water.js';
 import { blob, fire, pillar, water } from './fx.js';
 import { PROPS, tent } from './props.js';
 import { addOutline } from './outline.js';
-import { drawPeople } from './residents.js';
+import { bodyOf, drawPeople } from './residents.js';
 import { feastOf } from './folk/feast.js';
+import { skaters } from './folk/skate.js';
 import { LONG, SHADE, SIZE, HIGH, looksOf, matePlace, meetingPlace, printsMesh } from './beasts.js';
 import { perilsMesh, whoIsHere } from './perils.js';
 import { clearActors, creatureActor, markKilled, personActor, settleActors, shiftActors, track } from './actors.js';
@@ -1285,6 +1286,8 @@ function drawArea(id, kind, nb, L) {
     drawPeople(dynGroup, id, ts, at, blob, climateOf(R.biomeOf(V.S)), cap, P);
     const feast = kind === 'town' && !nb && feastOf(V.S, id);
     if (feast) dynGroup.add(feast); // the house whose day it is
+    const ice = kind === 'town' && !nb && skaters(V.S, id, bodyOf(id));
+    if (ice) dynGroup.add(ice); // and the gardeners of the one frozen town
   }
   // the stones their signs are cut in (C11)
   if (!nb) {

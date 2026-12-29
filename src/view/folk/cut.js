@@ -25,4 +25,7 @@ const bead = (r) => (high() ? P.ball(r, 8, 6) : P.ball(r, Q.lite ? 4 : 6, Q.lite
 // a ring of round wire, r to its middle and t thick, facing z; below High its face alone
 const hoop = (r, t) => (high() ? new THREE.TorusGeometry(r, t, 6, 18) : raw(new THREE.RingGeometry(r - t, r + t, 14)).translate(0, 0, t)); // prettier-ignore
 const pane = (r, t) => (high() ? raw(P.cyl(r, r, t, 18)).rotateX(Math.PI / 2) : raw(new THREE.CircleGeometry(r, Q.lite ? 8 : 14)).translate(0, 0, t / 2)); // prettier-ignore
-export { bead, hoop, pane, slab, starPts };
+// a flat shape cut from points, facing z, its middle where theirs is; and one with its layers a little apart (skin.motif)
+const plate = (pts, z) => new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)))).translate(0, 0, z || 0); // prettier-ignore
+const round = (r, z, n) => new THREE.CircleGeometry(r, n || 18).translate(0, 0, z || 0);
+export { plate, round, bead, hoop, pane, slab, starPts };

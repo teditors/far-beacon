@@ -12,6 +12,7 @@
      odd       the impossible town: for lands it would never choose (or, for a people with none, where a town of theirs
                is stranger still), what they did about it: { land: { seen, says: [...] } }. Every culture must have some;
                about one world in fifty has one such town
+     apart     true: the palettes that follow the land (earth) do not follow it with them
      names     what they call themselves, one of a and one of b
      seen      how the game tells of them: what one sees from the road
      habit     the obsession, as something done together: { what, word (how one sees them at it), pose, at: 'door' or 'square',
@@ -149,6 +150,7 @@ export default {
       },
       {
         id: 'afronauts',
+        apart: true, // no palette of theirs follows the land
         ours: 'Afronauts',
         home: ['cold', 'ashen'],
         stretch: ['hot', 'steppe', 'wet', 'temperate'],
@@ -239,6 +241,14 @@ export default {
         door: ['#6a7a4a', '#8a3e2a', '#c0883a', '#4e5e6a'],
         cloth: ['#a8562e', '#c8923c', '#6e7a48', '#7a4a34', '#d8c49a'],
         light: '#ffb45a',
+        // what comes out of the ground in each land
+        lands: {
+          hot: { wall: ['#f2e4c4', '#e8b87a', '#d98a54', '#f0d49a'], roof: ['#c0683e', '#b0583a', '#cc7c4a'], frame: '#6a4028', cloth: ['#c8502e', '#e8a83c', '#3e8a8a', '#a8402c', '#f4e4bc'] }, // prettier-ignore
+          wet: { wall: ['#c8ccb0', '#a8b294', '#d6d2bc', '#94a48e'], roof: ['#5a6a44', '#4e5c48', '#6a6a4a'], frame: '#35382c', cloth: ['#5e7a44', '#b08a3a', '#7a4e38', '#46665e', '#ccccaa'] }, // prettier-ignore
+          cold: { wall: ['#dcdcd6', '#b8866a', '#a8b4bc', '#c8a88a'], roof: ['#56616c', '#6a5a52', '#48545e'], frame: '#33302f', cloth: ['#a83a30', '#d0a048', '#3f5e7c', '#74402e', '#e4e2d6'] }, // prettier-ignore
+          ashen: { wall: ['#8e8482', '#a86a50', '#736a6e', '#b89a84'], roof: ['#3c383e', '#54403c', '#453f48'], frame: '#221e20', cloth: ['#c0502a', '#d88a34', '#6a5a5c', '#8a3a28', '#c4b4a4'] }, // prettier-ignore
+          steppe: { wall: ['#ead8a4', '#d8bc7c', '#c89c5c', '#f0e4c0'], roof: ['#c8a452', '#b8923e', '#a88444'], frame: '#5c4426', cloth: ['#b05a2a', '#dcb040', '#7a8a44', '#8a5a2c', '#f0e0b0'] }, // prettier-ignore
+        },
       },
       {
         id: 'chalk',

@@ -61,6 +61,16 @@ function placeMatrix(p) {
 /* A geometry already turned or moved by hand must be passed through raw() first: the kit keeps the usual shapes (box,
    drum, ball...) ready made by their measures, and would otherwise use the unturned one. */
 const raw = (g) => ((g.parameters = undefined), g);
+// Everything put into any kit while run() runs is moved by fn(positions) once it is in place: a house that leans (folk/odd.js)
+let warp = null;
+function warped(fn, run) {
+  warp = fn;
+  try {
+    return run();
+  } finally {
+    warp = null;
+  }
+}
 /* A model being put together. add(geometry, colour, place, opts) puts in one part: opts.flat gives it cut faces,
    opts.shade(y) darkens it by height (for a crown darker underneath), opts.jitter gives each part (each face, if cut) a
    tone of its own, opts.round lights a blob as the ball it stands for, opts.gloss (0 to 1) gives it a drawn highlight, opts.ink: 0
@@ -102,6 +112,7 @@ function kit() {
         g.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
       }
       g.applyMatrix4(placeMatrix(place));
+      if (warp) warp(g.attributes.position.array);
       if (opts.flat || !g.attributes.normal) g.computeVertexNormals();
       if (opts.flat) {
         // one normal per face
@@ -359,4 +370,4 @@ function swaying(mat, amount) {
   mat.userData.sway = amount; // for its outline (outline.js), which sways with it
   return patch(mat, 'sway' + amount, (sh) => swayPatch(sh, amount));
 }
-export { P, WIND, edged, gem, kit, kitMat, linesOn, placeMatrix, raw, swayPatch, swaying };
+export { P, WIND, edged, gem, kit, kitMat, linesOn, placeMatrix, raw, swayPatch, swaying, warped };

@@ -1295,6 +1295,40 @@ async function lookChecks() {
   need(signs.length === R.C.folk.days.names.length && new Set(signs).size === signs.length, 'the days have ' + signs.length + ' signs');
   need(signs.every((g) => g.slice(1, -1).split('|').every((row) => row.length === 7)), 'a sign is not seven by seven');
 }
+// Peoples and lands (commission 14): every people has lands it is at home in, and some it would never choose or where a town of
+// theirs is stranger still, with a look and lines for each; about one world in fifty has such a town, and only one.
+{
+  const F = R.C.folk;
+  for (const c of F.cultures) {
+    const odd = Object.keys(c.odd || {});
+    need(c.home.length && odd.length, c.id + ' names no home, or no impossible town');
+    for (const l of c.no) need(c.odd[l], c.id + ' would never live in the ' + l + ' land, and has nothing to say for the town that does');
+    for (const l of odd) need(F.lands[l] && c.odd[l].seen && c.odd[l].says.length > 1, c.id + ': the impossible town in the ' + l + ' land lacks words');
+    for (const l of [...c.home, ...c.stretch, ...c.no]) need(F.lands[l], c.id + ': no such land: ' + l);
+    for (const l in F.lands) need([c.home, c.stretch, c.no].filter((q) => q.includes(l)).length === 1, c.id + ' does not say once what it thinks of the ' + l + ' land');
+  }
+  const looks = require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/odd.js'), 'utf8');
+  for (const c of F.cultures) for (const l in c.odd) need(looks.includes("'" + c.id + ':' + l + "'"), 'the impossible town ' + c.id + ':' + l + ' has no look (view/folk/odd.js)');
+  // (a town whose region has no room moves to the next one, where it may not be strange any more: then other people live in it)
+  const strangeIn = (seed, set) => {
+    const s = R.newGame(seed, null, set);
+    return [s.town, ...(s.towns || [])].filter((t) => t && R.folkAt(s, t).odd).map((t) => R.folkAt(s, t));
+  };
+  let some = 0;
+  for (let i = 0; i < 150; i++) {
+    const l = strangeIn(31000 + i);
+    need(l.length < 2, 'two impossible towns in world ' + (31000 + i));
+    some += l.length;
+  }
+  need(some <= 9, some + ' of 150 worlds have an impossible town');
+  let asked = 0;
+  for (const c of F.cultures)
+    for (const land in c.odd) {
+      const l = strangeIn(500 + land.length, { folk: c.id, land, odd: 1 });
+      if (l.length) asked++, need(l[0].id === c.id && l[0].land === land && l[0].odd.says.length > 1, 'asked for ' + c.id + ' in the ' + land + ' land, got ' + l[0].id + ' ' + l[0].land);
+    }
+  need(asked >= 3, 'an impossible town asked for does not come');
+}
 async function scoreChecks() {
   // the beat the Afronauts' lamps swell to (commission 14): the music's own tempo, and never a flash
   const B = await import('../src/view/folk/beat.js'),

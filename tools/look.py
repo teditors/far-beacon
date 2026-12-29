@@ -4,7 +4,7 @@
 #        python3 tools/look.py folk:<peoples>:<lands>:<palettes>:<views> [quality] [out.jpg]
 #   any people in any land and palette, as one grid (a row for each people, land and palette, a column for each view).
 #   peoples: burghers, afronauts, or a*b (the shapes of a, the surfaces and clothes of b); several joined by commas;
-#   lands: hot, temperate, wet, cold, ashen, steppe; palettes: earth, chalk, sunset, neon; views: FOLK_VIEWS below.
+#   lands: hot, temperate, wet, cold, ashen, steppe, and with a ! after it the impossible town (cold!); palettes: earth, chalk, sunset, neon; views: FOLK_VIEWS below.
 #   e.g. python3 tools/look.py folk:burghers,afronauts:cold,hot:earth:far,hall,street,person high     (CELL=360x480, SEED=11)
 # Set CHROME=/opt/pw-browsers/chromium in a cloud session. Software rendering: slow, but the pictures are the same.
 import asyncio, os, sys
@@ -320,6 +320,10 @@ FOLK_VIEWS = {
     'sweep': (7.2, HABIT.replace('DIST', '5')),
     'feast': (12.6, "for (let d = 0; d < 40 && !Rules.peopleIn(S, S.area).some((e) => e.w.doing === 'feast'); d++) S.time += 1440; g.refresh(); g.buildStatic(); g.refresh();" + HABIT.replace('DIST', '8')),
     'groove': (20.3, HABIT.replace('DIST', '9')),
+    # what the land has done to the ground between the houses, and the side of a street
+    'side': (11, "look(at(17, 33)[0], at(17, 33)[1], at(20.5, 27)[0], at(20.5, 27)[1], 0.0);"),
+    'yard': (11, "look(at(19.5, 29)[0], at(19.5, 29)[1], at(26, 27)[0], at(26, 27)[1], 0.05);"),
+    'skate': (11, "await wait(500); let q = null; g.scene.traverse((o) => { if (o.userData.skate === 1) q = o; }); if (q) { const now = performance.now(); performance.now = () => now; await wait(900); const w = q.getWorldPosition(new THREE.Vector3()); g.P.x = w.x - 2.4; g.P.z = w.z + 2.6; g.P.yaw = Math.atan2(-(w.x - g.P.x), -(w.z - g.P.z)); g.P.pitch = -0.12; await wait(600); }"),
     'gate': (16, "look(at(20, 45)[0], at(20, 45)[1], at(17, 34)[0], at(17, 34)[1], 0.14);"),
     'wall': (10, "look(at(24, 27)[0], at(24, 27)[1], at(30, 36)[0], at(30, 36)[1], 0.14);"),
     'person': (11, "await wait(600); " + PERSON % (2.6, 2.6, -0.06)),
@@ -351,7 +355,7 @@ async def folk():
                       S.weather.storm = false; S.weather.changeAt = 1e9; Rules.setGodMode(S, true); S.creatures.forEach((c) => (c.cool = 999));
                       const r = await (new Function('g', 'S', 'wait', 'return (async () => {' + js + '})()'))(g, S, wait); document.getElementById('modal').hidden = true;
                       for (const e of document.body.children) if (!e.querySelector('canvas') && e.tagName !== 'CANVAS') e.style.cssText = 'visibility:hidden;opacity:0'; return r !== false; }""",
-                      [seed, {'folk': row[0], 'land': row[1], 'palette': row[2]}, IN_TOWN % (hour, js)])
+                      [seed, dict({'folk': row[0], 'land': row[1].strip('!'), 'palette': row[2]}, **({'odd': 1} if '!' in row[1] else {})), IN_TOWN % (hour, js)])
                     if not ok: print('  skipped', row, v); continue
                     im = Image.open(io.BytesIO(await pg.screenshot(type='png'))).convert('RGB')
                     if os.environ.get('LABELS', '1') == '1' and not j: ImageDraw.Draw(im).text((6, 5), ' '.join(row), fill=(255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0))
