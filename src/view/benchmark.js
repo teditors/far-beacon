@@ -1,0 +1,514 @@
+/* The benchmark (commission 14): Menu, Settings, "Run the benchmark". About a minute of fixed scenes in fixed worlds, seen
+   from a camera that always takes the same way, then a report to copy and paste. It is how this game is measured on a
+   real phone, since the workshop it is built in has no graphics card.
+
+   - Your own run is put aside in memory and given back afterwards. Nothing of the benchmark's worlds is ever saved
+     (save, keepPage and the codex ask V.bench in run.js).
+   - The automatic step down (perf.js) and the resolution that gives way are off while it runs, so what is measured is
+     the level that was chosen.
+   - Each scene is flown through twice. First as the game runs, frame by frame, as fast as the screen asks for them: the
+     smoothness you see. Then a few frames are each waited for until the graphics chip has truly finished: the whole
+     cost of a frame, which shows how much room is left when the screen itself is the limit.
+   - The first scene is flown again at the end: slower then means the phone grew warm. The long run goes round for ten
+     minutes and says how each round did.
+   To add a scene: an entry in SCENES. Changing one makes old reports hard to compare, so add rather than change. */
+import * as THREE from 'three';
+import { EYE, P, R, TOWN_TS, V, el } from './ctx.js';
+import { autoQuality, PF } from './perf.js';
+import { Q, SET } from './quality.js';
+import { buildDynamic, landGroups, renderer } from './scene.js';
+
+const MARK = 'C14.16'; // which state of the picture this measures: change it whenever a milestone changes the picture
+const at = (h) => h * 60 - 360; // the hour of the day as the rules count it
+/* Where to stand and look: of a ring of spots near the traveller and sixteen ways to look from each, the one with the
+   longest clear sight over dry land. */
+function openView() {
+  const T = V.terrain,
+    wat = V.base && V.base.waterAt,
+    wet = (x, z) => wat && wat(x, z) > T.height(x, z) - 0.2,
+    x0 = P.x,
+    z0 = P.z;
+  let best = null;
+  for (let q = 0; q < 17; q++) {
+    const qa = q * 2.4,
+      qr = q ? 14 + q * 7 : 0,
+      px = x0 + Math.cos(qa) * qr,
+      pz = z0 + Math.sin(qa) * qr;
+    if (wet(px, pz)) continue;
+    const h0 = T.height(px, pz);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      let v = -qr * 0.1,
+        open = true;
+      for (const d of [6, 12, 20, 32, 48, 70, 100, 150, 220]) {
+        const x = px - Math.sin(a) * d,
+          z = pz - Math.cos(a) * d,
+          h = T.height(x, z);
+        if (d < 110 && wet(x, z)) v -= 14;
+        if (h > h0 + 1.2 + d * 0.03) (v -= open && d < 60 ? 40 : 0), (open = false);
+        if (open) v += 8;
+      }
+      if (!best || v > best.v) best = { v, x: px, z: pz, yaw: a };
+    }
+  }
+  return best || { x: x0, z: z0, yaw: P.yaw };
+}
+const jump = (group, n, pick) => {
+  const p = R.places(V.S).filter((q) => q.group === group && (!pick || q.label.includes(pick)))[n || 0];
+  return !!p && R.jumpTo(V.S, p.id) !== false;
+};
+// a camera's way: from a spot, walking `go` metres and turning `turn` (radians) in the time there is
+const walk = (from, go, turn, pitch) => (t) => {
+  const yaw = from.yaw + turn * (t - 0.5),
+    d = go * t;
+  return { x: from.x - Math.sin(from.yaw) * d, z: from.z - Math.cos(from.yaw) * d, yaw, pitch: pitch || 0 };
+};
+const street = (hour, go) => () => {
+  if (!jump('Towns')) return null;
+  V.S.time = at(hour);
+  return () => {
+    const me = { x: P.x, z: P.z - 30, yaw: -0.2 };
+    return walk(me, go || 14, 1.2, 0.03);
+  };
+};
+const land = (pick, hour, storm) => () => {
+  if (!jump('Regions', 0, pick)) return null;
+  V.S.time = at(hour);
+  V.S.weather.storm = !!storm;
+  return () => walk(openView(), 40, 0.9, -0.03);
+};
+// name, the world, what to do in it: gives a function which, once all is built, gives the camera's way
+const SCENES = [
+  { name: 'Open land, afternoon', seed: 11, make: land('Moor', 15) },
+  { name: 'Forest, morning', seed: 11, make: land('Taiga', 9) },
+  { name: 'Evening, far sight', seed: 11, make: land('Salt', 19.2) },
+  { name: 'Storm', seed: 222, make: land('(1, 1)', 13, true) },
+  { name: 'Town, day', seed: 11, make: street(13), parts: true },
+  { name: 'Town, night', seed: 11, make: street(22) },
+  // on foot: at every tile what can change is put out anew, as when you play (the other scenes only glide by)
+  { name: 'Town, on foot', seed: 11, make: street(13, 28), steps: true },
+  {
+    name: 'A room',
+    seed: 11,
+    make: () => {
+      if (!jump('Houses', 2)) return null;
+      V.S.time = at(11);
+      return () => (t) => ({ x: P.x, z: P.z, yaw: t * Math.PI * 2, pitch: -0.12 });
+    },
+  },
+  {
+    name: 'A dungeon',
+    seed: 31,
+    make: () => (jump('Below') ? () => (t) => ({ x: P.x, z: P.z, yaw: P.yaw0 + t * Math.PI * 2, pitch: -0.05 }) : null),
+  },
+];
+
+/* ---------- measuring ---------- */
+const frame = () => new Promise((done) => requestAnimationFrame(done)),
+  wait = (ms) => new Promise((done) => setTimeout(done, ms)),
+  sorted = (a) => Float64Array.from(a).sort(),
+  part = (a, q) => (a.length ? a[Math.min(a.length - 1, Math.floor(a.length * q))] : 0),
+  ms = (v) => v.toFixed(1);
+// wait until the graphics chip has done all it was given: reading one point back makes it finish
+const px = new Uint8Array(4);
+const settle = () => {
+  const gl = renderer.getContext();
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+};
+const RUN = { on: false, stop: false, way: null, t: 0, sync: false, cost: [], work: [] };
+// called by the frame loop (run.js) round the drawing of every frame while the benchmark runs
+function benchBefore() {
+  if (!RUN.way) return;
+  const c = RUN.way(RUN.t);
+  P.x = c.x;
+  P.z = c.z;
+  P.yaw = c.yaw;
+  P.pitch = c.pitch;
+  if (V.terrain) P.y = V.terrain.height(P.x, P.z) + EYE;
+  RUN.t0 = performance.now();
+}
+function benchAfter() {
+  RUN.was = RUN.took || 0;
+  RUN.took = performance.now() - RUN.t0;
+  if (!RUN.sync) return;
+  RUN.work.push(performance.now() - RUN.t0);
+  settle();
+  RUN.cost.push(performance.now() - RUN.t0);
+}
+// the whole cost of some frames along the way, each waited for; RUN.work: our own part of it, before the chip is done
+async function weigh(n, most) {
+  RUN.cost = [];
+  RUN.work = [];
+  RUN.sync = true;
+  const c0 = performance.now();
+  for (let i = 0; i < n && !RUN.stop && performance.now() - c0 < most; i++) (RUN.t = i / n), await frame();
+  RUN.sync = false;
+  return sorted(RUN.cost);
+}
+/* What a frame's cost is made of: the same way again, each time with one thing left out. What is then saved is what that
+   thing costs. All is put back at the end. */
+async function partsOf(secs) {
+  const out = [],
+    was = renderer.getPixelRatio(),
+    size = (k) => (renderer.setPixelRatio(was * k), renderer.setSize(window.innerWidth, window.innerHeight, false)),
+    without = async (name, off, on) => {
+      if (RUN.stop) return;
+      try {
+        off();
+        for (let i = 0; i < 4; i++) await frame(); // (new shaders are made here, not in what is timed)
+        settle();
+        out.push([name, part(await weigh(12, Math.min(900, secs * 1000)), 0.5)]);
+      } finally {
+        on();
+      }
+    };
+  const map = renderer.shadowMap,
+    keep = { air: Q.air, post: Q.post, auto: map.autoUpdate };
+  await without(
+    'as it is',
+    () => {},
+    () => {},
+  );
+  await without(
+    'half the points',
+    () => size(0.707),
+    () => size(1),
+  );
+  await without(
+    'shadows not redrawn',
+    () => ((map.autoUpdate = false), (map.needsUpdate = false)),
+    () => (map.autoUpdate = keep.auto),
+  );
+  if (keep.air)
+    await without(
+      'no air',
+      () => (Q.air = false),
+      () => (Q.air = keep.air),
+    );
+  if (keep.post)
+    await without(
+      'no finish or air',
+      () => (Q.post = false),
+      () => (Q.post = keep.post),
+    );
+  const hidden = [];
+  await without(
+    'sky only',
+    () => {
+      for (const g of landGroups()) if (g && g.visible) (g.visible = false), hidden.push(g);
+    },
+    () => hidden.forEach((g) => (g.visible = true)),
+  );
+  return out;
+}
+/* What held the picture up, when it stood still for long: our own drawing, something else that kept the page busy (the
+   browser tidying its memory, say), new shaders, or the page being out of sight; none of these: the phone or its graphics. */
+const BUSY = [];
+let hid = 0;
+function watch() {
+  const onHide = () => document.hidden && hid++;
+  document.addEventListener('visibilitychange', onHide);
+  let o = null;
+  try {
+    o = new PerformanceObserver((l) => l.getEntries().forEach((e) => BUSY.push([e.startTime, e.duration])));
+    o.observe({ entryTypes: ['longtask'] });
+  } catch (e) {}
+  return () => (document.removeEventListener('visibilitychange', onHide), o && o.disconnect());
+}
+const shaders = () => (renderer.info.programs || []).length;
+async function whyHeld(h) {
+  await wait(60); // (the browser tells of a long task a little later)
+  const busy = BUSY.reduce((n, [t, d]) => n + Math.max(0, Math.min(t + d, h.to) - Math.max(t, h.from)), 0);
+  return (
+    Math.round(h.ms) +
+    ' ms, ' +
+    (h.at / 1000).toFixed(1) +
+    ' s in: our drawing ' +
+    Math.round(h.work) +
+    ' ms, page busy ' +
+    Math.round(busy) +
+    ' ms, new shaders ' +
+    h.made +
+    ', page hidden ' +
+    (h.hid ? 'yes' : 'no')
+  );
+}
+async function fly(scene, enter, secs, say) {
+  const t0 = performance.now(),
+    s = R.newGame(scene.seed, {}, scene.set);
+  R.setTheme(s, null);
+  s.weather.storm = false;
+  s.weather.changeAt = 1e9;
+  R.setGodMode(s, true);
+  RUN.way = null;
+  enter(s);
+  s.creatures.forEach((c) => (c.cool = 999));
+  const make = scene.make();
+  if (!make) return null;
+  RUN.refresh();
+  P.yaw0 = P.yaw;
+  const build = performance.now() - t0,
+    way = make();
+  // everything is drawn once from all along the way before it is timed: shaders made, textures sent
+  for (let i = 0; i <= 8 && !RUN.stop; i++) (RUN.t = i / 8), (RUN.way = way), await frame(), await frame();
+  settle();
+  await wait(250);
+  const dts = [];
+  let last = 0,
+    trod = '',
+    held = null,
+    made = shaders(),
+    hid0 = hid,
+    calls = 0,
+    tris = 0;
+  const begun = performance.now(),
+    long = secs * 1000;
+  while (!RUN.stop) {
+    const now = await frame();
+    if (last) dts.push(now - last);
+    if (last && now - last > 200 && (!held || now - last > held.ms))
+      held = {
+        ms: now - last,
+        from: last,
+        to: now,
+        at: last - begun,
+        work: Math.max(RUN.took, RUN.was),
+        made: shaders() - made,
+        hid: hid > hid0,
+      };
+    made = shaders();
+    hid0 = hid;
+    last = now;
+    calls = Math.max(calls, renderer.info.render.calls);
+    tris = Math.max(tris, renderer.info.render.triangles);
+    const p = (performance.now() - begun) / long;
+    if (p >= 1) break;
+    RUN.t = p;
+    if (say) say(p);
+    if (scene.steps) {
+      const tile = Math.floor(P.x / TOWN_TS) + ',' + Math.floor(P.z / TOWN_TS);
+      if (tile !== trod) (trod = tile), buildDynamic();
+    }
+  }
+  const c = await weigh(24, Math.min(1500, secs * 1000)),
+    ours = part(sorted(RUN.work), 0.5),
+    a = sorted(dts),
+    parts = scene.parts ? await partsOf(secs) : null;
+  return {
+    name: scene.name,
+    build,
+    n: a.length,
+    mid: part(a, 0.5),
+    p95: part(a, 0.95),
+    worst: a.length ? a[a.length - 1] : 0,
+    slow: a.length ? dts.filter((d) => d > 34).length / a.length : 0,
+    cost: part(c, 0.5),
+    ours,
+    parts,
+    held: held && (await whyHeld(held)),
+    costWorst: part(c, 0.95),
+    calls,
+    tris,
+  };
+}
+
+/* ---------- the device ---------- */
+async function device() {
+  const gl = renderer.getContext(),
+    ext = gl.getExtension('WEBGL_debug_renderer_info'),
+    size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  let gpu = 'no';
+  if (navigator.gpu) {
+    try {
+      // (asked for no longer than two seconds: some phones never answer)
+      const a = await Promise.race([navigator.gpu.requestAdapter(), wait(2000)]);
+      gpu = a
+        ? 'yes (' +
+          [a.info && a.info.vendor, a.info && a.info.architecture, a.isFallbackAdapter && 'software'].filter(Boolean).join(', ') +
+          ')'
+        : 'offered, but no adapter';
+    } catch (e) {
+      gpu = 'offered, but failed: ' + e.message;
+    }
+  }
+  let model = '';
+  try {
+    const h = navigator.userAgentData && (await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']));
+    if (h && h.model) model = h.model + ', ' + navigator.userAgentData.platform + ' ' + h.platformVersion;
+  } catch (e) {}
+  return [
+    'Device: ' + (model ? model + ' | ' : '') + navigator.userAgent,
+    'Graphics: ' +
+      (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) +
+      ' | WebGL 2 | WebGPU: ' +
+      gpu,
+    'Screen: ' +
+      window.innerWidth +
+      ' x ' +
+      window.innerHeight +
+      ' at ' +
+      (window.devicePixelRatio || 1).toFixed(2) +
+      ', drawn at ' +
+      size.x +
+      ' x ' +
+      size.y,
+  ];
+}
+// how often the screen asks for a frame, with nothing to draw
+async function screenRate() {
+  const t = [];
+  RUN.idle = true; // (run.js: no picture is drawn meanwhile)
+  for (let i = 0; i < 24; i++) t.push(await frame());
+  RUN.idle = false;
+  return part(sorted(t.slice(1).map((v, i) => v - t[i])), 0.5);
+}
+
+/* ---------- the report ---------- */
+const kilo = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : Math.round(n / 1e3) + 'k');
+const line = (r) =>
+  r.name.padEnd(22) +
+  (ms(r.mid) + ' ms').padStart(8) +
+  (ms(r.p95) + '').padStart(7) +
+  (Math.round(r.worst) + '').padStart(6) +
+  (Math.round(r.slow * 100) + '%').padStart(6) +
+  (ms(r.cost) + '').padStart(8) +
+  (ms(r.ours) + '').padStart(6) +
+  (r.calls + '').padStart(7) +
+  kilo(r.tris).padStart(8) +
+  (Math.round(r.build) + '').padStart(7);
+function report(head, rate, list, again, rounds, stopped) {
+  const m = renderer.info.memory,
+    heap = performance.memory ? ', heap ' + Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB' : '',
+    out = [
+      'Far Beacon benchmark, ' +
+        (typeof GAME_VERSION === 'string' ? GAME_VERSION : '') +
+        ', ' +
+        MARK +
+        (stopped ? ' (stopped early)' : ''),
+      ...head,
+      'Level: ' +
+        Q.label +
+        (SET.battery ? ', battery saving on (not used here)' : '') +
+        (SET.fell ? ' | the game lowered it by itself from ' + SET.fell : ''),
+      'Screen asks for a frame every ' + ms(rate) + ' ms',
+      'Start: page to first picture ' +
+        (V.firstPicture ? (V.firstPicture / 1000).toFixed(1) + ' s' : 'not known') +
+        ', first land built in ' +
+        Math.round(PF.first || 0) +
+        ' ms',
+      '',
+      'Scene'.padEnd(22) +
+        'middle'.padStart(8) +
+        '95%'.padStart(7) +
+        'worst'.padStart(6) +
+        '>34ms'.padStart(6) +
+        'cost'.padStart(8) +
+        'ours'.padStart(6) +
+        'draws'.padStart(7) +
+        'tris'.padStart(8) +
+        'build'.padStart(7),
+      ...list.map(line),
+    ];
+  if (list.length) {
+    const c = list.map((r) => r.cost),
+      w = list.reduce((a, b) => (b.cost > a.cost ? b : a));
+    out.push(
+      '',
+      'Dearest scene: ' +
+        w.name +
+        ', ' +
+        ms(w.cost) +
+        ' ms a frame. Mean cost ' +
+        ms(c.reduce((a, b) => a + b, 0) / c.length) +
+        ' ms.',
+    );
+  }
+  for (const r of list)
+    if (r.parts && r.parts.length) out.push(r.name + ', cost ms: ' + r.parts.map(([n, v]) => n + ' ' + ms(v)).join(', '));
+  for (const r of list) if (r.held) out.push('Held up in ' + r.name + ': ' + r.held);
+  if (again && list[0])
+    out.push(
+      'First scene again at the end: ' + ms(again.mid) + ' ms, cost ' + ms(again.cost) + ' (was ' + ms(list[0].cost) + ')',
+    );
+  if (rounds)
+    out.push(
+      'Ten minutes, round by round (middle/95%/cost ms): ' +
+        rounds.map((r) => [ms(r.mid), ms(r.p95), ms(r.cost)].join('/')).join('  '),
+    );
+  out.push('In memory: ' + m.geometries + ' models, ' + m.textures + ' textures' + heap);
+  return out.join('\n');
+}
+
+/* ---------- running it ---------- */
+const CSS =
+  'position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;justify-content:flex-end;padding:16px;touch-action:none;';
+/* hooks: { enter, refresh, restore } from ui.js, which may know both this and the run. long: the ten minutes' run. */
+async function runBenchmark(hooks, long) {
+  if (RUN.on) return;
+  Object.assign(RUN, { on: true, stop: false, way: null, sync: false, refresh: hooks.refresh });
+  const mine = { S: V.S, P: Object.assign({}, P) },
+    label = el('span', { text: 'Benchmark' }),
+    stop = el('button', { type: 'button', text: 'Stop' }),
+    bar = el('div', null, [label, stop]),
+    veil = el('div', { id: 'bench-veil', 'data-notheme': '1' }, [bar]);
+  veil.style.cssText = CSS;
+  bar.style.cssText =
+    'display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1d2430e8;color:#eef;border-radius:10px;padding:8px 12px;font:13px/1.4 system-ui,sans-serif';
+  stop.addEventListener('click', () => (RUN.stop = true));
+  document.body.appendChild(veil);
+  // nothing but the picture on the screen
+  const bare = el('style', { text: 'body > *:not(#c):not(#bench-veil) { visibility: hidden !important; }' });
+  document.head.appendChild(bare);
+  const list = [],
+    failed = [];
+  let head = [],
+    rate = 0,
+    again = null,
+    rounds = null,
+    lock = null;
+  V.bench = RUN;
+  const watched = autoQuality(null, false),
+    unwatch = watch();
+  try {
+    try {
+      lock = navigator.wakeLock && (await navigator.wakeLock.request('screen'));
+    } catch (e) {}
+    label.textContent = 'Benchmark: looking at the device';
+    head = await device();
+    rate = await screenRate();
+    const secs = SET.benchSecs || 4;
+    for (let i = 0; i < SCENES.length && !RUN.stop; i++) {
+      label.textContent = 'Benchmark ' + (i + 1) + ' of ' + SCENES.length + ': ' + SCENES[i].name;
+      await frame();
+      const r = await fly(SCENES[i], hooks.enter, secs);
+      if (r && !RUN.stop) list.push(r);
+      else if (!RUN.stop) failed.push(SCENES[i].name);
+    }
+    if (long) {
+      // round and round, two scenes, for ten minutes
+      rounds = [];
+      const end = performance.now() + 600000;
+      while (!RUN.stop && performance.now() < end) {
+        label.textContent = 'Long run: ' + Math.max(1, Math.ceil((end - performance.now()) / 60000)) + ' minutes to go';
+        const r = await fly(SCENES[rounds.length % 2 ? 4 : 0], hooks.enter, 26);
+        if (r) rounds.push(r);
+      }
+    } else if (!RUN.stop) {
+      label.textContent = 'Benchmark: the first scene again';
+      again = await fly(SCENES[0], hooks.enter, secs);
+    }
+  } finally {
+    const stopped = RUN.stop;
+    Object.assign(RUN, { on: false, way: null, sync: false });
+    const text = report(head, rate, list, again, rounds, stopped) + (failed.length ? '\nNot found: ' + failed.join(', ') : '');
+    if (lock) lock.release().catch(() => {});
+    unwatch();
+    veil.remove();
+    bare.remove();
+    hooks.restore(mine.S, mine.P); // (while V.bench stands, so that nothing of it is saved)
+    V.bench = null;
+    autoQuality(null, watched);
+    hooks.show(text);
+  }
+}
+export { runBenchmark, benchBefore, benchAfter, SCENES as BENCH_SCENES };

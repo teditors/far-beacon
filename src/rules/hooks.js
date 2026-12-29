@@ -28,6 +28,9 @@ const TUNERS = [];
 // TOWN_MAKERS: functions (s, t, r) run for each town made after the first (a piece adds towns), with s.town standing
 // for the new town t (see withTown) and r its own random stream, so a piece can give it what the first town gets.
 const TOWN_MAKERS = [];
+// SETTLERS: functions (s, t, set) run as a town's record is made, before anything else is known of it: who lives there
+// (folk.js).
+const SETTLERS = [];
 // WEIGHTS: functions (s) giving more weight the traveller carries (materials, trade goods).
 const WEIGHTS = [];
 // RUMOURS: functions (s, out) that may push rumours onto the list a townsperson picks from; each is a function () giving
@@ -79,6 +82,12 @@ const ANSWERS = [];
 const SHOWS = [];
 // TALK_MORE: more to ask of people: { options(s, p, level) -> [...], use(s, p, id, arg, level) -> words or null }.
 const TALK_MORE = [];
+/* HABITS: what a town's people do together that their neighbours do not (commission 14: folk.js):
+     { plan(s, town, person, day) => [[from, to, what]...] hours of the day it takes, or nothing     word(what) => 'sweeping'
+       where(s, town, person, what, day) => { at: 'door' or 'square', pose } } */
+const HABITS = [];
+// STRANGERS: functions (s, name) => what one can tell of a stranger met on the road by looking at them, or null (folk.js).
+const STRANGERS = [];
 // ABSENT: functions (s, person) => true while one of a town's people is somewhere else, with you (company.js).
 const ABSENT = [];
 // SHELTERS: functions (s) => true if something a piece keeps shelters you where you stand (a hole in the snow: roadlore.js).
@@ -110,11 +119,13 @@ export {
   SKY_WORDS,
   SHELTERS,
   ABSENT,
+  STRANGERS,
   HEARTHS,
   BENCHES,
   GUIDES,
   SIGHTS,
   TALK_MORE,
+  HABITS,
   STEPPERS,
   MEETINGS,
   ANSWERS,
@@ -135,6 +146,7 @@ export {
   LOADERS,
   TUNERS,
   TOWN_MAKERS,
+  SETTLERS,
   WEIGHTS,
   RUMOURS,
   ACTIONS,

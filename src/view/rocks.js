@@ -6,6 +6,7 @@
    - THE SCATTER is what grows and lies within a few dozen metres of the traveller besides grass (grass.js): stones,
      shrubs, flowers, ferns, stumps and fallen logs, toadstools, cactus, driftwood. Which of them, and how many, is the
      land's own (LANDS). Placed from where each patch is in the world, so nothing moves as you walk; only a picture. */
+import * as THREE from 'three';
 import { R, mulberry } from './ctx.js';
 import { P, gem, kit, kitMat, raw } from './kit.js';
 import { patch } from './cel.js';
@@ -98,8 +99,8 @@ function rockMat(b, colour, close) {
       '#include <project_vertex>',
       `#include <project_vertex>
 #ifdef USE_INSTANCING
-  mat3 im = mat3(instanceMatrix);
-  vCap = normalize(im * (normal / vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2])))).y;
+  mat3 capM = mat3(instanceMatrix);
+  vCap = normalize(capM * (normal / vec3(dot(capM[0], capM[0]), dot(capM[1], capM[1]), dot(capM[2], capM[2])))).y;
 #else
   vCap = normal.y;
 #endif`,

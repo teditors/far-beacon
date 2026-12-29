@@ -1,6 +1,7 @@
 /* Masonry (commission 10): what ruins and landmarks are built with. A wall is a sheet of stones, a grid in which a stone
    is there or is not; drum() is a round stone with its courses running round it; crag() a rock with planes and ledges;
    things() gathers small models (levelparts.js) into one mesh. */
+import * as THREE from 'three';
 import { P, gem, kit, raw } from './kit.js';
 import { Q } from './quality.js';
 import { tools } from './furniture.js';

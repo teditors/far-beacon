@@ -59,13 +59,22 @@ const QUALITY = {
     treeClose: 0, // and within which they have single leaves, roots and all; 0: nowhere
     fogBands: true,
   },
-  low: Object.assign({}, OLD_HIGH, { label: 'Low', treeClose: 30, toon: true, outline: 1, skyline: 2, fogBands: true }),
+  low: Object.assign({}, OLD_HIGH, {
+    label: 'Low',
+    plainFolk: true,
+    treeClose: 30,
+    toon: true,
+    outline: 1,
+    skyline: 2,
+    fogBands: true,
+  }),
   medium: Object.assign({}, OLD_HIGH, {
     label: 'Medium',
     toon: true,
     outline: 2,
     treeClose: 44,
     skyline: 3,
+    cloudShade: true, // clouds' shadows pass over the land (clouds.js)
     fogBands: true,
   }),
   high: Object.assign({}, OLD_HIGH, {
@@ -78,11 +87,21 @@ const QUALITY = {
     grass: 74,
     grassMax: 42000,
     pebbles: 9000,
-    shadowPx: 4096,
+    cloudShade: true,
+    lampShade: 512, // lamps and fires light what is near them, the nearest with shadows this fine (lamps.js)
+    air: true, // contact shade, beams, mist and the eye's adjusting (air.js)
+    // the sun's shadows in three boxes, near to far (commission 14, shadows.js); bias and normal keep a surface from
+    // shading itself: how far a shadow starts behind it (a share of the box's depth), and beside it (metres)
+    cascades: [
+      { half: 20, px: 2048, every: 1, ahead: 0.7, bias: -0.0001, normal: 0.075, deep: 300, far: 600 },
+      { half: 85, px: 2048, every: 2, ahead: 0.5, bias: -0.0002, normal: 0.3, deep: 350, far: 800 },
+      { half: 420, px: 2048, every: 6, ahead: 0, bias: -0.0004, normal: 1.4, deep: 900, far: 2000 },
+    ],
     toon: true,
     outline: 3,
     treeClose: 64,
-    skyline: 4,
+    skyline: 0, // the real land instead (farland.js)
+    farland: true,
     fogBands: true,
   }),
 };

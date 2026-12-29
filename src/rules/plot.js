@@ -58,10 +58,11 @@ function flatten(m, x, y, hw, hd) {
   m.creatures = m.creatures.filter((c) => Math.max(Math.abs(c.x - x), Math.abs(c.y - y)) > hw + 3);
 }
 
-on('worldBorn', (s, d) => {
+// The regions the quest goes through, from the seed alone, with the dice the plot goes on with. Null in a world of one region.
+function questChain(s) {
   const r = stream(s.seed, 'plot'),
     near = neighbours(s);
-  if (!near.length) return; // a world of one region: everything stays home
+  if (!near.length) return null;
   // A chain of regions, each sharing an edge with the one before: home, the town's, the key's, the locked place's and
   // the destination's. None is home and none repeats while there are others to choose.
   const side = (c) =>
@@ -89,6 +90,18 @@ on('worldBorn', (s, d) => {
     chain.push(pick);
     prev = pick;
   }
+  return { r, chain };
+}
+/* The region the first town will stand in, asked before it is moved there (folk.js settles it by its land). In the rare world
+   where that region has no room it ends up in the next one of the chain. */
+function firstTownRegion(s) {
+  const c = questChain(s);
+  return !c || c.r() < HOME_TOWN_CHANCE ? HOME : c.chain[0].id;
+}
+on('worldBorn', (s, d) => {
+  const c = questChain(s);
+  if (!c) return; // a world of one region: everything stays home
+  const { r, chain } = c;
   const take = (n) => chain[n === 0 ? 0 : n === 3 ? 1 : n === 1 ? 2 : 3], // 0 town, 3 key, 1 locked place, 2 destination
     home = s; // at world creation the player is at home, so the home map is the live one
   // A place given as { area, x, y }, in region n's frame.
@@ -281,4 +294,4 @@ function waterAt(s, gx, gy, known) {
         return;
       }
 }
-export { spot, flatten, regionMap, waterAt, road };
+export { firstTownRegion, spot, flatten, regionMap, waterAt, road };

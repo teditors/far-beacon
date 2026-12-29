@@ -6,6 +6,7 @@
    yard(K, st, r, h, lift, lived)   adds what this home has (lived: is it home now?); lift(x, z): how high the ground is there, from the house's own foot
    yardWalls(h)              what of it one walks into: [{ x, z, w, d }] half widths
    SHRINE                    where a thing stands in the shrine: { x, y, z } */
+import * as THREE from 'three';
 import { P } from './kit.js';
 import { tube } from './shape.js';
 import { face, lantern } from './houseparts.js';

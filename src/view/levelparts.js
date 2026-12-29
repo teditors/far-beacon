@@ -6,6 +6,7 @@
    at x = 0: W(geometry, colour, x, y, z, more) adds to the wall itself (its own drawn surface), T is the tools of
    furniture.js. PARTS[name](T, r, o) builds one thing standing on y = 0; r is dice of its own (0 to 1).
    LAMPS says what each kind of lamp throws: how far, its colour, how high its light sits. */
+import * as THREE from 'three';
 import { P, raw } from './kit.js';
 import { grid, loft, sculpt, tube } from './shape.js';
 import { DARKWOOD, GOLD, IRON, WOOD, both, candle, dk, jar, mix, ring } from './furniture.js';

@@ -115,7 +115,7 @@ import {
   unlock,
 } from './quest.js';
 import { carryCap, stat, waterCap } from './stats.js';
-import { newGame } from './worldgen.js';
+import { landform, newGame } from './worldgen.js';
 
 import { serialize, deserialize } from './save.js';
 import { TALK_MORE, SWITCHES, worldNotes } from './hooks.js';
@@ -169,6 +169,20 @@ import { aloft, canFly, flyDown, flyUp, land, skiesOf, skyOn, takeOff } from './
 import { breathes, enterWater, hasBoat, seaPlacesOf } from './sea.js';
 import { doorsOf, realmName, realmsOf, stepThrough } from './realms.js'; // before the plots: they use the doors
 import { chainOf, route } from './route.js';
+import {
+  clockSays,
+  dayCount,
+  houseDay,
+  folkAt,
+  folkOfLand,
+  folkOfStranger,
+  folkOn,
+  landOf,
+  mixOf,
+  raceFolk,
+  tellOf,
+  worldFolk,
+} from './folk.js';
 import './kin.js'; // after the sky and the sea: the kin come with them
 import { nearestUnknown } from './wayfarers.js';
 import './deepen.js';
@@ -607,6 +621,19 @@ const api = {
   reveal,
   byId,
   wrap,
+  landform,
+  clockSays,
+  dayCount,
+  houseDay,
+  folkOfLand,
+  folkOfStranger,
+  folkAt,
+  folkOn,
+  landOf,
+  mixOf,
+  raceFolk,
+  tellOf,
+  worldFolk,
   mapOf,
   ensureAround,
   ensureRegion,

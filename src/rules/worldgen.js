@@ -126,6 +126,30 @@ function genTerrain(seed, world, cx, cy, biome, rT) {
   }
   return { terrain, elev };
 }
+/* The lie of the land anywhere in the world, without making its regions: for what is seen far off (view/farland.js).
+   Gives (x, y) => { l: how high (0 plain, 1 hills, 2 mountains, in between near their edges), wood: whether trees stand
+   there, biome }, in tiles of the whole world, off the same noise the regions are cut from. */
+function landform(seed, world) {
+  const n1 = worldNoise(seed, world, 5, 1),
+    n2 = worldNoise(seed, world, 11, 2),
+    n3 = worldNoise(seed, world, 8, 3),
+    all = [];
+  for (let y = 0; y < world.rows * H; y += 3)
+    for (let x = 0; x < world.cols * W; x += 3) all.push(n1(x, y) * 0.65 + n2(x, y) * 0.3 + 0.025);
+  all.sort((a, b) => a - b);
+  const q = (f) => all[clamp(Math.floor(f * all.length), 0, all.length - 1)],
+    marks = {}; // each biome's own heights where hills and mountains begin
+  return (x, y) => {
+    const id = world.sketch[wrap(Math.floor(y / H), world.rows) * world.cols + wrap(Math.floor(x / W), world.cols)].biome,
+      b = byId(C.biomes, id),
+      m = marks[id] || (marks[id] = { mo: q(1 - b.mountains), hi: q(1 - b.mountains - b.hills) }),
+      h = n1(x, y) * 0.65 + n2(x, y) * 0.3 + 0.025,
+      up = (at, wide) => clamp((h - at) / wide + 0.5, 0, 1),
+      l = b.sea ? -1 : up(m.hi, 0.05) + (b.mountains ? up(m.mo, 0.16) * (1 + Math.max(0, h - m.mo) * 6) : 0),
+      wood = !b.sea && l < 1.6 && n3(x, y) * 0.7 + n2(x + 9, y + 5) * 0.3 > (1 - b.forest.frac * 1.6) * 0.72 + 0.14;
+    return { l, wood, biome: b };
+  };
+}
 // Scatters sites across west-to-east bands so no stretch of a region is empty, keeping them apart.
 function makePlacer(rS, terrain, sites) {
   const free = (x, y) => {
@@ -442,4 +466,4 @@ function newGame(seed, off, set) {
   return s;
 }
 
-export { newGame, genTerrain };
+export { newGame, genTerrain, landform };

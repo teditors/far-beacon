@@ -156,6 +156,19 @@ function nextBar(tu) {
   if (dance.bass === 'beat') {
     const pat = beats === 3 ? [0, 4, 4] : beats === 2 ? [0, 4] : [0, 4, 2, 4];
     pat.forEach((o, j) => bass(chord + o, j, 1, j === 0 ? 0.1 : 0.06));
+  } else if (dance.bass === 'strut') {
+    // the one, long and heavy; then little answers off the beat, up to the octave and back by the seventh
+    const n = mode.length,
+      say = [
+        [0, 0.9, 0, 0.15],
+        [1.5, 0.25, 0, 0.07],
+        [1.75, 0.25, n, 0.08],
+        [2.5, 0.4, n - 1, 0.08],
+        [3.25, 0.25, 4, 0.07],
+        [3.5, 0.45, r() < 0.5 ? n - 1 : 2, 0.08],
+      ];
+    for (const [t, d, o, v] of say)
+      if (t === 0 || r() < 0.8) notes.push({ t, d, m: deg2m(mode, root, (chord % n) + o, bo), v, voice: 'slap' });
   } else if (dance.bass === 'walk') {
     // step from this chord's root toward the next's, a note a beat
     let target = next;

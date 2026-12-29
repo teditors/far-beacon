@@ -4,14 +4,17 @@
    two draw calls (three with the furniture's outline); small things fold away to nothing beyond a few tens of metres
    (the vertex shader collapses each onto its own middle), so a level's far cups cost nothing and never crawl.
    Merged meshes are kept per place and what has been taken, so walking about rebuilds nothing. */
+import * as THREE from 'three';
 import { feline } from './themeflag.js';
 import { FURS } from './catkit.js';
 import { curledCat } from './catfoes.js';
 import { WIND, kit, kitMat, linesOn } from './kit.js';
 import { patch } from './cel.js';
 import { addOutline } from './outline.js';
+import { share } from './weld.js';
 import { Q } from './quality.js';
 import { R } from './ctx.js';
+import { dyeOf } from './folk/inside.js';
 import { BROKEN, MODELS as FURNITURE, SKIN, tools } from './furniture.js';
 import { TRINKETS } from './trinkets.js';
 import { surface } from './paint.js';
@@ -65,6 +68,7 @@ const _m = new THREE.Matrix4(),
   _y = new THREE.Vector3(0, 1, 0);
 // Merge placed models into one geometry, each vertex knowing its model's middle (for folding far things away).
 function merge(list) {
+  for (const e of list) if (e.g.index) e.g = e.g.toNonIndexed(); // (one that shares its corners: weld.js)
   let n = 0;
   for (const e of list) n += e.g.attributes.position.count;
   const pos = new Float32Array(n * 3),
@@ -138,13 +142,13 @@ if (uv.x > ${SKIN.fire - 400}.0) transformed.x += sin(windTime * 9.0 + position.
       .replace(
         '#include <map_fragment>',
         THREE.ShaderChunk.map_fragment.replace(
-          'vec4 tx = texture2D( map, vUv );',
-          `vec4 tx = vUv.x > ${SKIN.plain - 200}.0 ? vec4( 0.5, 1.0, 0.0, 0.0 ) : vUv.x > ${SKIN.cloth - 150}.0 ? texture2D( mapCloth, vUv ) : vUv.x > ${SKIN.stone - 150}.0 ? texture2D( mapStone, vUv ) : texture2D( map, vUv );`,
+          'vec4 tx = texture2D( map, vMapUv );',
+          `vec4 tx = vMapUv.x > ${SKIN.plain - 200}.0 ? vec4( 0.5, 1.0, 0.0, 0.0 ) : vMapUv.x > ${SKIN.cloth - 150}.0 ? texture2D( mapCloth, vMapUv ) : vMapUv.x > ${SKIN.stone - 150}.0 ? texture2D( mapStone, vMapUv ) : texture2D( map, vMapUv );`,
         ),
       )
       .replace(
-        'gl_FragColor = vec4( outgoingLight',
-        `if ( vUv.x > ${SKIN.fire - 400}.0 ) (outgoingLight = diffuseColor.rgb), (celShine = 1.0);\n\tgl_FragColor = vec4( outgoingLight`,
+        '#include <opaque_fragment>',
+        `if ( vMapUv.x > ${SKIN.fire - 400}.0 ) (outgoingLight = diffuseColor.rgb), (celShine = 1.0);\n#include <opaque_fragment>`,
       );
     if (extra) extra(sh);
   });
@@ -220,17 +224,30 @@ function thingsGroup(S, id, ts, pos, frame, list) {
       );
     });
   if (!left.length && !dropped.length) return null;
-  const key = [id, S.seed, left.length, dropped.length, Q.label, S.realm || '', frame, ts, feline() ? 'cat' : ''].join('|');
+  const key = [
+    id,
+    S.seed,
+    left.length,
+    dropped.length,
+    Q.label,
+    S.realm || '',
+    S.gen ? JSON.stringify(S.gen) : '',
+    frame,
+    ts,
+    feline() ? 'cat' : '',
+  ].join('|');
   let g = BUILT.get(key);
   if (!g) {
-    const mark = R.C.civ && S.civ ? (R.trait(S, 'affinity') || {}).color : undefined,
+    const dye = dyeOf(S, id), // the cloth in a house is in the colours of its people
+      mark = R.C.civ && S.civ ? (R.trait(S, 'affinity') || {}).color : undefined,
       big = [],
       small = [];
     for (const t of left.concat(dropped)) {
       const kd = R.thingKind(t.k);
       if (!kd) continue;
       const [x, y, z] = pos(t);
-      const geo = modelGeo(t.k, colourOf(t, mark), t.old, t);
+      const own = dye && dye(t),
+        geo = modelGeo(t.k, own === undefined || own === null ? colourOf(t, mark) : own, t.old, t);
       (kd.fixed ? big : small).push({ g: geo, x, y: y + (t.h || 0), z, ry: t.ry || 0 });
       if (kd.fixed && feline()) catOn(big, t, geo, x, y + (t.h || 0), z); // C9: a cat asleep on it, often
     }
@@ -254,7 +271,7 @@ function thingsGroup(S, id, ts, pos, frame, list) {
     }
     for (const list of small.length ? split(small) : []) g.add(new THREE.Mesh(merge(list), smallMat()));
     g.traverse((o) => {
-      if (o.geometry) o.geometry.dispose = () => {};
+      if (o.geometry) share(o.geometry).dispose = () => {};
       o.frustumCulled = !!cut;
     });
     BUILT.set(key, g);

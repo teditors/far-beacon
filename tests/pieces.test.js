@@ -18,7 +18,7 @@ const findSeed = (fn, from = 1) => {
   need(
     R.SWITCHES.map(([id]) => id)
       .sort()
-      .join() === 'felineroll',
+      .join() === 'felineroll,peoples',
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
   const all = {
@@ -53,6 +53,122 @@ const findSeed = (fn, from = 1) => {
   s.off = Object.assign({}, all);
   const back = R.deserialize(R.serialize(s)).state;
   need(Object.keys(back.off).join() === 'felineroll', 'a retired switch came back with an old save');
+}
+// The peoples (commission 14): a culture for every race, worked out and never stored; each culture whole, with lands it would
+// never choose and a story for each; towns in lands their people would live in, but for the impossible one.
+{
+  const F = R.C.folk,
+    lands = Object.keys(F.lands);
+  for (const c of F.cultures) {
+    need(Object.keys(c.odd).length, c.id + ' has no impossible land');
+    for (const l of c.no) need(c.odd[l], c.id + ' would never live in ' + l + ', and has no story of doing it');
+    for (const l in c.odd)
+      need(lands.includes(l) && c.odd[l].seen && c.odd[l].says.length > 1, c.id + ': an empty story in ' + l);
+    const all = c.home.concat(c.stretch, c.no);
+    need(all.length === lands.length && new Set(all).size === lands.length, c.id + ' does not say how it is with every land');
+    for (const k of ['seen', 'manner', 'greet', 'does', 'arrive']) need(c[k], c.id + ' has no ' + k);
+    need(c.talk.length > 3 && c.names.a.length > 4 && c.names.b.length > 3, c.id + ' has too little to say');
+    // our own words for them are never the game's
+    const told = JSON.stringify([c.names, c.seen, c.manner, c.greet, c.does, c.arrive, c.talk, c.odd]).toLowerCase();
+    for (const w of ['aztec', 'mexica', 'burgher', 'afronaut', 'german'])
+      need(!told.includes(w), c.id + ' says "' + w + '" in the game');
+  }
+  for (const l of lands)
+    need(
+      F.cultures.some((c) => c.home.includes(l) || c.stretch.includes(l)),
+      'nobody lives in ' + l,
+    );
+  let odd = 0,
+    mixed = 0;
+  for (let i = 1; i <= 80; i++) {
+    const s = R.newGame(i),
+      ts = [s.town].concat(s.towns || []),
+      offered = s.offer.races;
+    for (const t of ts) {
+      const f = R.folkAt(s, t),
+        c = R.byId(F.cultures, f.parts.bones);
+      need(t.odd || !c.no.includes(f.land), 'seed ' + i + ': ' + c.id + ' in ' + f.land + ' for no reason');
+      if (f.mixed) mixed++;
+      if (t.odd) odd++, need(f.odd, 'seed ' + i + ': an impossible town with no story');
+      need(t.elder !== t.merchant, 'seed ' + i + ': one name for two');
+    }
+    need(ts.filter((t) => t.odd).length < 2, 'seed ' + i + ': two impossible towns');
+    const others = new Set(ts.map((t) => t.race).filter((id) => !offered.includes(id)));
+    need(others.size <= 3, 'seed ' + i + ': towns of ' + others.size + ' races this world does not offer');
+    if (i < 12) {
+      // nothing is stored, and an old world has them too, where they were
+      const was = ts.map((t) => R.folkAt(s, t).name).join(),
+        b = R.deserialize(R.serialize(s)).state;
+      need(
+        [b.town]
+          .concat(b.towns || [])
+          .map((t) => R.folkAt(b, t).name)
+          .join() === was,
+        'seed ' + i + ': other people after loading',
+      );
+      const o = R.newGame(i, { peoples: true });
+      need(
+        [o.town]
+          .concat(o.towns || [])
+          .map((t) => t.x + ',' + t.y)
+          .join() === ts.map((t) => t.x + ',' + t.y).join(),
+        'seed ' + i + ': the peoples moved a town',
+      );
+    }
+  }
+  need(odd < 8, odd + ' impossible towns in 80 worlds');
+  const s = R.newGame(3, {}, { folk: 'burghers*afronauts', palette: 'neon', land: 'cold', odd: 0 }),
+    f = R.folkAt(s, s.town);
+  need(
+    R.folkOfLand(s, R.biomeOf(s)).id && R.folkOfStranger(s, 'Anna').name,
+    'a world of one mixed people has nobody in its hamlets or on its roads',
+  );
+  need(
+    f.mixed && f.parts.bones === 'burghers' && f.parts.skin === 'afronauts' && f.palette === 'neon' && f.land === 'cold',
+    'the new world screen is not listened to',
+  );
+  need(R.newGame(3, {}, { folk: 'burghers', land: 'cold', odd: 1 }).town.odd, 'no impossible town when asked for one');
+  // what they do together: at its hour, the ones who should, out of doors and never in a doorway; keepers keep their hours
+  for (const c of F.cultures) {
+    const h = c.habit,
+      w = R.newGame(4, {}, { folk: c.id }),
+      doors = new Set(R.buildingsOf(w, 'town').flatMap((b) => [b.door.ox + ',' + b.door.oy, b.door.x + ',' + b.door.y]));
+    let seen = 0;
+    for (let d = 1; d <= 20; d++)
+      for (const [a, b] of h.hours) {
+        w.time = ((a + b) / 2 - 6) * 60 + 1440 * d;
+        for (const p of R.peopleOf(w, 'town')) {
+          const q = R.nowAt(w, p);
+          if (q.doing !== h.what) continue;
+          seen++;
+          need(!p.keeper, c.id + ': a keeper left the door for ' + h.what);
+          need(q.area === 'town' && !doors.has(q.x + ',' + q.y), c.id + ': ' + h.what + ' in a doorway');
+          if (h.who === 'house') need(R.houseDay(w, p.home) === R.dayCount(w, d).i, c.id + ': a feast on the wrong day');
+        }
+      }
+    need(seen > 10, c.id + ': nobody was seen ' + h.word + ' in twenty days');
+    // and it is worth exactly as much with every people
+    w.time = ((h.hours[0][0] + h.hours[0][1]) / 2 - 6) * 60 + 1440;
+    const at = () => R.peopleOf(w, 'town').find((p) => R.nowAt(w, p).doing === h.what);
+    for (let d = 1; d < 30 && !at(); d++) w.time += 1440;
+    const p = at(),
+      q = R.nowAt(w, p);
+    const now = w.time;
+    R.setGodMode(w, true);
+    R.jumpTo(w, 'town:town');
+    Object.assign(w.player, { x: q.x, y: q.y });
+    w.time = now;
+    need(R.meet(w, p.id), c.id + ': nobody to join');
+    const t0 = w.time,
+      was = w.folk.town[p.id][0];
+    need(R.talkUse(w, 'joinIn') && w.time - t0 === 15, c.id + ': joining in took ' + (w.time - t0));
+    need(w.folk.town[p.id][0] - was === 2, c.id + ': joining in was worth ' + (w.folk.town[p.id][0] - was));
+    need(!R.talkInfo(w).options.some((o) => o.id === 'joinIn'), c.id + ': joined in twice in a day');
+  }
+  // the day count: every day another, and two hundred and sixty of them
+  const days = new Set();
+  for (let d = 0; d < 260; d++) days.add(R.dayCount(s, d).text);
+  need(days.size === 260 && R.dayCount(s, 260).text === R.dayCount(s, 0).text, 'the count of days is ' + days.size);
 }
 // The year: every world has one, and a wide world is 5 x 5.
 {
@@ -1176,14 +1292,115 @@ async function lookChecks() {
   need(L.lookFor(c, 1, 0, null).names.length >= 1, 'a real world has no look');
 }
 // The score (commission 7, view only): src/view/score.js composes from content/music.js with no sound.
+// The signs of the daykeepers' days (commission 14): one for each name, all different, seven by seven.
+{
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/glyph.js'), 'utf8'),
+    signs = src.match(/'[#.|]{55}'/g) || [];
+  need(
+    signs.length === R.C.folk.days.names.length && new Set(signs).size === signs.length,
+    'the days have ' + signs.length + ' signs',
+  );
+  need(
+    signs.every((g) =>
+      g
+        .slice(1, -1)
+        .split('|')
+        .every((row) => row.length === 7),
+    ),
+    'a sign is not seven by seven',
+  );
+}
+// Peoples and lands (commission 14): every people has lands it is at home in, and some it would never choose or where a town of
+// theirs is stranger still, with a look and lines for each; about one world in fifty has such a town, and only one.
+{
+  const F = R.C.folk;
+  for (const c of F.cultures) {
+    const odd = Object.keys(c.odd || {});
+    need(c.home.length && odd.length, c.id + ' names no home, or no impossible town');
+    for (const l of c.no)
+      need(c.odd[l], c.id + ' would never live in the ' + l + ' land, and has nothing to say for the town that does');
+    for (const l of odd)
+      need(
+        F.lands[l] && c.odd[l].seen && c.odd[l].says.length > 1,
+        c.id + ': the impossible town in the ' + l + ' land lacks words',
+      );
+    for (const l of [...c.home, ...c.stretch, ...c.no]) need(F.lands[l], c.id + ': no such land: ' + l);
+    for (const l in F.lands)
+      need(
+        [c.home, c.stretch, c.no].filter((q) => q.includes(l)).length === 1,
+        c.id + ' does not say once what it thinks of the ' + l + ' land',
+      );
+  }
+  const looks = require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/odd.js'), 'utf8');
+  for (const c of F.cultures)
+    for (const l in c.odd)
+      need(
+        looks.includes("'" + c.id + ':' + l + "'"),
+        'the impossible town ' + c.id + ':' + l + ' has no look (view/folk/odd.js)',
+      );
+  // (a town whose region has no room moves to the next one, where it may not be strange any more: then other people live in it)
+  const strangeIn = (seed, set) => {
+    const s = R.newGame(seed, null, set);
+    return [s.town, ...(s.towns || [])].filter((t) => t && R.folkAt(s, t).odd).map((t) => R.folkAt(s, t));
+  };
+  const rooms = require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/inside.js'), 'utf8');
+  for (const c of F.cultures)
+    need(rooms.includes('\n  ' + c.id + '(I) {'), c.id + ' has no rooms of its own (view/folk/inside.js)');
+  let some = 0;
+  for (let i = 0; i < 150; i++) {
+    const l = strangeIn(31000 + i);
+    need(l.length < 2, 'two impossible towns in world ' + (31000 + i));
+    some += l.length;
+  }
+  need(some <= 9, some + ' of 150 worlds have an impossible town');
+  let asked = 0;
+  for (const c of F.cultures)
+    for (const land in c.odd) {
+      const l = strangeIn(500 + land.length, { folk: c.id, land, odd: 1 });
+      if (l.length)
+        asked++,
+          need(
+            l[0].id === c.id && l[0].land === land && l[0].odd.says.length > 1,
+            'asked for ' + c.id + ' in the ' + land + ' land, got ' + l[0].id + ' ' + l[0].land,
+          );
+    }
+  need(asked >= 3, 'an impossible town asked for does not come');
+}
 async function scoreChecks() {
+  // the beat the Afronauts' lamps swell to (commission 14): the music's own tempo, and never a flash
+  const B = await import('../src/view/folk/beat.js'),
+    now = performance.now;
+  let t = 0;
+  performance.now = () => t;
+  need(Math.abs(B.SPB - 60 / R.C.music.dances.strut.tempo) < 1e-9, 'the lamps and the music do not share a beat');
+  need(B.pulse() === 1, 'lamps swell where there is no beat');
+  B.setBeat(true);
+  let ups = 0,
+    dir = 0,
+    turn = B.pulse(),
+    least = 9,
+    most = 0;
+  for (t = 0; t < 60000; t += 1000 / 60) {
+    const v = B.pulse();
+    (least = Math.min(least, v)), (most = Math.max(most, v));
+    // a flash is a rise and fall of a tenth or more
+    if (dir <= 0 && v > turn + 0.1) (dir = 1), ups++, (turn = v);
+    else if (dir >= 0 && v < turn - 0.1) (dir = -1), (turn = v);
+    else if (dir > 0 ? v > turn : v < turn) turn = v;
+  }
+  need(
+    ups / 60 < 1 && least > 0.6 && most < 1.15,
+    'the lamps flash: ' + ups + ' a minute, ' + least.toFixed(2) + ' to ' + most.toFixed(2),
+  );
+  B.setBeat(false);
+  performance.now = now;
   const S = await import('../src/view/score.js'),
     X = R.C.music;
   for (const k in X.places) {
     const p = X.places[k];
     need(X.dances[p.dance], 'music: ' + k + ' names no dance');
     need(X.modes[p.mode], 'music: ' + k + ' names no mode');
-    need(['harpsichord', 'lute', 'bell', 'organ', 'pipe'].includes(p.voice), 'music: ' + k + ' has an unknown voice');
+    need(['harpsichord', 'lute', 'bell', 'organ', 'pipe', 'wah'].includes(p.voice), 'music: ' + k + ' has an unknown voice');
   }
   for (const k in X.dances)
     for (const c of X.dances[k].cells) {

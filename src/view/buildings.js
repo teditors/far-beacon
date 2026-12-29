@@ -5,12 +5,14 @@
    each get their marks. The parts of a house (windows, doors, roofs, signs) are in houseparts.js, what stands in the
    streets in props.js. All of a town is merged by surface into a dozen meshes: a dozen draw calls a town.
    At night its windows and lamps glow (setNight, called each frame). */
+import * as THREE from 'three';
 import { R } from './ctx.js';
-import { P, WIND, kit, kitMat } from './kit.js';
+import { P, WIND, kit, kitMat, raw } from './kit.js';
+import { share } from './weld.js';
 import { patch } from './cel.js';
-import { addOutline } from './outline.js';
+import { addOutline, outlineOn, smoothNormals } from './outline.js';
 import { surface } from './paint.js';
-import { Q } from './quality.js';
+import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
 import { feline } from './themeflag.js';
 import { roofCat, roofEars } from './catworld.js';
 import { FURS } from './catkit.js';
@@ -30,6 +32,10 @@ import {
   windowAt,
 } from './houseparts.js';
 import { PROPS, flag, lamp } from './props.js';
+import { pulse } from './folk/beat.js';
+import { drawn, folkBuilding, folkLamp } from './folk/frame.js';
+import { landTown } from './folk/lands.js';
+import { folkThing, streets, townOf, wallBlock, loreStone } from './folk/street.js';
 
 // small seeded dice for one town
 function dice(seed) {
@@ -49,6 +55,8 @@ const hash = (str) => {
   return h | 0;
 };
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+
+LOOK_SWITCHES.push(['folk', 'Towns built the way their people build']);
 
 /* ---------- the style of a town ---------- */
 function climateOf(biome) {
@@ -89,12 +97,54 @@ function styleOf(S, townId, biome) {
   }
   st.banners = st.banners.map((c) => (c === 'god' ? hex(R.godOf(S).color) : c));
   st.biome = biome;
+  // the people who live there, if they have a culture that can be drawn (commission 14): see folk/frame.js
+  if ((t || !townId) && !ra.lost && R.folkOn(S) && lookOn('folk')) {
+    const f = t ? R.folkAt(S, t) : R.folkOfLand(S, biome); // (a hamlet is of the people who like that land best)
+    if (drawn(f.parts)) (st.folk = f), (st.banners = R.byId(R.C.folk.palettes, f.palette).cloth);
+  }
   return st;
 }
 
 /* ---------- materials shared by every town: flames and lamp halos change with the hour ---------- */
 const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
 GLOW.dispose = () => {};
+const NEON = new THREE.MeshBasicMaterial({ vertexColors: true });
+NEON.dispose = () => {};
+/* The hands of a town's clocks: two boxes a face, turned to the hour on the graphics card, so that a town can be copied
+   and kept as it is (setClocks: each frame, from the game's own time). */
+const HANDS = [0, 1].map(() => {
+  const at = { value: 0 },
+    m = patch(new THREE.MeshBasicMaterial({ color: 0x22222a }), 'hand', (sh) => {
+      sh.uniforms.handAt = at;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float handAt;')
+        .replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\ntransformed.xy = mat2(cos(handAt), sin(handAt), -sin(handAt), cos(handAt)) * transformed.xy;',
+        );
+    });
+  m.dispose = () => {};
+  return { at, m };
+});
+function handsOf(list) {
+  const g = new THREE.Group();
+  for (const { x, y, z, ry, s } of list)
+    [
+      [0.13, 0.52],
+      [0.08, 0.76],
+    ].forEach(([w, l], i) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w * s, l * s, 0.04).translate(0, l * s * 0.42, 0.02 * i), HANDS[i].m);
+      m.position.set(x, y, z);
+      m.rotation.y = ry || 0;
+      g.add(m);
+    });
+  return g;
+}
+// minutes: the time of day, 0 at midnight
+function setClocks(minutes) {
+  HANDS[0].at.value = (-Math.PI * 2 * (minutes % 720)) / 720;
+  HANDS[1].at.value = (-Math.PI * 2 * (minutes % 60)) / 60;
+}
 let HALO = null;
 function haloMat() {
   if (HALO) return HALO;
@@ -127,9 +177,11 @@ function haloMat() {
 // night: 0 by day, 1 at night. Windows go from glass to warm light, the halos round lamps fade in.
 function setNight(night) {
   NIGHT.value = night;
-  GLOW.color.setScalar(0.72 + 0.28 * night);
+  const one = pulse(); // in a town of the Afronauts all of it swells on the one
+  GLOW.color.setScalar((0.72 + 0.28 * night) * one);
+  NEON.color.setScalar((0.32 + 0.68 * night) * one);
   if (HALO) {
-    HALO.opacity = night * 0.85;
+    HALO.opacity = night * 0.85 * one;
     HALO.visible = night > 0.05;
   }
 }
@@ -223,7 +275,62 @@ function switchKit(table, cur) {
   const self = {
     cur,
     add(...a) {
-      (table[self.cur] = table[self.cur] || kit()).add(...a);
+      (table[self.cur] = table[self.cur] || kit(true)).add(...a);
+      return self;
+    },
+  };
+  return self;
+}
+/* Flat paint with no line round it or in it goes to a kit of its own (decal), which is drawn once: not again for its
+   outline, nor for its shadow. Below High a thin board of it is only its front. */
+function paintKit(plain, decal) {
+  const self = {
+    get empty() {
+      return plain.empty;
+    },
+    build: (some) => plain.build(some),
+    lots: (...a) => plain.lots(...a),
+    slight: plain.slight,
+    add(g, c, at, o) {
+      if (!o || o.ink !== 0 || o.edge !== 0) return plain.add(g, c, at, o), self;
+      const q = g.type === 'BoxGeometry' && g.parameters;
+      if (q && Q.label !== 'High') {
+        const t = Math.min(q.width, q.height, q.depth);
+        if (t < 0.12 && t === q.depth) g = raw(new THREE.PlaneGeometry(q.width, q.height)).translate(0, 0, t / 2);
+        else if (t < 0.12 && t === q.height)
+          g = raw(new THREE.PlaneGeometry(q.width, q.depth))
+            .rotateX(-Math.PI / 2)
+            .translate(0, t / 2, 0);
+      }
+      decal.add(g, c, at, o);
+      return self;
+    },
+  };
+  return self;
+}
+/* Below High, what is slender (beams, frames, rails, small balls) goes to a second kit of the same stuff that throws no
+   shadow and has no line drawn round it: it keeps its inner lines, and costs a third. */
+const _box = new THREE.Box3();
+function twoKits(main, slight) {
+  const self = {
+    get empty() {
+      return main.empty;
+    },
+    slight,
+    build: (some) => main.build(some),
+    lots: (...a) => main.lots(...a),
+    add(g, c, at, o) {
+      if (Q.label === 'High') return main.add(g, c, at, o), self;
+      let l;
+      const q = g.type === 'BoxGeometry' && g.parameters;
+      if (q) l = [q.width, q.height, q.depth];
+      else {
+        if (!g.boundingBox) g.computeBoundingBox();
+        const v = _box.copy(g.boundingBox);
+        l = [v.max.x - v.min.x, v.max.y - v.min.y, v.max.z - v.min.z];
+      }
+      l.sort((a, b2) => a - b2);
+      (l[1] < 0.42 ? slight : main).add(g, c, at, o);
       return self;
     },
   };
@@ -231,21 +338,28 @@ function switchKit(table, cur) {
 }
 function kits(st) {
   const walls = {},
-    roofs = {};
+    roofs = {},
+    decal = kit(true),
+    two = () => (st.folk ? twoKits(kit(true), kit(true)) : kit(true));
   return {
-    ground: kit(),
-    cobble: kit(),
+    decal,
+    ground: kit(true),
+    cobble: kit(true),
+    pave: kit(true), // slabs of stone underfoot: put in what lies on top first, so that nothing under it is painted twice
     walls,
     roofs,
     wall: switchKit(walls, st.walls + ':0'),
     roof: switchKit(roofs, st.roofTex + ':0'),
-    wood: kit(),
-    stone: kit(),
-    cloth: kit(),
-    plain: kit(), // flat colour: paint, iron, snow, flowers, fruit
-    glass: kit(), // window panes
-    glow: kit(), // flames and lanterns
-    cats: kit(), // C9: cats on the roofs, in their own colours
+    wood: two(),
+    stone: two(),
+    cloth: kit(true),
+    plain: st.folk ? paintKit(two(), decal) : kit(true), // flat colour: paint, iron, snow, flowers, fruit
+    glass: kit(true), // window panes
+    glow: kit(true), // flames and lanterns
+    chrome: two(), // polished metal
+    neon: kit(true), // edges that are dark by day and alight at night
+    clocks: [], // { x, y, z, ry, s }: clock faces, whose hands show the hour (setClocks)
+    cats: kit(true), // C9: cats on the roofs, in their own colours
     lamps: [],
     smoke: [],
     signs: [], // { id, at }: the signs over doors (houseparts.js signOf)
@@ -259,37 +373,60 @@ function choose(K, st, r) {
   K.roof.cur = r.pick(rmix) + ':' + Math.floor(r() * 3);
 }
 // The kits made into meshes, each with its painted surface.
+/* A big model cut into squares of ground, each a mesh of its own: then the half of a town behind one's back is not drawn, nor
+   the far side of it into the shadows of a lamp. Small ones stay whole, as every mesh costs something too. */
+const SQUARE = 47, // metres
+  WHOLE = 9000; // triangles
 function* finish(K, st, group) {
-  // line: outlined (C6), for the houses and what stands in the streets, never the streets themselves
-  const add = (k, mat, line, late) => {
-    if (k.empty) return;
-    const m = new THREE.Mesh(k.build(), mat);
-    if (late) m.renderOrder = late; // the streets after the houses on them, so only what can be seen is painted
-    group.add(m);
-    if (line) addOutline(m, 2, 70);
+  /* line: outlined (C6), for the houses and what stands in the streets, never the streets themselves. Each square is joined, its
+     outline worked out and its like corners shared in steps of their own, so that a town coming into sight stops nothing. */
+  const add = function* (k, mat, line, late) {
+    if (!k.empty)
+      for (const lot of k.lots(SQUARE, WHOLE)) {
+        const g = k.build(lot);
+        yield;
+        if (line && outlineOn(2)) smoothNormals(g), yield;
+        const m = new THREE.Mesh(share(g), mat);
+        if (late) m.renderOrder = late; // the streets after the houses on them, so only what can be seen is painted
+        group.add(m);
+        if (line) addOutline(m, 2, 70);
+        yield;
+      }
+    if (k.slight && !k.slight.empty)
+      for (const lot of k.slight.lots(SQUARE, WHOLE)) {
+        const n = new THREE.Mesh(share(k.slight.build(lot)), mat);
+        n.userData.flat = true; // casts no shadow (scene.js)
+        group.add(n);
+        yield;
+      }
   };
   yield;
-  add(K.ground, kitMat({ map: surface('dirt', 0) }), false, 56);
-  add(K.cobble, kitMat({ map: surface('cobble', 0) }), false, 55);
+  yield* add(K.ground, kitMat({ map: surface('dirt', 0) }), false, 56);
+  yield* add(K.cobble, kitMat({ map: surface('cobble', 0) }), false, 55);
+  yield* add(K.pave, kitMat({ map: surface('stone', 0) }), false, 54);
   for (const key in K.walls) {
     yield;
-    add(K.walls[key], kitMat({ map: surface(key.split(':')[0], +key.split(':')[1]) }), true);
+    yield* add(K.walls[key], kitMat({ map: surface(key.split(':')[0], +key.split(':')[1]) }), true);
   }
   for (const key in K.roofs) {
     yield;
-    add(K.roofs[key], kitMat({ map: surface(key.split(':')[0], +key.split(':')[1]) }), true);
+    yield* add(K.roofs[key], kitMat({ map: surface(key.split(':')[0], +key.split(':')[1]) }), true);
   }
   yield;
-  add(K.wood, kitMat({ map: surface('wood') }), true);
+  yield* add(K.wood, kitMat({ map: surface('wood') }), true);
   yield;
-  add(K.stone, kitMat({ map: surface('stone') }), true);
+  yield* add(K.stone, kitMat({ map: surface('stone') }), true);
   yield;
-  add(K.cloth, kitMat({ map: surface('cloth'), side: THREE.DoubleSide }));
-  add(K.plain, kitMat({ side: THREE.DoubleSide }), true);
-  add(K.cats, kitMat(), true);
+  yield* add(K.cloth, kitMat({ map: surface('cloth'), side: THREE.DoubleSide }));
+  yield* add(K.plain, kitMat({ side: THREE.DoubleSide }), true);
+  yield* add({ empty: true, slight: K.decal }, kitMat({ side: THREE.DoubleSide }));
+  yield* add(K.cats, kitMat(), true);
   yield;
-  add(K.glass, glassMat());
-  add(K.glow, GLOW);
+  yield* add(K.glass, glassMat());
+  yield* add(K.glow, GLOW);
+  yield* add(K.neon, NEON);
+  yield* add(K.chrome, kitMat({ side: THREE.DoubleSide }, { chrome: true }), true);
+  if (K.clocks.length) group.add(handsOf(K.clocks));
   for (const { id, at } of K.signs) {
     // hung out over the street beside the door, to be seen from along it
     const m = signOf(id, 1.15);
@@ -305,6 +442,7 @@ function* finish(K, st, group) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(K.lamps, 3));
     const pts = new THREE.Points(g, haloMat());
     pts.frustumCulled = false;
+    pts.userData.lamps = true; // they light what is near them (lamps.js)
     group.add(pts);
   }
   return group;
@@ -331,6 +469,8 @@ const PETALS = [
    ('n', 's', 'e', 'w'), kind: 'elder', 'inn', 'shop' or a house. */
 function building(K, st, r, b) {
   const { cx, cz, kind, w, d } = b;
+  // (dice of its own, so that a house is the same house at every quality)
+  if (st.folk) return folkBuilding(K, st, dice(hash([st.seed, Math.round(cx * 4), Math.round(cz * 4)].join())), b);
   if (st.roof === 'dome') return tents(K, st, r, b);
   choose(K, st, r);
   const made = K.wall.cur.split(':')[0], // what its walls are of
@@ -835,17 +975,24 @@ function* townGroupG(S, townId, map, ts) {
     T = map.terrain,
     walled = !!(S.areas[townId] && S.areas[townId].walled),
     c = 18;
+  st.span = size;
+  st.seed = S.seed + ':' + (townId || 'town');
   // the ground: streets of packed earth, the plaza paved
   K.ground.add(P.box(size, 0.1, size), st.ground, { y: 0.03 }, { uv: 2.5, jitter: 0.04 });
-  K.cobble.add(P.box(13 * ts, 0.1, 13 * ts), st.plinth, { y: 0.06 }, { uv: 3, jitter: 0.03 });
+  // buildings you can walk into (C7): the rules say where each one's door is
+  const ruled = R.interiorsOn && R.interiorsOn(S, townId || 'town') ? R.buildingsOf(S, townId || 'town') : [];
+  const sills = new Set(ruled.map((b) => b.door.oy * W + b.door.ox));
+  const own = townOf(st), // what this people puts between its houses, if it has its own (folk/street.js)
+    open = (x, y) => x >= 0 && y >= 0 && x < W && y < W && T[y * W + x] !== R.WALL && !map.sites[y * W + x],
+    town = own && streets(K, st, r, { ts, c, W, at, open, free: (x, y) => open(x, y) && !sills.has(y * W + x) });
+  if (own) own.paving(town);
+  else K.cobble.add(P.box(13 * ts, 0.1, 13 * ts), st.plinth, { y: 0.06 }, { uv: 3, jitter: 0.03 });
   // buildings
   const kindAt = {};
   for (const k in map.sites) {
     const s = map.sites[k];
     if (s.kind === 'elder' || s.kind === 'inn' || s.kind === 'shop') kindAt[k] = s.kind;
   }
-  // buildings you can walk into (C7): the rules say where each one's door is
-  const ruled = R.interiorsOn && R.interiorsOn(S, townId || 'town') ? R.buildingsOf(S, townId || 'town') : [];
   for (const b of blocks(map, walled)) {
     yield;
     const rb = ruled.find((x) => x.x0 === b.x0 && x.y0 === b.y0);
@@ -861,6 +1008,7 @@ function* townGroupG(S, townId, map, ts) {
         d: (b.y1 - b.y0 + 1) * ts - 0.5,
         kind: ['elder', 'inn', 'shop'].includes(rb.kind) ? rb.kind : null,
         sign: rb.kind,
+        home: rb.id,
         door: rb.door.side,
         doorOff: off,
         open: true,
@@ -888,11 +1036,13 @@ function* townGroupG(S, townId, map, ts) {
   }
   yield;
   // the outer wall, and towers by each gate
-  if (walled) outerWall(K, st, r, map, ts, at);
+  if (walled) yield* outerWall(K, st, r, map, ts, at, town);
+  if (own && !Q.lite) own.square(town), yield;
+  if (own) landTown(town); // what the land has done to it
   yield;
   // street lamps along the main streets, and the trade's things beside the houses
-  const open = (x, y) => x >= 0 && y >= 0 && x < W && y < W && T[y * W + x] !== R.WALL && !map.sites[y * W + x];
-  const step = Math.max(2, Math.round(5 / Math.max(0.3, st.lanterns)));
+  const step = Math.max(2, Math.round(5 / Math.max(0.3, st.lanterns))),
+    light = (x, z) => (st.folk ? folkLamp(K, st, r, x, z) : lamp(K, st, x, z));
   for (let i = 3; i < W - 3; i += step)
     for (const [x, y] of [
       [c - 2, i],
@@ -900,14 +1050,14 @@ function* townGroupG(S, townId, map, ts) {
       [i, c - 2],
       [i, c + 2],
     ])
-      if (open(x, y) && (Math.abs(x - c) > 6 || Math.abs(y - c) > 6)) lamp(K, st, at(x), at(y));
+      if (open(x, y) && (Math.abs(x - c) > 6 || Math.abs(y - c) > 6)) light(at(x), at(y));
   for (const [x, y] of [
     [c - 6, c - 6],
     [c + 6, c - 6],
     [c - 6, c + 6],
     [c + 6, c + 6],
   ])
-    if (open(x, y)) lamp(K, st, at(x), at(y));
+    if (open(x, y)) light(at(x), at(y));
   let placed = 0;
   for (let tries = 0; tries < 300 && placed < (Q.lite ? 0 : 14); tries++) {
     const x = 2 + Math.floor(r() * (W - 4)),
@@ -922,13 +1072,18 @@ function* townGroupG(S, townId, map, ts) {
     ].find(([dx, dy]) => T[(y + dy) * W + x + dx] === R.WALL);
     if (!by) continue;
     const name = st.props[placed % st.props.length];
-    PROPS[name](K, st, r, at(x), at(y), by[0] ? Math.PI / 2 : 0);
+    if (own && placed % 3) folkThing(town, placed, at(x), at(y), Math.atan2(-by[0], -by[1]));
+    else PROPS[name](K, st, r, at(x), at(y), by[0] ? Math.PI / 2 : 0);
     placed++;
   }
   // standing stones round the plaza for keepers of lore
   if (st.stones)
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + 0.3;
+      if (own) {
+        loreStone(town, at(c) + Math.cos(a) * 5 * ts, at(c) + Math.sin(a) * 5 * ts, Math.atan2(-Math.cos(a), -Math.sin(a)), i);
+        continue;
+      }
       K.stone.add(
         P.box(0.9, 2.6 + r() * 1.2, 0.6),
         '#8a887e',
@@ -946,7 +1101,7 @@ function* townGroupG(S, townId, map, ts) {
   return yield* finish(K, st, group);
 }
 // A walled town's wall: stone with battlements, a log palisade, or banked mud, by climate; towers at the gates.
-function outerWall(K, st, r, map, ts, at) {
+function* outerWall(K, st, r, map, ts, at, town) {
   K.wall.cur = (st.outer === 'mud' ? 'adobe' : st.walls) + ':0';
   K.roof.cur = st.roofTex + ':0';
   const W = R.W,
@@ -957,6 +1112,7 @@ function outerWall(K, st, r, map, ts, at) {
     const x = i % W,
       y = Math.floor(i / W);
     if (!onRing(x, y) || T[i] !== R.WALL) continue;
+    if (y % 4 === 0 && x % 4 === 0) yield; // a few lengths at a time
     const px = at(x),
       pz = at(y),
       nearGate = [
@@ -971,6 +1127,13 @@ function outerWall(K, st, r, map, ts, at) {
       }),
       lies = y === 0 || y === W - 1, // the wall runs along x here
       out = lies ? [0, y ? 1 : -1] : [x ? 1 : -1, 0]; // away from the town
+    if (town) {
+      const B = wallBlock(town, px, pz, Math.atan2(out[0], out[1])),
+        corner = (x === 0 || x === W - 1) && lies;
+      if (nearGate || corner) townOf(st).gate(town, B, ts * 1.1, nearGate);
+      else townOf(st).wall(town, B, ts);
+      continue;
+    }
     if (st.outer === 'palisade') {
       // pointed logs side by side, bound by two rails
       for (let k = 0; k < 4; k++) {
@@ -1034,7 +1197,7 @@ function hamletGroup(S, biome, seed) {
     K = kits(st),
     group = new THREE.Group();
   st.props = ['woodpile', 'barrel'];
-  st.banners = [];
+  if (!st.folk) st.banners = [];
   for (const [x, z, a] of [
     [-6, -4, 0.3],
     [5, -5, -0.4],
@@ -1052,20 +1215,21 @@ function hamletGroup(S, biome, seed) {
     });
   }
   PROPS.woodpile(K, st, r, 0, -8, 0.4);
-  lamp(K, st, 2.4, 2.4);
+  if (st.folk) folkLamp(K, st, r, 2.4, 2.4);
+  else lamp(K, st, 2.4, 2.4);
   return now(finish(K, st, group));
 }
 // One building alone, for the gallery: a house (kind null) or an 'elder', 'inn' or 'shop' of a climate, or a trade's house.
-function buildingModel(S, climate, kind, sign) {
-  const st = Object.assign(styleOf(S, null, { id: '', parts: { climate } }), { props: ['barrel'] }),
+function buildingModel(S, climate, kind, sign, folk) {
+  const st = Object.assign(styleOf(S, null, { id: '', parts: { climate } }), { props: ['barrel'], folk }),
     K = kits(st),
-    r = dice(climate.length * 977 + (kind || sign || '').length * 31),
+    r = dice(climate.length * 977 + (kind || sign || '').length * 31 + ((folk && folk.n) || 0) * 7919),
     group = new THREE.Group();
   building(K, st, r, { cx: 0, cz: 0, w: kind ? 10.5 : 7.5, d: 7.5, kind: kind || null, door: 's', sign });
   const it = finish(K, st, group);
   while (!it.next().done);
   return group;
 }
-export { townGroup, townGroupG, hamletGroup, styleOf, setNight, PROPS, climateOf, GLOW, signOf, buildingModel };
+export { townGroup, townGroupG, hamletGroup, styleOf, setNight, setClocks, PROPS, climateOf, GLOW, signOf, buildingModel };
 // for a house put together elsewhere (homestead.js)
 export { corners, dice, finish, kits, now, roof };

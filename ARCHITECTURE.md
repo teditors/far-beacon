@@ -63,6 +63,7 @@ src/
 tests/          see "Checking your work"
 tools/build.js  builds dist/index.html (one self-contained page) and build/rules.cjs (for tests)
 tools/check.js  runs every test
+tools/same.py   is the picture still the same? photographs two built pages and compares them
 ```
 
 ## How the pieces talk (the Lego rules)
@@ -393,6 +394,57 @@ fought in the old way (`kindOf`).
 The view asks `meetView(s)` for the panel, and `view/beasts.js` turns mood and act into a stance (how low, which way it
 leans, whether it shakes), the colour of the eyes, and the prints on the ground (one instanced mesh, none on Fallback).
 
+## The peoples (commission 14)
+
+Who builds a town, and how it looks. Nothing is stored but `town.race` (and `town.odd`, `met`, `metDay`): `folkAt(s, town)` in `src/rules/folk.js` works the rest out from the seed and
+the race, so it can be asked of any save.
+
+- `src/content/folk.js`: cultures (lands, names, words, the impossible towns), palettes, which pairs mix.
+- `src/rules/folk.js`: which cultures a world has, which race has which, `mixOf`; settling a new town (`SETTLERS` hook). The first town is settled by the land the quest will move it to
+  (`firstTownRegion` in `plot.js`).
+- `src/view/folk/frame.js`: a building is the **bones** of one culture calling the **skin** of a culture (maybe another) for every surface. Bones never draw a wall themselves; a skin answers every
+  name in `SKIN`. That is why two cultures mix without a line written for the pair.
+- `src/view/folk/colour.js`: palette and land to colours (a palette may have `lands`: other colours in each). `fixes.js`: what a land asks of any house. `lands.js`: what it does to the streets and yards.
+  `odd.js`: the impossible towns, `ODD['<bones>:<land>']` (a test checks that each one named in the content is there); `skate.js`: the gardeners on the ice.
+- `cats.js`: Super Feline Mode's ears (`crown`) and roof cats (`perch`); the bones say where, and it does nothing otherwise.
+- `inside.js`: rooms, for `view/rooms.js`: `INSIDE[skin]` gives walls, floor, windows, doorways; `dyeOf` the colour of the cloth in them. `wear.js`: clothes, hats, hair.
+- One people's files: `<id>.js` (bones and skin of the houses), `<id>-town.js` (the streets, the square, the things standing about, the wall and gate), `wear-<id>.js` (clothes and hair; the
+  first two are in `wear.js`). Shared shapes: `cut.js`, `gable.js`, `flight.js` (stairs), `glyph.js` (the twenty day signs), `stick.js`, `street.js`. What moves or changes with the day is made apart from
+  the town, which is built once: `feast.js` (the house whose day it is), `beat.js` (the pulse of the lamps).
+- **Kits and their cost** (`kits` in `buildings.js`): `K.plain`, `wood`, `stone` and `chrome` are drawn again for the outline and the shadow. Paint given `{ edge: 0, ink: 0 }` goes to a flat layer
+  that is not; below High neither do slender pieces. `Q.plainFolk` (Low) sets `B.lite`: shapes and bands without the small things; `Q.lite` (Fallback) is stricter. Paving goes in from the top
+  layer down. `python3 tools/townbench.py` measures each people's town against the same town with their look off. `python3 tools/fighting.py` finds faces that
+  share a plane and would flicker (a town's kits keep their parts a hair apart, `hair` in kit.js).
+  Finished models share their equal corners (`share` in weld.js), so they have an index: give them no more changes, or merge from the kit's own.
+  Built places are kept by weight (`cachedModel` and `thin` in scene.js).
+- A room you can walk into is the building's plain rectangle with its door where the rules put it: bones may do as they like above `H0` (3.3 m) and nothing outside the rectangle below it.
+- `python3 tools/look.py folk:<peoples>:<lands>:<palettes>:<views>` draws a grid of any of them; `a*b` is a mix.
+
+### How to add a culture, step by step
+
+Copy the nearest one and change it a piece at a time: the game runs after every step, because a culture without its shapes gives way to the old look. Give yourself one sentence first: *what do
+you see from a mile away?* If that needs an "and", think again.
+
+1. **The words** (`src/content/folk.js`, a new entry in `cultures`; the comment at the top says what each field is). `id`; `ours` (the game never shows it to a player, apart from the new world screen); `home`, `stretch`
+   and `no`, which between them name each of the six lands once; `odd`, an impossible town for every land in `no` (or, for a people who can live anywhere, for the one where they would be strangest),
+   each with what is `seen` and at least two lines that find nothing odd in it; `names`; `seen`, `known`, `manner`, `greet`, `does`, `arrive`, `talk`; and `habit`, their one obsession: hours, who does it, and how the
+   traveller joins in. The gain from joining is the same for every people. Run `node tests/pieces.test.js`: it says what is missing.
+2. **The bones** (`src/view/folk/<id>.js`, `bones.house(B)` and `bones.great(B)`; both return how high they reach). The ground storey is always `B.mass({ y: 0, w: B.w, h: B.H0, d: B.d, ground: true })`; above `B.H0` do as you like.
+   Ask `B.skin` for every surface and never name a stuff or a colour here: that is what lets another people wear these bones. Three kinds of house or more, chosen with `B.r`. Say where a cat
+   would sit and where the ears go (`perch`, `crown`).
+3. **The skin** (same file, `skin`): answer every name in `SKIN` (`frame.js`). Colours come from `B.C` (the palette) and `B.L` (the land), never written out, or the palettes stop working. `motif` is
+   their sign: it goes on sails, streamers and stones.
+4. **The street** (`src/view/folk/<id>-town.js`, `town`): `paving`, `square`, `things`, `wall`, `gate`. Keep clear of doors and of the middle of the streets: `T.free(x, y)` knows.
+5. **The clothes** (`src/view/folk/wear-<id>.js`): `dress` rolls who wears what, `on` builds it; hats and hair of their own go in `HATS_OF` and `HAIR_OF` in `wear.js`. Men, women, old, young, and the keepers of
+   doors. Cats wear them too: what goes on the head goes through `warped(perched, ...)`.
+6. **The rooms** (`src/view/folk/inside.js`, an entry in `INSIDE`): walls, floor, windows, doorways.
+7. **The impossible town** (`src/view/folk/odd.js`, `'<id>:<land>'`): what they did about it. *Whoever adds a culture adds its impossible lands*; a test checks.
+8. **The habit** needs a pose in `POSES` (`actors.js`) if it is a new one, named in the habit's `pose`.
+9. **Sign it in**: `FOLK` in `frame.js`, `WEAR` in `wear.js`, and, if its children with another people are to be mixed, a pair in `mixes`. In Super Feline Mode their `talk` is said by cats: `src/content/felinefolk.js`.
+10. **Look at it**, small first: `python3 tools/look.py 'folk:<id>,burghers:cold,hot:earth,neon:far,hall,street,person' medium out.jpg`. If you cannot tell people, land and palette apart at the size of a stamp, change the shape and
+    not the detail. Then the other palettes, `<id>*burghers` and `burghers*<id>`, `FELINE=1`, the views `room`, `elder` and `inn`, a `!` after a land for the impossible town, and `low` and `fallback`.
+11. **Weigh it**: `python3 tools/townbench.py`. On Low it should cost what the others do. Then `node tools/almanac.js` and `node tools/check.js`.
+
 ## The look (commission 6)
 
 The art direction is in `ART.md`. What a place looks like is content (`content/looks.js`): layers of palette and style
@@ -410,8 +462,13 @@ commission 5 did" (indoors).
 | `edges.js` | how far each point of a model is from its corners, which cel.js draws the inner lines from |
 | `weld.js` | finds the points of a model that stand in the same place; a fast table used by `edges.js` and `outline.js` |
 | `shape.js` | shapes for the kit beyond boxes and cones: lofts, sculpted balls, tubes, soft corners |
-| `skyline.js` | rings of far hills beyond the drawn land |
-| `post.js` | the finish: the glow, the look's grade and wash |
+| `skyline.js` | rings of far hills beyond the drawn land (Low, Medium) |
+| `farland.js` | on High instead: the real land out to 5 km, from `R.landform` (worldgen.js), which reads the lie of the land anywhere without making its region; with woods, towns and their lights |
+| `shadows.js` | the sun's shadows: one box round the traveller, or on High three (`Q.cascades`) from near and fine to far and coarse, each redrawn as often as it needs; hills cast through hidden back faces |
+| `air.js` | High: small pictures made from the depth of the finished one (shade where things meet, beams, mist, the eye growing used to the light), laid over it in post.js |
+| `lamps.js` | High: the nearest lamps and fires light what is round them, the nearest of all with shadows |
+| `clouds.js` | Medium, High: the shadows of clouds, one picture from above that every cel material reads |
+| `post.js` | the finish: the glow, the look's grade and wash; on High the air, and in a quiet moment (`setQuiet`: standing still a while, or face to face) a soft far ground |
 | `gallery.js` | every model alone, for `tools/gallery.py` and the naming test |
 
 A new land (`buildStatic` in `scene.js`) is on screen as soon as the ground and what stands within 130 m of the player are built;
@@ -429,8 +486,16 @@ a few shared bricks. A new piece of the look may have a switch while it is being
 than of the run (`LOOK_SWITCHES` and `lookOn(id)` in quality.js, listed in Menu, Settings); it goes when the piece is
 merged. What a level of quality draws is decided by `Q` alone.
 
+Three.js comes from npm (`devDependencies`) and is bundled into the page: a module that draws starts with
+`import * as THREE from 'three';`. The build shrinks the code (`node tools/build.js --plain` leaves it readable, for debugging).
+Colours are the game's own numbers from start to end: `engine.js` turns off Three's conversions, so `0xd0a060` in a model
+is that colour on the screen under full light. `cel.js` rewrites pieces of Three's own shaders (`THREE.ShaderChunk`), so **after
+moving to another version of Three.js**, compare before and after: `python3 tools/same.py old.html new.html medium`.
+
 | Module | What it does |
 | --- | --- |
+| `engine.js` | the renderer: the WebGL 2 context, and colours left as they are; loaded before anything else that draws |
+| `benchmark.js` | Menu, Settings, Run the benchmark: fixed scenes, then a report to copy (`V.bench` stands while it runs, and nothing is saved) |
 | `light.js` | the sun, the sky's light and the moon, by the hour |
 | `grounds.js` | the ground's eight kinds, the macro noise, crisp edges and flowers (C8.3) |
 | `roads.js` | roads as their own ribbons with made edges (C8.4) |
@@ -444,7 +509,7 @@ merged. What a level of quality draws is decided by `Q` alone.
 | `creatures.js` | every creature's body |
 | `paint.js` | every texture, made in code: drawn surfaces (stone, brick, wood, grain, thatch, tiles, cloth, plaster) as distance fields that cel.js cuts crisp at any size |
 | `kit.js` | the modelling kit: a model is parts (box, cone, ball...) with colours and places, merged into one geometry (one draw call; instanced, a whole forest is one); parts can hang from joints; `swaying` bends tops in the wind |
-| `plants.js` | a shape for each woodland, near and far versions, sorted by distance from the player as they walk (`updateLOD`) |
+| `plants.js` | a shape for each woodland, near and far versions, sorted as the player walks and turns: by distance, and by whether they are in view (`updateLOD`, `lookFrom`; `python3 tools/unseen.py` proves that nothing is missed) |
 | `buildings.js` | towns and hamlets from their climate, trade and custom (data: `content/townlooks.js`); windows and lamps glow at night (`setNight`) |
 | `levels.js` | levels: walls, floors, edges, sky and clouds below, and what each kind of place is dressed with (`DRESS`) |
 | `levelparts.js` | what levels are dressed with: wall panels, arches, pillars, stairs, lamps, tombs, carts, weed, coral |
@@ -476,12 +541,13 @@ the player sends on are worth a test in `tests/explore.js` or `tests/c4.test.js`
 
 The game must run on a phone. `src/view/quality.js` holds the graphics presets (Low / Medium / High, and a hidden
 Fallback below them; since commission 6 Low is what was High) and the device's settings (`farbeacon.settings` in
-browser storage, not in the run). `perf.js` steps the quality down a level by itself when frames stay slow for a dozen
-seconds (`autoQuality`), and ui.js says so. Anything visual that costs reads `Q` (the preset in
+browser storage, not in the run). `perf.js` watches the frames: when
+60 a second are not held the resolution gives way first, in three steps, and comes back when there is room; only when that is
+not enough does it step the quality down a level (`autoQuality`), and ui.js says so in a note with a way back. Anything visual that costs reads `Q` (the preset in
 use) rather than a constant: `terrain.js` takes the drawn margin and the ground's fineness from it (`setDetail`), the
 scene takes tree and rock density, the renderer its pixel ratio. `src/view/perf.js` is the on-screen meter. Measure a
 change with `python3 tools/bench.py fallback low medium high` before and after, and photograph it with
-`python3 tools/look.py` (pictures in `docs/look/`). Saves write map grids as run-length text
+`python3 tools/look.py` (pictures in `docs/look/`). Whatever is put out in `buildDynamic` is put out again at every tile walked, and a town's tiles are under 4 m: keep its models, never make them there. Saves write map grids as run-length text
 (`packGrid` in save.js).
 
 ## Plugging a piece in
@@ -551,6 +617,7 @@ Players can copy a run out of Menu and paste it into another device.
 | --- | --- |
 | An item base or affix | an entry in content/items.js, a value in content/tuning.js |
 | A thing (a cup, a loom) | an entry in `kinds` in content/things.js (a size if it is furniture), a model in `TRINKETS` in view/trinkets.js or `MODELS` in view/furniture.js, and its name in the rooms or places that hold it |
+| A culture of the living peoples | "How to add a culture, step by step", above |
 | A trait of the lost peoples | an entry in the right list in content/peoples.js, then make the rules read its fields in civOf() |
 | A creature form | an entry in content/creatures.js, and a model in view/creatures.js |
 | A way towns look | an entry (climate, trade or custom) in content/townlooks.js; a new street prop is a function in `PROPS` in view/buildings.js |
@@ -593,6 +660,8 @@ node tools/check.js          everything, including a 40-world playtest and the b
 | wildlife.test.js | commission 12: herds, birds and the rest are kept apart from the old creatures, old saves find them, hunters follow herds and birds hunters, a death changes nobody's past, a friend keeps by you |
 | meets.js | thousands of meetings: a bot that always strikes against one that reads the creature (`--classes`: every class in turn, and how its own answers do; `NO=callings`: without them). `--check` fails if thinking does not pay, if one answer is best for everything, or if the odds in words are not the odds |
 | playtest.js | a bot plays honestly and reports win rate and causes of death; a balance thermometer, not a pass or fail |
+| watch.test.js | commission 14: slow frames cost sharpness first, a level last, and nothing flickers between two |
+| benchmark.py | the benchmark in the game, hurried: every scene, the report, and nothing of the run touched |
 | smoke.py | the built page in a real browser: create, walk, panels, town, a fight, four troubles of the road, reload, with no page errors |
 
 ## Where this is going

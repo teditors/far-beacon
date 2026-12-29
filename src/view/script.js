@@ -3,6 +3,8 @@
 
    A sign in any text is one private character (R.signChar); signed(text) turns such a text into nodes, with each sign as
    a small drawing. ctx.js's el() asks it for every text, so the log, the buttons and the windows need not know. */
+import * as THREE from 'three';
+import { plainLit } from './cel.js';
 import { P as PL, R, V, el, setSigner } from './ctx.js';
 import { feline } from './themeflag.js';
 import { P, kit, kitMat } from './kit.js';
@@ -615,15 +617,17 @@ function atlas() {
   });
   const map = new THREE.CanvasTexture(c);
   map.anisotropy = 4;
-  const mat = new THREE.MeshLambertMaterial({
-    map,
-    color: 0x2b2320,
-    transparent: true,
-    alphaTest: 0.3,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
-  });
+  const mat = plainLit(
+    new THREE.MeshLambertMaterial({
+      map,
+      color: 0x2b2320,
+      transparent: true,
+      alphaTest: 0.3,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+  );
   mat.dispose = () => {};
   ATLAS = { map, mat, ids };
   atlasFor = key;

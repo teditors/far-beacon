@@ -52,7 +52,8 @@ function rollCulture(s, r) {
     const st = byId(C.civ.style, s.civ.style);
     s.town.name = pick(st.a) + pick(st.b) + pick(st.c);
     s.town.elder = pick(st.a) + pick(st.b);
-    s.town.merchant = pick(st.a) + pick(st.b);
+    do s.town.merchant = pick(st.a) + pick(st.b);
+    while (s.town.merchant === s.town.elder);
     s.town.lost = true;
     for (let i = 0; i < rare.marked; i++) {
       const it = genItem(s, { civ: true, noConsumables: true });

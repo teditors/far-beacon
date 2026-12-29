@@ -8,6 +8,7 @@
    - the dust bunny, for the docile ones; and the town cat, which walks with its person, and a cat curled asleep.
    Same joints as the creatures they stand in for (actors.js): 0 body, 1 and 2 the gait, 3 and 4 the arms, 5 the head,
    6 a tail, 7 a serpent's body, 8 the bright eyes; so they walk, look and lunge as those do. */
+import * as THREE from 'three';
 import { P, kit, raw } from './kit.js';
 import { CATWILD, COAT } from './catwild.js';
 import { hull, loft, sculpt, tube } from './shape.js';

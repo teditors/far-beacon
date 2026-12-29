@@ -2,6 +2,7 @@
    flakes of snow, bouncing hail, long wisps of dust, tumbling flakes of ash with sparks among them, falling stars. Each kind is one mesh of small
    cards in a box of air that goes about with the traveller; the shader moves them, so a frame costs the processor
    nothing. A card never gets thinner than a pixel or so: it fades instead, so nothing glitters. */
+import * as THREE from 'three';
 import { P, V } from './ctx.js';
 import { Q } from './quality.js';
 import { camera, scene } from './scene.js';
@@ -60,7 +61,6 @@ function makeFall(f, n) {
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
-      extensions: { derivatives: true },
       vertexShader: `attribute vec4 o; uniform vec3 at, go, vel; uniform vec4 size; uniform float t; varying vec2 v; varying float k, r, lamp;
 void main() {
   vec3 B = vec3(${f.box}.0, ${(f.box * 0.7).toFixed(1)}, ${f.box}.0);
@@ -127,7 +127,6 @@ function makeSplash(n) {
       uniforms: { t: { value: 0 }, light: { value: new THREE.Color() } },
       transparent: true,
       depthWrite: false,
-      extensions: { derivatives: true },
       vertexShader: `attribute vec4 p; uniform float t; varying vec2 v; varying float age, far;
 void main() {
   age = clamp((t - p.w) / ${SPL}, 0.0, 1.0); v = position.xy;

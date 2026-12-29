@@ -8,6 +8,7 @@
      T.p plain colour (paint, food, paper)        T.m metal, with a glint     T.f fire: lit from within, and flickering
    In metres, standing on y = 0, facing +z. thing: { g: 0 poor, 1 middling, 2 rich; old; dom: a god's domain }.
    MODELS has them all; BROKEN has what is left of some in an abandoned place. things.js puts them in their places. */
+import * as THREE from 'three';
 import { P, raw } from './kit.js';
 import { grid, loft, sculpt, tube } from './shape.js';
 import { Q } from './quality.js';

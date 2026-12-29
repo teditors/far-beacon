@@ -8,6 +8,7 @@
    Parts that must have no line of their own (eyes, a mouth, a nose: no lines across faces) are built with ink: 0
    (kit.js). Inner lines, at the corners of parts, are drawn by the model's own material (cel.js).
    Q.outline says what gets one: 1 people and creatures, 2 also buildings and places, 3 also near trees. */
+import * as THREE from 'three';
 import { idsOf } from './weld.js';
 import { Q } from './quality.js';
 

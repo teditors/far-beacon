@@ -8,6 +8,7 @@
      g  the joints: below 0.5 is a gap     b  dark marks: above 0.5     a  light marks: above 0.5
    Far away the marks average out to nothing, so a wall goes calmly flat instead of shimmering.
    One texture serves every colour of stone or cloth: it is laid over the surface's own colour. */
+import * as THREE from 'three';
 import { Q } from './quality.js';
 
 // a small seeded source, so the textures are the same on every load

@@ -6,26 +6,33 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
 function buildRules() {
+  // made beside its place and then put there in one step, so that tests started together never read half a file
+  const out = path.join(ROOT, 'build/rules.cjs'),
+    made = out + '.' + process.pid;
   esbuild.buildSync({
     entryPoints: [path.join(ROOT, 'src/rules/index.js')],
     bundle: true,
     format: 'cjs',
     platform: 'node',
     banner: { js: '"use strict";' },
-    outfile: path.join(ROOT, 'build/rules.cjs'),
+    outfile: made,
     logLevel: 'error',
   });
-  return path.join(ROOT, 'build/rules.cjs');
+  fs.renameSync(made, out);
+  return out;
 }
 // The version shown in Menu comes from package.json. To release: set "version" there, build, commit, then tag v<version>.
 function versionLabel() {
   return 'v' + require(path.join(ROOT, 'package.json')).version.replace(/\.0$/, '');
 }
-function buildPage() {
+// Three.js (0.188) and the game in one file, made small: node tools/build.js --plain leaves the code readable.
+function buildPage(plain) {
   const out = esbuild.buildSync({
     entryPoints: [path.join(ROOT, 'src/main.js')],
     bundle: true,
     format: 'iife',
+    minify: !plain,
+    legalComments: 'eof', // (three.js asks for its licence to be kept)
     target: 'es2020',
     banner: { js: '"use strict";' },
     write: false,
@@ -42,6 +49,6 @@ function buildPage() {
 module.exports = { buildRules, buildPage };
 if (require.main === module) {
   buildRules();
-  const p = buildPage();
+  const p = buildPage(process.argv.includes('--plain'));
   console.log('built', path.relative(ROOT, p.file), Math.round(p.bytes / 1024) + ' KB');
 }

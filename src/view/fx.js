@@ -5,6 +5,7 @@
    - blob(): a shadow under someone's feet, so people and creatures stand on the ground rather than float over it.
    - pillar(): the smoke over a town and the beacon's beam, seen from far off.
    updateFx() moves the flames, smoke and light each frame; things removed from the scene are forgotten. */
+import * as THREE from 'three';
 import { P as PT, kit, raw } from './kit.js';
 import { tools } from './furniture.js';
 import { stuffMat } from './things.js';
@@ -48,7 +49,6 @@ function flame(w, h) {
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
-        extensions: { derivatives: true },
         vertexShader: `uniform vec2 size; varying vec2 q;
 void main() {
   vec4 o = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
@@ -87,6 +87,8 @@ void main() {
   m.renderOrder = 3;
   return m;
 }
+// every fire that burns now, as groups (lamps.js)
+const burning = () => live.filter((q) => q.kind === 'fire').map((q) => q.g);
 // A campfire: a ring of stones, logs leaned together, embers, the flame and its halo, about a metre across. bare: only
 // the fire itself, for a bowl or a lantern.
 function fire(scale, bare) {
@@ -141,8 +143,23 @@ function fire(scale, bare) {
   live.push({ kind: 'fire', g, halo, seed: Math.random() * 10 });
   return g;
 }
-// A pool of water, r metres across, murky if foul.
+/* A pool of water, r metres across, murky if foul. All pools of a size are alike, so each is made once and then copied:
+   the springs of the land are put out anew at every step the traveller takes (scene.js, buildDynamic). */
+const POOLS = new Map();
 function water(r, foul) {
+  const key = [r, !!foul, Q.label].join();
+  if (!POOLS.has(key)) {
+    const g = poolModel(r, foul);
+    g.traverse((o) => {
+      if (!o.geometry) return;
+      o.geometry.dispose = () => {};
+      o.geometry.kept = true;
+    });
+    POOLS.set(key, g);
+  }
+  return POOLS.get(key).clone();
+}
+function poolModel(r, foul) {
   // the same water as rivers and the sea (water.js): rippling, mirroring the sky, clear at the rim
   const geo = new THREE.CircleGeometry(r, 28, 0, Math.PI * 2).rotateX(-Math.PI / 2),
     n = geo.attributes.position.count,
@@ -246,7 +263,6 @@ function pillar(kind, h, w, c, o, from) {
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
-        extensions: { derivatives: true },
         vertexShader: `uniform vec2 size; varying vec2 vP; varying float vD;
 void main() {
   vec3 o = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -312,4 +328,4 @@ function updateFx(dt, night, still) {
     f.halo.scale.setScalar(5 + 4 * night);
   }
 }
-export { fire, flame, water, blob, updateFx, pillar };
+export { burning, fire, flame, water, blob, updateFx, pillar };

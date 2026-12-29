@@ -6,7 +6,7 @@ import { C, W, clamp, idx, on, stream } from './core.js';
 import { HOME, allTowns, ensureRegion, ensureTown, townInRegion, withTown } from './areas.js';
 import { makeTownRec } from './quest.js';
 import { flatten, spot } from './plot.js';
-import { NOTES, TOWN_MAKERS } from './hooks.js';
+import { NOTES, SETTLERS, TOWN_MAKERS } from './hooks.js';
 
 const M = () => C.moreTowns;
 // Make a town in region (cx, cy) if there is room, and return its record (or null). Any piece may call this.
@@ -38,6 +38,7 @@ function townAt(s, rec, x, y, r, opts) {
     t.name = C.town.a[Math.floor(r() * C.town.a.length)] + C.town.b[Math.floor(r() * C.town.b.length)];
   t.id = id;
   t.area = rec.id;
+  for (const f of SETTLERS) f(s, t);
   if (opts.size) t.want = opts.size;
   Object.assign(t, opts.extra || {});
   m.sites[idx(x, y)] = { kind: 'town', town: id };

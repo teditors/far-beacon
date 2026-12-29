@@ -51,7 +51,8 @@ function makeBiome(seed, n) {
   const r = stream(seed, 'biomegen:' + n),
     pick = (a) => a[Math.floor(r() * a.length)],
     X = G(),
-    cl = pick(X.climates),
+    rolled = pick(X.climates),
+    cl = n >= 10 ? X.climates[Math.floor(n / 10) - 1] : rolled, // (10 and up: of a climate asked for, folk.js)
     suits = (list) => list.filter((e) => e.climates.includes(cl.id)),
     lf = pick(X.landforms),
     wa = pick(suits(X.waters)),
@@ -99,8 +100,10 @@ function makeBiome(seed, n) {
   return b;
 }
 // Make sure this seed's biomes are in C.biomes (and their creature names in C.creature.prefix).
-function ensureBiomes(seed) {
-  for (let n = 0; n < G().perWorld; n++) {
+function ensureBiomes(seed, sketch) {
+  const own = [...Array(G().perWorld).keys()];
+  for (const e of sketch || []) if (isGen(e.biome) && !own.includes(+e.biome.split('_')[1])) own.push(+e.biome.split('_')[1]);
+  for (const n of own) {
     const id = ofSeed(seed) + n;
     if (byId(C.biomes, id)) continue;
     const b = makeBiome(seed, n);
@@ -123,7 +126,7 @@ SKETCHERS.push((seed, world, off) => {
     }
 });
 LOADERS.push((s) => {
-  if (s.world && s.world.sketch.some((e) => isGen(e.biome))) ensureBiomes(s.seed);
+  if (s.world && s.world.sketch.some((e) => isGen(e.biome))) ensureBiomes(s.seed, s.world.sketch);
 });
 NOTES.push((s) => {
   const ids = [...new Set(s.world.sketch.map((e) => e.biome).filter(isGen))].filter((id) =>
@@ -135,4 +138,4 @@ NOTES.push((s) => {
   });
 });
 
-export { makeBiome, ensureBiomes, isGen, hueShift };
+export { ensureBiomes, makeBiome, isGen, hueShift };

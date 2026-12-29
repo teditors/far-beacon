@@ -1,6 +1,7 @@
 /* What stands in the streets (commission 10): barrels, crates, a potter's kiln, a market stall, washing on a line...
    PROPS[id](K, style, dice, x, z, ry) adds one to a town's kits (buildings.js); content/townlooks.js says which trade has
    which. Also the street lamp, and flags and banners of cloth. */
+import * as THREE from 'three';
 import { P, raw } from './kit.js';
 import { grid, loft, sculpt, tube } from './shape.js';
 import { IRON, dark, face, lantern, turn } from './houseparts.js';
@@ -229,7 +230,7 @@ const PROPS = {
   },
   clothline(K, st, r, x, z, ry) {
     const put = face(x, z, ry),
-      cols = (st.banners || []).concat(['#4a78a8', '#d09a44', '#a04a78', '#e8e0cc']);
+      cols = st.folk ? st.banners : (st.banners || []).concat(['#4a78a8', '#d09a44', '#a04a78', '#e8e0cc']);
     for (const s of [-1, 1])
       put(K.wood, P.cyl(0.07, 0.08, 2.7, 6), st.trim, s * 2.1, 1.35, 0),
         put(K.wood, P.box(0.08, 0.08, 0.8), st.trim, s * 2.1, 2.6, 0);
@@ -323,7 +324,7 @@ const PROPS = {
   },
   stall(K, st, r, x, z, ry) {
     const put = face(x, z, ry),
-      stripe = r.pick(['#c04a3a', '#3f74a8', '#3f8a5c', '#c8963a']);
+      stripe = r.pick(st.folk ? st.banners : ['#c04a3a', '#3f74a8', '#3f8a5c', '#c8963a']);
     for (const lx of [-1.35, 1.35])
       for (const lz of [-0.75, 0.75])
         put(K.wood, P.box(0.12, lz > 0 ? 2.35 : 2.7, 0.12), st.trim, lx, lz > 0 ? 1.17 : 1.35, lz, null, { uv: 1 });

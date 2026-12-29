@@ -1,10 +1,11 @@
 /* The people of the towns, drawn where their day has them (commission 11, rules/residents.js): asleep in their beds, at
    the table, by the fire, at the forge, walking to the well with a bucket, on watch with a lamp. Each is an actor
    (actors.js) with a pose. Only so many are drawn at once, the nearest first: no more than the town ever had. */
+import * as THREE from 'three';
 import { R, V } from './ctx.js';
 import { creatureActor, personActor, track } from './actors.js';
 import { kit, kitMat, P } from './kit.js';
-import { Q } from './quality.js';
+import { Q, lookOn } from './quality.js';
 import { feline } from './themeflag.js';
 
 const CLOTH = [0x6a6a5a, 0x7a5a3a, 0x4a5a7a, 0x8a6a4a, 0x5a6a4a, 0x8a4a3a, 0x6a5a7a, 0xa08a60];
@@ -19,6 +20,14 @@ function held(what) {
       k.add(P.cyl(0.115, 0.115, 0.02, 8), 0x5a8aa8, { y: 0.225 });
       k.add(P.box(0.015, 0.2, 0.015), 0x4a4038, { x: 0.1, y: 0.32, rz: 0.4 });
       k.add(P.box(0.015, 0.2, 0.015), 0x4a4038, { x: -0.1, y: 0.32, rz: -0.4 });
+    } else if (what === 'sweep') {
+      k.add(P.cyl(0.02, 0.02, 1.5, 6), 0xb08a54, { y: 0.8 });
+      k.add(P.cone(0.13, 0.4, 7), 0xd8b060, { y: 0.17 });
+      k.add(P.cyl(0.05, 0.06, 0.06, 7), 0x8a3a2a, { y: 0.36 });
+    } else if (what === 'feast') {
+      // a flat cake with a bite out of it
+      k.add(P.cyl(0.12, 0.12, 0.03, 10), 0xe0b060, {});
+      k.add(P.blob(0.05), 0xc04a3a, { x: 0.03, y: 0.03 });
     } else {
       k.add(P.box(0.13, 0.03, 0.13), 0x3a3430, { y: 0 });
       k.add(P.box(0.1, 0.17, 0.1), 0xffd890, { y: 0.1 });
@@ -30,8 +39,27 @@ function held(what) {
   }
   const m = new THREE.Mesh(HELD[what], kitMat());
   if (what === 'carry') m.position.set(-0.3, 0.42, 0.06);
+  else if (what === 'sweep') m.position.set(0.06, 0.02, 0.5), (m.rotation.x = 0.3);
+  else if (what === 'feast') m.position.set(-0.12, 1.2, 0.36);
   else m.position.set(-0.27, 0.92, 0.42);
   return m;
+}
+/* How the people of a town dress, for personActor (commission 14): null where they have no culture of their own to show.
+   Kept from one look to the next, as the whole street asks. */
+let bodies = { key: '' };
+function bodyOf(town) {
+  if (!R.folkOn(V.S) || !lookOn('folk')) return null;
+  const key = V.S.seed + JSON.stringify(V.S.gen || 0);
+  if (bodies.key !== key) bodies = { key };
+  if (bodies[town] !== undefined) return bodies[town];
+  const t = R.townById(V.S, town),
+    f = t && R.folkAt(V.S, t);
+  return (bodies[town] = f ? { body: f.parts.body, palette: R.byId(R.C.folk.palettes, f.palette) } : null);
+}
+// ...and of someone met on the road
+function bodyOnRoad(name) {
+  const f = lookOn('folk') && R.folkOfStranger(V.S, name);
+  return f ? { body: f.id, palette: R.byId(R.C.folk.palettes, f.palette) } : null;
 }
 function figure(p, w, climate) {
   const kp = KEEP[p.keeper],
@@ -45,6 +73,7 @@ function figure(p, w, climate) {
       kp ? kp[2] : null,
       what,
       w.pose === 'lie' ? 'bed' : climate,
+      bodyOf(p.town),
     );
   if (p.age === 'child') m.scale.multiplyScalar(0.6 + (p.seed % 5) * 0.035);
   return m;
@@ -70,10 +99,10 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
     const g = new THREE.Group(),
       m = figure(p, w, climate),
       key = 'p:' + p.town + ':' + p.id,
-      still = ['lie', 'sit', 'eat', 'work', 'warm'].includes(w.pose);
+      still = ['lie', 'sit', 'eat', 'work', 'warm', 'groove', 'feast'].includes(w.pose);
     g.add(m);
     if (w.pose !== 'lie' && w.pose !== 'sit' && w.pose !== 'eat') g.add(blob(0.5));
-    if (w.pose === 'carry' || w.pose === 'lamp') m.add(held(w.pose));
+    if (['carry', 'lamp', 'sweep', 'feast'].includes(w.pose)) m.add(held(w.pose));
     g.position.set(x, y, z);
     g.rotation.y = w.ry;
     group.add(g);
@@ -98,4 +127,4 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
   }
   return Math.min(cap, list.length);
 }
-export { figure, drawPeople };
+export { bodyOf, bodyOnRoad, figure, drawPeople };

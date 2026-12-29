@@ -14,9 +14,9 @@
   "devDependencies": {
     "acorn": "^8.12.1",
     "acorn-walk": "^8.3.4",
-    "esbuild": "^0.23.1",
+    "esbuild": "^0.28.2",
     "prettier": "^3.3.3",
-    "three": "^0.128.0"
+    "three": "^0.188.0"
   },
   "private": true
 }

@@ -18,6 +18,10 @@ export default {
       doors: 0.08, // the chance that a world has a door to another world
       maxDoors: 3, // the most doors a world can have, when it has any
       trouble: '', // the great trouble's kind; '' rolls it
+      folk: '', // the peoples (content/folk.js): ids joined by +, or a*b for the bones of a under the skin of b; '' rolls them
+      palette: '', // their colours, by id
+      land: '', // one climate for the whole world
+      odd: -1, // the chance of an impossible town; -1 for the usual
     },
     // what the new world screen offers for each setting
     menus: {
@@ -67,6 +71,11 @@ export default {
         [0, 'Never'],
         [0.08, 'Rarely (usual)'],
         [0.4, 'Often'],
+        [1, 'Always'],
+      ],
+      odd: [
+        [-1, '1 world in 50 (usual)'],
+        [0, 'Never'],
         [1, 'Always'],
       ],
       maxDoors: [

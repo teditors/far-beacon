@@ -1,11 +1,10 @@
 import asyncio, os, sys
 from playwright.async_api import async_playwright
-ROOT='/home/user/far-beacon'; THREE=ROOT+'/node_modules/three/build/three.min.js'
+ROOT='/home/user/far-beacon'
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(executable_path='/opt/pw-browsers/chromium', args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'])
     pg = await b.new_page(viewport={'width':360,'height':640})
-    await pg.route('**/three.min.js', lambda r: r.fulfill(path=THREE))
     await pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
     await pg.goto('file://'+sys.argv[1]); await pg.wait_for_timeout(1500)
     for seed in [11,222,3333,31]:

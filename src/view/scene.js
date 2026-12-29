@@ -1,8 +1,12 @@
 /* The 3D scene: lights, models, and the static and moving parts of the world. */
+import * as THREE from 'three';
+import { farLand } from './farland.js';
+import { farCaster, nearCaster, freshShadows, hillShade, initShadows, setShadows } from './shadows.js';
+import { makeRenderer } from './engine.js';
 import { $, FR, G, HALF, P, R, TOWN_TS, TS, V, clamp, setGeometry } from './ctx.js';
 const clampI = (i, n) => (i < 0 ? 0 : i > n ? n : i);
 import { EW, MARGIN, PAD, SINK, makeTerrainG } from './terrain.js';
-import { Q, SET } from './quality.js';
+import { Q, SET, lookOn } from './quality.js';
 import { PF, perfBuild } from './perf.js';
 import { surface } from './paint.js';
 import { groundsMaterial, kindsOf, plainTint, specialKind } from './grounds.js';
@@ -22,7 +26,9 @@ import { seaSheet, waterMesh } from './water.js';
 import { blob, fire, pillar, water } from './fx.js';
 import { PROPS, tent } from './props.js';
 import { addOutline } from './outline.js';
-import { drawPeople } from './residents.js';
+import { bodyOnRoad, bodyOf, drawPeople } from './residents.js';
+import { feastOf } from './folk/feast.js';
+import { skaters } from './folk/skate.js';
 import { LONG, SHADE, SIZE, HIGH, looksOf, matePlace, meetingPlace, printsMesh } from './beasts.js';
 import { perilsMesh, whoIsHere } from './perils.js';
 import { clearActors, creatureActor, markKilled, personActor, settleActors, shiftActors, track } from './actors.js';
@@ -30,7 +36,8 @@ R.on('killed', (s, d) => d && d.c && markKilled(d.c.id));
 import { edged, kit, kitMat, linesOn } from './kit.js';
 import { celMat } from './cel.js';
 import { smoothNormals } from './outline.js';
-import { makeLOD, makeLODs, treeMat, treeModel, updateLOD } from './plants.js';
+import { share } from './weld.js';
+import { lookFrom, makeLOD, makeLODs, makeSpread, treeMat, treeModel, updateLOD } from './plants.js';
 import { asThing, stuffMat, thingsGroup } from './things.js';
 import { TH, feline } from './themeflag.js';
 import { catBed, cardboard } from './catworld.js';
@@ -44,7 +51,7 @@ import { drawFollowing } from './following.js';
 import { HOUSE_TS, houseGroup, houseOrigin } from './rooms.js';
 
 /* ---------- scene ---------- */
-const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: Q.aa, powerPreference: 'high-performance' });
+const renderer = makeRenderer($('c'), Q.aa);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.ratio));
 const scene = new THREE.Scene(),
   camera = new THREE.PerspectiveCamera(70, 1, 0.3, 3000);
@@ -53,24 +60,8 @@ const hemi = new THREE.HemisphereLight(0xdfe7ee, 0x5a554c, 0.75),
   sun = new THREE.DirectionalLight(0xfff1dc, 0.9),
   lamp = new THREE.PointLight(0xffc477, 0, 45, 1.6);
 scene.add(hemi, sun, lamp, sun.target);
-// Real-time shadows, on High only (C5.10): the sun casts from the places and near trees onto the ground, in a box
-// that follows the player. Everything else keeps its painted shading and blob shadows.
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 700 });
-sun.shadow.bias = -0.0006;
-sun.shadow.normalBias = 0.12;
+initShadows({ sun, lamp, scene, camera, renderer }); // the sun's shadows (shadows.js)
 const shadowsOn = () => !!Q.shadows;
-function setShadows() {
-  const on = shadowsOn();
-  renderer.shadowMap.enabled = on;
-  renderer.shadowMap.type = THREE.PCFShadowMap; // read and cut crisp by cel.js
-  sun.castShadow = on;
-  const px = Q.shadowPx || 2048; // finer on High (C6)
-  if (sun.shadow.mapSize.x !== px) {
-    sun.shadow.mapSize.set(px, px);
-    if (sun.shadow.map) sun.shadow.map.dispose(), (sun.shadow.map = null);
-  }
-}
 scene.fog = new THREE.Fog(0xb9c7d1, 40, 600);
 scene.background = new THREE.Color(0xb9c7d1);
 let staticGroup = null,
@@ -142,9 +133,9 @@ const BUILD = {
   // someone at a small fire in the wilds (only the ashes, once they have gone on)
   wayfarer(S, st) {
     const g = LANDMARKS.wayfarer(S, st),
-      n = st.who ? String(st.who).length : 3;
+      n = [...(st.name || 'who')].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 9973; // each their own, by their name
     if (st.gone) return g;
-    const who = person(0x6a5a40, 0x8a7a5a, n);
+    const who = person(0x6a5a40, 0x8a7a5a, n, null, undefined, bodyOnRoad(st.name));
     who.position.set(1.75, 0, 0.55);
     who.rotation.y = -1.9;
     g.add(who);
@@ -160,7 +151,9 @@ const BUILD = {
   },
   // a few small houses round a well, in the region's own style (buildings.js)
   hamlet(S, st, at) {
-    return cachedModel('hamlet' + S.seed + ':' + at.seed, () => hamletGroup(S, at.biome, at.seed).add(BUILD.well()));
+    return cachedModel('hamlet' + S.seed + ':' + at.seed + JSON.stringify([S.gen, S.off]), () =>
+      hamletGroup(S, at.biome, at.seed).add(BUILD.well()),
+    );
   },
   ruin(s, site, at) {
     // built as its people built, then aged (ruins.js); of cardboard in Super Feline Mode (C9)
@@ -174,25 +167,59 @@ const BUILD = {
    copy and survive dispose(); the oldest are let go when there are too many. The key holds whatever the model is made
    from (the world's seed, the site, the quality and the theme). */
 const MODELS = new Map();
+const HEAVY = 75; // megabytes of them that are kept besides those in view (a town is about twenty-five)
+function weightOf(m) {
+  const seen = new Set();
+  let n = 0;
+  m.traverse((o) => {
+    if (!o.geometry || seen.has(o.geometry)) return;
+    seen.add(o.geometry);
+    for (const k in o.geometry.attributes) n += o.geometry.attributes[k].array.byteLength;
+    if (o.geometry.index) n += o.geometry.index.array.byteLength;
+  });
+  return n / 1e6;
+}
 const noop = () => {};
 const modelKey = (key) => key + '|' + Q.label + '|' + JSON.stringify(SET.off) + '|' + (TH.id || ''); // C9: a theme dresses models
 function cachedModel(key, make) {
   key = modelKey(key);
   let m = MODELS.get(key);
-  if (!m) {
+  if (m)
+    MODELS.delete(key), MODELS.set(key, m); // the last used stand at the end
+  else {
     m = make();
     m.traverse((o) => {
+      if (o.isMesh && !o.isInstancedMesh && !o.geometry.kept) share(o.geometry);
       if (o.geometry) (o.geometry.dispose = noop), (o.geometry.kept = true);
       if (o.material) o.material.dispose = noop;
     });
+    m.userData.weight = weightOf(m);
     MODELS.set(key, m);
-    if (MODELS.size > 48) {
-      const [k, old] = MODELS.entries().next().value;
-      MODELS.delete(k);
-      old.traverse((o) => o.geometry && THREE.BufferGeometry.prototype.dispose.call(o.geometry));
-    }
   }
   return m.clone();
+}
+// Once a new land stands complete in the old one's place: of the models that are not in it, the longest unused are let go
+// when there is too much of them.
+function thin() {
+  const seen = new Set();
+  staticGroup.traverse((o) => o.geometry && seen.add(o.geometry));
+  const spare = [...MODELS].filter(([, m]) => {
+    let used = false;
+    m.traverse((o) => (used = used || seen.has(o.geometry)));
+    return !used;
+  });
+  let all = spare.reduce((n, [, m]) => n + m.userData.weight, 0);
+  for (const [k, m] of spare) {
+    if (all <= HEAVY && MODELS.size <= 48) break;
+    MODELS.delete(k);
+    all -= m.userData.weight;
+    // a land being made ready may still hold it: from now on it goes when that land goes
+    m.traverse((o) => {
+      if (!o.geometry) return;
+      delete o.geometry.dispose;
+      o.geometry.dispose();
+    });
+  }
 }
 const FLAT = { height: () => 0 };
 // The town or a level of the locked place, as a group centred on its own middle: a floor, and a block for every wall
@@ -217,7 +244,13 @@ function interiorGroup(map, rec, ts, id) {
   const look = R.levelLook(V.S) || { stone: 0x6a6660, floor: 0x3e3a35 };
   return cachedModel(['level', V.S.seed, rec.id].join(':'), () => levelGroup(V.S, rec, map, look, ts));
 }
-const townKey = (id) => 'town' + V.S.seed + ':' + (id || 'town') + ':' + (V.S.realm || '');
+const townKey = (id) => 'town' + V.S.seed + ':' + (id || 'town') + ':' + (V.S.realm || '') + folkKey(id);
+// whose town it is: the same world can be made again with another people chosen
+function folkKey(id) {
+  const t = R.folkOn(V.S) && lookOn('folk') && R.townById(V.S, id || 'town'),
+    f = t && R.folkAt(V.S, t);
+  return f ? ':' + [f.parts.bones, f.parts.skin, f.palette, f.land].join() : '';
+}
 function* townG(map, id, ts) {
   const g = yield* townGroupG(V.S, id || 'town', map, ts),
     size = R.W * ts;
@@ -239,10 +272,10 @@ function hearthSmoke(group, map, ts, at) {
   }
 }
 // Things inside that can change: people, stairs, traps, and anything lying on the floor.
-function person(color, hat, seed, outfit, what) {
+function person(color, hat, seed, outfit, what, body) {
   // a jointed person who breathes, looks about and walks (actors.js), each dressed and built their own way
   const g = new THREE.Group();
-  g.add(personActor(color, hat, seed || color, outfit, what, climateOf(R.biomeOf(V.S))));
+  g.add(personActor(color, hat, seed || color, outfit, what, climateOf(R.biomeOf(V.S)), body));
   g.add(blob(0.5));
   return g;
 }
@@ -397,6 +430,7 @@ function applyFrame() {
   const sh = V.shift || { x: 0, z: 0 };
   staticGroup.position.set(-FR.x - sh.x, -FR.y, -FR.z - sh.z);
   V.terrain = inTown ? { height: (x, z) => V.base.height(x + FR.x, z + FR.z) - FR.y } : V.base;
+  freshShadows();
 }
 // all: with the far places too, rather than a little later (buildLate)
 function buildStatic(all) {
@@ -421,6 +455,7 @@ function buildStaticInner() {
     FR.x = FR.y = FR.z = 0;
     V.base = V.terrain = FLAT;
     staticGroup.add(interiorGroup(V.S, R.areaRec(V.S), G.ts));
+    thin();
     usePools(V.S, R.areaRec(V.S));
     return;
   }
@@ -428,12 +463,21 @@ function buildStaticInner() {
   let r;
   while (!(r = g.next()).done);
   install(r.value);
-  if (r.value.far.length) late = { gen: farPlacesG(r.value), at: performance.now() };
+  if (r.value.far.length || Q.farland) late = { gen: laterG(r.value), at: performance.now() };
+  else thin();
 }
 /* A new land is on screen as soon as what stands near the player is built. The places further off (LATER metres) follow
    over the next few frames, nearest first, so that a new world does not keep anyone waiting. */
 const LATER = 130;
 let late = null;
+function* laterG(land) {
+  if (Q.farland) yield* beyondG(land);
+  yield* farPlacesG(land);
+}
+// what lies beyond the drawn land, to the end of sight (farland.js), on High
+function* beyondG(land) {
+  land.group.add(yield* farLand(V.S, land.base));
+}
 function* farPlacesG(land) {
   for (const make of land.far) {
     const g = yield* make();
@@ -448,7 +492,7 @@ function buildLate(budget) {
   const t0 = performance.now();
   budget = Math.max(budget, Math.min(60, (t0 - late.at) / 4)); // a slow device has few frames, and gives more of each
   late.at = t0;
-  while (performance.now() - t0 < budget) if (late.gen.next().done) return (late = null);
+  while (performance.now() - t0 < budget) if (late.gen.next().done) return (late = null), thin();
 }
 /* Inside a building (C7), only the town is drawn of the land: through the door you see the street and the houses
    across it, and nothing of the land behind the walls costs anything. */
@@ -500,7 +544,14 @@ function buildStaticSoon(rx, rz) {
   townsHere();
   applyFrame();
   late = null;
-  pending = { gen: buildLand(V.S, false), busy: 0 };
+  pending = {
+    gen: (function* () {
+      const land = yield* buildLand(V.S, false);
+      if (Q.farland) yield* beyondG(land); // (before the lands are swapped, so the horizon never blinks)
+      return land;
+    })(),
+    busy: 0,
+  };
 }
 // Spend up to `budget` milliseconds on the land being built; swap it in when it is done.
 function stepBuild(budget) {
@@ -519,6 +570,7 @@ function stepBuild(budget) {
     slices = pending.slices;
   pending = null;
   install(r.value);
+  thin();
   perfBuild(busy);
   // a build spread over frames: its total, how many frames it took, and the most any one frame spent on it
   PF.parts = { spread: busy, frames: slices, longest };
@@ -933,6 +985,7 @@ function* buildLand(S, timed) {
     if (tint) inst.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(tint), 3);
     inst.frustumCulled = false; // its instances are spread over the whole land
     group.add(inst);
+    if (tint) (group.userData.lods = group.userData.lods || []).push(makeSpread(inst));
   };
   yield;
   for (let bi = 0; bi < pal.length; bi++) {
@@ -983,6 +1036,7 @@ function* buildLand(S, timed) {
     });
     g.position.set(x, T.height(x, z), z);
     if (st.kind !== 'beacon') g.rotation.y = (site.k % 7) * 0.9;
+    g.traverse((o) => o.isMesh && !o.isInstancedMesh && !Object.hasOwn(o.geometry, 'dispose') && share(o.geometry)); // (not what is kept and drawn elsewhere)
     return g;
   }
   const far = [],
@@ -1020,14 +1074,20 @@ function* buildLand(S, timed) {
 // The last touches to a finished group: cut faces, inner lines, what throws a shadow and what takes one.
 function dressed(group) {
   withLines(facet(group));
-  if (shadowsOn())
+  if (shadowsOn()) {
+    const hills = [];
     group.traverse((o) => {
       if (!o.isMesh || o.material.transparent || o.material.isMeshBasicMaterial) return;
-      if (o.userData.farGround) return;
+      const land = o.userData.farGround || o.userData.ground;
+      if (o.userData.farGround && !Q.cascades) return;
       o.receiveShadow = true;
-      if (o.userData.ground) return;
-      if (!o.isInstancedMesh || o.userData.near) o.castShadow = true; // not the land's far trees and rocks
+      if (land) return Q.cascades && hills.push(o);
+      if (o.isInstancedMesh && o.userData.near) nearCaster(o);
+      else if (!o.isInstancedMesh && !o.userData.flat) o.castShadow = true;
+      else if (Q.cascades) farCaster(o); // the land's far trees and rocks: only into the widest box
     });
+    for (const o of hills) o.parent.add(hillShade(o));
+  }
   return group;
 }
 // Trees near the player in their full shape, the rest in their far one (plants.js). Called every frame; it does work
@@ -1053,6 +1113,7 @@ function treesNear(force) {
   const lods = (staticGroup && staticGroup.userData.lods) || [];
   if (!staticGroup) return;
   seenOnly(P.x, P.z);
+  lookFrom(P.yaw, P.pitch, camera.fov, camera.aspect);
   const x = P.x - staticGroup.position.x,
     z = P.z - staticGroup.position.z;
   for (const rec of lods) updateLOD(rec, x, z, Q.treeNear, force);
@@ -1264,6 +1325,10 @@ function drawArea(id, kind, nb, L) {
       for (const k in map.sites) if (map.sites[k].kind === 'folk' || R.byId(R.C.townLife.services, map.sites[k].kind)) cap++;
     }
     drawPeople(dynGroup, id, ts, at, blob, climateOf(R.biomeOf(V.S)), cap, P);
+    const feast = kind === 'town' && !nb && feastOf(V.S, id);
+    if (feast) dynGroup.add(feast); // the house whose day it is
+    const ice = kind === 'town' && !nb && skaters(V.S, id, bodyOf(id));
+    if (ice) dynGroup.add(ice); // and the gardeners of the one frozen town
   }
   // the stones their signs are cut in (C11)
   if (!nb) {
@@ -1449,7 +1514,9 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 
+const landGroups = () => [staticGroup, dynGroup];
 export {
+  landGroups,
   indoorView,
   renderer,
   scene,

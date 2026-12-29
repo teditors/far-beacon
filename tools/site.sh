@@ -24,8 +24,9 @@ for ref in $order; do
     # Andrew's cat songs (commission 9), beside the page and out of it, for builds that have them
     if [ -f ".site-work/$dir/tools/catsongs.js" ]; then (cd ".site-work/$dir" && node tools/catsongs.js "../../site/$dir" >/dev/null) || true; fi
     when=$(git log -1 --format='%cd' --date=format:'%b %d, %Y' "$ref")
+    # (the link names the commit: a phone that kept an older copy of the page then fetches the new one)
     what=$(git log -1 --format='%s' "$ref" | sed 's/&/\&amp;/g; s/</\&lt;/g')
-    rows="$rows<li><a href=\"$dir/\">$branch</a><span>$when: $what</span></li>"
+    rows="$rows<li><a href=\"$dir/?v=$(git rev-parse --short "$ref")\">$branch</a><span>$when: $what</span></li>"
   else
     echo "   (could not build $branch; skipped)"
   fi

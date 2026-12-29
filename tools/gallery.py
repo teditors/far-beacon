@@ -9,7 +9,6 @@ import asyncio, base64, io, os, sys
 from playwright.async_api import async_playwright
 from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-THREE = os.path.join(ROOT, 'node_modules/three/build/three.min.js')
 WHAT = (sys.argv[1] if len(sys.argv) > 1 else 'person').split(',')
 QUAL = sys.argv[2] if len(sys.argv) > 2 else 'medium'
 VIEWS = (sys.argv[3] if len(sys.argv) > 3 else 'f,q').split(',')
@@ -27,7 +26,6 @@ async def main():
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append(m.text[:1500]) if m.type == 'error' and 'ERR_' not in m.text else None)
-        await pg.route('**/three.min.js', lambda r: r.fulfill(path=THREE))
         await pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
         await pg.goto('file://' + os.environ.get('PAGE', os.path.join(ROOT, 'dist/index.html'))); await pg.wait_for_timeout(800)
         names = await pg.evaluate("""([q, what]) => { const g = window.__g; g.setQuality(q); g.autoQuality(false); g.newWorld(11, {});

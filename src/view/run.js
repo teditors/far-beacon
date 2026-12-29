@@ -1,4 +1,5 @@
 /* Run control: saving, starting, acting, and the per-frame loop. */
+import * as THREE from 'three';
 import { veerNow } from './perils.js';
 import { $, CODEX, EYE, FR, G, KEY, OLD_KEYS, P, R, TOWN_TS, TS, V, VIEW, clamp, lerp, smooth, tileX, toTile } from './ctx.js';
 import {
@@ -9,6 +10,7 @@ import {
   buildStaticSoon,
   camera,
   hemi,
+  landGroups,
   lamp,
   renderer,
   scene,
@@ -18,13 +20,20 @@ import {
 } from './scene.js';
 import { keepPage } from './page.js';
 import { closeModal, lock, openCreate, render, showEnd } from './ui.js';
-import { Q, SET } from './quality.js';
+import { Q, SET, lookOn } from './quality.js';
+import { aimSun } from './shadows.js';
+import { farLights } from './farland.js';
+import { cloudShade } from './clouds.js';
+import { lampsNow, noLamps } from './lamps.js';
+import { setAir } from './air.js';
 import { perfBuild, perfFrame, perfSave, perfWork } from './perf.js';
 import { hideSky, kindOf, skyBand, updateSky } from './sky.js';
 import { guard } from './oops.js';
 import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
 import { WIND } from './kit.js';
-import { setNight } from './buildings.js';
+import { setClocks, setNight } from './buildings.js';
+import { setBeat } from './folk/beat.js';
+import { glide } from './folk/skate.js';
 import { mateFrame } from './company.js';
 import { followFrame } from './following.js';
 import { homesAt, inWall } from './homestead.js';
@@ -36,9 +45,10 @@ import { flickerPools } from './pools.js';
 import { updateLevels } from './levels.js';
 import { setWaterSky } from './water.js';
 import { warmSurfaces } from './paint.js';
-import { draw as drawFrame } from './post.js';
+import { draw as drawFrame, setQuiet } from './post.js';
 import { updateLook } from './mood.js';
-import { fogBandsOn, setBands, setCel } from './cel.js';
+import { benchAfter, benchBefore } from './benchmark.js';
+import { CEL, fogBandsOn, setBands, setCel } from './cel.js';
 import { setOutline } from './outline.js';
 
 /* ---------- codex: what you have learned across every run ---------- */
@@ -49,6 +59,7 @@ try {
   codex = {};
 }
 R.on('learned', (s, d) => {
+  if (V.bench) return;
   if (d.axis === 'god') return;
   codex[d.axis + ':' + d.id] = 1;
   try {
@@ -58,6 +69,7 @@ R.on('learned', (s, d) => {
 const codexTotal = R.AXES.reduce((n, a) => n + R.C.civ[a].length, 0);
 /* ---------- run control ---------- */
 function save() {
+  if (V.bench) return; // the benchmark's worlds are nobody's run (benchmark.js)
   try {
     // a world that has ended well is kept while you may still go on living in it (commission 13)
     if (!V.S || (V.S.over && (V.S.over.won ? !R.canStay(V.S) : R.livesLeft(V.S) <= 0))) localStorage.removeItem(KEY);
@@ -124,7 +136,7 @@ function placePlayer() {
 let FAR = 0;
 // how far the camera sees (FAR: as far as ever)
 function seeTo(d) {
-  if (!FAR) FAR = camera.far;
+  FAR = Q.farland ? 7600 : 3000;
   d = d || FAR;
   if (Math.abs(camera.far - d) < 0.5) return;
   camera.far = d;
@@ -137,7 +149,7 @@ const landKey = () => (R.isLevel(V.S) ? V.S.area : R.outdoorRec(V.S).id),
       .sort()
       .join();
 function enter(state) {
-  keepPage(V.S); // the page of the world you are leaving (commission 13)
+  if (!V.bench) keepPage(V.S); // the page of the world you are leaving (commission 13)
   V.S = state;
   forgetActors();
   warmSurfaces();
@@ -197,9 +209,18 @@ const input = { fx: 0, fy: 0, keys: {} },
   nightC = new THREE.Color(0x121827),
   stormC = new THREE.Color(0x8d8f8c),
   sunDir = new THREE.Vector3();
+// does the town you are in keep a beat (the Afronauts: folk/beat.js)? Asked every frame, so kept by town
+let beatOf = { key: '' };
+function townBeat() {
+  const S = V.S,
+    key = S.seed + S.area + JSON.stringify(S.off) + JSON.stringify(S.gen || 0);
+  if (beatOf.key !== key)
+    beatOf = { key, yes: R.folkOn(S) && lookOn('folk') && R.folkAt(S, R.curTown(S)).parts.habits === 'afronauts' };
+  return beatOf.yes;
+}
 const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function tick(dt, now) {
-  if (!V.S || V.S.over || !$('modal').hidden) return;
+  if (V.bench || !V.S || V.S.over || !$('modal').hidden) return;
   const k = input.keys;
   let fx = input.fx,
     fy = input.fy;
@@ -335,23 +356,37 @@ function tick(dt, now) {
 }
 const DIRN = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const INK_BELOW = [0.1, 0.1, 0.15]; // the lines' colour underground
-/* The sun follows the traveller, and so does the box its shadows are drawn in: in whole steps of a shadow's grain, so
-   the shadows' edges stand still as one walks. */
-const sX = new THREE.Vector3(),
-  sY = new THREE.Vector3(),
-  sD = new THREE.Vector3();
-function aimSun() {
-  sD.copy(sun.position).normalize();
-  sX.set(-sD.z, 0, sD.x).normalize();
-  sY.crossVectors(sD, sX);
-  const cam = sun.shadow.camera,
-    step = (cam.right - cam.left) / sun.shadow.mapSize.x,
-    a = P.x * sX.x + P.z * sX.z,
-    b = P.x * sY.x + (P.y - 2) * sY.y + P.z * sY.z,
-    da = Math.round(a / step) * step - a,
-    db = Math.round(b / step) * step - b;
-  sun.target.position.set(P.x + sX.x * da + sY.x * db, P.y - 2 + sY.y * db, P.z + sX.z * da + sY.z * db);
-  sun.position.add(sun.target.position);
+/* The air of this hour and this land (air.js, High): beams strongest when the sun is low; mist in the low ground at dawn and
+   evening, and all day in a wet land; none in a storm, which has its own air. */
+const airSun = new THREE.Color(),
+  airMist = new THREE.Color();
+let mistY = null;
+function airNow(h, day, dusk, storm, foggy, lk) {
+  const house = R.areaRec(V.S).kind === 'house',
+    // the low ground hereabouts: a little above the lowest of a ring of points, followed slowly
+    T = V.base;
+  let low = 1e9;
+  if (T && T.height)
+    for (let i = 0; i < 12; i++) {
+      const a = i * 0.5236,
+        d = i % 2 ? 60 : 160;
+      low = Math.min(low, T.height(P.x + FR.x + Math.sin(a) * d, P.z + FR.z + Math.cos(a) * d) - FR.y);
+    }
+  if (low < 1e8) mistY = mistY === null || Math.abs(low - mistY) > 60 ? low : lerp(mistY, low, 0.01);
+  const early = Math.max(0, 1 - Math.abs(h - 6.6) / 2.2),
+    late = Math.max(0, 1 - Math.abs(h - 20) / 2.5),
+    wet = lk && lk.names.includes('wet') ? 0.35 : 0;
+  airSun.copy(lk ? lk.c.sun : sun.color).multiplyScalar(day > 0.02 ? 1 : 0.35);
+  airMist.copy(scene.fog.color).lerp(airSun, 0.12);
+  setAir({
+    sunDir: sun.position,
+    sunC: airSun,
+    ink: lk ? lk.ink : null,
+    shafts: storm || foggy ? 0 : house ? 0.5 : (0.55 + 0.6 * dusk) * (day > 0.02 ? 1 : 0.4),
+    mist:
+      house || storm ? null : { y: (mistY || 0) + 2, thick: 9, dense: 0.0022 * Math.max(wet, early, late * 0.8, 0.08), sun: 1 },
+    mistC: airMist,
+  });
 }
 let fogAt = { t: -1 };
 function frame() {
@@ -398,21 +433,26 @@ function frame() {
     const under = !glowing ? (lit ? 'dark' : 'black') : !look.void ? 'glow' : look.bg < 0x303030 ? 'moon' : 'sky';
     lightIndoors(under, look && look.glow ? look.glow : 0xdfe7ee, 0.24 + 0.55 * ((look && look.light) || 0.45));
     setCel(INK_BELOW, sun.position);
-    sun.castShadow = !!Q.shadows && !!(look && look.void); // under a roof no sun throws shadows: a fifth of the frame saved
-    aimSun();
+    aimSun(look && look.void); // under a roof no sun throws shadows: a fifth of the frame saved
     setBands(3, 0.2);
     setOutline(null, window.innerHeight);
     setNight((nightNow = 1));
     lamp.intensity = { dark: 0.8, black: 0.3, glow: 0.34 }[under] || 0; // by day up there the lantern is not seen
     lamp.distance = lit || glowing ? 26 : 6;
     lamp.position.set(P.x, P.y + 0.8, P.z);
+    const lantern = Q.lampShade && (under === 'dark' || under === 'black');
+    // the lantern is held out to one side, so that what stands about throws its shadow on the walls
+    if (lantern) lamp.position.set(P.x - Math.cos(P.yaw) * 0.55, P.y + 0.15, P.z + Math.sin(P.yaw) * 0.55);
     // past the last of the light there is nothing to see, so nothing there is drawn
     seeTo(look && look.void ? FAR : shown.far + 2);
+    setAir({ sunDir: sun.position, sunC: sun.color, ink: INK_BELOW, shafts: 0, mist: null });
+    cloudShade(0);
+    CEL.celBounce.value.setRGB(0, 0, 0);
+    if (Q.lampShade) noLamps(lamp, lantern);
     hideSky();
     return finishFrame();
   }
   lamp.distance = 45;
-  sun.castShadow = !!Q.shadows;
   seeTo(FAR);
   const storm = V.S.weather.storm;
   WIND.time.value = still ? 0 : performance.now() / 1000;
@@ -422,11 +462,20 @@ function frame() {
   scene.background.copy(skyC);
   scene.fog.color.copy(skyC);
   const sight = R.stat(V.S, 'nightSight', 0) > 0,
-    far = Math.min((storm ? 85 : foggy ? 46 : lerp(sight ? 260 : 110, 620, day)) * (lk ? lk.reach : 1), Q.margin * TS * 0.95); // never past the drawn land
+    // on High the land goes on to the horizon (farland.js), and by day the air is as clear as it is wide
+    long = Q.farland && !storm && !foggy && day > 0.3,
+    far = long
+      ? lerp(620, 3000, smooth(clamp((day - 0.3) / 0.5, 0, 1))) * (lk ? lk.reach : 1)
+      : Math.min((storm ? 85 : foggy ? 46 : lerp(sight ? 260 : 110, 620, day)) * (lk ? lk.reach : 1), Q.margin * TS * 0.95); // never past the drawn land
   shown.far = lerp(shown.far, far, 0.05);
   scene.fog.far = shown.far;
   scene.fog.near = foggy ? 2 : Math.min(40, shown.far * 0.2);
   if (lk && fogBandsOn()) scene.fog.near = -Math.max(0.01, scene.fog.near); // in steps (cel.js)
+  if (Q.farland) {
+    // the long view's own way (cel.js): the air thickens evenly
+    scene.fog.near = -1000;
+    scene.fog.far = shown.far + Math.min(shown.far * 0.2, 124);
+  }
   if (lk) setBands(lk.bands, lk.soft);
   else setBands(3, 0.2);
   setOutline(lk, window.innerHeight);
@@ -434,12 +483,16 @@ function frame() {
   if (R.areaRec(V.S).kind === 'house') lightRoom(day);
   setCel(lk ? lk.ink : null, sun.position);
   // the sun shines the same way from wherever the player is, so its shadows follow them
-  aimSun();
+  aimSun(true);
   nightNow = clamp(1 - day * 1.3 + (storm ? 0.3 : 0), 0, 1);
   setNight(nightNow);
+  setClocks(shown.t + 360);
+  glide(performance.now());
+  if (V.S) setBeat(V.S.areas[V.S.area] && V.S.areas[V.S.area].kind === 'town' && townBeat());
+  if (Q.farland) farLights(nightNow);
   const sa = ((h - 6) / 14) * Math.PI;
   sunDir.set(-Math.cos(sa) * 300, Math.max(20, Math.sin(sa) * 300), 120);
-  lamp.intensity = sight && day < 0.5 ? 0.8 * (1 - day * 2) : 0;
+  lamp.intensity = sight && day < 0.5 ? (Q.lampShade ? 0.5 : 0.8) * (1 - day * 2) : 0;
   lamp.position.set(P.x, P.y + 0.3, P.z);
   if (R.areaRec(V.S).kind === 'house') {
     // indoors (C7, C10): the sky's light comes in at the windows and the door; the lamp stands where a fire burns
@@ -461,7 +514,19 @@ function frame() {
       lamp.position.set(P.x, P.y + 0.9, P.z);
     }
   }
+  // the light the ground throws back, in the ground's own colour; and the clouds' shadows
+  CEL.celBounce.value.setRGB(0, 0, 0);
+  if (Q.air)
+    CEL.celBounce.value
+      .setHex(parseInt(String(b.colors[0]).slice(1), 16))
+      .multiply(sun.color)
+      .multiplyScalar(0.55 * day);
+  const house = R.areaRec(V.S).kind === 'house';
+  if (house && Q.lampShade) noLamps(lamp, lamp.distance === 8.5); // (the room's own fire: below)
+  cloudShade(storm || foggy || house ? 0 : 0.8 * smooth(clamp((day - 0.2) / 0.6, 0, 1)), still ? 0 : performance.now() / 1000);
+  if (Q.lampShade && !house) lampsNow(landGroups(), nightNow, lamp, frameDt, performance.now() / 1000, still, sight);
   updateSky(skyC, sunDir, day, storm ? R.stormOfNow(V.S) : foggy ? { name: 'fog' } : null, frameDt);
+  if (Q.air) airNow(h, day, dusk, storm, foggy, lk);
   setWaterSky(mixC.copy(scene.fog.color).lerp(skyBand(), 0.6)); // the sky a little above the horizon
   finishFrame();
 }
@@ -471,7 +536,7 @@ function finishFrame() {
   if (!still) guard('company', () => (mateFrame(frameDt), followFrame(frameDt))); // who walks with you, and behind you (commission 13)
   animateActors(frameDt, P.x, P.z, still);
   guard('the cat', () => catFrame(frameDt, still)); // C9: whiskers, paw prints (catpov.js)
-  guard('sound', () => updateSound(frameDt));
+  if (!V.bench) guard('sound', () => updateSound(frameDt));
   updateFx(frameDt, nightNow, still);
   if (!still) flickerPools(performance.now() / 1000), updateLevels(performance.now() / 1000);
   // over water you stand in it, and on deep water (a boat, swimming) you are at its surface
@@ -490,21 +555,30 @@ function finishFrame() {
   }
   camera.position.set(P.x, P.y, P.z);
   camera.rotation.set(P.pitch, P.yaw, 0);
+  if (Q.air) {
+    const at = P.x + P.z + P.yaw * 9 + P.pitch * 9;
+    rest = Math.abs(at - restAt) < 0.004 ? rest + frameDt : 0;
+    restAt = at;
+    setQuiet(!V.bench && (V.S.moment || V.S.combat || rest > 7));
+  }
   const deg = ((((-P.yaw * 180) / Math.PI) % 360) + 360) % 360;
   $('facing').textContent = R.believed(V.S) ? 'Facing somewhere' : 'Facing ' + DIRN[Math.round(deg / 45) % 8] + (V.wind || '');
-  drawFrame(renderer, scene, camera); // through the finish on High (post.js)
+  drawFrame(renderer, scene, camera, frameDt); // through the finish on High (post.js)
+  if (!V.firstPicture) V.firstPicture = performance.now();
   perfFrame(renderer, capOf() < 30); // a slow panel frame says nothing about the device
 }
+let rest = 0, // how long the traveller has stood still, for the quiet (post.js)
+  restAt = 0;
 let last = performance.now();
 let frameDt = 0.016,
   nightNow = 0;
 const BUILD_BUDGET = 5; // milliseconds a frame for building the land after crossing a border
 /* Heat and battery (C6): a phone's screen may ask for 120 frames a second; the game draws at most 60, or 30 with "Save
    battery" (Menu, Settings), and 10 while a panel is open over the scene. The skipped frames cost nothing. */
-const capOf = () => (!$('modal').hidden ? 10 : SET.battery ? 30 : 60);
+const capOf = () => (V.bench ? 1000 : !$('modal').hidden ? 10 : SET.battery ? 30 : 60);
 function loop(now) {
   requestAnimationFrame(loop); // first, so that nothing that goes wrong below can stop the game
-  if (now - last < 1000 / capOf() - 3) return;
+  if (now - last < 1000 / capOf() - 3 || (V.bench && V.bench.idle)) return;
   const dt = Math.min(0.05, (now - last) / 1000);
   frameDt = dt;
   last = now;
@@ -512,7 +586,9 @@ function loop(now) {
     const t0 = performance.now();
     guard('walking', () => tick(dt, now));
     guard('building the land', () => stepBuild(BUILD_BUDGET));
+    if (V.bench) benchBefore();
     guard('drawing', () => frame());
+    if (V.bench) benchAfter();
     perfWork(performance.now() - t0);
   }
 }

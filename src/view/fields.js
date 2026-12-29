@@ -7,6 +7,7 @@
    one scarecrow to a town. View only: the rules know nothing of them, and they never block the way.
    The ground of all the fields is one mesh; crops and boundaries are instanced, in three details like the trees
    (plants.js makeLODs), and crops end some way off, where the ground's own colour says enough. */
+import * as THREE from 'three';
 import { R, mulberry } from './ctx.js';
 import { celMat, patch } from './cel.js';
 import { P, kit, raw } from './kit.js';

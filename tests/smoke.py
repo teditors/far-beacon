@@ -3,7 +3,6 @@
 import re, asyncio, os, sys
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-THREE = os.path.join(ROOT, 'node_modules/three/build/three.min.js')
 SHOTS = '--shots' in sys.argv
 async def main():
     os.makedirs(os.path.join(ROOT, 'build/shots'), exist_ok=True)
@@ -13,7 +12,6 @@ async def main():
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'ERR_FAILED' not in m.text else None)
-        await pg.route('**/three.min.js', lambda r: r.fulfill(path=THREE))
         await pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
         steps = []
         async def shot(name):
@@ -50,6 +48,10 @@ async def main():
         # too slow: the game steps down from Low to the hidden Fallback by itself, and says so
         got = await pg.evaluate("()=>{window.__g.stepDown();const n=document.getElementById('quality-note');return [window.__g.Q.label,n?n.textContent:'']}")
         assert got[0] == 'Fallback' and 'slowly' in got[1], 'no step down to Fallback: %r' % got
+        # the note stays until it is answered, and one can go back and stay there (C14)
+        await pg.wait_for_timeout(300); await pg.locator('#quality-note button', has_text='Keep Low').click(); await pg.wait_for_timeout(300)
+        got = await pg.evaluate("()=>{const g=window.__g;g.stepDown();return [g.Q.label,!!document.getElementById('quality-note')]}")
+        assert got == ['Low', False], 'Low was not kept: %r' % got
         steps.append('step down')
         await pg.click('#btn-menu'); await pg.wait_for_timeout(150)
         await pg.locator('#modal-body button', has_text='Medium').click(); await pg.wait_for_timeout(300)
@@ -428,6 +430,15 @@ async def main():
         assert 'Kibble' not in hud and 'Meownu' not in hud, 'Super Feline Mode off: cat words left: %r' % hud[:400]
         assert await pg.evaluate("()=>{const c=document.getElementById('catpov');return !c||getComputedStyle(c).display==='none'}"), 'the cat\'s-eye view stayed after the mode was turned off'
         steps.append('super feline mode on and off')
+        # commission 14: the shapes of any people stand under the surface of any other, in every palette, and nothing comes out as no number
+        bad = await pg.evaluate("""()=>{const g=window.__g,F=['burghers','afronauts','daykeepers'],bad=[];let k=0;
+          for(const a of F)for(const b of F)for(const pal of ['earth','chalk','sunset','neon'])for(const h of ['','-elder']){
+            if(k++%2&&a===b)continue;const n='folk-'+a+(a===b?'':'*'+b)+'-temperate-'+pal+h+'~1';
+            try{let v=0,nan=0;g.gallery.make(n).traverse(o=>{const p=o.geometry&&o.geometry.attributes.position;if(!p)return;v+=p.count;for(let i=0;i<p.array.length;i++)if(p.array[i]!==p.array[i])nan++});
+              if(v<300||nan)bad.push(n+' '+v+' points, '+nan+' not a number')}catch(e){bad.push(n+' '+e.message)}}
+          return bad}""")
+        assert not bad, 'peoples mixed: %r' % bad[:5]
+        steps.append('every people under every surface')
         await b.close()
         print('smoke steps:', ', '.join(steps))
         if errs:

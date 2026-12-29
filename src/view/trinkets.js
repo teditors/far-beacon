@@ -1,6 +1,7 @@
 /* Small things (commissions 7 and 10): cups, loaves, books, tools, bones... what can be picked up. Models as in
    furniture.js: (T, colour, thing), in metres, standing on y = 0, facing +z. Each is drawn for what tells it from its
    neighbours at arm's length: the handle of a jug, the crust of a loaf, the teeth of a skull. */
+import * as THREE from 'three';
 import { P, raw } from './kit.js';
 import { grid, loft, sculpt, tube } from './shape.js';
 import { DARKWOOD, GOLD, IRON, both, candle, dk, jar, mix, ring, seg } from './furniture.js';

@@ -1,5 +1,6 @@
 /* The gallery (commission 10): any one model, alone on a plain floor, for tools/gallery.py and for looking at a model
    while working on it. Not part of the game: window.__g.gallery.list() names them, .show(name, view) draws one. */
+import * as THREE from 'three';
 import { P, R, V } from './ctx.js';
 import { camera, hemi, lamp, renderer, scene, sun } from './scene.js';
 import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
@@ -178,6 +179,28 @@ function make(name) {
   if (fam === 'building') {
     const own = ['elder', 'inn', 'shop'].includes(rest[1]);
     return buildingModel(V.S, rest[0], own ? rest[1] : null, own ? null : rest[1]);
+  }
+  // body-<culture>-<palette>[-<elder, inn, a service, child, old>][~n]: one of a people, n another throw
+  if (fam === 'body') {
+    const [who, palette, k] = what.replace(/~.*/, '').split('-'),
+      n = +(what.split('~')[1] || 0),
+      own = PEOPLE[k];
+    return personActor(own ? own[0] : FOLK[n % 8], own ? own[1] : 0, 101 + n * 37, own ? own[2] : null, k, 'mild', {
+      body: who,
+      palette: R.byId(R.C.folk.palettes, palette),
+    });
+  }
+  // folk-<culture, or bones*skin>-<land>-<palette>[-<elder, inn, shop, or a trade>][~n]: a people's building, n another throw
+  if (fam === 'folk') {
+    const [who, land, palette, k] = what.replace(/~.*/, '').split('-'),
+      [bones, skin] = [who.split('*')[0], who.split('*').pop()],
+      own = ['elder', 'inn', 'shop'].includes(k);
+    return buildingModel(V.S, land, own ? k : null, own ? null : k, {
+      parts: R.mixOf(bones, skin),
+      palette,
+      land,
+      n: +(what.split('~')[1] || 0),
+    });
   }
   if (fam === 'fire') return fire(1);
   return null;

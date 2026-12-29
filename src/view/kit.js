@@ -2,6 +2,7 @@
    colour and place, merged into one geometry with the colours in its vertices. One merged model is one draw call, and
    with instancing a whole forest of them is one draw call too. Trees, buildings, people and creatures are all built
    with it. Parts with few sides keep cut faces; round parts are smooth. */
+import * as THREE from 'three';
 import { celMat, patch } from './cel.js';
 import { Q } from './quality.js';
 import { edgeOf, edged, hardSides, linesOn } from './edges.js';
@@ -60,13 +61,57 @@ function placeMatrix(p) {
 /* A geometry already turned or moved by hand must be passed through raw() first: the kit keeps the usual shapes (box,
    drum, ball...) ready made by their measures, and would otherwise use the unturned one. */
 const raw = (g) => ((g.parameters = undefined), g);
+// Everything put into any kit while run() runs is moved by fn(positions) once it is in place: a house that leans (folk/odd.js)
+let warp = null;
+// (for a hat on a cat: a cat's head is rounder and has ears on, so what it wears sits up between them)
+const perched = (p) => {
+  for (let i = 0; i < p.length; i += 3) (p[i] *= 0.92), (p[i + 1] += 0.085);
+};
+function warped(fn, run) {
+  warp = fn;
+  try {
+    return run();
+  } finally {
+    warp = null;
+  }
+}
+/* In a town thousands of parts meet, and where two faces lie in exactly one plane the graphics chip cannot tell which is in
+   front: they flicker as one walks. So each part of a town's kits is grown by a hair of its own, up to a centimetre, no two of
+   twenty-one alike and those that follow each other well apart (tools/fighting.py looks for what is left). */
+let nth = 0;
+function hair(g) {
+  const p = g.attributes.position.array,
+    n = g.attributes.normal && g.attributes.normal.array,
+    e = ((nth++ * 5) % 21) * 0.0005;
+  if (!e) return;
+  let top = -Infinity;
+  for (let i = 1; i < p.length; i += 3) top = Math.max(top, p[i]);
+  if (top < 0.4) return; // what lies on the ground is laid in thin layers by hand, and stays so
+  let sheet = !!n;
+  for (let i = 3; sheet && i < n.length; i += 3) sheet = n[i] * n[0] + n[i + 1] * n[1] + n[i + 2] * n[2] > 0.999;
+  for (let k = 0; k < 3; k++) {
+    if (sheet) {
+      // a sheet has no thickness to grow: it is moved the way it faces
+      const l = Math.hypot(n[0], n[1], n[2]) || 1;
+      for (let i = k; i < p.length; i += 3) p[i] += (n[k] / l) * e;
+      continue;
+    }
+    let lo = Infinity,
+      hi = -Infinity;
+    for (let i = k; i < p.length; i += 3) (lo = Math.min(lo, p[i])), (hi = Math.max(hi, p[i]));
+    const half = (hi - lo) / 2,
+      mid = lo + half;
+    if (half > 0.001) for (let i = k; i < p.length; i += 3) p[i] = mid + (p[i] - mid) * (1 + e / half);
+  }
+}
 /* A model being put together. add(geometry, colour, place, opts) puts in one part: opts.flat gives it cut faces,
    opts.shade(y) darkens it by height (for a crown darker underneath), opts.jitter gives each part (each face, if cut) a
    tone of its own, opts.round lights a blob as the ball it stands for, opts.gloss (0 to 1) gives it a drawn highlight, opts.ink: 0
    leaves it without a line round it, opts.edge: 0 without inner lines. build() gives one non-indexed BufferGeometry
    with position, normal, colour, uv and edge. Shapes with more form than these: shape.js. */
-function kit() {
-  const parts = [];
+// apart: for a town's kits (hair, above)
+function kit(apart) {
+  const own = [];
   let anyBone = false,
     anyBend = false,
     anyInk = false;
@@ -101,6 +146,8 @@ function kit() {
         g.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
       }
       g.applyMatrix4(placeMatrix(place));
+      if (warp) warp(g.attributes.position.array);
+      if (apart) hair(g);
       if (opts.flat || !g.attributes.normal) g.computeVertexNormals();
       if (opts.flat) {
         // one normal per face
@@ -197,16 +244,42 @@ function kit() {
       for (const k of Object.keys(g.attributes))
         if (k !== 'position' && k !== 'normal' && k !== 'color' && k !== 'uv' && k !== 'edge' && k !== 'knee')
           g.deleteAttribute(k);
-      parts.push(g);
+      own.push(g);
       return self;
     },
     get empty() {
-      return !parts.length;
+      return !own.length;
     },
     get count() {
-      return parts.length;
+      return own.length;
     },
-    build() {
+    /* The parts sorted by the square of ground they stand on, `size` metres wide (what is longer than that lies by itself):
+       a list of lists, each to be given to build. A kit of fewer than `least` triangles stays whole. */
+    lots(size, least) {
+      let n = 0;
+      for (const g of own) n += g.attributes.position.count / 3;
+      if (n < least) return [own];
+      const by = new Map();
+      for (const g of own) {
+        const p = g.attributes.position.array;
+        let x0 = Infinity,
+          x1 = -Infinity,
+          z0 = Infinity,
+          z1 = -Infinity;
+        for (let i = 0; i < p.length; i += 3) {
+          if (p[i] < x0) x0 = p[i];
+          if (p[i] > x1) x1 = p[i];
+          if (p[i + 2] < z0) z0 = p[i + 2];
+          if (p[i + 2] > z1) z1 = p[i + 2];
+        }
+        const at = (a, c) => Math.floor((a + c) / 2 / size + 0.5),
+          key = Math.max(x1 - x0, z1 - z0) > size ? 'long' : at(x0, x1) + ',' + at(z0, z1);
+        (by.get(key) || by.set(key, []).get(key)).push(g);
+      }
+      return [...by.values()];
+    },
+    build(some) {
+      const parts = some || own;
       let n = 0;
       for (const g of parts) n += g.attributes.position.count;
       const pos = new Float32Array(n * 3),
@@ -358,4 +431,4 @@ function swaying(mat, amount) {
   mat.userData.sway = amount; // for its outline (outline.js), which sways with it
   return patch(mat, 'sway' + amount, (sh) => swayPatch(sh, amount));
 }
-export { P, WIND, edged, gem, kit, kitMat, linesOn, placeMatrix, raw, swayPatch, swaying };
+export { P, WIND, edged, gem, kit, kitMat, linesOn, placeMatrix, raw, swayPatch, swaying, perched, warped };

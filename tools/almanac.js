@@ -1995,6 +1995,50 @@ section('The people of the towns', ['residents'], () => {
   );
 });
 
+section('The peoples of the towns', ['folk'], () => {
+  const F = C.folk,
+    of = (id) => F.cultures.find((c) => c.id === id).ours;
+  line(
+    'Each world has ' +
+      F.perWorld.join(' or ') +
+      ' of these cultures (or one more, where a land would be empty), and gives each of its races one. ' +
+      'The names here are ours; the game never says them. A hybrid race of ' +
+      F.mixes.map((m) => m.map(of).join(' and ')).join(', or of ') +
+      ' has the shapes and habits of one and the surfaces and clothes of the other.',
+  );
+  line();
+  table(
+    ['Culture', 'At home in', 'Can manage in', 'Never in', 'What you see', 'Their one obsession'],
+    F.cultures.map((c) => [c.ours, c.home.join(', '), c.stretch.join(', '), c.no.join(', ') || 'nowhere', c.seen, c.does]),
+  );
+  table(
+    ['Culture', 'What they do together', 'When', 'Join in'],
+    F.cultures.map((c) => [
+      c.ours,
+      c.habit.word,
+      c.habit.hours.map(([a, b]) => a + ' to ' + b).join(', '),
+      c.habit.join.label + ': ' + c.habit.join.note,
+    ]),
+  );
+  line('About one world in ' + Math.round(1 / F.odd) + ' has one town where no such town ought to be:');
+  line();
+  table(
+    ['Culture', 'Land', 'What you find'],
+    F.cultures.flatMap((c) => Object.keys(c.odd).map((l) => [c.ours, l, c.odd[l].seen])),
+  );
+  table(
+    ['Palette', 'Its rule'],
+    F.palettes.map((p) => [p.name, p.rule]),
+  );
+  line(
+    'Days of the count: numbers 1 to ' +
+      F.days.numbers +
+      ', and ' +
+      F.days.names.map((n) => n[0] + ' (' + n[1] + ')').join(', ') +
+      '.',
+  );
+  line();
+});
 section('Themes: Super Feline Mode', ['themes'], () => {
   for (const t of C.themes) {
     const T = (x) => R.themed(x, t.id);

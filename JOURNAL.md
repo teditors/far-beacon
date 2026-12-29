@@ -1,3 +1,495 @@
+# Commission 14
+
+The brief (COMMISSION.md): peoples you can tell apart, in a world worth looking at. Pieces, newest first.
+
+**From Andrew, playing v0.25:** he noticed that you veer off your line when walking blind (`veer` in `src/content/astray.js`), took it for a bug, and loves it. **It stays.**
+
+## Summary
+
+Towns belong to peoples now. You can tell whose a town is from its skyline, what land it stands in from its street, and all of it in four schemes of colour, on a new engine and in a new light.
+
+| Piece | What you see | Switch | Commit |
+| --- | --- | --- | --- |
+| C14.1 | the same picture on Three.js 0.188, now inside the page | none | `4ac0bf3` |
+| C14.2 | Menu, Settings, Run the benchmark; High is not lost quietly | none | `c34e796` |
+| C14.3 | long views, real shade, lamps, mist, night skies (High) | none | `e3e55cd` |
+| C14.4 | two peoples, a thin slice, and the first mixed pair | `peoples` (rules), `folk` (look) | `76fe0c3` |
+| C14.5 | the burghers, whole | the same | `768527e` |
+| C14.6 | the Afronauts, whole, and music on the one | the same | `46b14cc` |
+| C14.7 | the daykeepers, whole; towns drawn more cheaply | the same | `9d69a9c` |
+| C14.8 | six lands in the streets; four impossible towns | the same | `b7d6595` |
+| C14.9 | rooms of their own | the same | `86f8a97` |
+| C14.10 | Super Feline Mode on every people, wayfarers, How to play | the same | `7a4821c` |
+| C14.11 | the naming test and what it changed | the same | `7fe1c92` |
+| C14.12 | no more freeze at every step in a town (after Andrew's first report) | none | `19e6849` |
+| C14.13 | what is behind you is not drawn | none | `e0e62d7` |
+| C14.14 | surfaces no longer flicker | none | `5edeaa6` |
+| C14.15 | lighter towns, less kept in memory | none | `7fd8c90` |
+| C14.16 | no hitch as a town comes into sight | none | the commit after it |
+
+**Measured**, v0.25 and now, drawn in software here. *High can only be measured on the phone: Andrew's first report is in C14.12.*
+
+| | v0.25 | now |
+| --- | --- | --- |
+| A frame in the open, Fallback / Low / Medium | 32.5 / 137.7 / 151.5 ms | 32.1 / 135.1 / 156.7 ms |
+| Triangles there, Low / Medium | 511 / 682 thousand | 609 / 866 thousand |
+| From opening the page to a world on the screen (three tries) | 5.8 to 6.3 s | 5.5 to 6.9 s |
+| The page | 2.8 MB, and Three.js fetched from outside | 2.5 MB (made small), nothing fetched |
+| The bot, 150 worlds, two sets of seeds, `peoples` off and on | 68, 72 wins | 68, 72 wins |
+| The naming test, near and from the skyline alone | | 36 of 36, 12 of 12 |
+
+In the middle of a town Low costs about what the same town costs with `folk` off, and up to a fifth more in the dry, wet, ash and grass lands (C14.7, C14.8).
+
+**The three best.** The town square at eight in the evening, when a whole town comes down on the same beat as the lamps and the music. The mixed pair: a stepped gable with portholes looks like something
+somebody meant. And the burghers in the waste, who have nearly finished sweeping it.
+
+**Still weak.** *Too many Afronauts*: only they live in the cold, and there is much cold. *The furniture is everybody's*: red carved chairs in a ship. The village well is the same everywhere, and so are the beams over
+the gates. The walls of a town take only their stone from the land. The burghers cost the most to draw. From far off a pale daykeepers' town is the hardest to know. The burghers' ruffs and tall hats
+are nearer 1600 than 1500. Shadows do not sway with the trees.
+
+**What commission 15 should change in the frame.**
+1. Another people for the cold first; that alone settles the balance.
+2. Furniture asked for from the skin, as walls are: `chair`, `table`, `bed`, `chest`, `lamp` would do most of it.
+3. The town plan is still one for all. The bones could say how wide a street is, and where the great building stands.
+4. `odd` in the frame is a list of special cases (`lean`, `plain`, `town`); with four more peoples it wants to be parts one can put together.
+5. *Condition* is in the frame and has one value. The ground for it is ready: `fixes.js` and `lands.js` already change a finished town from outside.
+
+---
+
+## C14.16 A town coming into sight no longer stops the picture
+
+**The eleven seconds of the last report**: Andrew had turned the screen off. No fault of the game.
+
+**Andrew's report on C14.15** (High, a clean run, drawn at 1079 x 2242):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | ours | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 50.1 | 217 | 8% | 28.6 | 6.2 | 278 | 2.06M |
+| Forest, morning | 16.7 | 25.0 | 200 | 3% | 29.0 | 6.5 | 262 | 2.29M |
+| Evening, far sight | 16.7 | 16.8 | 33 | 0% | 27.2 | 5.8 | 262 | 2.54M |
+| Storm | 16.7 | 50.1 | 400 | 12% | 22.4 | 5.2 | 234 | 1.55M |
+| Town, day | 16.7 | 41.8 | 233 | 6% | 33.8 | 7.3 | 401 | 2.89M |
+| Town, night | 16.7 | 25.0 | 42 | 0% | 38.2 | 8.7 | 499 | 3.22M |
+| Town, on foot | 16.7 | 16.8 | 158 | 2% | 33.7 | 7.6 | 548 | 3.63M |
+| A room | 16.7 | 16.8 | 25 | 0% | 27.4 | 6.1 | 147 | 764k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 19.3 | 2.0 | 64 | 225k |
+
+Town by day, cost: as it is 41.0, half the points 33.5, shadows not redrawn 34.6, no air 34.3, no finish or air 38.9, sky only 16.1. First scene again 29.3 (was 28.6): no warmth to speak of. Mean cost 28.8 (was 29.8). Heap 712 MB
+(was 1020). First picture 4.2 s (was 2.5 s; runs have ranged from 2.1 to 4.8).
+
+**What it says.** Every scene has the screen's full rate as its middle. The cost of a frame hardly fell with the shared corners (about a millisecond, within what two runs differ by); the memory did. What is left to feel is the hitches: the new lines
+say 217 to 400 ms, the page busy, not our drawing, no new shaders.
+
+**What it was.** Places further off are built a little each frame after the land is on screen, but some of the steps were not little: all the walls of a town joined, outlined, cut up and packed at once (471 ms in the storm's world here; C14.15 had
+made these steps longer), and a town's whole outer wall raised at once (up to 319 ms).
+
+**What was done.** A town's parts are sorted by the square of ground they stand on before they are joined (`lots` in kit.js), and each square is joined, outlined and packed in steps of its own. The outer wall goes up a few lengths at a time. The
+longest step here is now 65 ms, and the whole takes no longer than before.
+
+**Please run the benchmark again** on High: the "Held up in ..." lines should be gone or much shorter.
+
+---
+
+## C14.15 Lighter towns, and less kept in memory
+
+**Andrew's report on C14.14** (High; the first with what is behind you left out):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | ours | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 25.0 | 108.3 | 11335 | 20% | 30.1 | 5.8 | 269 | 2.00M |
+| Forest, morning | 16.7 | 16.8 | 42 | 0% | 24.4 | 5.7 | 238 | 1.88M |
+| Evening, far sight | 16.7 | 16.8 | 33 | 0% | 27.8 | 6.2 | 304 | 2.38M |
+| Storm | 16.7 | 33.4 | 225 | 4% | 26.0 | 5.8 | 238 | 1.58M |
+| Town, day | 16.7 | 41.7 | 117 | 5% | 35.1 | 7.3 | 422 | 2.94M |
+| Town, night | 16.7 | 25.1 | 25 | 0% | 39.2 | 8.1 | 509 | 3.25M |
+| Town, on foot | 16.7 | 16.8 | 67 | 2% | 34.8 | 7.4 | 506 | 3.28M |
+| A room | 16.7 | 16.8 | 17 | 0% | 29.8 | 6.0 | 144 | 699k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 20.8 | 1.9 | 67 | 243k |
+
+Town by day, cost: as it is 36.7, half the points 38.1, shadows not redrawn 36.9, no air 35.3, no finish or air 33.1, sky only 15.5. First scene again: cost 43.0 (was 30.1). Heap 1020 MB.
+
+**What it says.** The town at night runs at the screen's full rate for the first time (16.7, was 25.0), and walking in town is smooth (95% of frames within 16.8, was 50.0). Half the points save nothing, nor do the shadows: the
+cost is in the number of corners and models, not in the painting. And two things are not explained: one stall of **eleven seconds** in the first scene, and that same scene dearer at the end than at the start.
+
+**What was done.**
+
+- *Shared corners* (`share` in weld.js). Every triangle of a town had three corners of its own. Those that are alike in everything are now one, in finished towns, hamlets, ruins, landmarks and furniture. `tools/shared.py` (now in the full check) draws the same moment both ways: no difference. A land with all its far towns takes about 0.75 s more to
+  build here (5.0 to 5.8 s), nearly all of it after the first picture, a little each frame. Frames cost the same here, where there is no graphics card; what it gives a phone the next report will say.
+- *Old places are let go sooner* (`thin` in scene.js). Up to 48 places were kept whatever their size, thirteen whole towns among them. Now those in view stay, and 75 MB of others.
+- The same journey through three worlds holds 457 MB of models here, was 687.
+- *The benchmark tells what a stall was*: a line "Held up in ..." says how much of it was our drawing, how much something else that kept the page busy, whether shaders were made, and whether the page was out of sight.
+
+**Not known**: what the eleven seconds were. (Also seen once here, and not again in 46 starts and 5,300 worlds: a page of the readable build that failed as it opened, "undefined is not iterable".) They could not be brought about here. Less memory may help, if it was the browser tidying up; the new line will say if it happens again.
+
+**Please run the benchmark again** on High, with the phone cool and the game in front throughout.
+
+---
+
+## C14.14 Surfaces that flickered
+
+**Andrew, on C14.12**: "Walking in towns isn't choppy anymore. Some surfaces seem to flicker."
+
+**What it was.** Where two faces of different colours lie in exactly one plane, the graphics chip cannot tell which is in front, and the answer changes as one walks: the underside of the Afronauts' upper decks, the tops of their
+drums, beams let into walls. `tools/fighting.py` counts such faces in a town. Before, over a thousand square metres of them in some towns, most of it hidden between storeys. Each part of a town is now a hair larger or smaller
+than its neighbours (up to a centimetre), so there is always one in front. What lies on the ground was layered by hand and is left alone. What the tool still finds is mostly inside walls and under snow.
+
+**His two reports on C14.12** (High; the second in brackets where it differs by more than a little):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 33.3 | 92 | 2% | 31.8 (29.3) | 228 | 2.41M |
+| Forest, morning | 16.7 | 25.1 | 67 | 1% | 29.4 (31.9) | 244 | 2.91M |
+| Evening, far sight | 16.7 | 16.8 | 42 | 0% | 31.0 | 275 | 2.90M |
+| Storm | 16.7 | 33.4 | 208 | 3% | 31.0 | 252 | 1.98M |
+| Town, day | 16.7 | 33.2 | 150 | 3% | 39.0 (34.5) | 312 | 3.81M |
+| Town, night | 25.0 | 33.3 | 92 | 1% | 42.9 | 383 | 4.42M |
+| Town, on foot | 16.7 | 50.0 | 125 | 5% | 38.2 | 379 | 4.15M |
+| A room | 16.7 | 16.8 | 17 | 0% | 26.4 | 121 | 965k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 18.8 | 64 | 225k |
+
+Page to first picture 2.6 s and 2.1 s; heap 1144 MB. The same thing measured twice differs by up to 4 ms, so a smaller gain than that proves nothing.
+
+**The old page in the phone.** He chose the new build and got the one before: the list of builds was fresh, the game itself came out of the browser's store. The list's links now name the commit, so that this cannot happen
+(`tools/site.sh`; it is `main` that publishes, so only once this is merged).
+
+---
+
+## C14.13 What is behind you is not drawn
+
+**Andrew asked**: "are interiors and obscured NPCs/objects being rendered, maybe?" Yes, though they were not the weight. Counted in the benchmark's town by day, High, of 2.8 million triangles a frame (a mean; the report gives
+the most): people and all other things that move some 40 thousand, rooms seen through doors under 30 thousand, trees 990 thousand, the houses 1.3 million with their lines and shadows. The trees all round were drawn whichever way one looked,
+and a town was one piece: all of it or nothing. A phone held upright sees 37 degrees of the 360.
+
+**What is new.** Trees, rocks and crops are sorted by whether they are in view (`lookFrom`, plants.js), those out of view kept only for the shade they throw into it. A town is cut into squares (`squares`, buildings.js), the far
+woods into slices, and the rooms are left out when behind one. The picture is the same: `tools/unseen.py` draws the same moment with everything and with only what is in view, and compares them point by point; it is now one of the checks.
+
+| The benchmark on High, the most triangles in a frame | before (the phone's report) | now |
+| --- | --- | --- |
+| Open land | 2.40M | 1.13M |
+| Forest | 2.91M | 1.20M |
+| Town by day | 3.81M | 1.71M |
+| Town by night | 4.42M | 3.01M |
+| A room | 737k | 419k |
+
+(The "now" was counted here, on a smaller screen of nearly the same shape.)
+
+*What stands hidden behind a house* is still sent, though not painted: the chip sorts that out by itself. Leaving it out as well would take a rule for what hides what. Whether that is worth it, the next report can say.
+
+**The benchmark says more**: "ours" is the part of a frame's cost that is our own work and not the graphics chip's; and for the town by day it takes the frame apart: with half the points, without new shadows, without the air, without the
+finish, with the sky alone. That says where to cut next.
+
+> **Andrew, please run it once more**, on High. The line that begins "Town, day, cost ms" is the one that matters.
+
+---
+
+## C14.12 No more freeze at every step
+
+**Andrew's first report** (C14.11, Pixel 11 Pro XL, High): "When playing, the town scenes are very slow."
+
+| Scene | middle | 95% | worst | over 34 ms | cost | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 33.4 | 217 | 5% | 31.8 | 228 | 2.40M |
+| Forest, morning | 16.7 | 33.3 | 100 | 2% | 30.1 | 243 | 2.91M |
+| Evening, far sight | 16.7 | 16.8 | 50 | 0% | 29.6 | 271 | 2.89M |
+| Storm | 16.7 | 33.5 | 250 | 4% | 30.4 | 252 | 1.98M |
+| Town, day | 16.7 | 41.8 | 75 | 7% | 36.4 | 313 | 3.81M |
+| Town, night | 25.0 | 33.4 | 108 | 1% | 43.7 | 382 | 4.42M |
+| A room | 16.7 | 16.8 | 17 | 0% | 28.4 | 116 | 737k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 16.7 | 64 | 225k |
+
+Drawn at 1079 x 2242, page to first picture 4.8 s, no warmer at the end (32.8 against 31.8), WebGPU offered, heap 1144 MB.
+
+**What it was.** At every tile you cross, all that can change is put out anew. Among it were the springs of the land, and each spring's ring of stones was *made* anew, seven springs and some 190 ms each time. A tile of the
+land is 28 m, and nobody noticed; a tile of a town is under 4 m, so in a town the game stood still twice a second. It has done so since before v0.25. A spring is now made once and copied: 10 to 15 ms a
+step, here. The benchmark could not see it, as its camera glides and takes no steps; it has a new scene, **Town, on foot**, which does. (Its "screen asks for a frame every" also drew the game meanwhile, and so said
+25 ms; mended.)
+
+---
+
+## C14.11 The naming test, and what it changed
+
+**The test** (`tools/naming.py`): 36 pictures of houses, streets and people and 12 skylines, every people in every palette, in four lands, on Medium, shuffled and numbered. A fresh agent that had never seen
+the game was told in words which three peoples there are and had to say whose each picture is. **Near: 36 of 36. Skylines: 12 of 12** (asked for: 9 in 10 and 8 in 10). The same places turn up for each people, which helps
+a clever guesser a little. It was least sure of the daykeepers: their *people* judged alone, and their skyline when pale.
+
+**What it changed.** The daykeepers' women have a woven panel on the breast and a band down to the hem instead of buttons and a sash, and their hair stands up in two clear loops; more men wear the cloak, some have feathers
+in the topknot, and the European belt is gone. Their windows have poles and a rolled mat, not shining panes. The lamps let into the Afronauts' roads have a rim: by day they looked like stains.
+
+**Left as it is.** The great smoke over every town is a signpost of the rules (it is how you find the first one), so it stays the same for all.
+
+**Also mended.** Tests started side by side could read a half-written build and fall over.
+
+**Pictures** in `docs/look/c14/`, on High: `then-and-now`, one sheet for each people, `culture-by-land`, `culture-by-palette`, `mixed-pair`, `impossible-towns`.
+
+> **Andrew, please run the benchmark on High once more**, in this version: Menu, Settings, **Run the benchmark**, then **Copy the report**. With the Long run too, if the phone can lie still for ten minutes. High is
+> the one thing nobody but you can measure.
+
+---
+
+## C14.10 Cats, wayfarers, and a page in How to play
+
+**What it is.** The peoples reach the last corners. *In Super Feline Mode* every people's houses have ears (on the top step of the gable, on the dome, one on each of the two houses at the top of the great
+stair) and cats sit where a cat would: on a step of the gable, on the rim of the saucer, on the corner of a flat roof. Hats sit up between the ears instead of being sunk in the head, a feather crest too,
+and the cats of the ship wear star glasses over round eyes. *Wayfarers* at their fires are now of one of the world's peoples, dressed like them, and the talk says by what you know them. *How to play* has
+a paragraph on the peoples, and the Almanac says what each does together and when.
+
+**Also mended.** The six old stones round the square of a town that keeps the old lore were drawn as brick posts, and looked like something forgotten by the builders. They are rough stones now, with the
+people's sign cut in. All wayfarers used to have the same face; each has their own now.
+
+**Switches.** `peoples` and `folk`, as before; no new state in the save.
+
+---
+
+## C14.9 Inside: a room belongs to its people too
+
+**What it is.** Walk in at a door and you are still among the same people. *Burghers:* panelling to the elbow in the colour of the door, lozenges in a band under the ceiling, panes set in lead, folded
+shutters, scrubbed boards. *Afronauts:* smooth white, three stripes running round the room and a great ring of them on the floor, portholes, lamps let into the ceiling, a star over each door. *Daykeepers:*
+the foot of the wall in the colour of the house, a line of discs, stepped frets under round poles, windows set deep in stone, a cloth drawn aside in each doorway.
+
+It follows the surface, the palette and the land, like the outside, so a mixed people has the rooms of the parent whose walls it has. Rugs, hangings and curtains are dyed in the town's colours. The
+furniture itself is the same for all, as the brief allows. A house that has stood empty has the colours under years of dust, and no pattern.
+
+**Also mended.** A leg of the ship came down through the ceiling of the room below.
+
+**Weak.** The chairs: heavy, wooden and red, in a ship. Furniture for each people is work for commission 16.
+
+---
+
+## C14.8 The land comes into the town, and four towns that should not be there
+
+**What it is.** Until now a town in the desert and a town in the bog differed by their light. Now you see where you are from the street:
+
+| Land | What it does to a town |
+| --- | --- |
+| Dry | sails of cloth hung across the streets, throwing shade you can walk in; palms; sand between the houses |
+| Wet | plank walks beside the streets, puddles, reeds, porches over the doors, damp up the walls |
+| Cold | snow swept into banks along the streets, icicles, woodpiles, and somebody has made a snowman |
+| Ash | ropes from post to post to hold on to when it blows, a lamp on each post, earth heaped against the walls |
+| Grass | tall streamers that show the wind, tall grass, hay |
+| Green | grass, trees, flowers at the foot of the walls |
+
+Each is built once, and carries the sign of the people who put it up: a parted lozenge, a star in a ring, a day with steps going up to it. A new people only has to say what its sign looks like.
+
+**The colours of the ground are now those of this ground.** In the "Earth" palette the walls and roofs are ochre in the dry country, moss and lime in the wet, slate and dark wood in the cold, straw in the grass
+country, soot and rust in the ash. The Afronauts take no notice, as ever.
+
+**The impossible towns** (about one world in fifty; ask for one with World settings, "A town where it ought not to be"):
+
+- *Burghers on the ice.* Every house leans, each its own way. The town hall is straight. It has been measured.
+- *Burghers in the salt waste.* The sand is swept into heaps, in rows, with a number on each.
+- *Daykeepers on the ice.* The gardens are frozen fast in the canals, and the gardeners pole past on skates.
+- *Afronauts where nobody landed.* No ship: the hall is a green hill with portholes and a tree on it. Over the square hang a painted sun and painted clouds, to show how the weather is done.
+
+A test sees to it that every people has such a land, with words and a look for it.
+
+**Also mended.** The square and its wheel, and the middle of the streets, were laid half a tile off the well.
+
+**What it costs.** On Medium about a twentieth. On Low, towns in the dry and ash country take about a tenth longer to draw than with the peoples off; elsewhere the same.
+
+**Weak.** The wall round a town and the gates take nothing from the land but their stone.
+
+---
+
+## C14.7 The daykeepers, whole: stairs into the sky, and a day for every house
+
+**What it is.** The third people, after Mexica building at its height. Their hall is a stair into the sky: four painted stages, a broad double stair up the front with serpents looking out at its
+foot, two bright houses at the top and a fire between them that is never let out. Ordinary houses are rooms in steps, two rooms with a roof on pillars between them, or a small platform with a stair of its own.
+Flat roofs with stepped teeth, red feet to the walls, rows of discs, cloth for doors. In wet, mild and cold lands a narrow canal runs down each side of the streets, with gardens afloat in basins; where water is
+dear, a painted band instead. The square is the wheel of the twenty days, and you walk on it.
+
+**Their obsession, in play.** Every house has the sign of a day over its door (twenty signs, drawn for this in blocks of seven by seven). When that day comes round, about one house in twenty a day,
+it is hung with flowers, there are petals on the step and food on a cloth, and its people eat outside from noon until two. They are the same days the rules count: read the sign, ask what day it is, and
+you know whose turn it is tomorrow.
+
+**What they wear.** Woven cloth with banded hems, cloaks knotted on one shoulder, collars, discs at the ears, hair wound up or cut straight. Long green feathers are only for the one who counts the
+days. No skulls, no sacrifices, and I took feathers off everyone else after a first look, as they had begun to look like a costume.
+
+**Any shapes under any surface.** All nine pairs of the three peoples now build (`daykeepers*afronauts`: a platform with portholes; `afronauts*daykeepers`: a ship with a fan of feathers for fins), though
+only the one pair is rolled in worlds.
+
+**What it costs.** `tools/townbench.py` is new: a town of each people against the same town with their look off. The first count was bad (Medium drew up to 2.2 million triangles). Now, in milliseconds
+of slow software drawing, standing in the square:
+
+| | off | burghers | Afronauts | daykeepers |
+| --- | --- | --- | --- | --- |
+| Fallback | 35 | 42 | 38 | 38 |
+| Low | 142 | 148 | 138 | 142 |
+| Medium | 154 | 188 | 168 | 173 |
+
+What did it: flat paint has a layer of its own that is drawn once, not again for its outline and its shadow; below High slender things have no shadow; Low has the shapes and bands without the small things.
+
+**Also mended.** Making the same world again with another people showed the old people's town. A house changed its colour with the quality level.
+
+**Please run the benchmark again** when you have a minute (Menu, Settings, Run the benchmark): the peoples are all in now, and High is what I can least judge from here.
+
+**Weak.** The well in the middle is still everybody's, and so are the lone stone pillars in the streets. The burghers are the dearest to draw.
+
+---
+
+## C14.6 The Afronauts, whole: everything on the one
+
+**What it is.** Their streets, their square and their beat. The square is a floor of coloured tiles, lit from under at night, with stacks of speakers at its corners and a mirror ball on a bent mast.
+Three stripes run down each street and open round a star. Beside the houses: egg chairs, dishes that listen to the sky, tall glasses with something warm moving in them, a round little car on fat wheels.
+A walled town has a smooth fence with a line of light, and rockets for gate posts.
+
+**Their obsession, in play.** The town has one beat, ninety-two to the minute, and everything is on it: lamps and lit floors swell on the first beat of each bar, hammers fall on it, feet fall on it as
+people walk, and so does the music, which begins its bars there. At eight in the evening most of the town is in the square, dancing, down together on every beat and arms up on the one. You can step in.
+
+**The music is original**, composed by the game's own composer as before (`strut` in `src/content/music.js`): a bass that leans on the first beat and answers off it, a reed of electricity, a dry
+little set of drums. Each of their towns has its own tune. The day-counters have theirs as well: a clay flute over a log drum.
+
+**Careful with light.** The lamps swell once a bar, less than once in two seconds, by about a third; a check in `tests/pieces.test.js` listens to a minute of it. With reduced motion asked for they do
+not swell at all.
+
+**Weak.** By day the lit tiles of the floor look dull. The well in the middle is still a village well.
+
+---
+
+## C14.5 The burghers, whole: streets, walls, and seven o'clock
+
+**What it is.** The burghers' towns now have streets of their own, not only houses: cobbles with a gutter as straight as a ruler, stalls in two rows that face each other, clipped trees in pairs, brooms on
+a rack by size, a board with the rules, and a tall striped maypole with the guilds' shields. A town with a wall has one with a roofed wooden walk along the top, and timbered gate towers under pointed
+roofs. The hamlets on the land are built by whichever people of this world is most at home there.
+
+**Their obsession, in play.** At seven and at six the clock strikes, every household sends somebody out with a broom, and the street is swept. You can take the other broom.
+
+**The hook under it.** What a people does together is data (`habit` in `src/content/folk.js`) and goes into the people's days (`HABITS`), so the others have theirs too, from now on in the rules: the
+day-counters eat in the street before the houses whose day it is, and the Afronauts dance in the square at eight. Joining in takes a quarter of an hour, can be done once a day in a town, and is worth
+the same with everyone. Keepers of doors never leave them for it, and nobody stands in a doorway: `tests/pieces.test.js` follows them for twenty days.
+
+**The frame.** A culture has a fifth thing now, `town` (`src/view/folk/street.js`): paving, square, things, wall and gate. It goes with the bones, and asks the skin for its walls and roofs: so in a mixed
+town the gate towers wear chrome domes and the brooms are still on their rack.
+
+**Weak.** The stalls and carts are everybody's, in their colours. Nothing yet happens if you leave a mess.
+
+---
+
+## C14.4 The peoples, a thin slice: two of them, told apart from the road
+
+> **Andrew, one more run of the benchmark, please** (High, the first line says C14.4). Its two town scenes are the ones this changes. And if you have the time, walk into two or three towns: can you say
+> whose each one is before you reach the gate?
+
+**What it is.** A town now has a culture, and the frame that makes one (`src/content/folk.js`, `src/rules/folk.js`, `src/view/folk/`): *bones* (shapes), *skin* (surfaces), *body* (clothes and hair)
+and *habits*, in the materials of the *land* it stands in, coloured by a *palette*. Two cultures are drawn so far, small: a few houses, one great building, people of all ages.
+
+- **Burghers.** Narrow gables like stairs, shoulder to shoulder; beams in the walls; upper floors that lean out; window boxes; a hall with a clock that shows the right time. Ruffs, breeches, winged caps.
+- **Afronauts.** Domes on legs, round windows, chrome and stripes; the ship they came in is the town hall, with its fins over the roofs. Star glasses, great hair, flares, tall shoes, capes.
+- **Both at once.** The children of the two (a hybrid race) build with one parent's bones under the other's skin: stepped gables in chrome and rainbows, or a half-timbered ship. Either way round.
+- **The third**, the day-counting people, exists in the rules (names, words, lands) but is not drawn yet: its towns still look as they did in v0.25.
+
+**In play.** Each world has two or three cultures (now and then one more, for a land where the others would not live), and gives each race one. The first time you come into a town you are told who they
+are, by the name they use for themselves; later only a line at the gate, once a day. *Ask about their ways* is new in a talk. The journal keeps every people you have met. The new world screen can
+choose culture, land and palette.
+
+**What changed in worlds.** *New* worlds: a town's race is one the world offers and that would live in that land, so its elder, merchant and people have other names than the same seed gave before
+(`tests/snapshot.json` was rewritten for this, on purpose). If nobody on offer would live in a land, one fixed neighbouring race per culture does. Nothing else moves: over 60 seeds, made with the switch
+on and off, only names differ. *Old* worlds keep their towns, races, names and troubles; their towns get the new look, worked out from the race they had.
+
+**Numbers.** 400 worlds, 2588 towns: 1325 Afronaut, 728 day-counters, 501 burgher, 34 mixed; 15 worlds with an impossible town (1 in 27 here; the chance of trying is 1 in 50 for every world, and
+over 20,000 seeds it is 1 in 51 to 53, so these seeds are lucky). The bot, 150 worlds each of three seed sets, wins 68, 72 and 80 with the peoples and 68, 72 and 80 without, with the same deaths:
+the rules use a town's race for names only.
+
+**Choices.** The great building of a black and white town has the one red door in it. Neon only burns at night. A wide burgher plot is a row of two or three narrow houses. Wide roofs and jetties stay above
+your head, so no street is narrower than before.
+
+**Weak.** *Too many Afronauts*: they alone can live in the cold, and there is much cold. The street things, town walls, hamlets and rooms are still everybody's. Their one beat, the sweeping
+and the freshly painted houses are told and not yet seen.
+
+**Switches:** `peoples` (rules: `NO=peoples` in the playtest) and *Towns built the way their people build* in the look.
+
+---
+
+## C14.3 The new light, on High
+
+> **Andrew, please run the benchmark again**, on High, with this version (its first line says C14.3), and once **Long run** if you have ten minutes and a charger. If the picture is not
+> at 60, the parts below are switched one by one in `src/view/quality.js` under `high`, and the report says which scene is the heavy one.
+
+**What it is.** High is no longer Medium with more of everything: it is lit in its own way.
+
+- **Shadows from your feet to the hills.** Three boxes of shadow, fine near you and coarse far off (`shadows.js`). The hills throw them too, long ones in the evening. The edge is soft
+  by a hand's breadth.
+- **The air** (`air.js`). Shade gathers where things meet; the sun comes through leaves and between houses in beams; mist lies in the low ground at dawn and dusk; the haze toward the sun is
+  the sun's colour; your eyes take a second or two to get used to a dark room or a bright field.
+- **The real land out to the horizon** (`farland.js`). What stands five kilometres off is really there, read off the same noise the regions are cut from: walk to that range and you will come
+  to it. Woods as clumps, towns as roofs with lit windows at night. The mountains are drawn up a little and gathered into ranges, as a painter does.
+- **Lamps and fires give real light** (`lamps.js`), the nearest with shadows. Underground your lantern is held out to one side, so that what comes at you throws a shadow behind it.
+- **Clouds** shade themselves and shine at the edge against the sun, and **their shadows pass over the land** (this on Medium as well).
+- **The night.** The river of stars with its dark rifts, a falling star now and then, and northern lights over the cold lands.
+- **Quiet moments.** Stand still for a while, or meet somebody face to face, and what lies far behind goes soft.
+
+**In play.** Nothing in the rules changes. By day on High you see about four times as far, so a far mountain can be steered by. In storm, fog and at night you see as far as before: that is
+a rule of the game and not of the picture.
+
+**What it costs, drawn in software here** (a stand-in for a weak device; High can only be measured on the phone). Frame time in ms, v0.25 and now:
+
+| Level | v0.25 | now |
+| --- | --- | --- |
+| Fallback | 30.5 | 29.8 |
+| Low (two worlds, measured by turns) | 133, 167 | 133, 167 |
+| Medium | 149 | 155 |
+
+**Choices.** The sun's boxes are redrawn every frame, every second and every sixth. Fire inside a house does not light the street but for the nearest, whose light the walls stop. The painted
+ridges stay on Low and Medium. *Still weak:* shadows do not sway with the trees; the seam where the drawn land ends can be found by somebody who looks for it from a height.
+
+---
+
+## C14.2 A benchmark in the game, and High is held on to
+
+> **Andrew, please run this one** on your phone, on High: Menu, Settings, **Run the benchmark**, wait about a minute, **Copy the report**, paste it to Claude. It measures the
+> picture as it was in v0.25, on the new engine: the number everything after it is compared with.
+
+**What it is.** Eight fixed scenes in fixed worlds (open land, a forest, evening, a storm, a town by day and by night, a room, a dungeon), seen from a camera that always takes the
+same way, and then a report: device, graphics chip, whether the browser offers WebGPU, size of the picture, frame times (middle, 95 in 100, worst), draw calls, triangles, memory, load
+time. "Cost" is a frame waited for until the chip has truly finished it, so it shows how much room is left even when the screen holds the rate at 60. The first scene is flown again
+at the end, to see whether the phone grew warm; **Long run** goes on for ten minutes more. Your own game waits, and nothing of the benchmark's worlds is saved.
+
+**High is not lost quietly.** When 60 frames a second are not held, the picture first gets a little less sharp by itself, in three steps down to 70% along each side, and sharp again
+once there is room. If fewer points do not help, it goes back to sharp. Only when that is not enough does a level go, as before; and then a note says so and stays until it is
+answered: **Keep High** goes back and never lowers it again. `tests/watch.test.js` plays the watch on made-up devices.
+
+**WebGL 2 or WebGPU: WebGL 2.** The same small scene (600 moving boxes with shadows) in both of Three.js 0.188's renderers, here, without a graphics card, so only our own work is measured:
+
+| | `WebGLRenderer` | `WebGPURenderer` (fallen back to WebGL 2) |
+| --- | --- | --- |
+| Our own work a frame | 3.3 ms | 20.1 ms |
+| First frame | 133 ms | 433 ms |
+| Code in the page | 744 KB | 1122 KB |
+
+- *Gain*: compute shaders and cheaper draw calls, where WebGPU is really there. Nothing in this commission's list needs them.
+- *Cost*: the new renderer takes none of our shaders. The cel light rewrites Three's own (13 places), on top of 20 patches and 16 whole shaders, and all of it would be written again in
+  another language.
+- *Certainty*: a phone without WebGPU would fall back to something six times slower than now. The report says whether this phone offers it. The question can be asked again when that is known.
+
+---
+
+## C14.1 A new engine under the same picture
+
+**What it is.** The game drew with a Three.js from 2021 (r128), fetched from another site each time. It now draws with the current one (0.188), which is inside the page, on WebGL 2.
+**In play.** Nothing looks different, on purpose: the new light needs this under it. The page needs nothing from the network any more to start.
+
+**Is it the same picture?** `tools/same.py` (new) freezes the clock and the dice, photographs the 53 scenes of `tools/look.py` in both pages, and subtracts one from the other. The
+v0.25 page against itself gives exactly nought.
+
+| Level | Scenes | Furthest apart, of 255 | Points more than 8 apart, in any scene |
+| --- | --- | --- | --- |
+| Fallback | 52 | 0.9 | none |
+| Low | 53 | 1.1 | none |
+| Medium | 53 | 1.1 | none |
+| High | 53 | 1.1 | none |
+
+48 of the scenes on every level are within a tenth of one step. The furthest apart is always the dungeon: one step of brightness, a matter of rounding, which nobody can see.
+
+Pictures: `docs/look/c14/engine/` (left v0.25, middle now, right the difference, four times as strong).
+
+**Size.** 2315 KB with Three.js inside; v0.25 was 2751 KB and fetched another 600. The build now shrinks the code (`--plain` leaves it readable).
+
+**Choices made.**
+- Colours stay the game's own numbers: Three's newer colour management is off. Light and colour can be done properly where it shows, in our own shaders.
+- Shadows are read with the device's own comparison, so High's fine shadow edge takes four readings instead of sixteen.
+- No switch, as the brief says: v0.25 is there to compare with.
+
+---
+
 # Commission 13
 
 **On merging (v0.25):** Andrew merged all of it. The three switches (`home`, `company`, `stay`) went, with every check of them and the

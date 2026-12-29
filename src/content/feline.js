@@ -21,6 +21,7 @@ import great from './felinegreat.js';
 import perils from './felineperils.js';
 import home from './felinehome.js';
 import stay from './felinestay.js';
+import folk from './felinefolk.js';
 
 export default {
   themes: [
@@ -87,6 +88,7 @@ export default {
         ...perils.exact,
         ...home.exact,
         ...stay.exact,
+        ...folk.exact,
         'Far Beacon': 'Far Red Dot',
         // meetings with creatures (C12): the buttons, what the foe shows, its moods, and what it leaves
         'Back away slowly': 'Leave backwards, as if it was your idea',

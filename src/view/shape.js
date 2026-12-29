@@ -1,6 +1,7 @@
 /* Shapes with form (commission 10): lofts, tubes and sculpted balls for the modelling kit (kit.js), where a box or a
    cone will not do: a coat with folds, a branch, a jaw. All are closed over smoothly (no seam in their light), and as
    fine as the quality asks (fine()). */
+import * as THREE from 'three';
 import { Q } from './quality.js';
 
 // sides round a shape, for this quality: n is what Medium gets

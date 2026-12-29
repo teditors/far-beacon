@@ -10,6 +10,7 @@
      plants.js uses catTree);
    - the sun has whiskers and ears (sunWhiskers).
    Built with the same kit as everything else, in the look's palette where it can be, so the light colours them. */
+import * as THREE from 'three';
 import { P, kit, kitMat, raw } from './kit.js';
 import { loft, sculpt, tube } from './shape.js';
 import { pillar } from './fx.js';
