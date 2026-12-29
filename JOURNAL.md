@@ -51,6 +51,30 @@ are nearer 1600 than 1500. Shadows do not sway with the trees.
 
 ---
 
+## C14.12 No more freeze at every step
+
+**Andrew's first report** (C14.11, Pixel 11 Pro XL, High): "When playing, the town scenes are very slow."
+
+| Scene | middle | 95% | worst | over 34 ms | cost | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 33.4 | 217 | 5% | 31.8 | 228 | 2.40M |
+| Forest, morning | 16.7 | 33.3 | 100 | 2% | 30.1 | 243 | 2.91M |
+| Evening, far sight | 16.7 | 16.8 | 50 | 0% | 29.6 | 271 | 2.89M |
+| Storm | 16.7 | 33.5 | 250 | 4% | 30.4 | 252 | 1.98M |
+| Town, day | 16.7 | 41.8 | 75 | 7% | 36.4 | 313 | 3.81M |
+| Town, night | 25.0 | 33.4 | 108 | 1% | 43.7 | 382 | 4.42M |
+| A room | 16.7 | 16.8 | 17 | 0% | 28.4 | 116 | 737k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 16.7 | 64 | 225k |
+
+Drawn at 1079 x 2242, page to first picture 4.8 s, no warmer at the end (32.8 against 31.8), WebGPU offered, heap 1144 MB.
+
+**What it was.** At every tile you cross, all that can change is put out anew. Among it were the springs of the land, and each spring's ring of stones was *made* anew, seven springs and some 190 ms each time. A tile of the
+land is 28 m, and nobody noticed; a tile of a town is under 4 m, so in a town the game stood still twice a second. It has done so since before v0.25. A spring is now made once and copied: 10 to 15 ms a
+step, here. The benchmark could not see it, as its camera glides and takes no steps; it has a new scene, **Town, on foot**, which does. (Its "screen asks for a frame every" also drew the game meanwhile, and so said
+25 ms; mended.)
+
+---
+
 ## C14.11 The naming test, and what it changed
 
 **The test** (`tools/naming.py`): 36 pictures of houses, streets and people and 12 skylines, every people in every palette, in four lands, on Medium, shuffled and numbered. A fresh agent that had never seen

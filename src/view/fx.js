@@ -143,8 +143,23 @@ function fire(scale, bare) {
   live.push({ kind: 'fire', g, halo, seed: Math.random() * 10 });
   return g;
 }
-// A pool of water, r metres across, murky if foul.
+/* A pool of water, r metres across, murky if foul. All pools of a size are alike, so each is made once and then copied:
+   the springs of the land are put out anew at every step the traveller takes (scene.js, buildDynamic). */
+const POOLS = new Map();
 function water(r, foul) {
+  const key = [r, !!foul, Q.label].join();
+  if (!POOLS.has(key)) {
+    const g = poolModel(r, foul);
+    g.traverse((o) => {
+      if (!o.geometry) return;
+      o.geometry.dispose = () => {};
+      o.geometry.kept = true;
+    });
+    POOLS.set(key, g);
+  }
+  return POOLS.get(key).clone();
+}
+function poolModel(r, foul) {
   // the same water as rivers and the sea (water.js): rippling, mirroring the sky, clear at the rim
   const geo = new THREE.CircleGeometry(r, 28, 0, Math.PI * 2).rotateX(-Math.PI / 2),
     n = geo.attributes.position.count,

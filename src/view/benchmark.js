@@ -13,12 +13,12 @@
      minutes and says how each round did.
    To add a scene: an entry in SCENES. Changing one makes old reports hard to compare, so add rather than change. */
 import * as THREE from 'three';
-import { EYE, P, R, V, el } from './ctx.js';
+import { EYE, P, R, TOWN_TS, V, el } from './ctx.js';
 import { autoQuality, PF } from './perf.js';
 import { Q, SET } from './quality.js';
-import { renderer } from './scene.js';
+import { buildDynamic, renderer } from './scene.js';
 
-const MARK = 'C14.11'; // which state of the picture this measures: change it whenever a milestone changes the picture
+const MARK = 'C14.12'; // which state of the picture this measures: change it whenever a milestone changes the picture
 const at = (h) => h * 60 - 360; // the hour of the day as the rules count it
 /* Where to stand and look: of a ring of spots near the traveller and sixteen ways to look from each, the one with the
    longest clear sight over dry land. */
@@ -63,12 +63,12 @@ const walk = (from, go, turn, pitch) => (t) => {
     d = go * t;
   return { x: from.x - Math.sin(from.yaw) * d, z: from.z - Math.cos(from.yaw) * d, yaw, pitch: pitch || 0 };
 };
-const street = (hour) => () => {
+const street = (hour, go) => () => {
   if (!jump('Towns')) return null;
   V.S.time = at(hour);
   return () => {
     const me = { x: P.x, z: P.z - 30, yaw: -0.2 };
-    return walk(me, 14, 1.2, 0.03);
+    return walk(me, go || 14, 1.2, 0.03);
   };
 };
 const land = (pick, hour, storm) => () => {
@@ -85,6 +85,8 @@ const SCENES = [
   { name: 'Storm', seed: 222, make: land('(1, 1)', 13, true) },
   { name: 'Town, day', seed: 11, make: street(13) },
   { name: 'Town, night', seed: 11, make: street(22) },
+  // on foot: at every tile what can change is put out anew, as when you play (the other scenes only glide by)
+  { name: 'Town, on foot', seed: 11, make: street(13, 28), steps: true },
   {
     name: 'A room',
     seed: 11,
@@ -152,6 +154,7 @@ async function fly(scene, enter, secs, say) {
   await wait(250);
   const dts = [];
   let last = 0,
+    trod = '',
     calls = 0,
     tris = 0;
   const begun = performance.now(),
@@ -166,6 +169,10 @@ async function fly(scene, enter, secs, say) {
     if (p >= 1) break;
     RUN.t = p;
     if (say) say(p);
+    if (scene.steps) {
+      const tile = Math.floor(P.x / TOWN_TS) + ',' + Math.floor(P.z / TOWN_TS);
+      if (tile !== trod) (trod = tile), buildDynamic();
+    }
   }
   // the whole cost of a frame, waited for
   RUN.cost = [];
@@ -236,7 +243,9 @@ async function device() {
 // how often the screen asks for a frame, with nothing to draw
 async function screenRate() {
   const t = [];
+  RUN.idle = true; // (run.js: no picture is drawn meanwhile)
   for (let i = 0; i < 24; i++) t.push(await frame());
+  RUN.idle = false;
   return part(sorted(t.slice(1).map((v, i) => v - t[i])), 0.5);
 }
 

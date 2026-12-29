@@ -578,7 +578,7 @@ const BUILD_BUDGET = 5; // milliseconds a frame for building the land after cros
 const capOf = () => (V.bench ? 1000 : !$('modal').hidden ? 10 : SET.battery ? 30 : 60);
 function loop(now) {
   requestAnimationFrame(loop); // first, so that nothing that goes wrong below can stop the game
-  if (now - last < 1000 / capOf() - 3) return;
+  if (now - last < 1000 / capOf() - 3 || (V.bench && V.bench.idle)) return;
   const dt = Math.min(0.05, (now - last) / 1000);
   frameDt = dt;
   last = now;
