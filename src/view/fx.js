@@ -87,6 +87,8 @@ void main() {
   m.renderOrder = 3;
   return m;
 }
+// every fire that burns now, as groups (lamps.js)
+const burning = () => live.filter((q) => q.kind === 'fire').map((q) => q.g);
 // A campfire: a ring of stones, logs leaned together, embers, the flame and its halo, about a metre across. bare: only
 // the fire itself, for a bowl or a lantern.
 function fire(scale, bare) {
@@ -311,4 +313,4 @@ function updateFx(dt, night, still) {
     f.halo.scale.setScalar(5 + 4 * night);
   }
 }
-export { fire, flame, water, blob, updateFx, pillar };
+export { burning, fire, flame, water, blob, updateFx, pillar };

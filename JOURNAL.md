@@ -4,6 +4,40 @@ The brief (COMMISSION.md): peoples you can tell apart, in a world worth looking 
 
 **From Andrew, playing v0.25:** he noticed that you veer off your line when walking blind (`veer` in `src/content/astray.js`), took it for a bug, and loves it. **It stays.**
 
+## C14.3 The new light, on High
+
+> **Andrew, please run the benchmark again**, on High, with this version (its first line says C14.3), and once **Long run** if you have ten minutes and a charger. If the picture is not
+> at 60, the parts below are switched one by one in `src/view/quality.js` under `HIGH`, and the report says which scene is the heavy one.
+
+**What it is.** High is no longer Medium with more of everything: it is lit in its own way.
+
+- **Shadows from your feet to the hills.** Three boxes of shadow, fine near you and coarse far off (`shadows.js`). The hills throw them too, long ones in the evening. The edge is soft
+  by a hand's breadth.
+- **The air** (`air.js`). Shade gathers where things meet; the sun comes through leaves and between houses in beams; mist lies in the low ground at dawn and dusk; the haze toward the sun is
+  the sun's colour; your eyes take a second or two to get used to a dark room or a bright field.
+- **The real land out to the horizon** (`farland.js`). What stands five kilometres off is really there, read off the same noise the regions are cut from: walk to that range and you will come
+  to it. Woods as clumps, towns as roofs with lit windows at night. The mountains are drawn up a little and gathered into ranges, as a painter does.
+- **Lamps and fires give real light** (`lamps.js`), the nearest with shadows. Underground your lantern is held out to one side, so that what comes at you throws a shadow behind it.
+- **Clouds** shade themselves and shine at the edge against the sun, and **their shadows pass over the land** (this on Medium as well).
+- **The night.** The river of stars with its dark rifts, a falling star now and then, and northern lights over the cold lands.
+- **Quiet moments.** Stand still for a while, or meet somebody face to face, and what lies far behind goes soft.
+
+**In play.** Nothing in the rules changes. By day on High you see about four times as far, so a far mountain can be steered by. In storm, fog and at night you see as far as before: that is
+a rule of the game and not of the picture.
+
+**What it costs, drawn in software here** (a stand-in for a weak device; High can only be measured on the phone). Frame time in ms, v0.25 and now:
+
+| Level | v0.25 | now |
+| --- | --- | --- |
+| Fallback | 30.5 | 29.8 |
+| Low (two worlds, measured by turns) | 133, 167 | 133, 167 |
+| Medium | 149 | 155 |
+
+**Choices.** The sun's boxes are redrawn every frame, every second and every sixth. Fire inside a house does not light the street but for the nearest, whose light the walls stop. The painted
+ridges stay on Low and Medium. *Still weak:* shadows do not sway with the trees; the seam where the drawn land ends can be found by somebody who looks for it from a height.
+
+---
+
 ## C14.2 A benchmark in the game, and High is held on to
 
 > **Andrew, please run this one** on your phone, on High: Menu, Settings, **Run the benchmark**, wait about a minute, **Copy the report**, paste it to Claude. It measures the

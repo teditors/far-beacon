@@ -327,7 +327,28 @@ function* makeTerrainG(s) {
   };
   // the water's surface at a point, where there is water to stand in (else -Infinity)
   const waterAt = water ? (x, z) => (water.mask(x, z) > 0.35 ? water.level(x, z) : -Infinity) : () => -Infinity;
-  return { land, fine, coarse, height, level, tint, masks, roadAt, share, tileRand, etile, tileOf, inside, water, waterAt };
+  // the same small unevenness beyond the drawn land, for what is seen far off (farland.js)
+  const rough = (x, z) => 14 * nBig(x, z) + 5 * nMid(x, z);
+  return {
+    land,
+    fine,
+    coarse,
+    rough,
+    big: nBig,
+    mid: nMid,
+    height,
+    level,
+    tint,
+    masks,
+    roadAt,
+    share,
+    tileRand,
+    etile,
+    tileOf,
+    inside,
+    water,
+    waterAt,
+  };
 }
 
 export { makeTerrain, makeTerrainG, MARGIN, EW, EHALF, CC, NC, N, CELL, SINK, PAD };

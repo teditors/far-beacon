@@ -411,8 +411,13 @@ commission 5 did" (indoors).
 | `edges.js` | how far each point of a model is from its corners, which cel.js draws the inner lines from |
 | `weld.js` | finds the points of a model that stand in the same place; a fast table used by `edges.js` and `outline.js` |
 | `shape.js` | shapes for the kit beyond boxes and cones: lofts, sculpted balls, tubes, soft corners |
-| `skyline.js` | rings of far hills beyond the drawn land |
-| `post.js` | the finish: the glow, the look's grade and wash |
+| `skyline.js` | rings of far hills beyond the drawn land (Low, Medium) |
+| `farland.js` | on High instead: the real land out to 5 km, from `R.landform` (worldgen.js), which reads the lie of the land anywhere without making its region; with woods, towns and their lights |
+| `shadows.js` | the sun's shadows: one box round the traveller, or on High three (`Q.cascades`) from near and fine to far and coarse, each redrawn as often as it needs; hills cast through hidden back faces |
+| `air.js` | High: small pictures made from the depth of the finished one (shade where things meet, beams, mist, the eye growing used to the light), laid over it in post.js |
+| `lamps.js` | High: the nearest lamps and fires light what is round them, the nearest of all with shadows |
+| `clouds.js` | Medium, High: the shadows of clouds, one picture from above that every cel material reads |
+| `post.js` | the finish: the glow, the look's grade and wash; on High the air, and in a quiet moment (`setQuiet`: standing still a while, or face to face) a soft far ground |
 | `gallery.js` | every model alone, for `tools/gallery.py` and the naming test |
 
 A new land (`buildStatic` in `scene.js`) is on screen as soon as the ground and what stands within 130 m of the player are built;

@@ -306,6 +306,7 @@ function* finish(K, st, group) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(K.lamps, 3));
     const pts = new THREE.Points(g, haloMat());
     pts.frustumCulled = false;
+    pts.userData.lamps = true; // they light what is near them (lamps.js)
     group.add(pts);
   }
   return group;

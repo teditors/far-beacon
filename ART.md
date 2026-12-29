@@ -17,7 +17,10 @@ realistic, then detailed.** If a stranger cannot name it at a glance, it is not 
    proportions, then the detail. Check it alone in the gallery, close and small.
 2. **Light falls in steps.** Shade, half, full: three at home, two in other worlds, with an edge one pixel wide at any
    distance. Shadows things cast belong to the same steps: where a shadow falls, the light is simply the shade.
-3. **Shade is a colour, not black.** It has its own hue, from the look: blue, lilac, grey-green. The sun is warm.
+   On High they are soft at the edge by about a hand's breadth, never more: a drawn edge, not a blur.
+3. **Shade is a colour, not black.** It has its own hue, from the look: blue, lilac, grey-green. The sun is warm. Where
+   things meet (under eaves, in corners, at the foot of a tree) the shade gathers, in the same colour; and the sunny
+   ground throws a little of its own colour up under what stands on it.
 4. **Lines are tinted and thin.** The contour is the dark of the thing's own colour, leaning toward the look's `ink`;
    inner lines run only where a shape really turns a corner. Thicker near, thinner far, then gone. **Never** a line
    across a face, a box round a person, a line over everything, or an outline that shimmers.
@@ -27,12 +30,17 @@ realistic, then detailed.** If a stranger cannot name it at a glance, it is not 
 6. **Real builds.** A table has legs and a rail, a chimney stands on its hearth, a roof has eaves, a beast's knees bend
    the right way, a person is seven and a half heads tall. Exaggerate what names it, not everything.
 7. **Distance is colour.** Things fade toward the fog in steps, so ridges stack in bands; far hills carry the bands on
-   to the horizon. Lines and marks go first, then the steps of light, and last the silhouette.
+   to the horizon. On High the far land is the real one, and its mountains are gathered into long ranges, drawn a little
+   taller than they are: never a row of needles. Lines and marks go first, then the steps of light, and last the silhouette.
 8. **Rich, not candy.** The palette, light and fog carry the mood. Saturation a little above life, whites chalky,
    blacks coloured, nothing blown out by day. It is a lonely journey: beautiful, eerie or bleak, never childish.
 9. **Firelight is the bright warm thing at night.** Lamps, windows and fires glow in pools of light with drawn edges. In a
    room the light stands at the fire and wavers a little. Only what gives light glows; sunlit ground never does.
-10. **Playability wins.** A person or a foe stands out from the land in every palette, at every hour.
+10. **The air is part of the picture.** Haze takes the colour of the hour and the sun's own toward the sun; mist lies in the
+   low ground; beams come through leaves and doors. All of it in soft steps, and never so much that the land is lost.
+11. **The night is worth staying up for**: the river of stars with its dark rifts, a star that falls now and then, northern
+   lights in the cold lands. Steps here too; nothing flashes.
+12. **Playability wins.** A person or a foe stands out from the land in every palette, at every hour.
 
 ## Other worlds
 
@@ -107,8 +115,8 @@ All four have the look: steps of light, drawn surfaces and the same models.
 | --- | --- |
 | Fallback (hidden) | two steps of sun and one shade, drawn surfaces, simpler models and a plainer sky; no contours, no cast shadows, no grass, no finish; chosen by itself when frames stay slow |
 | Low | three steps, inner lines, contours on people and creatures, cast shadows, the look's palettes, the finish and grade |
-| Medium | Low, and contours on buildings, furniture, ruins and landmarks, more far hills |
-| High | Medium, a finer picture (2.5 pixels per point), more land, whole trees further off, deeper grass, stones and leaves underfoot, contours on near trees |
+| Medium | Low, and contours on buildings, furniture, ruins and landmarks, more far hills, the shadows of clouds passing over the land |
+| High | Medium, a finer picture (2.5 pixels per point), more land, whole trees further off, deeper grass, stones and leaves underfoot, contours on near trees; and since commission 14 the new light: sun shadows from the foot of the grass to the hills, shade where things meet, beams, mist, lamps and fires that throw light and shadow, shadows of clouds, the real land out to the horizon, eyes that grow used to the dark |
 
 Prefer what costs little per pixel: colour, fog and steps are free; a full-screen pass is one texture read per pixel
 per tap. Measure with `python3 tools/bench.py fallback low medium high rooms`.

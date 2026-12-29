@@ -1,5 +1,7 @@
 /* The 3D scene: lights, models, and the static and moving parts of the world. */
 import * as THREE from 'three';
+import { farLand } from './farland.js';
+import { farCaster, nearCaster, freshShadows, hillShade, initShadows, setShadows } from './shadows.js';
 import { makeRenderer } from './engine.js';
 import { $, FR, G, HALF, P, R, TOWN_TS, TS, V, clamp, setGeometry } from './ctx.js';
 const clampI = (i, n) => (i < 0 ? 0 : i > n ? n : i);
@@ -55,24 +57,8 @@ const hemi = new THREE.HemisphereLight(0xdfe7ee, 0x5a554c, 0.75),
   sun = new THREE.DirectionalLight(0xfff1dc, 0.9),
   lamp = new THREE.PointLight(0xffc477, 0, 45, 1.6);
 scene.add(hemi, sun, lamp, sun.target);
-// Real-time shadows, on High only (C5.10): the sun casts from the places and near trees onto the ground, in a box
-// that follows the player. Everything else keeps its painted shading and blob shadows.
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 700 });
-sun.shadow.bias = -0.0006;
-sun.shadow.normalBias = 0.12;
+initShadows({ sun, lamp, scene, camera, renderer }); // the sun's shadows (shadows.js)
 const shadowsOn = () => !!Q.shadows;
-function setShadows() {
-  const on = shadowsOn();
-  renderer.shadowMap.enabled = on;
-  renderer.shadowMap.type = THREE.PCFShadowMap; // read and cut crisp by cel.js
-  sun.castShadow = on;
-  const px = Q.shadowPx || 2048; // finer on High (C6)
-  if (sun.shadow.mapSize.x !== px) {
-    sun.shadow.mapSize.set(px, px);
-    if (sun.shadow.map) sun.shadow.map.dispose(), (sun.shadow.map = null);
-  }
-}
 scene.fog = new THREE.Fog(0xb9c7d1, 40, 600);
 scene.background = new THREE.Color(0xb9c7d1);
 let staticGroup = null,
@@ -399,6 +385,7 @@ function applyFrame() {
   const sh = V.shift || { x: 0, z: 0 };
   staticGroup.position.set(-FR.x - sh.x, -FR.y, -FR.z - sh.z);
   V.terrain = inTown ? { height: (x, z) => V.base.height(x + FR.x, z + FR.z) - FR.y } : V.base;
+  freshShadows();
 }
 // all: with the far places too, rather than a little later (buildLate)
 function buildStatic(all) {
@@ -430,12 +417,20 @@ function buildStaticInner() {
   let r;
   while (!(r = g.next()).done);
   install(r.value);
-  if (r.value.far.length) late = { gen: farPlacesG(r.value), at: performance.now() };
+  if (r.value.far.length || Q.farland) late = { gen: laterG(r.value), at: performance.now() };
 }
 /* A new land is on screen as soon as what stands near the player is built. The places further off (LATER metres) follow
    over the next few frames, nearest first, so that a new world does not keep anyone waiting. */
 const LATER = 130;
 let late = null;
+function* laterG(land) {
+  if (Q.farland) yield* beyondG(land);
+  yield* farPlacesG(land);
+}
+// what lies beyond the drawn land, to the end of sight (farland.js), on High
+function* beyondG(land) {
+  land.group.add(yield* farLand(V.S, land.base));
+}
 function* farPlacesG(land) {
   for (const make of land.far) {
     const g = yield* make();
@@ -502,7 +497,14 @@ function buildStaticSoon(rx, rz) {
   townsHere();
   applyFrame();
   late = null;
-  pending = { gen: buildLand(V.S, false), busy: 0 };
+  pending = {
+    gen: (function* () {
+      const land = yield* buildLand(V.S, false);
+      if (Q.farland) yield* beyondG(land); // (before the lands are swapped, so the horizon never blinks)
+      return land;
+    })(),
+    busy: 0,
+  };
 }
 // Spend up to `budget` milliseconds on the land being built; swap it in when it is done.
 function stepBuild(budget) {
@@ -1022,14 +1024,20 @@ function* buildLand(S, timed) {
 // The last touches to a finished group: cut faces, inner lines, what throws a shadow and what takes one.
 function dressed(group) {
   withLines(facet(group));
-  if (shadowsOn())
+  if (shadowsOn()) {
+    const hills = [];
     group.traverse((o) => {
       if (!o.isMesh || o.material.transparent || o.material.isMeshBasicMaterial) return;
-      if (o.userData.farGround) return;
+      const land = o.userData.farGround || o.userData.ground;
+      if (o.userData.farGround && !Q.cascades) return;
       o.receiveShadow = true;
-      if (o.userData.ground) return;
-      if (!o.isInstancedMesh || o.userData.near) o.castShadow = true; // not the land's far trees and rocks
+      if (land) return Q.cascades && hills.push(o);
+      if (o.isInstancedMesh && o.userData.near) nearCaster(o);
+      else if (!o.isInstancedMesh) o.castShadow = true;
+      else if (Q.cascades) farCaster(o); // the land's far trees and rocks: only into the widest box
     });
+    for (const o of hills) o.parent.add(hillShade(o));
+  }
   return group;
 }
 // Trees near the player in their full shape, the rest in their far one (plants.js). Called every frame; it does work
@@ -1451,7 +1459,9 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 
+const landGroups = () => [staticGroup, dynGroup];
 export {
+  landGroups,
   indoorView,
   renderer,
   scene,

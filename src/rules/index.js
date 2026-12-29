@@ -115,7 +115,7 @@ import {
   unlock,
 } from './quest.js';
 import { carryCap, stat, waterCap } from './stats.js';
-import { newGame } from './worldgen.js';
+import { landform, newGame } from './worldgen.js';
 
 import { serialize, deserialize } from './save.js';
 import { TALK_MORE, SWITCHES, worldNotes } from './hooks.js';
@@ -608,6 +608,7 @@ const api = {
   byId,
   wrap,
   mapOf,
+  landform,
   ensureAround,
   ensureRegion,
   townDoor,
