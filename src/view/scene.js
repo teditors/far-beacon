@@ -26,7 +26,7 @@ import { seaSheet, waterMesh } from './water.js';
 import { blob, fire, pillar, water } from './fx.js';
 import { PROPS, tent } from './props.js';
 import { addOutline } from './outline.js';
-import { bodyOf, drawPeople } from './residents.js';
+import { bodyOnRoad, bodyOf, drawPeople } from './residents.js';
 import { feastOf } from './folk/feast.js';
 import { skaters } from './folk/skate.js';
 import { LONG, SHADE, SIZE, HIGH, looksOf, matePlace, meetingPlace, printsMesh } from './beasts.js';
@@ -132,9 +132,9 @@ const BUILD = {
   // someone at a small fire in the wilds (only the ashes, once they have gone on)
   wayfarer(S, st) {
     const g = LANDMARKS.wayfarer(S, st),
-      n = st.who ? String(st.who).length : 3;
+      n = [...(st.name || 'who')].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 9973; // each their own, by their name
     if (st.gone) return g;
-    const who = person(0x6a5a40, 0x8a7a5a, n);
+    const who = person(0x6a5a40, 0x8a7a5a, n, null, undefined, bodyOnRoad(st.name));
     who.position.set(1.75, 0, 0.55);
     who.rotation.y = -1.9;
     g.add(who);
@@ -237,10 +237,10 @@ function hearthSmoke(group, map, ts, at) {
   }
 }
 // Things inside that can change: people, stairs, traps, and anything lying on the floor.
-function person(color, hat, seed, outfit, what) {
+function person(color, hat, seed, outfit, what, body) {
   // a jointed person who breathes, looks about and walks (actors.js), each dressed and built their own way
   const g = new THREE.Group();
-  g.add(personActor(color, hat, seed || color, outfit, what, climateOf(R.biomeOf(V.S))));
+  g.add(personActor(color, hat, seed || color, outfit, what, climateOf(R.biomeOf(V.S)), body));
   g.add(blob(0.5));
   return g;
 }

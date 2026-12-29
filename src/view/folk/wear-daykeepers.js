@@ -2,7 +2,7 @@
    broad collars of feathers, discs of gold or stone at the ears, and hair wound up over the brow. The older and the more
    asked for their advice, the longer the feathers. */
 import * as THREE from 'three';
-import { P as PT, raw } from '../kit.js';
+import { P as PT, raw, perched, warped } from '../kit.js';
 import { loft, sculpt, tube } from '../shape.js';
 import { Q } from '../quality.js';
 import { slab } from './cut.js';
@@ -144,7 +144,8 @@ const daykeepers = {
           k.add(raw(PT.cyl(0.017, 0.017, 0.01, 10)).rotateX(Math.PI / 2), L.discs, { x: Math.sin(a) * 0.155, y: 1.37 + 0.02 * Math.abs(i - 2), z: 0.156 * Math.cos(a * 0.8), ry: a }, Object.assign({ ink: 0 }, gold)); // prettier-ignore
         }
     }
-    if (L.cat) return;
+    // on a cat only the great crest, up between its ears
+    if (L.cat) return void (L.crest && warped(perched, () => crest(k, L, T)));
     if (L.discs)
       for (const s of [-1, 1])
         k.add(raw(PT.cyl(0.018, 0.018, 0.012, 12)).rotateZ(Math.PI / 2), L.discs, { x: s * 0.083, y: EYE_Y - 0.036, z: -0.012 }, Object.assign({ gloss: 0.85, ink: 0 }, T.head)); // prettier-ignore
@@ -158,28 +159,29 @@ const daykeepers = {
           q = i < 5 ? 0.019 : 0;
         k.add(PT.ball(i < 5 ? 0.0145 : 0.012, 7, 5), i < 5 ? L.flower : 0xf0c040, { x: 0.1 + (i < 5 ? 0 : 0.008), y: EYE_Y + 0.045 + Math.cos(a) * q, z: 0.022 + Math.sin(a) * q }, Object.assign({ ink: 0 }, T.head)); // prettier-ignore
       }
-    if (L.crest) {
-      // the crest of the one who counts the days: long green feathers over a low crown of gold and short bright ones
-      const n = L.crest;
-      k.add(loft([{ y: 0.03, rx: 0.1, rz: 0.117 }, { y: -0.012, rx: 0.098, rz: 0.115 }], { seg: 20 }), L.discs || 0xd0a040, { y: EYE_Y + 0.07, z: -0.008, rx: -0.06 }, Object.assign({ gloss: 0.7 }, T.head)); // prettier-ignore
-      for (const [row, many, len, w, wide] of [
-        [0, n, 0.46, 0.04, 1.12],
-        [1, 11, 0.17, 0.036, 1.2],
-        [2, 11, 0.105, 0.034, 1.25],
-      ])
-        for (let i = 0; i < (Q.lite && row ? 5 : many); i++) {
-          const a = ((i / ((Q.lite && row ? 5 : many) - 1)) * 2 - 1) * wide,
-            l = len * (row ? 1 : 1 - 0.3 * (a / wide) ** 2);
-          k.add(
-            plume(w * (Q.lite && row ? 2 : 1), l),
-            row === 1 ? L.plumes[0] : row === 2 ? L.trim : i % 2 ? L.long : dk(L.long, 0.82),
-            { x: Math.sin(a) * 0.088, y: EYE_Y + 0.085 + 0.02 * Math.cos(a), z: -0.045 + row * 0.014, rz: -a, rx: -0.2 },
-            Object.assign({ edge: 0 }, T.head),
-          );
-        }
-    }
+    if (L.crest) crest(k, L, T);
   },
 };
+function crest(k, L, T) {
+  // the crest of the one who counts the days: long green feathers over a low crown of gold and short bright ones
+  const n = L.crest;
+  k.add(loft([{ y: 0.03, rx: 0.1, rz: 0.117 }, { y: -0.012, rx: 0.098, rz: 0.115 }], { seg: 20 }), L.discs || 0xd0a040, { y: EYE_Y + 0.07, z: -0.008, rx: -0.06 }, Object.assign({ gloss: 0.7 }, T.head)); // prettier-ignore
+  for (const [row, many, len, w, wide] of [
+    [0, n, 0.46, 0.04, 1.12],
+    [1, 11, 0.17, 0.036, 1.2],
+    [2, 11, 0.105, 0.034, 1.25],
+  ])
+    for (let i = 0; i < (Q.lite && row ? 5 : many); i++) {
+      const a = ((i / ((Q.lite && row ? 5 : many) - 1)) * 2 - 1) * wide,
+        l = len * (row ? 1 : 1 - 0.3 * (a / wide) ** 2);
+      k.add(
+        plume(w * (Q.lite && row ? 2 : 1), l),
+        row === 1 ? L.plumes[0] : row === 2 ? L.trim : i % 2 ? L.long : dk(L.long, 0.82),
+        { x: Math.sin(a) * 0.088, y: EYE_Y + 0.085 + 0.02 * Math.cos(a), z: -0.045 + row * 0.014, rz: -a, rx: -0.2 },
+        Object.assign({ edge: 0 }, T.head),
+      );
+    }
+}
 // hair close to the head all round, t thick, cut to a line across the brow
 function cap(k, L, o, T, t, low) {
   k.add(

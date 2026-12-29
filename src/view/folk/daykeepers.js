@@ -13,6 +13,7 @@ import { flight, stage } from './flight.js';
 import { gable } from './gable.js';
 import { glyph } from './glyph.js';
 import { stick } from './stick.js';
+import { crown, perch } from './cats.js';
 import { mix, tone } from './colour.js';
 
 /* ---------- bones ---------- */
@@ -73,6 +74,8 @@ const bones = {
       garden(B, -side * w * 0.36, -d * 0.2, H0, w * 0.2, d * 0.42);
       top = H0 + 5.7;
       if (r() < 0.6 || kind) B.skin.finial(B, x2, H0 + 5.1, z2, 0.8);
+      crown(B, x2, H0 + 5.2, z2 + d2 * 0.3, w2 * 0.36, 1.1);
+      perch(B, -side * w * 0.3, H0 + 0.35, d * 0.44);
     } else if (shape === 1) {
       // two rooms with a roof on pillars between them, open to the street
       const q = w * 0.29,
@@ -91,6 +94,8 @@ const bones = {
         B.skin.leg(B, { x: -span / 2 + 0.3 + (i * (span - 0.6)) / n, z: d * 0.17, y0: H0, y1: H0 + h, r: 0.17 });
       garden(B, 0, d * 0.34, H0, span * 0.7, 0.9);
       B.skin.finial(B, side * (w / 2 - q / 2), H0 + h + 1, -d * 0.05, 0.85);
+      crown(B, side * (w / 2 - q / 2 - 0.2), H0 + h + 1.1, d * 0.2, q * 0.34, 1.1);
+      perch(B, -side * (w / 2 - q / 2 - 0.2), H0 + h + 0.35, d * 0.28);
       top = H0 + h + 2;
     } else {
       // a small platform: two stages, a stair, and one room with its crest
@@ -101,6 +106,8 @@ const bones = {
       flight(B, { x: 0, w: 1.9, y0: H0, z0: d * 0.46 + 0.35, y1, z1: d * 0.46 - 2 * fr, s: 0.8 });
       top = shrine(B, { x: 0, z: -d * 0.2, y: y1, w: w * 0.42, d: d * 0.36, h: 2.3, crest: 1.7 });
       if (kind || r() < 0.4) B.skin.finial(B, 0, top - 0.6, -d * 0.2, 0.8);
+      crown(B, 0, top - 0.6, -d * 0.2, w * 0.15, 1.2);
+      perch(B, side * w * 0.4, H0 + 0.35, d * 0.44);
     }
     return top;
   },
@@ -131,6 +138,9 @@ const bones = {
       B.C.wall = wall;
       B.skin.finial(B, s * wide * 0.47, top, z1 - 0.7, 1.35);
     }
+    // (an ear on each of the two houses, in Super Feline Mode)
+    crown(B, 0, peak - 0.7, z, wide * 0.26, 2.6);
+    for (const s of [-1, 1]) perch(B, s * w * 0.42, H0 + 0.35, d * 0.44);
     // the fire that is never let out, between the two houses
     B.skin.lamp(B, 0, z1 - 0.8, top);
     B.smoke(0, top + 2.6, z1 - 0.8);

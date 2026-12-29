@@ -406,6 +406,7 @@ the race, so it can be asked of any save.
   name in `SKIN`. That is why two cultures mix without a line written for the pair.
 - `src/view/folk/colour.js`: palette and land to colours (a palette may have `lands`: other colours in each). `fixes.js`: what a land asks of any house. `lands.js`: what it does to the streets and yards.
   `odd.js`: the impossible towns, `ODD['<bones>:<land>']` (a test checks that each one named in the content is there); `skate.js`: the gardeners on the ice.
+- `cats.js`: Super Feline Mode's ears (`crown`) and roof cats (`perch`); the bones say where, and it does nothing otherwise.
 - `inside.js`: rooms, for `view/rooms.js`: `INSIDE[skin]` gives walls, floor, windows, doorways; `dyeOf` the colour of the cloth in them. `wear.js`: clothes, hats, hair.
 - One people's files: `<id>.js` (bones and skin of the houses), `<id>-town.js` (the streets, the square, the things standing about, the wall and gate), `wear-<id>.js` (clothes and hair; the
   first two are in `wear.js`). Shared shapes: `cut.js`, `gable.js`, `flight.js` (stairs), `glyph.js` (the twenty day signs), `stick.js`, `street.js`. What moves or changes with the day is made apart from
@@ -415,6 +416,31 @@ the race, so it can be asked of any save.
   layer down. `python3 tools/townbench.py` measures each people's town against the same town with their look off.
 - A room you can walk into is the building's plain rectangle with its door where the rules put it: bones may do as they like above `H0` (3.3 m) and nothing outside the rectangle below it.
 - `python3 tools/look.py folk:<peoples>:<lands>:<palettes>:<views>` draws a grid of any of them; `a*b` is a mix.
+
+### How to add a culture, step by step
+
+Copy the nearest one and change it a piece at a time: the game runs after every step, because a culture without its shapes gives way to the old look. Give yourself one sentence first: *what do
+you see from a mile away?* If that needs an "and", think again.
+
+1. **The words** (`src/content/folk.js`, a new entry in `cultures`; the comment at the top says what each field is). `id`; `ours` (the game never shows it to a player, apart from the new world screen); `home`, `stretch`
+   and `no`, which between them name each of the six lands once; `odd`, an impossible town for every land in `no` (or, for a people who can live anywhere, for the one where they would be strangest),
+   each with what is `seen` and at least two lines that find nothing odd in it; `names`; `seen`, `known`, `manner`, `greet`, `does`, `arrive`, `talk`; and `habit`, their one obsession: hours, who does it, and how the
+   traveller joins in. The gain from joining is the same for every people. Run `node tests/pieces.test.js`: it says what is missing.
+2. **The bones** (`src/view/folk/<id>.js`, `bones.house(B)` and `bones.great(B)`; both return how high they reach). The ground storey is always `B.mass({ y: 0, w: B.w, h: B.H0, d: B.d, ground: true })`; above `B.H0` do as you like.
+   Ask `B.skin` for every surface and never name a stuff or a colour here: that is what lets another people wear these bones. Three kinds of house or more, chosen with `B.r`. Say where a cat
+   would sit and where the ears go (`perch`, `crown`).
+3. **The skin** (same file, `skin`): answer every name in `SKIN` (`frame.js`). Colours come from `B.C` (the palette) and `B.L` (the land), never written out, or the palettes stop working. `motif` is
+   their sign: it goes on sails, streamers and stones.
+4. **The street** (`src/view/folk/<id>-town.js`, `town`): `paving`, `square`, `things`, `wall`, `gate`. Keep clear of doors and of the middle of the streets: `T.free(x, y)` knows.
+5. **The clothes** (`src/view/folk/wear-<id>.js`): `dress` rolls who wears what, `on` builds it; hats and hair of their own go in `HATS_OF` and `HAIR_OF` in `wear.js`. Men, women, old, young, and the keepers of
+   doors. Cats wear them too: what goes on the head goes through `warped(perched, ...)`.
+6. **The rooms** (`src/view/folk/inside.js`, an entry in `INSIDE`): walls, floor, windows, doorways.
+7. **The impossible town** (`src/view/folk/odd.js`, `'<id>:<land>'`): what they did about it. *Whoever adds a culture adds its impossible lands*; a test checks.
+8. **The habit** needs a pose in `POSES` (`actors.js`) if it is a new one, named in the habit's `pose`.
+9. **Sign it in**: `FOLK` in `frame.js`, `WEAR` in `wear.js`, and, if its children with another people are to be mixed, a pair in `mixes`. In Super Feline Mode their `talk` is said by cats: `src/content/felinefolk.js`.
+10. **Look at it**, small first: `python3 tools/look.py 'folk:<id>,burghers:cold,hot:earth,neon:far,hall,street,person' medium out.jpg`. If you cannot tell people, land and palette apart at the size of a stamp, change the shape and
+    not the detail. Then the other palettes, `<id>*burghers` and `burghers*<id>`, `FELINE=1`, the views `room`, `elder` and `inn`, a `!` after a land for the impossible town, and `low` and `fallback`.
+11. **Weigh it**: `python3 tools/townbench.py`. On Low it should cost what the others do. Then `node tools/almanac.js` and `node tools/check.js`.
 
 ## The look (commission 6)
 
@@ -588,6 +614,7 @@ Players can copy a run out of Menu and paste it into another device.
 | --- | --- |
 | An item base or affix | an entry in content/items.js, a value in content/tuning.js |
 | A thing (a cup, a loom) | an entry in `kinds` in content/things.js (a size if it is furniture), a model in `TRINKETS` in view/trinkets.js or `MODELS` in view/furniture.js, and its name in the rooms or places that hold it |
+| A culture of the living peoples | "How to add a culture, step by step", above |
 | A trait of the lost peoples | an entry in the right list in content/peoples.js, then make the rules read its fields in civOf() |
 | A creature form | an entry in content/creatures.js, and a model in view/creatures.js |
 | A way towns look | an entry (climate, trade or custom) in content/townlooks.js; a new street prop is a function in `PROPS` in view/buildings.js |

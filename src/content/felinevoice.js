@@ -579,6 +579,10 @@ export default {
       'You cannot carry enough kibble to cross in one go, no matter how sad your face. Look for green carpet and milk bowls, rummage in cardboard ruins and cupboards, leave kibble and catnip in stashes from the Toy box screen, and drag your cat bed forward to a cupboard or a ruin. Sit in every box you pass. This is not a rule. It is simply correct.',
     ],
     [
+      'Each world has a few peoples in it, and each builds its towns its own way.*',
+      'Each litter has a few breeds in it, and each builds its colonies its own way: you will soon know whose colony it is from its ears, long before you reach it. Each has its own outfits (undignified), its own rooms, and one thing it cares for more than is quite reasonable, which is the correct amount. Ask them about their ways, and when they are at it, wander in and sit down in the middle. What you know of them is in your Notebook, under your paw.',
+    ],
+    [
       'The ground matters\\..*',
       'The carpet matters. Each patch has its own cat trees, dripping taps and odd ground: some hide you, some give kibble or catnip, some are quick and some are wet (unacceptable). The line under the meters says what is under your paws.',
     ],

@@ -10,8 +10,10 @@
 
    These follow the bones; walls and roofs in them are asked for from the skin, as in a building. */
 import { P } from '../kit.js';
+import { sculpt } from '../shape.js';
 import { face } from '../houseparts.js';
 import { FOLK, start } from './frame.js';
+import { mix } from './colour.js';
 
 const townOf = (st) => st.folk && FOLK[st.folk.parts.bones].town;
 /* T: the town while its streets are made: K, st, r, C, L, B (a B of no building, for the skin), ts, c, W, at(tile) -> metres,
@@ -32,4 +34,26 @@ function pave(T, size, y, col, kit, uv) {
   const o = size < T.W * T.ts ? T.at(T.c) : 0;
   T.K[kit || 'cobble'].add(P.box(size, 0.1, size), col, { x: o, y, z: o }, { uv: uv || 3, jitter: 0.03 });
 }
-export { folkThing, wallBlock, pave, streets, townOf };
+// One of the old stones round the square of a town that keeps the old lore: found, not made; the people's sign is cut in it.
+function loreStone(T, x, z, ry, i) {
+  const put = T.stand(x, z, ry),
+    h = 2.3 + ((i * 7) % 5) * 0.24,
+    c = mix(T.L.stone, '#8a887e', 0.5);
+  put(
+    T.K.stone,
+    sculpt(T.lite ? 9 : 14, T.lite ? 6 : 9, (a, b, d) => {
+      const up = (b + 1) / 2,
+        q = 0.62 - 0.2 * up + 0.05 * Math.sin(a * 5 + i * 2 + b * 3);
+      return [Math.sign(a) * Math.abs(a) ** 0.6 * q + up * up * 0.12 * (i % 2 ? 1 : -1), up ** 0.8 * h, d * (0.36 - 0.1 * up)];
+    }),
+    c,
+    0,
+    -0.1,
+    0,
+    null,
+    { uv: 1.8 },
+  );
+  if (T.lite) return;
+  for (const [g, col] of T.B.skin.motif(T.B, 0.5)) put(T.K.plain, g, mix(col, c, 0.45), 0, h * 0.56, 0.37, { rx: -0.03 }, { edge: 0, ink: 0 }); // prettier-ignore
+}
+export { loreStone, folkThing, wallBlock, pave, streets, townOf };

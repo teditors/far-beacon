@@ -1496,6 +1496,9 @@ function openMenu() {
       text: 'The lost people cut signs over springs and doors, on ruins and on standing stones, and each sign is a word. Nobody will translate them all for you. Look at the carvings, open the Notebook, and guess from where a sign stands and what is drawn beside it. Read a line and you may find water, shelter or something left for you. A shut door of stone opens to whoever presses the pictures its line names, and a guardian has something it fears: if you have copied down what, you can try it in the fight.',
     }),
     el('p', {
+      text: 'Each world has a few peoples in it, and each builds its towns its own way: you will soon know whose town it is from its roofs, long before you reach it. Each has its own clothes, its own rooms, and one thing it cares for more than is quite reasonable. Ask them about their ways, and when they are at it, join in. The land has its say too: look at what they put against the snow, the sun and the wind. What you know of them is in your Notebook.',
+    }),
+    el('p', {
       text: 'Townspeople keep hours. Shops shut in the evening; the inn never does, and you can knock for the elder or the healer. Walk up to anyone awake to talk. Come back, or bring something they like, and they will know you: some can tell you a sign or two, and a friend will find you a bed. What stands in their houses is theirs: the button says who is looking.',
     }),
     el('p', {

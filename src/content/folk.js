@@ -20,6 +20,7 @@
                hears and sees when it begins }; join: { label, go, note, text } to do it with them }. The gain is the same with all
      arrive    said on coming into a town of theirs, once a day: {clock} the time, {day} the day of the count
      talk      what they say when asked about their ways; {good}: what the day is good for
+     known     by what one knows them on the road, far from their towns
      manner    how they are; greet: how they greet you; does: their one obsession, in words
      bones, skin, body, habits   the four parts, which a mixed people takes whole from one parent or the other: the names of
                the modules in view/folk/ and of the entries in `habits` below
@@ -65,6 +66,7 @@ export default {
           a: ['Lind', 'Werk', 'Stolt', 'Hauv', 'Brem', 'Kant', 'Gieb', 'Wohl'],
           b: ['eners', 'haupters', 'ingers', 'walders'],
         },
+        known: 'the starched collar and the very clean boots',
         seen: 'Beams in the walls, gables like stairs, and a clock on the town hall',
         manner: 'They like a thing to be where it belongs.',
         greet: '"Wipe your boots, please," they say, and mean it kindly.',
@@ -118,6 +120,7 @@ export default {
           a: ['Tzal', 'Mecu', 'Olin', 'Xala', 'Tepa', 'Coya', 'Ama'],
           b: ['huani', 'lotec', 'tecah', 'matin'],
         },
+        known: 'the woven cloak and the bright feathers',
         seen: 'Walls that rise in steps, broad stairs, and painted stone looking out toward the days',
         manner: 'They know what day it is, and what that day is good for.',
         greet: 'They ask on what day you were born, and nod slowly at the answer.',
@@ -168,6 +171,7 @@ export default {
           a: ['Velvet', 'Orbit', 'Nova', 'Deep', 'Mirror', 'Star', 'Moon'],
           b: ['landers', 'siders', 'born', 'riders'],
         },
+        known: 'the star-shaped glasses',
         seen: 'Chrome and coloured light, domes on legs, and a ship where the town hall ought to be',
         manner: 'They did not build here. They landed here.',
         greet: '"You are right on time," they say. They say it to everyone.',

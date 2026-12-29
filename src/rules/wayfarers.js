@@ -24,7 +24,7 @@ import { SITE_NAME, dirFrom, siteHere } from './map.js';
 import { mark } from './quest.js';
 import { gainXp } from './progress.js';
 import { waterCap } from './stats.js';
-import { ACTIONS, TALK } from './hooks.js';
+import { ACTIONS, STRANGERS, TALK } from './hooks.js';
 import { deepDoor, deepsOf } from './deeps.js';
 import { skiesOf } from './sky.js';
 import { seaPlacesOf } from './sea.js';
@@ -156,7 +156,11 @@ TALK.push({
         price: 0,
         note: p.water >= o.need.water ? 'they need it' : 'you have too little',
       });
-    return { title: st.name + ', ' + k.name, text: [k.talk], options: opts };
+    return {
+      title: st.name + ', ' + k.name,
+      text: [k.talk, ...STRANGERS.map((f) => f(s, st.name)).filter(Boolean)],
+      options: opts,
+    };
   },
   use(s, opt, arg) {
     const st = atFire(s);

@@ -2011,6 +2011,15 @@ section('The peoples of the towns', ['folk'], () => {
     ['Culture', 'At home in', 'Can manage in', 'Never in', 'What you see', 'Their one obsession'],
     F.cultures.map((c) => [c.ours, c.home.join(', '), c.stretch.join(', '), c.no.join(', ') || 'nowhere', c.seen, c.does]),
   );
+  table(
+    ['Culture', 'What they do together', 'When', 'Join in'],
+    F.cultures.map((c) => [
+      c.ours,
+      c.habit.word,
+      c.habit.hours.map(([a, b]) => a + ' to ' + b).join(', '),
+      c.habit.join.label + ': ' + c.habit.join.note,
+    ]),
+  );
   line('About one world in ' + Math.round(1 / F.odd) + ' has one town where no such town ought to be:');
   line();
   table(

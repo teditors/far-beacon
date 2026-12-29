@@ -8,7 +8,7 @@
    1 short, 2 full, 3 long; hatKind: straw, cap, hood, wrap, helm, beret, fur; build: broad, slim or plain; and bits:
    cloak, scarf, satchel, pack, staff, hammer, quill... Which people wear what: dressOf. */
 import * as THREE from 'three';
-import { P as PT, kit, raw } from './kit.js';
+import { P as PT, kit, perched, raw, warped } from './kit.js';
 import { fine, loft, sculpt, soften, sstep, tube } from './shape.js';
 import { catHead, catTail } from './catkit.js';
 import { Q } from './quality.js';
@@ -1538,7 +1538,9 @@ function personModel(L) {
     if (!L.hatKind || !['hood', 'wrap'].includes(L.hatKind))
       hairOn(k, L.hatKind && L.hairdo === 'curls' ? Object.assign({}, L, { hairdo: 'crop' }) : L, head);
   }
-  if (L.hatKind && HATS[L.hatKind]) HATS[L.hatKind](k, L.hat, L, head);
+  const hat = () => L.hatKind && HATS[L.hatKind] && HATS[L.hatKind](k, L.hat, L, head);
+  if (L.cat && !['hood', 'wrap', 'fur'].includes(L.hatKind)) warped(perched, hat);
+  else hat();
   g = kept(k.build());
   // the head a little larger than life, so the face reads
   const p = g.attributes.position,

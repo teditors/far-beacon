@@ -56,6 +56,11 @@ function bodyOf(town) {
     f = t && R.folkAt(V.S, t);
   return (bodies[town] = f ? { body: f.parts.body, palette: R.byId(R.C.folk.palettes, f.palette) } : null);
 }
+// ...and of someone met on the road
+function bodyOnRoad(name) {
+  const f = lookOn('folk') && R.folkOfStranger(V.S, name);
+  return f ? { body: f.id, palette: R.byId(R.C.folk.palettes, f.palette) } : null;
+}
 function figure(p, w, climate) {
   const kp = KEEP[p.keeper],
     sv = p.keeper && !kp && R.byId(R.C.townLife.services, p.keeper),
@@ -122,4 +127,4 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
   }
   return Math.min(cap, list.length);
 }
-export { bodyOf, figure, drawPeople };
+export { bodyOf, bodyOnRoad, figure, drawPeople };

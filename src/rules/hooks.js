@@ -86,6 +86,8 @@ const TALK_MORE = [];
      { plan(s, town, person, day) => [[from, to, what]...] hours of the day it takes, or nothing     word(what) => 'sweeping'
        where(s, town, person, what, day) => { at: 'door' or 'square', pose } } */
 const HABITS = [];
+// STRANGERS: functions (s, name) => what one can tell of a stranger met on the road by looking at them, or null (folk.js).
+const STRANGERS = [];
 // ABSENT: functions (s, person) => true while one of a town's people is somewhere else, with you (company.js).
 const ABSENT = [];
 // SHELTERS: functions (s) => true if something a piece keeps shelters you where you stand (a hole in the snow: roadlore.js).
@@ -117,6 +119,7 @@ export {
   SKY_WORDS,
   SHELTERS,
   ABSENT,
+  STRANGERS,
   HEARTHS,
   BENCHES,
   GUIDES,

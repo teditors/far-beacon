@@ -6,7 +6,7 @@
    In new worlds a town's race is one of those the world offers, and one whose culture would live in that land (SETTLERS).
    In old ones the race stays, and a culture that would never live there gives way to another of the world's. */
 import { C, byId, on, say, stream } from './core.js';
-import { HABITS, NOTES, SETTLERS, SKETCHERS, SWITCHES, TALK_MORE } from './hooks.js';
+import { HABITS, NOTES, SETTLERS, SKETCHERS, STRANGERS, SWITCHES, TALK_MORE } from './hooks.js';
 import { allTowns, curTown, inTown, regionId, townArea, townById, withTown } from './areas.js';
 import { offerOf } from './roster.js';
 import { ensureBiomes } from './biomegen.js';
@@ -55,7 +55,7 @@ function worldFolk(s) {
       const c = pool.find((q) => fits(q, land));
       if (c) list.push(c.id);
     }
-  if (gen.folk) list.splice(0, list.length, ...String(gen.folk).split('+').filter(culture));
+  if (gen.folk) list.splice(0, list.length, ...String(gen.folk).split(/[+*]/).filter(culture));
   const of = {};
   for (const id of F().cultures.map((c) => c.id)) {
     const q = stream(s.seed, 'folk:' + id),
@@ -316,6 +316,17 @@ TALK_MORE.push({
     return filled(s, h.join.text.replace('{name}', p.name));
   },
 });
+// Someone met on the road is of one of this world's peoples too, and dressed like them.
+function folkOfStranger(s, name) {
+  if (!folkOn(s)) return null;
+  const W = worldFolk(s),
+    id = pickOf(stream(s.seed, 'folk:road:' + name), W.list);
+  return { id, name: W.of[id].name, palette: W.of[id].palette };
+}
+STRANGERS.push((s, name) => {
+  const f = folkOfStranger(s, name);
+  return f && 'One of the ' + f.name + ', by ' + culture(f.id).known + ', and a long way from home.';
+});
 NOTES.push((s) =>
   folkOn(s)
     ? allTowns(s)
@@ -331,6 +342,7 @@ export {
   houseDay,
   folkAt,
   folkOfLand,
+  folkOfStranger,
   folkOn,
   landOf,
   mixOf,

@@ -4,6 +4,20 @@ The brief (COMMISSION.md): peoples you can tell apart, in a world worth looking 
 
 **From Andrew, playing v0.25:** he noticed that you veer off your line when walking blind (`veer` in `src/content/astray.js`), took it for a bug, and loves it. **It stays.**
 
+## C14.10 Cats, wayfarers, and a page in How to play
+
+**What it is.** The peoples reach the last corners. *In Super Feline Mode* every people's houses have ears (on the top step of the gable, on the dome, one on each of the two houses at the top of the great
+stair) and cats sit where a cat would: on a step of the gable, on the rim of the saucer, on the corner of a flat roof. Hats sit up between the ears instead of being sunk in the head, a feather crest too,
+and the cats of the ship wear star glasses over round eyes. *Wayfarers* at their fires are now of one of the world's peoples, dressed like them, and the talk says by what you know them. *How to play* has
+a paragraph on the peoples, and the Almanac says what each does together and when.
+
+**Also mended.** The six old stones round the square of a town that keeps the old lore were drawn as brick posts, and looked like something forgotten by the builders. They are rough stones now, with the
+people's sign cut in. All wayfarers used to have the same face; each has their own now.
+
+**Switches.** `peoples` and `folk`, as before; no new state in the save.
+
+---
+
 ## C14.9 Inside: a room belongs to its people too
 
 **What it is.** Walk in at a door and you are still among the same people. *Burghers:* panelling to the elbow in the colour of the door, lozenges in a band under the ceiling, panes set in lead, folded

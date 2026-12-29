@@ -8,6 +8,7 @@ import { Q } from '../quality.js';
 import { loft, sculpt } from '../shape.js';
 import { bead, hoop, pane, plate, round, slab, starPts } from './cut.js';
 import { stick } from './stick.js';
+import { crown, perch } from './cats.js';
 import { mix } from './colour.js';
 
 /* ---------- bones ---------- */
@@ -86,6 +87,7 @@ const bones = {
       B.skin.dome(B, { y: y + 2.1, rx: w * 0.34, rz: d * 0.34, h: Math.min(w, d) * 0.3 + 0.6, drum: 1.1 });
       top = y + 2.7 + Math.min(w, d) * 0.3;
       B.skin.finial(B, 0, top, 0, 0.9);
+      crown(B, 0, top - 0.75, 0.2, w * 0.17, 1.7);
     } else if (shape === 1) {
       // pods one over another, each smaller
       const q = Math.min(w, d) * 0.34;
@@ -94,6 +96,7 @@ const bones = {
       B.skin.dome(B, { y: y + 6.1, r: q * 0.82, h: q * 0.8, drum: 1.4 });
       top = y + 6.1 + q * 0.8;
       B.skin.finial(B, 0, top, 0, 1.1);
+      crown(B, 0, top - q * 0.3, 0.1, q * 0.45, 1.4);
     } else {
       const long = w >= d,
         L = long ? w : d,
@@ -113,8 +116,10 @@ const bones = {
         });
       }
       B.skin.fin(B, { x: 0, z: 0, ry: long ? 0 : Math.PI / 2, y: y + 0.9, w: L * 0.3, h: 5.4 });
+      crown(B, long ? -L * 0.2 : 0, y + 2.9 + q, long ? 0.2 : -L * 0.2, q * 0.5, 1.4);
       top = y + 6.3;
     }
+    perch(B, rx * 0.5, y + 0.6, rz * 0.62);
     return top;
   },
   great(B) {
@@ -139,6 +144,8 @@ const bones = {
       B.skin.fin(B, { x: s * rx * 0.62, z: -rz * 0.12, ry: s > 0 ? 0 : Math.PI, y: y + 1.4, w: rx * 0.66, h: 15, swept: true });
     B.skin.fin(B, { x: 0, z: -rz * 0.6, ry: Math.PI / 2, y: y + 1.8, w: rz * 0.78, h: 20, swept: true });
     B.skin.finial(B, 0, top, 0, 2.6);
+    crown(B, 0, top - m * 0.13, 0.3, rx * 0.24, 3);
+    for (const s of [-1, 1]) perch(B, s * rx * 0.55, y + 1.4, rz * 0.68);
     return top + 5;
   },
 };

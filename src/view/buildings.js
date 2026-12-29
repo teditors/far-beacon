@@ -34,7 +34,7 @@ import { PROPS, flag, lamp } from './props.js';
 import { pulse } from './folk/beat.js';
 import { drawn, folkBuilding, folkLamp } from './folk/frame.js';
 import { landTown } from './folk/lands.js';
-import { folkThing, streets, townOf, wallBlock } from './folk/street.js';
+import { folkThing, streets, townOf, wallBlock, loreStone } from './folk/street.js';
 
 // small seeded dice for one town
 function dice(seed) {
@@ -1065,6 +1065,10 @@ function* townGroupG(S, townId, map, ts) {
   if (st.stones)
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + 0.3;
+      if (own) {
+        loreStone(town, at(c) + Math.cos(a) * 5 * ts, at(c) + Math.sin(a) * 5 * ts, Math.atan2(-Math.cos(a), -Math.sin(a)), i);
+        continue;
+      }
       K.stone.add(
         P.box(0.9, 2.6 + r() * 1.2, 0.6),
         '#8a887e',
