@@ -4,10 +4,45 @@ The brief (COMMISSION.md): peoples you can tell apart, in a world worth looking 
 
 **From Andrew, playing v0.25:** he noticed that you veer off your line when walking blind (`veer` in `src/content/astray.js`), took it for a bug, and loves it. **It stays.**
 
+## C14.4 The peoples, a thin slice: two of them, told apart from the road
+
+> **Andrew, one more run of the benchmark, please** (High, the first line says C14.4). Its two town scenes are the ones this changes. And if you have the time, walk into two or three towns: can you say
+> whose each one is before you reach the gate?
+
+**What it is.** A town now has a culture, and the frame that makes one (`src/content/folk.js`, `src/rules/folk.js`, `src/view/folk/`): *bones* (shapes), *skin* (surfaces), *body* (clothes and hair)
+and *habits*, in the materials of the *land* it stands in, coloured by a *palette*. Two cultures are drawn so far, small: a few houses, one great building, people of all ages.
+
+- **Burghers.** Narrow gables like stairs, shoulder to shoulder; beams in the walls; upper floors that lean out; window boxes; a hall with a clock that shows the right time. Ruffs, breeches, winged caps.
+- **Afronauts.** Domes on legs, round windows, chrome and stripes; the ship they came in is the town hall, with its fins over the roofs. Star glasses, great hair, flares, tall shoes, capes.
+- **Both at once.** The children of the two (a hybrid race) build with one parent's bones under the other's skin: stepped gables in chrome and rainbows, or a half-timbered ship. Either way round.
+- **The third**, the day-counting people, exists in the rules (names, words, lands) but is not drawn yet: its towns still look as they did in v0.25.
+
+**In play.** Each world has two or three cultures (now and then one more, for a land where the others would not live), and gives each race one. The first time you come into a town you are told who they
+are, by the name they use for themselves; later only a line at the gate, once a day. *Ask about their ways* is new in a talk. The journal keeps every people you have met. The new world screen can
+choose culture, land and palette.
+
+**What changed in worlds.** *New* worlds: a town's race is one the world offers and that would live in that land, so its elder, merchant and people have other names than the same seed gave before
+(`tests/snapshot.json` was rewritten for this, on purpose). If nobody on offer would live in a land, one fixed neighbouring race per culture does. Nothing else moves: over 60 seeds, made with the switch
+on and off, only names differ. *Old* worlds keep their towns, races, names and troubles; their towns get the new look, worked out from the race they had.
+
+**Numbers.** 400 worlds, 2588 towns: 1325 Afronaut, 728 day-counters, 501 burgher, 34 mixed; 15 worlds with an impossible town (1 in 27 here; the chance of trying is 1 in 50 for every world, and
+over 20,000 seeds it is 1 in 51 to 53, so these seeds are lucky). The bot, 150 worlds each of three seed sets, wins 68, 72 and 80 with the peoples and 68, 72 and 80 without, with the same deaths:
+the rules use a town's race for names only.
+
+**Choices.** The great building of a black and white town has the one red door in it. Neon only burns at night. A wide burgher plot is a row of two or three narrow houses. Wide roofs and jetties stay above
+your head, so no street is narrower than before.
+
+**Weak.** *Too many Afronauts*: they alone can live in the cold, and there is much cold. The street things, town walls, hamlets and rooms are still everybody's. Their one beat, the sweeping
+and the freshly painted houses are told and not yet seen.
+
+**Switches:** `peoples` (rules: `NO=peoples` in the playtest) and *Towns built the way their people build* in the look.
+
+---
+
 ## C14.3 The new light, on High
 
 > **Andrew, please run the benchmark again**, on High, with this version (its first line says C14.3), and once **Long run** if you have ten minutes and a charger. If the picture is not
-> at 60, the parts below are switched one by one in `src/view/quality.js` under `HIGH`, and the report says which scene is the heavy one.
+> at 60, the parts below are switched one by one in `src/view/quality.js` under `high`, and the report says which scene is the heavy one.
 
 **What it is.** High is no longer Medium with more of everything: it is lit in its own way.
 

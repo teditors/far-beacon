@@ -168,9 +168,9 @@ function creatureModel(form, color, eye, cut, cat) {
 /* ---------- actors in the scene ---------- */
 // A person, for the view: the colours of their clothes and hat, a seed for all else about them, the outfit if their
 // trade has one, what they are (people.js dressOf) and the climate they dress for.
-function personActor(cloth, hat, seed, outfit, what, climate) {
+function personActor(cloth, hat, seed, outfit, what, climate, folk) {
   const s = Math.abs(seed | 0),
-    { look, r } = dressOf(cloth, hat, s, outfit, what, climate);
+    { look, r } = dressOf(cloth, hat, s, outfit, what, climate, folk);
   if (feline()) look.cat = { fur: furOf(s), eye: eyeOf(s) };
   const mesh = new THREE.Mesh(
     personModel(look),

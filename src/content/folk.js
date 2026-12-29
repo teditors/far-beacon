@@ -1,0 +1,226 @@
+/* The peoples of a world (commission 14): who builds the towns, and how it looks. A people is put together from parts that
+   are rolled apart from one another:
+
+     culture (one, or two mixed) + the land they live in + condition + palette
+
+   Not to be confused with `townCulture` (towns.js: a trade and a custom, how a town behaves), nor with the lost people
+   (peoples.js: civ). The rules are in rules/folk.js, the shapes in view/folk/. ARCHITECTURE.md has "How to add a culture".
+
+   cultures:
+     id        ours; the game never says it. `ours`: what it is, in a word, for Tinker and the new world screen
+     home, stretch, no   lands (ids below) it belongs in, can manage in, and would never choose
+     odd       the impossible town: for lands it would never choose (or, for a people with none, where a town of theirs
+               is stranger still), what they did about it: { land: { seen, says: [...] } }. Every culture must have some;
+               about one world in fifty has one such town
+     names     what they call themselves, one of a and one of b
+     seen      how the game tells of them: what one sees from the road
+     arrive    said on coming into a town of theirs, once a day: {clock} the time, {day} the day of the count
+     talk      what they say when asked about their ways; {good}: what the day is good for
+     manner    how they are; greet: how they greet you; does: their one obsession, in words
+     bones, skin, body, habits   the four parts, which a mixed people takes whole from one parent or the other: the names of
+               the modules in view/folk/ and of the entries in `habits` below
+   mixes: the pairs of cultures whose children (hybrid races) have a mixed culture; other pairs follow one parent
+   palettes: each a rule, not a list: see view/folk/colour.js for what the fields do */
+export default {
+  folk: {
+    perWorld: [2, 3], // cultures in one world: few, so that they are learnt
+    odd: 0.02, // the chance that a world has an impossible town
+    lands: {
+      hot: { name: 'the dry country' },
+      temperate: { name: 'the green country' },
+      wet: { name: 'the wet country' },
+      cold: { name: 'the cold country' },
+      ashen: { name: 'the ash country' },
+      steppe: { name: 'the grass country' },
+    },
+    conditions: [{ id: 'default', w: 1 }], // what has happened to them; nothing, by far the commonest (more in commission 16)
+    cultures: [
+      {
+        id: 'burghers',
+        ours: 'Burghers',
+        home: ['temperate', 'wet'],
+        stretch: ['steppe', 'ashen'],
+        no: ['cold', 'hot'],
+        odd: {
+          cold: {
+            seen: 'The whole neat town is sinking a little into the ice, and there are frozen geraniums in the window boxes.',
+            says: [
+              '"Sinking? The town is not sinking. The street is rising. A letter has been written about it."',
+              '"The geraniums are resting."',
+            ],
+          },
+          hot: {
+            seen: 'Everybody is sweeping. The street is swept, and the waste beyond the gate is swept as far as the first dune.',
+            says: [
+              '"It is nearly done," says everyone you ask, and goes on sweeping.',
+              '"The wind means well. It has no system."',
+            ],
+          },
+        },
+        names: {
+          a: ['Lind', 'Werk', 'Stolt', 'Hauv', 'Brem', 'Kant', 'Gieb', 'Wohl'],
+          b: ['eners', 'haupters', 'ingers', 'walders'],
+        },
+        seen: 'Beams in the walls, gables like stairs, and a clock on the town hall',
+        manner: 'They like a thing to be where it belongs.',
+        greet: '"Wipe your boots, please," they say, and mean it kindly.',
+        does: 'The street is swept twice a day, and the clock is right.',
+        arrive: 'The clock on the hall says {clock}. You feel it is not a matter of opinion.',
+        talk: [
+          '"We had a crooked shutter once. In my grandmother\'s day. We do not talk about it."',
+          '"There is a list for the sweeping. There is a list of the lists. It hangs by the door, straight."',
+          '"You may set your watch by the hall. If you have no watch, you may set your day."',
+          '"The upper floors lean out so that the rain knows where to stop."',
+          '"A thing has a place. If it has no place, we build a cupboard."',
+        ],
+      },
+      {
+        id: 'daykeepers',
+        ours: 'Aztec-inspired',
+        home: ['wet', 'hot'],
+        stretch: ['temperate', 'steppe', 'ashen'],
+        no: ['cold'],
+        odd: {
+          cold: {
+            seen: 'Gardens lie frozen fast in the canals, and gardeners pole between them on skates.',
+            says: [
+              '"The gardens floated once. They will again. Meanwhile one goes faster."',
+              '"Today is {day}. The day has nothing to say about the cold, so neither do we."',
+            ],
+          },
+        },
+        names: {
+          a: ['Tzal', 'Mecu', 'Olin', 'Xala', 'Tepa', 'Coya', 'Ama'],
+          b: ['huani', 'lotec', 'tecah', 'matin'],
+        },
+        seen: 'Walls that rise in steps, broad stairs, and painted stone looking out toward the days',
+        manner: 'They know what day it is, and what that day is good for.',
+        greet: 'They ask on what day you were born, and nod slowly at the answer.',
+        does: 'Every house faces a day of the count, and is freshly painted when its day comes round.',
+        arrive: 'Someone at the gate tells you the day, as others would tell you the time: {day}.',
+        talk: [
+          '"This house looks toward its own day. When that day comes round we paint it, and eat outside."',
+          '"Today is {day}. A good day for {good}. You may do other things. They will go as they go."',
+          '"Twenty names and thirteen numbers. They walk side by side, and it takes them two hundred and sixty days to meet again."',
+          '"The stairs are broad so that nobody has to look at their feet while they think."',
+          '"My cloak took two winters. The birds were asked, and dropped what they could spare."',
+        ],
+      },
+      {
+        id: 'afronauts',
+        ours: 'Afronauts',
+        home: ['cold', 'ashen'],
+        stretch: ['hot', 'steppe', 'wet', 'temperate'],
+        no: [], // the ship brings its own weather
+        odd: {
+          temperate: {
+            seen: 'There is no ship. They have been here for ever, they say, in the mildest country there is, and look up at the clouds with narrowed eyes.',
+            says: [
+              '"Nobody landed here, traveller. We just grew. And that," pointing at the rain, "is a special effect."',
+              '"Very convincing birds. I keep looking for the wires."',
+            ],
+          },
+        },
+        names: {
+          a: ['Velvet', 'Orbit', 'Nova', 'Deep', 'Mirror', 'Star', 'Moon'],
+          b: ['landers', 'siders', 'born', 'riders'],
+        },
+        seen: 'Chrome and coloured light, domes on legs, and a ship where the town hall ought to be',
+        manner: 'They did not build here. They landed here.',
+        greet: '"You are right on time," they say. They say it to everyone.',
+        does: 'Everything happens on the one: the lamps, the hammers and the footsteps keep one slow beat.',
+        arrive: 'The lamps swell and sink together, slowly, and before you know it you are walking in time.',
+        talk: [
+          '"Listen for the first beat and leave the others alone. They will look after themselves."',
+          '"We came down here because the ground was in tune."',
+          '"The glasses? The stars look at us all night. It is only polite."',
+          '"No, she does not fly now. She is parked. There is a difference, and it is attitude."',
+          '"Tall shoes. You get the news a little earlier up here."',
+        ],
+      },
+    ],
+    // the day count of the daykeepers: a number of thirteen and a name of twenty, both moving on each day
+    days: {
+      numbers: 13,
+      // each day's name, its colour, and what it is good for
+      names: [
+        ['Heron', 'fishing'],
+        ['Wind', 'letting go'],
+        ['House', 'mending roofs'],
+        ['Lizard', 'sitting still'],
+        ['Snake', 'going round'],
+        ['Owl', 'listening'],
+        ['Deer', 'setting out'],
+        ['Hare', 'jokes'],
+        ['Water', 'washing'],
+        ['Dog', 'visiting friends'],
+        ['Monkey', 'music'],
+        ['Grass', 'patience'],
+        ['Reed', 'writing things down'],
+        ['Ocelot', 'keeping secrets'],
+        ['Eagle', 'long views'],
+        ['Moth', 'evenings'],
+        ['Turning', 'changing your mind'],
+        ['Flint', 'plain words'],
+        ['Rain', 'planting'],
+        ['Flower', 'giving things away'],
+      ],
+    },
+    // what they are asked in a talk
+    ask: { label: 'Ask about their ways', go: 'Ask', note: 'How they live here, and why.' },
+    mixes: [['burghers', 'afronauts']],
+    palettes: [
+      {
+        id: 'earth',
+        name: 'Earth',
+        rule: 'the colours that come out of the ground hereabouts',
+        wall: ['#e6d6b4', '#d9b98a', '#c98f5e', '#eadfc8'],
+        roof: ['#8a4a32', '#7a5a3a', '#9a5a38'],
+        frame: '#4a3020',
+        trim: '#6e4a2e',
+        door: ['#6a7a4a', '#8a3e2a', '#c0883a', '#4e5e6a'],
+        cloth: ['#a8562e', '#c8923c', '#6e7a48', '#7a4a34', '#d8c49a'],
+        light: '#ffb45a',
+      },
+      {
+        id: 'chalk',
+        name: 'Black and white',
+        rule: 'black and white, and one red thing in each town',
+        wall: ['#f4f2ec', '#e8e6e0', '#f8f6f2'],
+        roof: ['#2c2c32', '#38383e'],
+        frame: '#1e1e24',
+        trim: '#2a2a30',
+        door: ['#26262c', '#f0eee8', '#4a4a50'],
+        cloth: ['#1f1f26', '#f2f0ea', '#8a8a90', '#34343c'],
+        one: '#d8241e', // the one thing of another colour: the door of the great building
+        metal: '#d4d4da',
+        light: '#fff2d8',
+      },
+      {
+        id: 'sunset',
+        name: 'Sunset',
+        rule: 'gold in the west of the town, through rose, to violet in the east',
+        across: ['#ffc65c', '#ff9450', '#f0607a', '#a85aa8', '#5a4c9a'], // walls, from west to east
+        roof: ['#6a3468', '#8a3a5a', '#4a3468'],
+        frame: '#4a2850',
+        trim: '#fbe3c0',
+        door: ['#3a2a5a', '#fff0d0', '#d84a5a'],
+        cloth: ['#ff7a50', '#f8b84a', '#c8507a', '#6a4aa0', '#ffe2b8'],
+        light: '#ff9a6a',
+      },
+      {
+        id: 'neon',
+        name: 'Neon',
+        rule: 'dark by day, and every edge alight at night',
+        wall: ['#2a2c44', '#33304e', '#243a4c', '#3a2c4a'],
+        roof: ['#1c1e32', '#26223c'],
+        frame: '#1a1830',
+        trim: '#ff4fb0',
+        door: ['#12c8e0', '#ff4fb0', '#f8e04a', '#7a5aff'],
+        cloth: ['#ff4fb0', '#12c8e0', '#f8e04a', '#6a4aff', '#2a2c44'],
+        light: '#4af0e0',
+        glows: ['#ff4fb0', '#12e0c8', '#f8e04a', '#8a6aff'], // lines of light along the edges, one colour a house
+      },
+    ],
+  },
+};

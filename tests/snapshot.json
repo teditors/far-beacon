@@ -5,7 +5,7 @@
   "sites": "3f15ce72cd73",
   "quest": "6d1b709600a3",
   "creatures": "844660cbff99",
-  "all": "a679d52b1112"
+  "all": "f57a08a12588"
  },
  "2": {
   "terrain": "749abc1c0d32",
@@ -13,7 +13,7 @@
   "sites": "5493537892e9",
   "quest": "089bfd520a4b",
   "creatures": "3198e62380e9",
-  "all": "f555ab86b9a7"
+  "all": "6dc7eee316d8"
  },
  "3": {
   "terrain": "269cca8439ad",
@@ -21,7 +21,7 @@
   "sites": "4e27f1d09c01",
   "quest": "7e294457c9ad",
   "creatures": "668a3ff77e75",
-  "all": "b4ffb7af88de"
+  "all": "192b13294f6f"
  },
  "42": {
   "terrain": "5213a5f08eae",
@@ -29,7 +29,7 @@
   "sites": "2670635b5aaa",
   "quest": "3d7a6309eb0b",
   "creatures": "773000df4d58",
-  "all": "f8d03f7a61c0"
+  "all": "6b5e8a3bcaf4"
  },
  "1000": {
   "terrain": "a72156d75df9",
@@ -37,6 +37,6 @@
   "sites": "b35cd6206c58",
   "quest": "7c0e37138d37",
   "creatures": "eaf107f9aa19",
-  "all": "0309bdd8541c"
+  "all": "98f9640bad8f"
  }
 }

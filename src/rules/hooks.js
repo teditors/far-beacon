@@ -28,6 +28,9 @@ const TUNERS = [];
 // TOWN_MAKERS: functions (s, t, r) run for each town made after the first (a piece adds towns), with s.town standing
 // for the new town t (see withTown) and r its own random stream, so a piece can give it what the first town gets.
 const TOWN_MAKERS = [];
+// SETTLERS: functions (s, t, set) run as a town's record is made, before anything else is known of it: who lives there
+// (folk.js).
+const SETTLERS = [];
 // WEIGHTS: functions (s) giving more weight the traveller carries (materials, trade goods).
 const WEIGHTS = [];
 // RUMOURS: functions (s, out) that may push rumours onto the list a townsperson picks from; each is a function () giving
@@ -135,6 +138,7 @@ export {
   LOADERS,
   TUNERS,
   TOWN_MAKERS,
+  SETTLERS,
   WEIGHTS,
   RUMOURS,
   ACTIONS,

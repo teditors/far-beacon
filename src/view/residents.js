@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { R, V } from './ctx.js';
 import { creatureActor, personActor, track } from './actors.js';
 import { kit, kitMat, P } from './kit.js';
-import { Q } from './quality.js';
+import { Q, lookOn } from './quality.js';
 import { feline } from './themeflag.js';
 
 const CLOTH = [0x6a6a5a, 0x7a5a3a, 0x4a5a7a, 0x8a6a4a, 0x5a6a4a, 0x8a4a3a, 0x6a5a7a, 0xa08a60];
@@ -34,6 +34,18 @@ function held(what) {
   else m.position.set(-0.27, 0.92, 0.42);
   return m;
 }
+/* How the people of a town dress, for personActor (commission 14): null where they have no culture of their own to show.
+   Kept from one look to the next, as the whole street asks. */
+let bodies = { key: '' };
+function bodyOf(town) {
+  if (!R.folkOn(V.S) || !lookOn('folk')) return null;
+  const key = V.S.seed + JSON.stringify(V.S.gen || 0);
+  if (bodies.key !== key) bodies = { key };
+  if (bodies[town] !== undefined) return bodies[town];
+  const t = R.townById(V.S, town),
+    f = t && R.folkAt(V.S, t);
+  return (bodies[town] = f ? { body: f.parts.body, palette: R.byId(R.C.folk.palettes, f.palette) } : null);
+}
 function figure(p, w, climate) {
   const kp = KEEP[p.keeper],
     sv = p.keeper && !kp && R.byId(R.C.townLife.services, p.keeper),
@@ -46,6 +58,7 @@ function figure(p, w, climate) {
       kp ? kp[2] : null,
       what,
       w.pose === 'lie' ? 'bed' : climate,
+      bodyOf(p.town),
     );
   if (p.age === 'child') m.scale.multiplyScalar(0.6 + (p.seed % 5) * 0.035);
   return m;

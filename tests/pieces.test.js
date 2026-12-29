@@ -18,7 +18,7 @@ const findSeed = (fn, from = 1) => {
   need(
     R.SWITCHES.map(([id]) => id)
       .sort()
-      .join() === 'felineroll',
+      .join() === 'felineroll,peoples',
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
   const all = {
@@ -53,6 +53,81 @@ const findSeed = (fn, from = 1) => {
   s.off = Object.assign({}, all);
   const back = R.deserialize(R.serialize(s)).state;
   need(Object.keys(back.off).join() === 'felineroll', 'a retired switch came back with an old save');
+}
+// The peoples (commission 14): a culture for every race, worked out and never stored; each culture whole, with lands it would
+// never choose and a story for each; towns in lands their people would live in, but for the impossible one.
+{
+  const F = R.C.folk,
+    lands = Object.keys(F.lands);
+  for (const c of F.cultures) {
+    need(Object.keys(c.odd).length, c.id + ' has no impossible land');
+    for (const l of c.no) need(c.odd[l], c.id + ' would never live in ' + l + ', and has no story of doing it');
+    for (const l in c.odd)
+      need(lands.includes(l) && c.odd[l].seen && c.odd[l].says.length > 1, c.id + ': an empty story in ' + l);
+    const all = c.home.concat(c.stretch, c.no);
+    need(all.length === lands.length && new Set(all).size === lands.length, c.id + ' does not say how it is with every land');
+    for (const k of ['seen', 'manner', 'greet', 'does', 'arrive']) need(c[k], c.id + ' has no ' + k);
+    need(c.talk.length > 3 && c.names.a.length > 4 && c.names.b.length > 3, c.id + ' has too little to say');
+    // our own words for them are never the game's
+    const told = JSON.stringify([c.names, c.seen, c.manner, c.greet, c.does, c.arrive, c.talk, c.odd]).toLowerCase();
+    for (const w of ['aztec', 'mexica', 'burgher', 'afronaut', 'german'])
+      need(!told.includes(w), c.id + ' says "' + w + '" in the game');
+  }
+  for (const l of lands)
+    need(
+      F.cultures.some((c) => c.home.includes(l) || c.stretch.includes(l)),
+      'nobody lives in ' + l,
+    );
+  let odd = 0,
+    mixed = 0;
+  for (let i = 1; i <= 80; i++) {
+    const s = R.newGame(i),
+      ts = [s.town].concat(s.towns || []),
+      offered = s.offer.races;
+    for (const t of ts) {
+      const f = R.folkAt(s, t),
+        c = R.byId(F.cultures, f.parts.bones);
+      need(t.odd || !c.no.includes(f.land), 'seed ' + i + ': ' + c.id + ' in ' + f.land + ' for no reason');
+      if (f.mixed) mixed++;
+      if (t.odd) odd++, need(f.odd, 'seed ' + i + ': an impossible town with no story');
+      need(t.elder !== t.merchant, 'seed ' + i + ': one name for two');
+    }
+    need(ts.filter((t) => t.odd).length < 2, 'seed ' + i + ': two impossible towns');
+    const others = new Set(ts.map((t) => t.race).filter((id) => !offered.includes(id)));
+    need(others.size <= 3, 'seed ' + i + ': towns of ' + others.size + ' races this world does not offer');
+    if (i < 12) {
+      // nothing is stored, and an old world has them too, where they were
+      const was = ts.map((t) => R.folkAt(s, t).name).join(),
+        b = R.deserialize(R.serialize(s)).state;
+      need(
+        [b.town]
+          .concat(b.towns || [])
+          .map((t) => R.folkAt(b, t).name)
+          .join() === was,
+        'seed ' + i + ': other people after loading',
+      );
+      const o = R.newGame(i, { peoples: true });
+      need(
+        [o.town]
+          .concat(o.towns || [])
+          .map((t) => t.x + ',' + t.y)
+          .join() === ts.map((t) => t.x + ',' + t.y).join(),
+        'seed ' + i + ': the peoples moved a town',
+      );
+    }
+  }
+  need(odd < 8, odd + ' impossible towns in 80 worlds');
+  const s = R.newGame(3, {}, { folk: 'burghers*afronauts', palette: 'neon', land: 'cold', odd: 0 }),
+    f = R.folkAt(s, s.town);
+  need(
+    f.mixed && f.parts.bones === 'burghers' && f.parts.skin === 'afronauts' && f.palette === 'neon' && f.land === 'cold',
+    'the new world screen is not listened to',
+  );
+  need(R.newGame(3, {}, { folk: 'burghers', land: 'cold', odd: 1 }).town.odd, 'no impossible town when asked for one');
+  // the day count: every day another, and two hundred and sixty of them
+  const days = new Set();
+  for (let d = 0; d < 260; d++) days.add(R.dayCount(s, d).text);
+  need(days.size === 260 && R.dayCount(s, 260).text === R.dayCount(s, 0).text, 'the count of days is ' + days.size);
 }
 // The year: every world has one, and a wide world is 5 x 5.
 {

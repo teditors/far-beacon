@@ -11,7 +11,7 @@ import { P, WIND, kit, kitMat } from './kit.js';
 import { patch } from './cel.js';
 import { addOutline } from './outline.js';
 import { surface } from './paint.js';
-import { Q } from './quality.js';
+import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
 import { feline } from './themeflag.js';
 import { roofCat, roofEars } from './catworld.js';
 import { FURS } from './catkit.js';
@@ -31,6 +31,7 @@ import {
   windowAt,
 } from './houseparts.js';
 import { PROPS, flag, lamp } from './props.js';
+import { drawn, folkBuilding, folkLamp } from './folk/frame.js';
 
 // small seeded dice for one town
 function dice(seed) {
@@ -50,6 +51,8 @@ const hash = (str) => {
   return h | 0;
 };
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+
+LOOK_SWITCHES.push(['folk', 'Towns built the way their people build']);
 
 /* ---------- the style of a town ---------- */
 function climateOf(biome) {
@@ -90,12 +93,54 @@ function styleOf(S, townId, biome) {
   }
   st.banners = st.banners.map((c) => (c === 'god' ? hex(R.godOf(S).color) : c));
   st.biome = biome;
+  // the people who live there, if they have a culture that can be drawn (commission 14): see folk/frame.js
+  if (t && !ra.lost && R.folkOn(S) && lookOn('folk')) {
+    const f = R.folkAt(S, t);
+    if (drawn(f.parts)) (st.folk = f), (st.banners = R.byId(R.C.folk.palettes, f.palette).cloth);
+  }
   return st;
 }
 
 /* ---------- materials shared by every town: flames and lamp halos change with the hour ---------- */
 const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
 GLOW.dispose = () => {};
+const NEON = new THREE.MeshBasicMaterial({ vertexColors: true });
+NEON.dispose = () => {};
+/* The hands of a town's clocks: two boxes a face, turned to the hour on the graphics card, so that a town can be copied
+   and kept as it is (setClocks: each frame, from the game's own time). */
+const HANDS = [0, 1].map(() => {
+  const at = { value: 0 },
+    m = patch(new THREE.MeshBasicMaterial({ color: 0x22222a }), 'hand', (sh) => {
+      sh.uniforms.handAt = at;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float handAt;')
+        .replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\ntransformed.xy = mat2(cos(handAt), sin(handAt), -sin(handAt), cos(handAt)) * transformed.xy;',
+        );
+    });
+  m.dispose = () => {};
+  return { at, m };
+});
+function handsOf(list) {
+  const g = new THREE.Group();
+  for (const { x, y, z, ry, s } of list)
+    [
+      [0.13, 0.52],
+      [0.08, 0.76],
+    ].forEach(([w, l], i) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w * s, l * s, 0.04).translate(0, l * s * 0.42, 0.02 * i), HANDS[i].m);
+      m.position.set(x, y, z);
+      m.rotation.y = ry || 0;
+      g.add(m);
+    });
+  return g;
+}
+// minutes: the time of day, 0 at midnight
+function setClocks(minutes) {
+  HANDS[0].at.value = (-Math.PI * 2 * (minutes % 720)) / 720;
+  HANDS[1].at.value = (-Math.PI * 2 * (minutes % 60)) / 60;
+}
 let HALO = null;
 function haloMat() {
   if (HALO) return HALO;
@@ -129,6 +174,7 @@ function haloMat() {
 function setNight(night) {
   NIGHT.value = night;
   GLOW.color.setScalar(0.72 + 0.28 * night);
+  NEON.color.setScalar(0.32 + 0.68 * night);
   if (HALO) {
     HALO.opacity = night * 0.85;
     HALO.visible = night > 0.05;
@@ -246,6 +292,9 @@ function kits(st) {
     plain: kit(), // flat colour: paint, iron, snow, flowers, fruit
     glass: kit(), // window panes
     glow: kit(), // flames and lanterns
+    chrome: kit(), // polished metal
+    neon: kit(), // edges that are dark by day and alight at night
+    clocks: [], // { x, y, z, ry, s }: clock faces, whose hands show the hour (setClocks)
     cats: kit(), // C9: cats on the roofs, in their own colours
     lamps: [],
     smoke: [],
@@ -291,6 +340,9 @@ function* finish(K, st, group) {
   yield;
   add(K.glass, glassMat());
   add(K.glow, GLOW);
+  add(K.neon, NEON);
+  add(K.chrome, kitMat({ side: THREE.DoubleSide }, { chrome: true }), true);
+  if (K.clocks.length) group.add(handsOf(K.clocks));
   for (const { id, at } of K.signs) {
     // hung out over the street beside the door, to be seen from along it
     const m = signOf(id, 1.15);
@@ -333,6 +385,7 @@ const PETALS = [
    ('n', 's', 'e', 'w'), kind: 'elder', 'inn', 'shop' or a house. */
 function building(K, st, r, b) {
   const { cx, cz, kind, w, d } = b;
+  if (st.folk) return folkBuilding(K, st, r, b);
   if (st.roof === 'dome') return tents(K, st, r, b);
   choose(K, st, r);
   const made = K.wall.cur.split(':')[0], // what its walls are of
@@ -837,6 +890,7 @@ function* townGroupG(S, townId, map, ts) {
     T = map.terrain,
     walled = !!(S.areas[townId] && S.areas[townId].walled),
     c = 18;
+  st.span = size;
   // the ground: streets of packed earth, the plaza paved
   K.ground.add(P.box(size, 0.1, size), st.ground, { y: 0.03 }, { uv: 2.5, jitter: 0.04 });
   K.cobble.add(P.box(13 * ts, 0.1, 13 * ts), st.plinth, { y: 0.06 }, { uv: 3, jitter: 0.03 });
@@ -894,7 +948,8 @@ function* townGroupG(S, townId, map, ts) {
   yield;
   // street lamps along the main streets, and the trade's things beside the houses
   const open = (x, y) => x >= 0 && y >= 0 && x < W && y < W && T[y * W + x] !== R.WALL && !map.sites[y * W + x];
-  const step = Math.max(2, Math.round(5 / Math.max(0.3, st.lanterns)));
+  const step = Math.max(2, Math.round(5 / Math.max(0.3, st.lanterns))),
+    light = (x, z) => (st.folk ? folkLamp(K, st, r, x, z) : lamp(K, st, x, z));
   for (let i = 3; i < W - 3; i += step)
     for (const [x, y] of [
       [c - 2, i],
@@ -902,14 +957,14 @@ function* townGroupG(S, townId, map, ts) {
       [i, c - 2],
       [i, c + 2],
     ])
-      if (open(x, y) && (Math.abs(x - c) > 6 || Math.abs(y - c) > 6)) lamp(K, st, at(x), at(y));
+      if (open(x, y) && (Math.abs(x - c) > 6 || Math.abs(y - c) > 6)) light(at(x), at(y));
   for (const [x, y] of [
     [c - 6, c - 6],
     [c + 6, c - 6],
     [c - 6, c + 6],
     [c + 6, c + 6],
   ])
-    if (open(x, y)) lamp(K, st, at(x), at(y));
+    if (open(x, y)) light(at(x), at(y));
   let placed = 0;
   for (let tries = 0; tries < 300 && placed < (Q.lite ? 0 : 14); tries++) {
     const x = 2 + Math.floor(r() * (W - 4)),
@@ -1058,16 +1113,16 @@ function hamletGroup(S, biome, seed) {
   return now(finish(K, st, group));
 }
 // One building alone, for the gallery: a house (kind null) or an 'elder', 'inn' or 'shop' of a climate, or a trade's house.
-function buildingModel(S, climate, kind, sign) {
-  const st = Object.assign(styleOf(S, null, { id: '', parts: { climate } }), { props: ['barrel'] }),
+function buildingModel(S, climate, kind, sign, folk) {
+  const st = Object.assign(styleOf(S, null, { id: '', parts: { climate } }), { props: ['barrel'], folk }),
     K = kits(st),
-    r = dice(climate.length * 977 + (kind || sign || '').length * 31),
+    r = dice(climate.length * 977 + (kind || sign || '').length * 31 + ((folk && folk.n) || 0) * 7919),
     group = new THREE.Group();
   building(K, st, r, { cx: 0, cz: 0, w: kind ? 10.5 : 7.5, d: 7.5, kind: kind || null, door: 's', sign });
   const it = finish(K, st, group);
   while (!it.next().done);
   return group;
 }
-export { townGroup, townGroupG, hamletGroup, styleOf, setNight, PROPS, climateOf, GLOW, signOf, buildingModel };
+export { townGroup, townGroupG, hamletGroup, styleOf, setNight, setClocks, PROPS, climateOf, GLOW, signOf, buildingModel };
 // for a house put together elsewhere (homestead.js)
 export { corners, dice, finish, kits, now, roof };

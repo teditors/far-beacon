@@ -43,6 +43,12 @@ function settings(set) {
   out.doors = num(set.doors, 0, 1, d.doors);
   out.maxDoors = Math.round(num(set.maxDoors, 1, 3, d.maxDoors));
   out.trouble = typeof set.trouble === 'string' && C.plots && (byId(C.plots.kinds, set.trouble) || {}).main ? set.trouble : '';
+  const F = C.folk,
+    known = (id) => byId(F.cultures, id);
+  out.folk = typeof set.folk === 'string' && set.folk && set.folk.split(/[+*]/).every(known) ? set.folk : '';
+  out.palette = byId(F.palettes, set.palette) ? set.palette : '';
+  out.land = typeof set.land === 'string' && F.lands[set.land] ? set.land : '';
+  out.odd = num(set.odd, -1, 1, d.odd);
   return out;
 }
 // What a world keeps: only the settings that are not the defaults.

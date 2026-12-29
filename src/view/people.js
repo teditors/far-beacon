@@ -12,6 +12,7 @@ import { P as PT, kit, raw } from './kit.js';
 import { fine, loft, sculpt, soften, sstep, tube } from './shape.js';
 import { catHead, catTail } from './catkit.js';
 import { Q } from './quality.js';
+import { HAIR_OF, HATS_OF, WEAR, wear } from './folk/wear.js';
 
 const EYE_Y = 1.638, // how high the eyes are, before the head is made larger
   HEAD = 1.09,
@@ -172,6 +173,7 @@ function hairOn(k, L, o) {
     at = { y: EYE_Y },
     opt = Object.assign({ gloss: 0.12, edge: 0 }, o),
     lock = (n, amp) => (a, y) => 1 + amp * Math.sin(a * n + y * 26);
+  if (HAIR_OF[d]) return HAIR_OF[d](k, L, opt, { shell, hairline }); // a people's own (folk/wear.js)
   const strands = lock(9, 0.13);
   if (d === 'bald') {
     k.add(
@@ -558,6 +560,8 @@ const HATS = {
     );
   },
 };
+
+Object.assign(HATS, HATS_OF);
 
 /* ---------- the body and its clothes ---------- */
 // folds: how a skirt or a cloak hangs in pleats, deeper toward the hem
@@ -1008,6 +1012,13 @@ function torso(k, L, B) {
         {},
         o,
       );
+    return;
+  }
+  if (f === 'suit') {
+    // all of a piece, close to the hip, open at the throat, a broad belt
+    skirt(0.9, 0.168, 0.14, 4, 0.01, cloth, undefined, undefined, 0.002);
+    belt(dk(trim, 0.9), 0.036);
+    throat(L.skin, 0.13);
     return;
   }
   if (f === 'coat') {
@@ -1482,6 +1493,11 @@ function personModel(L) {
   torso(k, L, B);
   limbs(k, L, B);
   extras(k, L, B);
+  if (WEAR[L.wear])
+    WEAR[L.wear].on(k, L, B, {
+      head,
+      held: { bone: 3, pivot: [-B.sh, 1.405, -0.004], bend: { pivot: [-(B.sh + 0.042), 1.135, -0.012], w: () => 1 } },
+    });
   // the neck
   k.add(
     loft(
@@ -1530,6 +1546,16 @@ function personModel(L) {
   for (let i = 0; i < p.count; i++)
     if (b.getX(i) === 5 || b.getX(i) === 13 || b.getX(i) === 8)
       p.setXYZ(i, p.getX(i) * HEAD, NECK[1] + (p.getY(i) - NECK[1]) * HEAD, p.getZ(i) * HEAD);
+  // on platform soles (L.lift) the legs are as much shorter as the foot is higher, so the face stays where it is drawn
+  if (L.lift) {
+    const f = 1 - L.lift / 0.95,
+      kn = g.attributes.knee;
+    for (let i = 0; i < p.count; i++)
+      if (b.getX(i) === 1 || b.getX(i) === 2) {
+        p.setY(i, L.lift + p.getY(i) * f);
+        if (kn) kn.setY(i, L.lift + kn.getY(i) * f);
+      }
+  }
   // forget the oldest when there are very many
   if (MODELS.size > 160) {
     const [k0, old] = MODELS.entries().next().value;
@@ -1627,8 +1653,9 @@ const SKIN = [0xf0c8a4, 0xe0b088, 0xc68d62, 0x9c6843, 0x6e4630, 0xf4d2b4, 0xd29c
   HAIR = [0x2a1e1a, 0x4a3022, 0x7a5230, 0xb8863e, 0x9a4a26, 0x8f8a84, 0xd8d2c8, 0x1c1a20],
   TRIMS = [0xc8a040, 0xe4dac4, 0x9a3a30, 0x3a5a7a, 0x4a6a3e, 0x6a4a78, 0x3a3432];
 /* A person's whole look from what they are: cloth and hat colours as the scene gives them, seed for the rest, and
-   what: their part (elder, inn, shop, trader, a service's id, or folk) and climate, which put them in the right clothes. */
-function dressOf(cloth, hat, seed, outfit, what, climate) {
+   what: their part (elder, inn, shop, trader, a service's id, or folk) and climate, which put them in the right clothes; folk:
+   { body, palette }, if their people has clothes of its own (folk/wear.js). */
+function dressOf(cloth, hat, seed, outfit, what, climate, folk) {
   const s = Math.abs(seed | 0),
     r = (k) => ((Math.imul(s + 1, 2654435761) ^ Math.imul(k + 7, 1597334677)) >>> 8) / 16777216,
     pick = (k, list) => list[Math.floor(r(k) * list.length) % list.length],
@@ -1726,14 +1753,24 @@ function dressOf(cloth, hat, seed, outfit, what, climate) {
   }[what];
   if (L.skin < 0xa08000 && !old) L.hair = pick(5, [0x2a1e1a, 0x1c1a20, 0x3a261c]); // dark skin, dark hair, mostly
   if (set) Object.assign(L, set);
-  if (climate === 'cold' && !L.cat) {
+  if (folk) wear(L, r, what, folk.body, folk.palette);
+  if (climate === 'cold' && !L.cat && L.wear !== 'afronauts') {
     if (!L.hatKind && what !== 'elder') (L.hatKind = 'fur'), (L.hat = 0x6a4a34);
     if (!L.scarf && r(29) < 0.7) L.scarf = pick(30, [0x9a3a30, 0x3a5a7a, 0xc8a040, 0x5a6a4a]);
   }
-  if (climate === 'hot' && !L.hatKind && r(31) < 0.6 && what !== 'elder')
+  if (climate === 'hot' && !L.hatKind && !L.wear && r(31) < 0.6 && what !== 'elder')
     (L.hatKind = 'wrap'), (L.hat = pick(32, [0xe4dac4, 0xc86a3a, 0x3a6a8a]));
   if (climate === 'bed')
-    (L.hatKind = 0), (L.cloak = 0), (L.pack = 0), (L.scrolls = 0), (L.staff = 0), (L.satchel = 0), (L.sword = 0); // asleep: hat off, hands empty
+    (L.hatKind = 0),
+      (L.cloak = 0),
+      (L.pack = 0),
+      (L.scrolls = 0),
+      (L.staff = 0),
+      (L.satchel = 0),
+      (L.sword = 0),
+      (L.broom = 0),
+      (L.starstaff = 0),
+      (L.glasses = undefined); // asleep: hat off, hands empty
   if (L.hatKind && L.hairdo === 'bun') L.hairdo = 'braid';
   return { look: L, r };
 }

@@ -394,6 +394,20 @@ fought in the old way (`kindOf`).
 The view asks `meetView(s)` for the panel, and `view/beasts.js` turns mood and act into a stance (how low, which way it
 leans, whether it shakes), the colour of the eyes, and the prints on the ground (one instanced mesh, none on Fallback).
 
+## The peoples (commission 14)
+
+Who builds a town, and how it looks. Nothing is stored but `town.race` (and `town.odd`, `met`, `metDay`): `folkAt(s, town)` in `src/rules/folk.js` works the rest out from the seed and
+the race, so it can be asked of any save.
+
+- `src/content/folk.js`: cultures (lands, names, words, the impossible towns), palettes, which pairs mix.
+- `src/rules/folk.js`: which cultures a world has, which race has which, `mixOf`; settling a new town (`SETTLERS` hook). The first town is settled by the land the quest will move it to
+  (`firstTownRegion` in `plot.js`).
+- `src/view/folk/frame.js`: a building is the **bones** of one culture calling the **skin** of a culture (maybe another) for every surface. Bones never draw a wall themselves; a skin answers every
+  name in `SKIN`. That is why two cultures mix without a line written for the pair.
+- `src/view/folk/colour.js`: palette and land to colours. `fixes.js`: what everyone does about a land (sails, snowbanks). `wear.js`: clothes, hats, hair.
+- A room you can walk into is the building's plain rectangle with its door where the rules put it: bones may do as they like above `H0` (3.3 m) and nothing outside the rectangle below it.
+- `python3 tools/look.py folk:<peoples>:<lands>:<palettes>:<views>` draws a grid of any of them; `a*b` is a mix.
+
 ## The look (commission 6)
 
 The art direction is in `ART.md`. What a place looks like is content (`content/looks.js`): layers of palette and style

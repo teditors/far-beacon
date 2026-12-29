@@ -169,6 +169,7 @@ import { aloft, canFly, flyDown, flyUp, land, skiesOf, skyOn, takeOff } from './
 import { breathes, enterWater, hasBoat, seaPlacesOf } from './sea.js';
 import { doorsOf, realmName, realmsOf, stepThrough } from './realms.js'; // before the plots: they use the doors
 import { chainOf, route } from './route.js';
+import { clockSays, dayCount, folkAt, folkOn, landOf, mixOf, raceFolk, tellOf, worldFolk } from './folk.js';
 import './kin.js'; // after the sky and the sea: the kin come with them
 import { nearestUnknown } from './wayfarers.js';
 import './deepen.js';
@@ -607,8 +608,17 @@ const api = {
   reveal,
   byId,
   wrap,
-  mapOf,
   landform,
+  clockSays,
+  dayCount,
+  folkAt,
+  folkOn,
+  landOf,
+  mixOf,
+  raceFolk,
+  tellOf,
+  worldFolk,
+  mapOf,
   ensureAround,
   ensureRegion,
   townDoor,

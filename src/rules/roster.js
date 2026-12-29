@@ -45,8 +45,10 @@ if (!C.races.some((r) => r.roster)) {
 const kind = (e) => (e.hybrid ? 'hybrid' : e.exotic ? 'exotic' : 'usual');
 
 /* ---------- the offer ---------- */
-on('worldBorn', (s, d) => {
-  const r = stream(s.seed, 'roster'),
+/* The races and classes a world offers: the same answer whenever it is asked (the towns are settled before the offer is made:
+   folk.js). Gives the dice too, where the first traveller goes on with them. */
+function offerOf(seed, set) {
+  const r = stream(seed, 'roster'),
     W8 = X().offer.weights,
     draw = (list, n) => {
       const pool = list.slice(),
@@ -61,11 +63,11 @@ on('worldBorn', (s, d) => {
     },
     [r0, r1] = X().offer.races,
     [c0, c1] = X().offer.classes;
-  const set = d.set || {},
-    nr = r0 + Math.floor(r() * (r1 - r0 + 1)),
+  set = set || {};
+  const nr = r0 + Math.floor(r() * (r1 - r0 + 1)),
     nc = c0 + Math.floor(r() * (c1 - c0 + 1)),
     may = (e, only) => !e.kin && (!only || only.includes(e.id)); // the new world screen may choose; kin come with their places
-  s.offer = {
+  const offer = {
     races: draw(
       C.races.filter((e) => may(e, set.races)),
       set.nRaces || nr,
@@ -75,6 +77,11 @@ on('worldBorn', (s, d) => {
       set.nClasses || nc,
     ),
   };
+  return Object.assign(offer, { r });
+}
+on('worldBorn', (s, d) => {
+  const { races, classes, r } = offerOf(s.seed, d.set);
+  s.offer = { races, classes };
   // the first traveller is one of this world's own
   const ch = s.char;
   ch.race = s.offer.races[Math.floor(r() * s.offer.races.length)];
@@ -214,4 +221,4 @@ NOTES.push((s) => [
   },
 ]);
 
-export { classMove };
+export { classMove, offerOf };

@@ -1362,6 +1362,15 @@ function openNewWorld() {
     return el('li', { cls: 'item' }, [el('label', { for: 'nw-' + key, text: label }), inp]);
   };
   const troubles = [['', 'Rolled']].concat(R.C.plots.kinds.filter((k) => k.main).map((k) => [k.id, k.name]));
+  const FK = R.C.folk,
+    ours = (id) => R.byId(FK.cultures, id).ours,
+    peoples = [['', 'Rolled']].concat(FK.cultures.map((c) => [c.id, c.ours])).concat(
+      FK.mixes.flatMap(([a, b]) => [
+        [a + '*' + b, 'Mixed: shapes of the ' + ours(a) + ', surfaces of the ' + ours(b)],
+        [b + '*' + a, 'Mixed: shapes of the ' + ours(b) + ', surfaces of the ' + ours(a)],
+      ]),
+    ),
+    lands = [['', 'Rolled']].concat(Object.keys(FK.lands).map((k) => [k, FK.lands[k].name.replace(/^t/, 'T')]));
   const details = el('details', { id: 'nw-more' }, [
     el('summary', { text: 'World settings' }),
     el('p', { cls: 'note', text: 'Leave these alone for an ordinary world. Hold Ctrl (or long-press) to pick several peoples.' }),
@@ -1379,6 +1388,10 @@ function openNewWorld() {
       choose('doors', 'Doors to other worlds', M.doors, cur('doors')),
       choose('maxDoors', 'How many doors', M.maxDoors, cur('maxDoors')),
       choose('trouble', 'The great trouble', troubles, cur('trouble')),
+      choose('folk', 'The peoples of its towns', peoples, cur('folk')),
+      choose('palette', 'Their colours', [['', 'Rolled']].concat(R.C.folk.palettes.map((p) => [p.id, p.name])), cur('palette')),
+      choose('land', 'The land', lands, cur('land')),
+      choose('odd', 'A town where it ought not to be', M.odd, cur('odd')),
     ]),
   ]);
   const felineIn = el('input', { type: 'checkbox', id: 'nw-feline' });

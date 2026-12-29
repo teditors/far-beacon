@@ -1,0 +1,249 @@
+/* The peoples of a world, from content/folk.js (commission 14). Nothing is stored: who a town's people are follows from
+   the world's seed and the town's race (t.race), so old worlds have them too and nothing in them moves.
+     worldFolk(s)      the cultures of this world, each with its own name and palette
+     raceFolk(s, id)   the culture of a race, as four parts { bones, skin, body, habits }; a hybrid's are its parents', mixed
+     folkAt(s, town)   everything about a town's people: parts, palette, land, name, condition, odd (the impossible town)
+   In new worlds a town's race is one of those the world offers, and one whose culture would live in that land (SETTLERS).
+   In old ones the race stays, and a culture that would never live there gives way to another of the world's. */
+import { C, byId, on, say, stream } from './core.js';
+import { NOTES, SETTLERS, SKETCHERS, SWITCHES, TALK_MORE } from './hooks.js';
+import { allTowns, curTown, inTown, regionId, townArea, townById, withTown } from './areas.js';
+import { offerOf } from './roster.js';
+import { ensureBiomes } from './biomegen.js';
+import { firstTownRegion } from './plot.js';
+
+const F = () => C.folk;
+const culture = (id) => byId(F().cultures, id);
+const pickOf = (r, a) => a[Math.floor(r() * a.length) % a.length];
+const PARTS = ['bones', 'skin', 'body', 'habits'];
+
+// the climate of a biome, which is its land (townlooks.js has those of the hand-made biomes)
+function landOf(biomeId) {
+  const b = byId(C.biomes, biomeId);
+  return (b && b.parts && b.parts.climate) || C.townLooks.biomeClimate[biomeId] || 'temperate';
+}
+const townLand = (s, t) => {
+  const rec = s.areas[townArea(s, t)];
+  return landOf((rec && rec.biome) || s.biome);
+};
+// the biome of a region that may not have been built yet
+function biomeAt(s, id) {
+  const { cols, rows, sketch } = s.world;
+  for (let cy = 0; cy < rows; cy++)
+    for (let cx = 0; cx < cols; cx++) if (regionId(s, cx, cy) === id) return sketch[cy * cols + cx].biome;
+  return s.biome;
+}
+const fits = (c, land) => (c.home.includes(land) ? 2 : c.no.includes(land) ? 0 : 1);
+
+/* ---------- the peoples of one world ---------- */
+let kept = { key: null };
+function worldFolk(s) {
+  const gen = s.gen || {},
+    key = s.seed + '|' + (gen.folk || '') + '|' + (gen.palette || '') + '|' + F().cultures.length;
+  if (kept.key === key) return kept;
+  const r = stream(s.seed, 'folk'),
+    pool = F().cultures.slice(),
+    [lo, hi] = F().perWorld,
+    want = Math.min(pool.length, lo + Math.floor(r() * (hi - lo + 1))),
+    list = [];
+  while (list.length < want) list.push(pool.splice(Math.floor(r() * pool.length), 1)[0].id);
+  // some people for every land: the last comers give way to one who can live where the others will not
+  for (const land in F().lands)
+    if (!list.some((id) => fits(culture(id), land))) {
+      const c = pool.find((q) => fits(q, land));
+      if (c) list.push(c.id);
+    }
+  if (gen.folk) list.splice(0, list.length, ...String(gen.folk).split('+').filter(culture));
+  const of = {};
+  for (const id of F().cultures.map((c) => c.id)) {
+    const q = stream(s.seed, 'folk:' + id),
+      n = culture(id).names;
+    of[id] = {
+      id,
+      name: pickOf(q, n.a) + pickOf(q, n.b),
+      palette: gen.palette || pickOf(q, F().palettes).id,
+      first: pickOf(q, n.a),
+      last: pickOf(q, n.b),
+    };
+  }
+  return (kept = { key, list, of });
+}
+// which culture a race of this world has; hybrids: both their parents'
+function raceCultures(s, raceId) {
+  const W = worldFolk(s),
+    one = (id) => pickOf(stream(s.seed, 'folk:race:' + id), W.list);
+  const m = /^hy-/.test(raceId) && byId(C.races, raceId);
+  if (!m) return [one(raceId)];
+  const ids = C.races.filter((q) => !q.hybrid).map((q) => q.id),
+    a = ids.find((p) => ids.some((q) => raceId === 'hy-' + p + '-' + q)),
+    b = a && raceId.slice(4 + a.length);
+  return a ? [one(a), one(b)] : [one(raceId)];
+}
+const mixable = (a, b) => a !== b && F().mixes.some((m) => m.includes(a) && m.includes(b));
+// The four parts of a mix. One parent gives the bones and the habits, the other the skin and the clothes: shapes from one,
+// surfaces from the other, never half the models of both.
+const mixOf = (a, b) => ({ bones: a, skin: b, body: b, habits: a });
+const pure = (id) => ({ bones: id, skin: id, body: id, habits: id });
+function raceFolk(s, raceId) {
+  const forced = String((s.gen || {}).folk || '').split('*'); // 'burghers*afronauts': that mix, for Tinker
+  if (forced.length === 2 && culture(forced[0]) && culture(forced[1])) return mixOf(forced[0], forced[1]);
+  const [a, b] = raceCultures(s, raceId);
+  if (!b || !mixable(a, b)) return pure(a);
+  return stream(s.seed, 'folk:race:' + raceId)() < 0.5 ? mixOf(a, b) : mixOf(b, a);
+}
+const cans = (parts, land) => Math.min(...[parts.bones, parts.skin].map((id) => fits(culture(id), land)));
+
+/* Everything about the people of a town. */
+function folkAt(s, t) {
+  t = t || s.town;
+  const W = worldFolk(s),
+    land = townLand(s, t),
+    forced = !!(s.gen && s.gen.folk);
+  let parts = raceFolk(s, t.race);
+  const odd = (t.odd && culture(parts.bones).odd[land]) || null;
+  if (!odd && !forced && !cans(parts, land)) {
+    // nobody lives where they never would, but for the one impossible town
+    const other = W.list.find((id) => fits(culture(id), land));
+    if (other) parts = pure(other);
+  }
+  const { bones, skin } = parts,
+    mixed = bones !== skin,
+    own = W.of[bones];
+  return {
+    parts,
+    mixed,
+    id: mixed ? bones + '*' + skin : bones,
+    name: 'the ' + (mixed ? own.first + W.of[skin].last : own.name),
+    palette: mixed ? W.of[skin].palette : own.palette,
+    land,
+    condition: 'default',
+    odd,
+  };
+}
+const folkOn = (s) => !(s.off && s.off.peoples);
+
+/* ---------- settling a new world ---------- */
+/* Run as a town is founded: its race becomes one this world really has, whose people would live in this land. The dice that
+   made the town are not touched: the names of its elder and merchant come from a stream of their own. */
+SETTLERS.push((s, t) => {
+  if (!folkOn(s)) return;
+  const land = t.id ? townLand(s, t) : landOf(biomeAt(s, firstTownRegion(s))), // the first town is made at home, and moved by the quest
+    r = stream(s.seed, 'folk:town:' + (t.id || 'town')),
+    offer = offerOf(s.seed, s.gen)
+      .races.map((id) => byId(C.races, id))
+      .filter((q) => !q.exotic), // (those have no towns of their own)
+    rolled = stream(s.seed, 'folk:odd')() < (s.gen && s.gen.odd >= 0 ? s.gen.odd : F().odd);
+  if (rolled && !allTowns(s).some((q) => q !== t && q.odd)) {
+    const strange = offer.filter((q) => {
+      const p = raceFolk(s, q.id);
+      return p.bones === p.skin && culture(p.bones).odd[land];
+    });
+    if (strange.length) return settle(s, t, pickOf(r, strange), r, true);
+  }
+  // more where they are at home; fewer of mixed blood; and fewer of a people that has many towns here already
+  const has = allTowns(s)
+      .filter((q) => q !== t)
+      .map((q) => raceFolk(s, q.race).bones),
+    many = (id) => has.filter((q) => q === id).length,
+    w = offer.map((q) => {
+      const p = raceFolk(s, q.id);
+      return (cans(p, land) ** 2 * (q.hybrid ? 0.5 : 1)) / (1 + many(p.bones));
+    }),
+    all = w.reduce((a, b) => a + b, 0);
+  if (!all) {
+    // nobody on offer would live here: neighbours do, the same ones in all of this world's land that is like it
+    const plain = C.races.filter((q) => !q.exotic && !q.hybrid && !q.kin && cans(raceFolk(s, q.id), land));
+    if (!plain.length) return;
+    const id = raceFolk(s, pickOf(stream(s.seed, 'folk:land:' + land), plain).id).bones;
+    return settle(
+      s,
+      t,
+      pickOf(
+        stream(s.seed, 'folk:others:' + id),
+        plain.filter((q) => raceFolk(s, q.id).bones === id),
+      ),
+      r,
+    );
+  }
+  let x = r() * all;
+  settle(s, t, offer[w.findIndex((q) => (x -= q) < 0)] || offer[0], r);
+});
+function settle(s, t, race, r, odd) {
+  if (!race) return;
+  t.race = race.id;
+  if (odd) t.odd = 1;
+  t.elder = pickOf(r, race.names);
+  for (let i = 0; i < 20 && (i === 0 || t.merchant === t.elder); i++) t.merchant = pickOf(r, race.names);
+}
+// A world of one land, if the new world screen asks for it: its countries are all made from that climate (biomegen.js).
+SKETCHERS.push((seed, world, off, set) => {
+  const at = C.biomeGen.climates.findIndex((c) => set && c.id === set.land);
+  if (at < 0) return;
+  world.sketch.forEach((e, i) => (e.biome = 'g' + (seed >>> 0) + '_' + (10 * (at + 1) + (i % 2))));
+  ensureBiomes(seed, world.sketch);
+});
+
+/* ---------- what is told of them ---------- */
+const seenOf = (f) => (f.mixed ? culture(f.parts.skin).seen : culture(f.parts.bones).seen);
+function tellOf(s, t) {
+  const f = folkAt(s, t),
+    c = culture(f.parts.habits),
+    skin = culture(f.parts.skin);
+  return (
+    'These are ' +
+    f.name +
+    '. ' +
+    (f.mixed ? c.seen + '; and yet: ' + skin.seen.charAt(0).toLowerCase() + skin.seen.slice(1) + '. ' : seenOf(f) + '. ') +
+    c.manner +
+    ' ' +
+    (f.odd ? f.odd.seen : c.does)
+  );
+}
+// The time as the clock on a hall would show it, and the day of the daykeepers' count.
+function clockSays(s) {
+  const m = Math.floor((((s.time + 360) % 1440) + 1440) % 1440);
+  return ((Math.floor(m / 60) + 11) % 12) + 1 + ':' + String(m % 60).padStart(2, '0');
+}
+function dayCount(s, day) {
+  const d = day === undefined ? Math.floor((s.time + 360) / 1440) : day,
+    N = F().days,
+    at = Math.floor(stream(s.seed, 'folk:days')() * N.numbers * N.names.length) + d,
+    [name, good] = N.names[at % N.names.length];
+  return { n: (at % N.numbers) + 1, i: at % N.names.length, name, good, text: (at % N.numbers) + 1 + ' ' + name };
+}
+const filled = (s, text) =>
+  text.replace('{clock}', clockSays(s)).replace('{day}', dayCount(s).text).replace('{good}', dayCount(s).good);
+on('did', (s) => {
+  if (!folkOn(s) || !inTown(s)) return;
+  const t = curTown(s),
+    day = Math.floor((s.time + 360) / 1440);
+  if (t.metDay === day) return;
+  t.metDay = day;
+  withTown(s, t, () => {
+    const c = culture(folkAt(s, t).parts.habits);
+    if (!t.met) say(s, tellOf(s, t) + ' ' + c.greet, 'good');
+    else if (inTown(s)) say(s, filled(s, c.arrive));
+    t.met = true;
+  });
+});
+// Asked about their ways they answer, each with their own few things to say; in the impossible town, about that.
+TALK_MORE.push({
+  options: (s, p) => (folkOn(s) && p.age !== 'child' && townById(s, p.town) ? [Object.assign({ id: 'askWays' }, F().ask)] : []),
+  use(s, p, id) {
+    if (id !== 'askWays') return null;
+    const f = folkAt(s, townById(s, p.town)),
+      list = f.odd ? f.odd.says : culture(f.parts.habits).talk,
+      day = Math.floor((s.time + 360) / 1440);
+    return filled(s, list[(p.seed + day) % list.length]);
+  },
+});
+NOTES.push((s) =>
+  folkOn(s)
+    ? allTowns(s)
+        .filter((t) => t.met)
+        .map((t) => ({ label: folkAt(s, t).name.replace(/^t/, 'T') + ' of ' + t.name, text: tellOf(s, t) }))
+    : [],
+);
+SWITCHES.push(['peoples', 'Peoples with a culture of their own (towns look, and are, as their race has it)']);
+
+export { clockSays, dayCount, folkAt, folkOn, landOf, mixOf, raceFolk, tellOf, worldFolk, PARTS as FOLK_PARTS };

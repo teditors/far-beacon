@@ -31,7 +31,7 @@ import { hideSky, kindOf, skyBand, updateSky } from './sky.js';
 import { guard } from './oops.js';
 import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
 import { WIND } from './kit.js';
-import { setNight } from './buildings.js';
+import { setClocks, setNight } from './buildings.js';
 import { mateFrame } from './company.js';
 import { followFrame } from './following.js';
 import { homesAt, inWall } from './homestead.js';
@@ -475,6 +475,7 @@ function frame() {
   aimSun(true);
   nightNow = clamp(1 - day * 1.3 + (storm ? 0.3 : 0), 0, 1);
   setNight(nightNow);
+  setClocks(shown.t + 360);
   if (Q.farland) farLights(nightNow);
   const sa = ((h - 6) / 14) * Math.PI;
   sunDir.set(-Math.cos(sa) * 300, Math.max(20, Math.sin(sa) * 300), 120);

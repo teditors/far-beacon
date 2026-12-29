@@ -30,7 +30,7 @@ import {
 import { gainXp, roll } from './progress.js';
 import { stat } from './stats.js';
 import { advance } from './systems.js';
-import { ITEM_VALUES, LEVELS, OBJECTIVES, SELL_CHECKS } from './hooks.js';
+import { ITEM_VALUES, LEVELS, OBJECTIVES, SELL_CHECKS, SETTLERS } from './hooks.js';
 
 /* Quest, town and vault */
 const hasItem = (s, base) => s.player.items.some((i) => i.base === base);
@@ -139,6 +139,7 @@ function makeQuest(s, r, townP, vaultP, a0, goalP) {
       beast: null,
     });
   s.town = makeTownRec(s, r, townP.x, townP.y, race);
+  for (const f of SETTLERS) f(s, s.town);
   if (q.dest === 'shrine') {
     for (const k in s.sites) if (s.sites[k].kind === 'shrine') delete s.sites[k]; // the shrine stands near where the beacon would have been
     for (let tries = 0; tries < 80; tries++) {

@@ -278,6 +278,17 @@ SC.lights_fragment_begin = `
   }
   // nothing burns out: past full light, colour is eased rather than cut off
   vec3 c = material.diffuseColor * light;
+  #ifdef CEL_CHROME
+  {
+    // polished metal as it is drawn: the sky in it in bands, a dark line at the horizon, and the ground below
+    float ry = dot( reflect( - V3, normal ), hemisphereLights[ 0 ].direction );
+    vec3 b = mix( vec3( 0.50, 0.43, 0.42 ), vec3( 0.20, 0.19, 0.27 ), cut( -0.2, ry ) );
+    b = mix( b, vec3( 1.12, 1.10, 1.06 ), cut( 0.02, ry ) );
+    b = mix( b, vec3( 0.84, 0.91, 1.0 ), cut( 0.2, ry ) );
+    b = mix( b, vec3( 0.56, 0.68, 0.88 ), cut( 0.62, ry ) );
+    c = b * mix( vec3( 1.0 ), material.diffuseColor, 0.62 ) * ( 0.25 * light + 0.75 * dot( light, vec3( 0.34 ) ) );
+  }
+  #endif
   float m = max( c.r, max( c.g, c.b ) );
   if ( m > 0.78 ) c *= ( 0.78 + ( m - 0.78 ) / ( 1.0 + ( m - 0.78 ) * 3.2 ) ) / m;
   reflectedLight.directDiffuse = c + reflectedLight.directSpecular;
@@ -341,6 +352,7 @@ const shared = (sh) => Object.assign(sh.uniforms, CEL);
 /* A cel-shaded material. o: three's own options (vertexColors is on unless said). f, what it does besides:
    edge   inner lines at the corners of parts, at most this many metres wide (the model must come from the kit)
    surf   its map is a drawn surface (paint.js surface())      leaf   its map is a crown's leaves (paint.js leaves())
+   chrome polished metal, the sky and the ground in it in bands
    rim    a rim of light, for figures      front   both faces lit as the front      actor  shadowed as one
    ground the land's own bands, by the height of the sun       laid   see-through, lying on the ground */
 function celMat(o, f) {
@@ -352,6 +364,7 @@ function celMat(o, f) {
   if (f.surf && m.map) m.defines.CEL_SURF = '';
   if (f.leaf && m.map) m.defines.CEL_LEAF = '';
   if (f.rim) m.defines.CEL_RIM = '';
+  if (f.chrome) m.defines.CEL_CHROME = '';
   if (f.front) m.defines.CEL_FRONT = '';
   if (f.actor) m.defines.CEL_ACTOR = '';
   if (f.ground) m.defines.CEL_GROUND = '';

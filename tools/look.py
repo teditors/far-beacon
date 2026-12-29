@@ -1,6 +1,11 @@
 # Photographs the look (commission 6) for Andrew to review on his phone: each biome by day and night, towns of each
 # climate, a ruin, a dungeon, the sky, the sea and another world. JPEGs go to docs/look/<set>/ (default: after).
 # Usage: python3 tools/look.py [set] [quality]     e.g. python3 tools/look.py before high
+#        python3 tools/look.py folk:<peoples>:<lands>:<palettes>:<views> [quality] [out.jpg]
+#   any people in any land and palette, as one grid (a row for each people, land and palette, a column for each view).
+#   peoples: burghers, afronauts, or a*b (the shapes of a, the surfaces and clothes of b); several joined by commas;
+#   lands: hot, temperate, wet, cold, ashen, steppe; palettes: earth, chalk, sunset, neon; views: FOLK_VIEWS below.
+#   e.g. python3 tools/look.py folk:burghers,afronauts:cold,hot:earth:far,hall,street,person high     (CELL=360x480, SEED=11)
 # Set CHROME=/opt/pw-browsers/chromium in a cloud session. Software rendering: slow, but the pictures are the same.
 import asyncio, os, sys
 from playwright.async_api import async_playwright
@@ -295,7 +300,60 @@ C13_SHOTS = [
     ('window-home', 11, {}, HOME % ('', GROWN, "/*ui*/ rich(); " + DRAWN + "stand(4, 11, 0, 0, 0); g.refresh(); await wait(300); [...document.querySelectorAll('#actions button')].find((b) => /Home/.test(b.textContent)).click(); await wait(300);")),
 ]
 if SET == 'c13': SHOTS = C13_SHOTS
+# commission 14: towns of any people. at(x, y): the middle of a tile of the town; look(x, z, tx, tz, pitch): stand and look
+IN_TOWN = """Rules.jumpTo(S, 'town:town'); S.time = %g * 60 - 360; g.refresh(); g.buildStatic(); g.refresh();
+  const ts = 35 / 9, at = (x, y) => [(x + 0.5) * ts - 70, (y + 0.5) * ts - 70], map = Rules.mapOf(S, 'town'), free = (x, z) => { const i = Math.floor((x + 70) / ts), j = Math.floor((z + 70) / ts); return i >= 0 && j >= 0 && i < 36 && j < 36 && map.terrain[j * 36 + i] !== Rules.WALL; };
+  const look = (x, z, tx, tz, pitch) => { g.P.x = x; g.P.z = z; g.P.yaw = Math.atan2(-(tx - x), -(tz - z)); g.P.pitch = pitch; };
+  const doorOf = (kind) => { const b = Rules.buildingsOf(S, 'town').filter((b) => b.kind === kind); return b; };
+  const front = (b, back, side, pitch) => { const [dx, dz] = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[b.door.side], [ax, az] = at(b.door.x, b.door.y);
+    const cx = ((b.x0 + b.x1 + 1) / 2) * ts - 70, cz = ((b.y0 + b.y1 + 1) / 2) * ts - 70; let q = back; const p = (d) => [ax + dx * d - dz * side * d, az + dz * d + dx * side * d]; while (q > 4 && ![0.3, 0.5, 0.7, 0.85, 1].every((t) => free(...p(q * t)))) q -= 1; const [x, z] = p(q); look(x, z, cx, cz, pitch); return q; };
+  %s await wait(900); await wait(900);"""
+FOLK_VIEWS = {
+    'hall': (15, "front(doorOf('elder')[0], 34, 0.35, 0.2);"),
+    'house': (14, "let best = null; for (const b of doorOf('house')) { const q = front(b, 20, 0.5, 0.16); if (!best || q > best.q) best = { q, b }; } front(best.b, 20, 0.5, 0.16);"),
+    'street': (10.5, "look(at(18, 30)[0], at(18, 30)[1], 0, 0, 0.1);"),
+    'plaza': (16, "look(at(15, 22)[0], at(15, 22)[1], at(21, 10)[0], at(21, 10)[1], 0.14);"),
+    'night': (22.5, "look(at(18, 30)[0], at(18, 30)[1], 0, 0, 0.12);"),
+    'person': (11, "await wait(600); " + PERSON % (2.6, 2.6, -0.06)),
+    'close': (11, "await wait(600); " + PERSON % (1.0, 1.0, 0.0)),
+    # from the road, as far off as the town is wide twice over: outside, over the land
+    'far': (16, "const d = Rules.townDoor(S); Rules.travelTo(S, Rules.townArea(S), d.x, d.y); g.refresh(); g.buildStatic(); g.refresh(); const a = g.V.townAt; if (!a) return false; let b = null; for (let i = 0; i < 24; i++) { const w = (i / 24) * 6.283, x = a.x + Math.sin(w) * 190, z = a.z + Math.cos(w) * 190, h = g.V.terrain.height(x, z); if (Math.abs(x) > 480 || Math.abs(z) > 480) continue; let v = h; for (let t = 0.1; t < 0.6; t += 0.1) v -= Math.max(0, g.V.terrain.height(x + (a.x - x) * t, z + (a.z - z) * t) - h - 1) * 6; if (!b || v > b.v) b = { v, x, z }; } if (!b) return false; g.P.x = b.x; g.P.z = b.z; S.player.x = Math.floor((b.x + 504) / 28); S.player.y = Math.floor((b.z + 504) / 28); g.refresh(); g.P.x = b.x; g.P.z = b.z; g.P.yaw = Math.atan2(-(a.x - b.x), -(a.z - b.z)); g.P.pitch = 0.05;"),
+}
+async def folk():
+    import io, base64
+    from PIL import ImageDraw
+    who, lands, pals, views = [x.split(',') for x in SET.split(':')[1:5]]
+    cw, ch = map(int, os.environ.get('CELL', '360x480').split('x')); seed = int(os.environ.get('SEED', 11))
+    rows = [(a, l, p) for a in who for l in lands for p in pals]
+    out = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, 'build', 'folk.jpg'); os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
+    sheet = Image.new('RGB', (cw * len(views), ch * len(rows))); errs = []; jobs = asyncio.Semaphore(int(os.environ.get('JOBS', os.cpu_count() or 2)))
+    async with async_playwright() as p:
+        async def one(i, row):
+            async with jobs:
+                b = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], **({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
+                pg = await b.new_page(viewport={'width': cw, 'height': ch}); pg.on('pageerror', lambda e: errs.append(str(e)))
+                pg.on('console', lambda m: errs.append(m.text[:1500]) if m.type == 'error' and 'ERR_' not in m.text else None)
+                await pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
+                await pg.goto('file://' + os.environ.get('PAGE', os.path.join(ROOT, 'dist/index.html'))); await pg.wait_for_timeout(600)
+                await pg.evaluate("(q) => { const g = window.__g; g.autoQuality(false); g.setQuality(q); }", QUAL)
+                for j, v in enumerate(views):
+                    hour, js = FOLK_VIEWS[v]
+                    ok = await pg.evaluate("""async ([seed, set, js]) => { const g = window.__g, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+                      g.newWorld(seed, set); document.querySelectorAll('#modal-close').forEach((b) => b.click()); const S = g.S; Rules.setTheme(S, null); g.refresh(); for (const c of document.querySelectorAll('#catsplash')) c.remove();
+                      S.weather.storm = false; S.weather.changeAt = 1e9; Rules.setGodMode(S, true); S.creatures.forEach((c) => (c.cool = 999));
+                      const r = await (new Function('g', 'S', 'wait', 'return (async () => {' + js + '})()'))(g, S, wait); document.getElementById('modal').hidden = true;
+                      for (const e of document.body.children) if (!e.querySelector('canvas') && e.tagName !== 'CANVAS') e.style.cssText = 'visibility:hidden;opacity:0'; return r !== false; }""",
+                      [seed, {'folk': row[0], 'land': row[1], 'palette': row[2]}, IN_TOWN % (hour, js)])
+                    if not ok: print('  skipped', row, v); continue
+                    im = Image.open(io.BytesIO(await pg.screenshot(type='png'))).convert('RGB')
+                    if os.environ.get('LABELS', '1') == '1' and not j: ImageDraw.Draw(im).text((6, 5), ' '.join(row), fill=(255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0))
+                    sheet.paste(im, (j * cw, i * ch))
+                await b.close()
+        await asyncio.gather(*(one(i, r) for i, r in enumerate(rows)))
+    sheet.save(out, quality=88); print('%d rows, %s: %s' % (len(rows), 'x'.join(map(str, sheet.size)), out))
+    for e in list(dict.fromkeys(errs))[:4]: print('page error:', e)
 async def main():
+    if SET.startswith('folk:'): return await folk()
     os.makedirs(OUT, exist_ok=True)
     only = [a for a in sys.argv[3:]]
     async with async_playwright() as p:
