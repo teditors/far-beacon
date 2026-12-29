@@ -497,6 +497,7 @@ moving to another version of Three.js**, compare before and after: `python3 tool
 | `engine.js` | the renderer: the WebGL 2 context, and colours left as they are; loaded before anything else that draws |
 | `benchmark.js` | Menu, Settings, Run the benchmark: fixed scenes, then a report to copy (`V.bench` stands while it runs, and nothing is saved) |
 | `light.js` | the sun, the sky's light and the moon, by the hour |
+| `land/` | the new land (commission 15): `form.js` its shape, `lay.js` what lies where (wood, damp, worn), `soil.js` the ground, `turf.js` grass and flowers (`tread` lays it flat), `trees.js` and `woods.js` trees and how they stand together, `stones.js`, `waters.js`, `weather.js` what weather does to it, `now.js` the numbers the shaders share |
 | `grounds.js` | the ground's eight kinds, the macro noise, crisp edges and flowers (C8.3) |
 | `roads.js` | roads as their own ribbons with made edges (C8.4) |
 | `bridges.js` | bridges: planks on trestles, or stone arches (C10.8) |

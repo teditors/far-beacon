@@ -18,7 +18,7 @@ import { autoQuality, PF } from './perf.js';
 import { Q, SET } from './quality.js';
 import { buildDynamic, landGroups, renderer } from './scene.js';
 
-const MARK = 'C14.16'; // which state of the picture this measures: change it whenever a milestone changes the picture
+const MARK = 'C15.1'; // which state of the picture this measures: change it whenever a milestone changes the picture
 const at = (h) => h * 60 - 360; // the hour of the day as the rules count it
 /* Where to stand and look: of a ring of spots near the traveller and sixteen ways to look from each, the one with the
    longest clear sight over dry land. */
@@ -77,12 +77,32 @@ const land = (pick, hour, storm) => () => {
   V.S.weather.storm = !!storm;
   return () => walk(openView(), 40, 0.9, -0.03);
 };
+// (commission 15) in the thick of a wood: the tile with the most trees about it
+const thicket = (hour, storm) => () => {
+  if (!jump('Regions', 0)) return null;
+  const S = V.S,
+    t = R.mapOf(S, S.area).terrain;
+  let best = null;
+  for (let y = 3; y < R.H - 3; y++)
+    for (let x = 3; x < R.W - 3; x++) {
+      let n = t[y * R.W + x] === 3 ? 0 : -99;
+      for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) n += t[(y + j) * R.W + x + i] === 3 ? 1 : 0;
+      if (!best || n > best.n) best = { n, x, y };
+    }
+  S.player.x = best.x;
+  S.player.y = best.y;
+  S.time = at(hour);
+  S.weather.storm = !!storm;
+  return () => walk({ x: P.x, z: P.z, yaw: 0.4 }, 26, 1.6, 0.02);
+};
 // name, the world, what to do in it: gives a function which, once all is built, gives the camera's way
 const SCENES = [
   { name: 'Open land, afternoon', seed: 11, make: land('Moor', 15) },
   { name: 'Forest, morning', seed: 11, make: land('Taiga', 9) },
   { name: 'Evening, far sight', seed: 11, make: land('Salt', 19.2) },
   { name: 'Storm', seed: 222, make: land('(1, 1)', 13, true) },
+  { name: 'Green land, day', seed: 12, set: { land: 'temperate' }, make: land('', 14) },
+  { name: 'Green wood, rain', seed: 12, set: { land: 'temperate' }, make: thicket(11, true) },
   { name: 'Town, day', seed: 11, make: street(13), parts: true },
   { name: 'Town, night', seed: 11, make: street(22) },
   // on foot: at every tile what can change is put out anew, as when you play (the other scenes only glide by)

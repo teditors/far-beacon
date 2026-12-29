@@ -44,6 +44,8 @@ import { updateFx } from './fx.js';
 import { flickerPools } from './pools.js';
 import { updateLevels } from './levels.js';
 import { setWaterSky } from './water.js';
+import { landWeather } from './land/weather.js';
+import { setSoilSky } from './land/soil.js';
 import { warmSurfaces } from './paint.js';
 import { draw as drawFrame, setQuiet } from './post.js';
 import { updateLook } from './mood.js';
@@ -456,6 +458,7 @@ function frame() {
   const storm = V.S.weather.storm;
   WIND.time.value = still ? 0 : performance.now() / 1000;
   WIND.strength.value = lerp(WIND.strength.value, storm ? 2.6 : 1, 0.02);
+  landWeather(frameDt); // the land wets and dries (commission 15)
   if (lk) skyC.copy(lk.c.fog);
   else if (storm) skyC.lerp(stormC, 0.6).multiplyScalar(0.5 + 0.5 * day);
   scene.background.copy(skyC);
@@ -527,6 +530,7 @@ function frame() {
   updateSky(skyC, sunDir, day, storm ? R.stormOfNow(V.S) : foggy ? { name: 'fog' } : null, frameDt);
   if (Q.air) airNow(h, day, dusk, storm, foggy, lk);
   setWaterSky(mixC.copy(scene.fog.color).lerp(skyBand(), 0.6)); // the sky a little above the horizon
+  setSoilSky(mixC);
   finishFrame();
 }
 function finishFrame() {

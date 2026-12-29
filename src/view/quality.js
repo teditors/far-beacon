@@ -28,6 +28,8 @@ const OLD_HIGH = {
   treeNear: 170,
   grass: 45,
   grassMax: 14000,
+  turf: { rings: [10, 25, 54], thick: 0.36, flowers: 20 },
+  woods: 0.7, // how thick the woods stand (land/woods.js)
   texPx: 256,
   aniso: 8,
   post: true, // bloom, colour grading and a vignette (C5.19)
@@ -61,6 +63,8 @@ const QUALITY = {
   },
   low: Object.assign({}, OLD_HIGH, {
     label: 'Low',
+    turf: { rings: [8, 19, 40], thick: 0.27, flowers: 14 },
+    woods: 0.55,
     plainFolk: true,
     treeClose: 30,
     toon: true,
@@ -85,6 +89,9 @@ const QUALITY = {
     margin: 30,
     treeNear: 300,
     grass: 74,
+    // (commission 15) grass in three rings, to so many metres; how thick it stands; how far off flowers are drawn
+    turf: { rings: [18, 48, 120], thick: 1, flowers: 44 },
+    woods: 1,
     grassMax: 42000,
     pebbles: 9000,
     cloudShade: true,
@@ -137,7 +144,7 @@ function setQuality(name) {
 /* Switches for pieces of the look being tried out: a piece registers [id, label] here and asks lookOn(id), and Settings
    lists it. They are settings of this device, not of the run. When a piece is merged for good its switch goes, so
    there are none on the main game. */
-const LOOK_SWITCHES = [];
+const LOOK_SWITCHES = [['land', 'The new land (commission 15): ground, grass, woods, rock, water, weather']];
 const lookOn = (id) => !SET.off[id];
 // functions (id) told when a look switch is changed, for pieces that keep running state (the sound)
 const LOOK_CHANGED = [];

@@ -79,6 +79,9 @@ land in it.
 - **Every kind of ground reads at a glance**: grass, sand, rock, snow, earth, gravel, mud and salt crust each have
   their own pattern and tint; where two meet the edge is crisp. A new biome needs no art: its colours and its special
   ground's name choose the kinds (`view/grounds.js`).
+- **The land is made of a few big things, then small ones** (commission 15, `view/land/`): a shape to walk toward, patches as wide
+  as a field, then tufts and stones. Grass takes its colour from the ground it stands in, darkest at the foot, and loses its contrast with distance.
+  It may never hide a print, a creature, a thing on the ground or bad ground: whatever must be seen goes on the list in `flattenGrass` (scene.js).
 - **Made things are straight and jointed**: roads have a made edge, bridges a parapet or a rail, fields a wall, a hedge
   or a fence by climate; furniture has legs, boards and handles you can count.
 - **Use shows**: a room is furnished for what it is for (a table laid, pots by the fire, pews before the altar); an

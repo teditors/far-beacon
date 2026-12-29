@@ -1,0 +1,127 @@
+/* What is known of every corner of the ground, worked out once while the land is built (commission 15) and then read by the
+   ground's paint (soil.js), by the grass (turf.js), and by whatever must know where things may grow. */
+import { HALF, R, TS, clamp, smooth } from '../ctx.js';
+import { PAD } from '../terrain.js';
+
+const BEYOND = 112; // metres of the neighbours' land that grass is known for
+/* The lattice: the fine ground's own corners, and as many again beyond its edges as grass can be seen. */
+const latticeOf = (T) => {
+  const cell = T.fine.cell,
+    ring = Math.ceil(BEYOND / cell / 2) * 2;
+  return { cell, ring, n: T.fine.n + ring * 2 + 1, half: HALF + ring * cell };
+};
+// how far each corner is from the middle of the nearest road, up to 12 m
+function roadLattice(T, eachPoint) {
+  const { cell, n, half } = latticeOf(T),
+    d = new Float32Array(n * n).fill(12),
+    w = Math.ceil(12 / cell);
+  eachPoint((x, z) => {
+    const ci = Math.round((x + half) / cell),
+      cj = Math.round((z + half) / cell);
+    for (let j = Math.max(0, cj - w); j <= Math.min(n - 1, cj + w); j++)
+      for (let i = Math.max(0, ci - w); i <= Math.min(n - 1, ci + w); i++) {
+        const q = Math.hypot(i * cell - half - x, j * cell - half - z);
+        if (q < d[j * n + i]) d[j * n + i] = q;
+      }
+  });
+  // at a point: between the four corners round it (12 beyond the lattice)
+  return (x, z) => {
+    const u = (x + half) / cell,
+      v = (z + half) / cell,
+      i = Math.floor(u),
+      j = Math.floor(v);
+    if (i < 0 || j < 0 || i >= n - 1 || j >= n - 1) return 12;
+    const a = u - i,
+      b = v - j,
+      k = j * n + i;
+    return (d[k] * (1 - a) + d[k + 1] * a) * (1 - b) + (d[k + n] * (1 - a) + d[k + n + 1] * a) * b;
+  };
+}
+/* The four numbers of the `lay` attribute at a point: under trees, near water, worn, kept bare. */
+function layAt(T, road, x, z, out, o) {
+  const wood = T.masks[0](x, z);
+  let damp = T.water ? T.water.mask(x, z) : 0;
+  if (damp > 0) {
+    const up = T.height(x, z) - T.water.level(x, z);
+    damp = Math.max(clamp(1 - up / 1.6, 0, 1), damp * 0.6);
+  }
+  out[o] = wood * 255;
+  out[o + 1] = damp * 255;
+  out[o + 2] = road ? clamp(1 - (road(x, z) - 1.8) / 2.6, 0, 1) * 255 : 0;
+  out[o + 3] = 0;
+}
+/* How many metres a point is from whatever keeps grass off: the made road, water, a town, a field, a home, the trodden ground
+   of a place. */
+function clearing(T, road, towns, townHalf, homes, inField) {
+  const mid = (t) => (t + 0.5) * TS - HALF;
+  return (x, z) => {
+    let c = 9;
+    if (road) c = Math.min(c, road(x, z) - 2.1);
+    if (T.water && T.water.mask(x, z) > 0.02) c = Math.min(c, (T.height(x, z) - T.water.level(x, z)) * 4 + 0.4);
+    if (c <= 0) return 0;
+    for (const t of towns) c = Math.min(c, Math.max(Math.abs(x - t.x), Math.abs(z - t.z)) - townHalf - 1.5);
+    for (const h of homes) c = Math.min(c, Math.hypot(x - h.x, z - h.z) - 4.6);
+    if (inField && inField(x, z)) return 0;
+    const s = T.land.siteAt[T.etile(x, z)];
+    if (s && s.st.kind !== 'town') c = Math.min(c, Math.hypot(mid(s.x) - x, mid(s.y) - z) - (PAD[s.st.kind] || 8) * 0.5);
+    return Math.max(0, c);
+  };
+}
+/* The colour of the ground and how grassy it is, read back from the two built ground meshes: at a corner of the lattice, the
+   fine one's own corner, or between the coarse one's. g: { n, half, cell, col, sf }. */
+function groundReader(T, fine, coarse) {
+  const { ring } = latticeOf(T),
+    out = { r: 0, g: 0, b: 0, grass: 0 };
+  return (x, z, i, j) => {
+    if (i >= 0 && j >= 0 && i <= fine.n && j <= fine.n && ring >= 0) {
+      const k = j * (fine.n + 1) + i;
+      out.r = fine.col[k * 3];
+      out.g = fine.col[k * 3 + 1];
+      out.b = fine.col[k * 3 + 2];
+      out.grass = fine.sf[k * 4];
+      return out;
+    }
+    const u = clamp((x + coarse.half) / coarse.cell, 0, coarse.n - 0.001),
+      v = clamp((z + coarse.half) / coarse.cell, 0, coarse.n - 0.001),
+      a = Math.floor(u),
+      b = Math.floor(v),
+      p = u - a,
+      q = v - b;
+    out.r = out.g = out.b = out.grass = 0;
+    for (const [e, f, w] of [
+      [0, 0, (1 - p) * (1 - q)],
+      [1, 0, p * (1 - q)],
+      [0, 1, (1 - p) * q],
+      [1, 1, p * q],
+    ]) {
+      const k = (b + f) * (coarse.n + 1) + a + e;
+      out.r += coarse.col[k * 3] * w;
+      out.g += coarse.col[k * 3 + 1] * w;
+      out.b += coarse.col[k * 3 + 2] * w;
+      out.grass += coarse.sf[k * 4] * w;
+    }
+    return out;
+  };
+}
+/* What the grass asks of a point (turf.js). */
+function grassAsker(T, read, clear, specs) {
+  const q = { b: 0, c: null, grass: 0, clear: 0, damp: 0, wood: 0, special: '' };
+  return (x, z, i, j, slope) => {
+    const g = read(x, z, i, j),
+      e = T.etile(x, z);
+    q.b = T.land.biome[e];
+    q.c = g;
+    q.wood = T.masks[0](x, z);
+    // grass keeps to what is not too steep, and thins toward the high tops
+    q.grass =
+      Math.min(1, g.grass * 1.35) *
+      (1 - smooth(clamp((slope - 0.5) / 0.35, 0, 1))) *
+      (1 - 0.8 * clamp((T.level(x, z) - 1.4) / 0.5, 0, 1)) *
+      (1 - 0.55 * q.wood);
+    q.clear = clear(x, z);
+    q.damp = T.water ? T.water.mask(x, z) : 0;
+    q.special = T.masks[2](x, z) > 0.4 ? specs[q.b] : '';
+    return q;
+  };
+}
+export { latticeOf, roadLattice, layAt, clearing, groundReader, grassAsker };

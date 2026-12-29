@@ -1,0 +1,289 @@
+/* What stands in a wood, and what stands alone (commission 15). The rules say where a wood is (its tiles) and what its chief tree is; here
+   that tree has company: other kinds, old ones and young, dead ones and fallen ones, more of them in the thick of it and fewer
+   in its clearings; and outside, bushes at the wood's edge, copses, willows by the water, now and then one great tree alone in a
+   meadow. All of it is thrown with the tile's own dice, so it is there from whichever side one comes. */
+import * as THREE from 'three';
+import { HALF, R, TS, clamp } from '../ctx.js';
+import { Q } from '../quality.js';
+import { shapeOf } from '../plants.js';
+import { feline } from '../themeflag.js';
+import './trees.js';
+
+/* A wood by its chief tree. Each kind: [shape (null: the chief tree itself), share, height, width (both times the chief tree's own), leaf
+   colour, how far it goes that way]. more: how many trees for each the rules name. great: one very old tree to so many tiles. */
+const WOODS = {
+  birch: {
+    more: 1.7,
+    great: 7,
+    kinds: [
+      [null, 0.4, 1.35, 1.3],
+      ['beech', 0.2, 1.75, 2.1, 0x5c8c3a, 0.6],
+      ['sapling', 0.14, 0.5, 0.6, 0x8ab04a, 0.6],
+      ['bush', 0.18, 0.24, 1.0, 0x4e7c38, 0.7],
+      ['snag', 0.03, 0.7, 0.9],
+      ['windfall', 0.05, 0.15, 3.4],
+    ],
+    old: ['oak', 1.7, 4.6, 0x4c7a34, 0.7],
+  },
+  broad: {
+    more: 1.6,
+    great: 6,
+    kinds: [
+      [null, 0.3, 1.3, 1.4],
+      ['beech', 0.26, 1.7, 1.9, 0x5c8c3a, 0.6],
+      ['birch', 0.1, 1.2, 1.1, 0x8ab04a, 0.6],
+      ['sapling', 0.12, 0.5, 0.6, 0x8ab04a, 0.5],
+      ['bush', 0.16, 0.24, 1.0, 0x4e7c38, 0.7],
+      ['windfall', 0.06, 0.15, 3.2],
+    ],
+    old: ['oak', 1.6, 4.4, 0x4c7a34, 0.6],
+  },
+  conifer: {
+    more: 1.55,
+    great: 9,
+    kinds: [
+      [null, 0.46, 1.4, 1.25],
+      ['scots', 0.17, 1.5, 1.3, 0x4c6c48, 0.7],
+      ['firling', 0.2, 0.3, 0.62, 0x47705a, 0.5],
+      ['larch', 0.08, 1.3, 1.0, 0x7c8c48, 0.7],
+      ['snag', 0.04, 0.5, 0.55],
+      ['windfall', 0.05, 0.09, 2.3],
+    ],
+    old: ['conifer', 2.1, 2.1, 0x2c4a3c, 0.6],
+  },
+  fern: {
+    more: 1.4,
+    great: 8,
+    kinds: [
+      [null, 0.6, 0.8, 0.95],
+      ['beech', 0.14, 4.2, 1.9, 0x568a3e, 0.8],
+      ['bush', 0.1, 0.55, 0.8, 0x44702f, 0.7],
+      ['sapling', 0.08, 1.3, 0.5, 0x7ca848, 0.7],
+      ['snag', 0.03, 1.5, 0.5],
+      ['windfall', 0.05, 0.3, 2.3],
+    ],
+    old: ['oak', 4, 3.1, 0x46702f, 0.8],
+  },
+  thorn: {
+    more: 1.8,
+    great: 16,
+    kinds: [
+      [null, 0.68, 1.25, 1.3],
+      ['bush', 0.18, 0.7, 1.4, 0x7a7c48, 0.6],
+      ['snag', 0.08, 1.8, 0.7],
+      ['windfall', 0.06, 0.3, 3],
+    ],
+    old: ['scots', 5.2, 4, 0x6c7c40, 0.8],
+  },
+  dead: {
+    more: 1.9,
+    great: 14,
+    kinds: [
+      [null, 0.66, 1.4, 1.5],
+      ['snag', 0.2, 0.9, 1.5],
+      ['windfall', 0.14, 0.16, 5.5],
+    ],
+    old: ['dead', 2.6, 4],
+  },
+  grass: {
+    more: 2.4,
+    great: 0,
+    kinds: [
+      [null, 0.94, 1.2, 1.1],
+      ['bush', 0.06, 1.3, 1.1, 0x8c9450, 0.6],
+    ],
+  },
+};
+/* What stands outside the woods, by climate: edge: bushes at a wood's border, to a tile; copse and lone: the chance that a tile has a few
+   trees together, or one alone. bank: willows by water. */
+const OUTSIDE = {
+  temperate: {
+    edge: 1.7,
+    copse: 0.035,
+    lone: 0.018,
+    bank: 0.16,
+    lonely: ['oak', 11, 7.5, 0x5c8a3c],
+    few: ['birch', 'broad', 'bush'],
+  },
+  wet: {
+    edge: 1.5,
+    copse: 0.03,
+    lone: 0.012,
+    bank: 0.24,
+    lonely: ['willow', 8, 4.6, 0x7a9a52],
+    few: ['willow', 'bush', 'birch'],
+  },
+  steppe: { edge: 0.8, copse: 0.012, lone: 0.012, bank: 0.12, lonely: ['oak', 8, 6.5, 0x8c9048], few: ['bush', 'sapling'] },
+  hot: { edge: 0.6, copse: 0.008, lone: 0.008, bank: 0.05, lonely: ['snag', 6, 1.6, 0x8a7a60], few: ['thorn'] },
+  ashen: { edge: 0.6, copse: 0.012, lone: 0.014, bank: 0, lonely: ['dead', 9, 1.8, 0x3c3438], few: ['dead', 'snag'] },
+  cold: { edge: 1, copse: 0.022, lone: 0.012, bank: 0, lonely: ['conifer', 15, 3.4, 0x35544a], few: ['conifer', 'firling'] },
+};
+const climateOf = (b) => (b.parts && b.parts.climate) || { salt: 'hot', moor: 'wet', taiga: 'cold' }[b.id] || 'temperate';
+const GREEN = { temperate: 0x6a9440, wet: 0x5c8848, steppe: 0x96964a, hot: 0x8c8450, ashen: 0x4a4038, cold: 0x3c5c4c };
+const SIZE = {
+  birch: [7, 1.7],
+  broad: [6.5, 2.5],
+  bush: [1.6, 1.4],
+  willow: [6, 3.3],
+  sapling: [3, 0.9],
+  thorn: [1.8, 1.5],
+  dead: [6, 1],
+  snag: [4, 1],
+  conifer: [11, 2.7],
+  firling: [2.6, 1.1],
+};
+
+/* Puts out the trees of the land. o: { T, EW, MARGIN, land, ok(x, z), clear(x, z) }. Yields as it goes; returns the lists: a Map from a
+   key to { forest (what plants.js takes), near: matrices, tint, far... } */
+function* plantWoods({ T, EW, MARGIN, land, ok, arrive }) {
+  const lists = new Map(),
+    m = new THREE.Matrix4(),
+    q = new THREE.Quaternion(),
+    e = new THREE.Euler(),
+    v = new THREE.Vector3(),
+    sc = new THREE.Vector3(),
+    band = Math.ceil(Q.treeNear / TS),
+    a = new THREE.Color(),
+    listOf = (shape, color) => {
+      const key = shape + ':' + color;
+      let L = lists.get(key);
+      if (!L)
+        lists.set(key, (L = { forest: { name: '', tree: { shape, color } }, near: [], nearTint: [], far: [], farTint: [] }));
+      return L;
+    },
+    // the chief tree of each biome, and its company
+    woods = land.biomes.map((b) => {
+      const f = b.forest,
+        chief = feline() ? shapeOf(f) : shapeOf(f),
+        w = WOODS[chief === 'cattree' ? 'broad' : chief] || WOODS.broad,
+        tone = (hex, k) => (hex === undefined ? f.tree.color : a.set(f.tree.color).lerp(new THREE.Color(hex), k).getHex());
+      return {
+        tree: f.tree,
+        w,
+        kinds: w.kinds.map(([shape, share, h, wd, col, k]) => ({
+          L: listOf(shape || chief, tone(col, k)),
+          share,
+          h,
+          w: wd,
+          flat: shape === 'windfall',
+        })),
+        old: w.old && { L: listOf(w.old[0], tone(w.old[3], w.old[4])), h: w.old[1], w: w.old[2] },
+      };
+    }),
+    outs = land.biomes.map((b) => {
+      const c = climateOf(b),
+        o = OUTSIDE[c] || OUTSIDE.temperate;
+      return {
+        o,
+        c,
+        lonely: listOf(o.lonely[0], o.lonely[3]),
+        few: o.few.map((s) => ({ s, L: listOf(s, GREEN[c]) })),
+        willow: listOf('willow', GREEN[c]),
+        bush: listOf('bush', GREEN[c]),
+      };
+    });
+  const stand = (L, near, r, px, pz, h, w, lean) => {
+    e.set(lean ? (r() - 0.5) * lean : 0, r() * 6.283, lean ? (r() - 0.5) * lean : 0);
+    q.setFromEuler(e);
+    sc.set(w, h, w);
+    v.set(px, T.height(px, pz) - Math.min(0.3, h * 0.05), pz);
+    m.compose(v, q, sc);
+    const list = near ? L.near : L.far,
+      shade = 0.86 + r() * 0.28;
+    for (let i = 0; i < 16; i++) list.push(m.elements[i]);
+    (near ? L.nearTint : L.farTint).push(shade * (0.94 + r() * 0.14), shade * (0.96 + r() * 0.08), shade * 0.95);
+  };
+  const terr = (ex, ey) => (ex < 0 || ey < 0 || ex >= EW || ey >= EW ? -1 : land.terrain[ey * EW + ex]);
+  for (let ey = 0; ey < EW; ey++) {
+    if (ey & 1) yield;
+    for (let ex = 0; ex < EW; ex++) {
+      const x = ex - MARGIN,
+        y = ey - MARGIN,
+        en = ey * EW + ex,
+        t = land.terrain[en],
+        bi = land.biome[en];
+      if (t === 4 || t === R.DEEP || t === 2) continue;
+      const r = T.tileRand(x, y, 15),
+        x0 = x * TS - HALF,
+        z0 = y * TS - HALF,
+        far = x < -8 || y < -8 || x >= R.W + 8 || y >= R.H + 8,
+        near = Q.treeNear > 0 && x >= -band && y >= -band && x < R.W + band && y < R.H + band,
+        may = (px, pz, wide) => ok(px, pz, wide) && Math.hypot(px - x0 - arrive[0], pz - z0 - arrive[1]) >= 5 + wide;
+      if (t === 3) {
+        const W = woods[bi],
+          tr = W.tree,
+          thick = 0.55 + 0.9 * clamp((T.tint(x0 * 0.6 + 40, z0 * 0.6) - 0.25) * 2, 0, 1); // clearings, and the thick of it
+        let n = tr.n * W.w.more * thick * (Q.woods || 1) * (far ? Q.treesF : Q.treesN);
+        n = Math.floor(n + r());
+        if (W.old && r() < 1 / W.w.great) {
+          const px = x0 + (0.25 + r() * 0.5) * TS,
+            pz = z0 + (0.25 + r() * 0.5) * TS;
+          if (may(px, pz, 3))
+            stand(W.old.L, near, r, px, pz, tr.h[1] * W.old.h * (0.8 + r() * 0.3), tr.w * W.old.w * (0.85 + r() * 0.3), 0.03);
+          n -= 2;
+        }
+        const side = Math.ceil(Math.sqrt(Math.max(1, n)));
+        for (let j = 0; j < n; j++) {
+          // (scattered, but not two in one place)
+          const px = x0 + ((j % side) + 0.1 + r() * 0.8) * (TS / side),
+            pz = z0 + (Math.floor(j / side) + 0.1 + r() * 0.8) * (TS / side),
+            age = 0.72 + r() * r() * 0.62,
+            hh = tr.h[0] + r() * (tr.h[1] - tr.h[0]);
+          let roll = r(),
+            k = W.kinds[0];
+          for (const c of W.kinds)
+            if ((roll -= c.share) < 0) {
+              k = c;
+              break;
+            }
+          if (!may(px, pz, k.flat ? 2 : 0.5)) continue;
+          stand(k.L, near, r, px, pz, hh * k.h * age, tr.w * k.w * (0.75 + r() * 0.5) * (0.6 + 0.4 * age), k.flat ? 0.05 : 0.09);
+        }
+        continue;
+      }
+      const o = outs[bi];
+      if (T.level(x0 + 14, z0 + 14) > 1.7) continue;
+      let wood = 0,
+        wet = 0;
+      for (const [i, j] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const u = terr(ex + i, ey + j);
+        if (u === 3) wood++;
+        if (u === 4) wet++;
+      }
+      const some = (L, s, n, spread) => {
+        const cx = x0 + (0.2 + r() * 0.6) * TS,
+          cz = z0 + (0.2 + r() * 0.6) * TS;
+        for (let i = 0; i < n; i++) {
+          const b = r() * 6.283,
+            d = Math.sqrt(r()) * spread,
+            px = cx + Math.cos(b) * d,
+            pz = cz + Math.sin(b) * d,
+            g = SIZE[s],
+            k = 0.7 + r() * 0.6;
+          if (may(px, pz, 1)) stand(L, near, r, px, pz, g[0] * k, g[1] * k * (0.85 + r() * 0.3), 0.08);
+        }
+      };
+      if (wood) some(o.bush, 'bush', Math.floor(o.o.edge * Math.min(2, wood) * (far ? 0.5 : 1) + r()), 13);
+      if (wet && r() < o.o.bank) some(o.willow, 'willow', 1 + Math.floor(r() * 2), 8);
+      if (t !== 0) continue;
+      const dice = r();
+      if (dice < o.o.lone) {
+        const [, h, w] = o.o.lonely,
+          px = x0 + TS * (0.3 + r() * 0.4),
+          pz = z0 + TS * (0.3 + r() * 0.4),
+          k = 0.85 + r() * 0.35;
+        if (may(px, pz, 4)) stand(o.lonely, near, r, px, pz, h * k, w * k, 0.05);
+      } else if (dice < o.o.lone + o.o.copse) {
+        const f = o.few[Math.floor(r() * o.few.length)];
+        some(f.L, f.s, 3 + Math.floor(r() * 4), 8);
+      }
+    }
+  }
+  return lists;
+}
+export { plantWoods, WOODS, OUTSIDE };

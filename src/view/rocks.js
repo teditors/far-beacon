@@ -12,7 +12,7 @@ import { P, gem, kit, kitMat, raw } from './kit.js';
 import { patch } from './cel.js';
 import { linesOn } from './edges.js';
 import { surface } from './paint.js';
-import { Q } from './quality.js';
+import { Q, lookOn } from './quality.js';
 import { grid, sculpt, tube } from './shape.js';
 import { dk, tools } from './furniture.js';
 import { crag, dice } from './masonry.js';
@@ -486,12 +486,27 @@ const scatterModel = (name, c) =>
     SCATTER[name](T, dice(name.length * 7 + 1), OPTS(c));
     return asThing(k.build());
   });
+// (commission 15) stones and flowers have their own way now (land/stones.js, land/turf.js), and bushes mostly stand with the trees
+const FEWER = { flowers: 0, stones: 0, shrub: 0.35, berries: 0.7 };
+const landsNow = () => {
+  if (!lookOn('land') || Q.lite) return LANDS;
+  const out = {};
+  for (const c in LANDS) {
+    out[c] = {};
+    for (const w of ['open', 'wood']) {
+      out[c][w] = {};
+      for (const n in LANDS[c][w]) if (FEWER[n] !== 0) out[c][w][n] = LANDS[c][w][n] * (FEWER[n] || 1);
+    }
+  }
+  return out;
+};
 /* The scatter of one land: adds its meshes to `group` and returns { update(x, z, force) }, or null. ok(x, z): whether
    anything may lie there. */
 function makeScatter(group, T, seed, ok) {
   const rs = REACH_AT[Q.label];
   if (!rs) return null;
-  const [rad, share] = rs,
+  const LANDS = landsNow(),
+    [rad, share] = rs,
     CELL = 6,
     lands = T.land.biomes.map((b) => climate(b)),
     sets = {},

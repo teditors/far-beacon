@@ -11,7 +11,8 @@
    What is too fine to draw at a distance is left out there, so nothing glitters. Fallback has the depths, the sky and the
    foam. */
 import * as THREE from 'three';
-import { Q } from './quality.js';
+import { Q, lookOn } from './quality.js';
+import { lakeMat } from './land/waters.js';
 import { WIND } from './kit.js';
 import { celMat, patch } from './cel.js';
 import { feline } from './themeflag.js';
@@ -22,6 +23,7 @@ const MATS = {};
 // the shared material: near water with all its drawing, far water with less of it
 function waterMat(far) {
   if (feline()) return kibbleMat(); // C9: in Super Feline Mode, water is kibble, and looks it
+  if (lookOn('land') && !Q.lite) return lakeMat(far, SKY); // (commission 15)
   const rich = !Q.lite,
     key = (rich ? 'rich' : 'plain') + (far ? '-far' : '');
   if (MATS[key]) return MATS[key];

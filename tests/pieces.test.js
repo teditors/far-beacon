@@ -1485,10 +1485,58 @@ async function groundChecks() {
   need(diag, 'roads: the diagonal was not smoothed');
   need(spec('salt') === 'crust' && spec('moor') === 'mud' && spec('taiga') === 'snow', 'ground: special grounds read wrong');
 }
+// The land (C15.1, view only): the shape laid over the hills is gentle where it must be, the same each time, and never far from the plain height.
+async function landChecks() {
+  const F = await import('../src/view/land/form.js'),
+    EW = R.W + 4,
+    n = EW * EW,
+    bump = (per, salt) => (x, z) => 0.5 + 0.5 * Math.sin(x / (3 + per) + salt) * Math.cos(z / (4 + per) - salt),
+    at = (g) => (x, z) => {
+      const i = Math.max(0, Math.min(EW - 1, Math.floor(x / 28 + EW / 2))),
+        j = Math.max(0, Math.min(EW - 1, Math.floor(z / 28 + EW / 2)));
+      return g[j * EW + i];
+    },
+    road = new Uint8Array(n),
+    mid = Math.floor(EW / 2);
+  for (let y = 0; y < EW; y++) road[y * EW + mid] = 1;
+  for (const climate in F.FORMS) {
+    const make = () => {
+        const g = F.landForm({
+          land: { biomes: [{ id: 'x', parts: { climate } }], biome: new Uint8Array(n), road },
+          EW,
+          noise: bump,
+          field: at,
+        });
+        let r;
+        do r = g.next();
+        while (!r.done);
+        return r.value;
+      },
+      form = make(),
+      again = make(),
+      most = F.FORMS[climate].gully * 1.5 + F.FORMS[climate].step + 8;
+    let off = 0,
+      onRoad = 0;
+    for (let k = 0; k < 900; k++) {
+      const x = ((k * 37) % (EW * 28)) - EW * 14,
+        z = ((k * 101) % (EW * 28)) - EW * 14,
+        l = (k % 20) / 10,
+        h = l * 40,
+        y = form(x, z, l, h);
+      need(Number.isFinite(y) && y === again(x, z, l, h), 'the land: ' + climate + ' is not the same twice, or no number');
+      off = Math.max(off, Math.abs(y - h));
+      if (k % 20 < 3) onRoad = Math.max(onRoad, Math.abs(form(14, z, l, h) - h));
+    }
+    need(off > 0.8 && off < most, 'the land: ' + climate + ' is shaped by ' + off.toFixed(1) + ' m, of at most ' + most);
+    need(onRoad < 1.5, 'the land: ' + climate + ' heaves its roads by ' + onRoad.toFixed(1) + ' m');
+  }
+}
 lookChecks()
   .catch((e) => errs.push('the look: ' + (e.stack || e)))
   .then(() => groundChecks())
   .catch((e) => errs.push('the ground: ' + (e.stack || e)))
+  .then(() => landChecks())
+  .catch((e) => errs.push('the land: ' + (e.stack || e)))
   .then(() => scoreChecks())
   .catch((e) => errs.push('the score: ' + (e.stack || e)))
   .then(() => {
@@ -1497,6 +1545,6 @@ lookChecks()
       process.exit(1);
     }
     console.log(
-      'pieces ok: year, rolled gods, artifacts, rare regions, creature specials, exotics, towns, errands, odd weather, generated biomes, odd levels, relic natures, lairs, far finds, town life, roster, plot, hamlets, steads, tiers, world size, more towns, crafting, trade, the look, the ground, the score, things, interiors, rooms, theft, secrets',
+      'pieces ok: year, rolled gods, artifacts, rare regions, creature specials, exotics, towns, errands, odd weather, generated biomes, odd levels, relic natures, lairs, far finds, town life, roster, plot, hamlets, steads, tiers, world size, more towns, crafting, trade, the look, the ground, the land, the score, things, interiors, rooms, theft, secrets',
     );
   });

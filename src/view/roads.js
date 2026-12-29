@@ -17,7 +17,8 @@
    `roadNear` tells the grass where not to grow. */
 import * as THREE from 'three';
 import { HALF, R, TS, mulberry } from './ctx.js';
-import { Q } from './quality.js';
+import { Q, lookOn } from './quality.js';
+import { LAND } from './land/now.js';
 import { UNITS as U, board, courses, dataTexture, heights, noiseField, stones, toByte } from './paint.js';
 import { celMat, patch } from './cel.js';
 import { edged, linesOn } from './edges.js';
@@ -210,6 +211,7 @@ function roadsGroup(S, T, colourAt) {
       .filter((q) => q.st.kind === 'town')
       .map((q) => ({ x: (q.x + 0.5) * TS - HALF, z: (q.y + 0.5) * TS - HALF })),
     lines = roadLines(T),
+    bareRoad = lookOn('land') && !Q.lite,
     hi = Q.ratio > 2,
     step = hi ? 1.2 : 2.2,
     edgeReach = hi ? 900 : 480, // edge stones and posts only this far from the middle of the player's region
@@ -224,6 +226,15 @@ function roadsGroup(S, T, colourAt) {
   for (const ln of lines) {
     const pts = resample(ln.pts, step);
     if (pts.length < 2) continue;
+    // (commission 15) a way that simply stops peters out over its last strides; at a town or a fork it does not
+    const last = pts.length - 1,
+      stops = (i, fork) =>
+        bareRoad &&
+        !fork &&
+        Math.max(Math.abs(pts[i].x), Math.abs(pts[i].z)) < HALF + TS &&
+        !towns.some((t) => Math.hypot(t.x - pts[i].x, t.z - pts[i].z) < 110),
+      head = stops(0, ln.ends[0]),
+      tail = stops(last, ln.ends[1]);
     for (const p of pts) {
       const b = bk(p.x, p.z);
       (buckets.get(b) || buckets.set(b, []).get(b)).push(p);
@@ -281,13 +292,14 @@ function roadsGroup(S, T, colourAt) {
           z = p.z + nz * o;
         B.pos.push(x, y(x, z), z);
         const gc = colourAt(x, z);
-        if (bridge[i] > 0.5) _g.copy(_c).multiplyScalar(0.94);
+        if (bridge[i] > 0.5) _g.copy(_c).multiplyScalar(0.94), bareRoad && (_g.r += 10);
         else _g.copy(gc);
         B.gcol.push(_g.r, _g.g, _g.b);
+        if (_g.r > 5) _g.r -= 10; // (the mark of a bridge: roadMaterial)
         // the verge: the ground's colour, trodden darker and browner
         if (u < 0 || u > 1) B.col.push(_g.r * 0.82, _g.g * 0.76, _g.b * 0.62);
         else B.col.push(_c.r, _c.g, _c.b);
-        B.ru.push(u, run.v / 4);
+        B.ru.push(u, run.v / 4, Math.min(head ? (i * step) / 14 : 1, tail ? ((last - i) * step) / 14 : 1));
       }
       const on = bridge[i] > 0.7;
       p.deck = bridge[i] > 0 ? y(p.x, p.z) : undefined;
@@ -353,7 +365,7 @@ function roadsGroup(S, T, colourAt) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3));
     geo.setAttribute('gcol', new THREE.Float32BufferAttribute(B.gcol, 3));
-    geo.setAttribute('ru', new THREE.Float32BufferAttribute(B.ru, 2));
+    geo.setAttribute('ru', new THREE.Float32BufferAttribute(B.ru, 3));
     geo.setIndex(B.idx);
     geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, roadMaterial(kind, tex));
@@ -422,7 +434,10 @@ function roadsGroup(S, T, colourAt) {
   const bridges = spans
     .filter((b) => b.pts.length > 2)
     .map((b) => ({ pts: b.pts, w: KINDS[b.kind].w, stone: b.kind !== 'track' }));
-  return { group, near, deck, bridges, lines: lines.length };
+  const each = (fn) => {
+    for (const L of buckets.values()) for (const p of L) fn(p.x, p.z);
+  };
+  return { group, near, each, deck, bridges, lines: lines.length };
 }
 const smooth01 = (t) => t * t * (3 - 2 * t);
 
@@ -430,22 +445,28 @@ const smooth01 = (t) => t * t * (3 - 2 * t);
 // buried stretches, a strip of grass between a track's ruts, and the verge fading into the ground.
 const MATS = {};
 function roadMaterial(kind, tex) {
-  if (MATS[kind]) return MATS[kind];
+  const bare = lookOn('land') && !Q.lite,
+    key = kind + (bare ? '-bare' : '');
+  if (MATS[key]) return MATS[key];
   const K = KINDS[kind],
     mat = celMat({ transparent: true, depthWrite: false }, { ground: true, laid: true });
   mat.polygonOffset = true;
   mat.polygonOffsetFactor = -2;
   mat.polygonOffsetUnits = -2;
-  patch(mat, 'road-' + kind, (sh) => {
+  patch(mat, 'road-' + key, (sh) => {
+    sh.uniforms.lWet = LAND.wet;
     sh.uniforms.roadMap = { value: tex };
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute vec3 gcol;\nattribute vec2 ru;\nvarying vec3 vG;\nvarying vec2 vRu;',
+        '#include <common>\nattribute vec3 gcol;\nattribute vec3 ru;\nvarying vec3 vG;\nvarying vec3 vRu;',
       )
       .replace('#include <project_vertex>', '#include <project_vertex>\nvG = gcol;\nvRu = ru;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D roadMap;\nvarying vec3 vG;\nvarying vec2 vRu;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform sampler2D roadMap;\nuniform float lWet;\nvarying vec3 vG;\nvarying vec3 vRu;',
+      )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -453,7 +474,12 @@ float u = vRu.x;
 vec4 T = texture2D(roadMap, vec2(clamp(u, 0.0, 1.0), vRu.y));
 float t = ${['T.r', 'T.g', 'T.b'][K.ch]};
 float made = step(0.0, u) * step(u, 1.0);
-vec3 turf = vG * 0.92;
+${
+  bare
+    ? `bool deck = vG.r > 5.0; vec3 turf = deck ? vec3(vG.r - 10.0, vG.gb) * 0.92 : vG * 0.92;
+float gone = 0.0; // (commission 15) where turf has it back the ground itself is seen, with its grass`
+    : 'vec3 turf = vG * 0.92;'
+}
 if (made > 0.5) {
   diffuseColor.rgb *= 1.0 + 0.17 * cutS(0.68, t);
   float dark = 1.0 - cutS(${K.ch === 1 ? '0.14' : '0.32'}, t);
@@ -463,12 +489,12 @@ if (made > 0.5) {
   diffuseColor.rgb *= 1.0 - 0.13 * (1.0 - cutS(0.32, t));
   float buried = cutS(0.68, T.a + abs(u - 0.5) * 0.5 + (t - 0.5) * 0.12);
   diffuseColor.rgb = mix(diffuseColor.rgb, min(turf * 0.5, diffuseColor.rgb * 0.55), dark);
-  diffuseColor.rgb = mix(diffuseColor.rgb, turf, buried);`
+  diffuseColor.rgb = mix(diffuseColor.rgb, turf, buried);${bare ? '\n  gone = buried;' : ''}`
       : kind === 'track'
         ? `// grass on the hump between the ruts, thinning where the wheels wander
   float hump = cutS(0.0, 0.1 - abs(u - 0.5) + (T.a - 0.55) * 0.35);
   diffuseColor.rgb *= 1.0 - 0.2 * dark;
-  diffuseColor.rgb = mix(diffuseColor.rgb, turf, hump);`
+  diffuseColor.rgb = mix(diffuseColor.rgb, turf, hump);${bare ? '\n  gone = hump;' : ''}`
         : `diffuseColor.rgb *= 1.0 - dark * vec3(0.4, 0.4, 0.34);`
   }
 } else {
@@ -478,13 +504,15 @@ if (made > 0.5) {
   float e = d / vw + (T.a - 0.5) * 1.1;
   diffuseColor.rgb = mix(diffuseColor.rgb, vG, 0.5 * cutS(0.4, e));
   diffuseColor.a *= 1.0 - cutS(0.8, e);
+  ${bare ? 'gone = 1.0;' : ''}
 }
+${bare ? 'if (!deck) diffuseColor.a *= (1.0 - gone) * cutS(0.5, vRu.z * 1.3 + (T.a - 0.5) * 0.9 + (t - 0.5) * 0.25);\ndiffuseColor.rgb *= 1.0 - 0.26 * lWet;' : ''}
 // chalky, never white in the sun, as the ground (grounds.js)
 float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
 if (lum > 0.5) diffuseColor.rgb *= (0.5 + (lum - 0.5) * 0.4) / lum;`,
       );
   });
-  return (MATS[kind] = mat);
+  return (MATS[key] = mat);
 }
 
 export { roadsOn, roadsGroup, roadLines, KINDS as ROAD_KINDS };

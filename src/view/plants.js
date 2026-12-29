@@ -806,7 +806,8 @@ function lookFrom(yaw, pitch, fov, aspect) {
   EYE.bx = -Math.cos(r);
   EYE.bz = Math.sin(r);
 }
-const inView = (dx, dz) => EYE.all || (dx * EYE.ax + dz * EYE.az > -SPARE && dx * EYE.bx + dz * EYE.bz > -SPARE);
+const inView = (dx, dz, more) =>
+  EYE.all || (dx * EYE.ax + dz * EYE.az > -SPARE - (more || 0) && dx * EYE.bx + dz * EYE.bz > -SPARE - (more || 0));
 /* Each of the meshes holds first what is in view, then what is not but may throw its shade into it, the nearest first:
    the picture draws only the first part (count), the sun's boxes as far as they reach (userData.shade, shadows.js). */
 const RINGS = [70 * 70, 190 * 190];
@@ -882,4 +883,25 @@ function makeSpread(mesh) {
     o: { near: 1e-6, close: 1e-6 },
   };
 }
-export { treeModel, treeMat, shapeOf, SHAPES, makeLOD, makeLODs, makeSpread, lookFrom, EYE as SEEN, updateLOD };
+export {
+  BARK,
+  TALL,
+  bough,
+  crown,
+  dice,
+  dk,
+  farCrown,
+  mix,
+  trunk,
+  treeModel,
+  treeMat,
+  shapeOf,
+  SHAPES,
+  makeLOD,
+  makeLODs,
+  makeSpread,
+  lookFrom,
+  inView,
+  EYE as SEEN,
+  updateLOD,
+};

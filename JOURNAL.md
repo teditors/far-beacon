@@ -1,3 +1,54 @@
+# Commission 15
+
+The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it. Under way. Pieces, newest first.
+
+## C15.1 The land, a first slice
+
+**What it is.** The land is drawn anew, with one country (the green, temperate one) carried furthest and the other five in the same
+hand but not yet finished. Only the picture changes: where one can walk, how far one sees and what stands where are the rules' own.
+
+**What you see.**
+
+- *Shape*: gullies run down the hills, high ground rises in ledges of bedded rock, meadows have hollows and knolls, sand and
+  snow lie in dunes and drifts. Roads keep to easy ground.
+- *Ground*: twelve surfaces with large patches over them, so that nothing repeats in sight; moss, litter and bare earth in woods.
+- *Grass that is grass*: blades in tufts, cropped here and deep there. The wind goes over it in waves; it parts round your legs, and lies flat
+  about prints, creatures, things let fall and bad ground, so that it hides none of them. Flowers grow in drifts by country.
+- *Woods to be in*: big trees, young ones, bushes, stumps and fallen trunks, thick or thin; lone oaks and copses outside; willows by water.
+- *Stones by country*: boulders, outcrops, scree, tors, shards, columns, hoodoos.
+- *Water*: clear at the edge and dark in the deep, with ripples that drift, thin foam, and new ice.
+- *Weather*: rain darkens the ground, fills the hollows and rings on the puddles; snow settles. Rain, hail and snow fall at a believable size.
+- *Roads* that simply stop now peter out, and where turf has an old road back it is the land's own turf.
+
+**Switch**: `land` (Tinker, the look), on trial. Fallback keeps the old land. **Code**: `src/view/land/`.
+
+**What it costs**, drawn in software here (milliseconds a frame, seed 12, v0.26 and now):
+
+| | open | wood | at one's feet |
+| --- | --- | --- | --- |
+| Medium | 116, 131 | 153, 169 | 100, 114 |
+| High | 311, 330 | 408, 477 | 273, 331 |
+
+Seed 11 on Medium costs more: 102 and 129, 137 and 179, 88 and 116, so a wood there is 31% dearer, over the brief's 25%. **To be brought down**.
+`tools/bench.py` itself has not been run to the end for v0.26 and now: these are from a shorter measure at three places.
+More is drawn in one go than before (High about 200 to 270 draws in the open and in woods, was 130 to 190). What a phone makes of it only the phone can say.
+
+**Choices.** Medium and Low have thinner grass and woods 0.7 and 0.55 as thick as High's. The benchmark has two new scenes at its
+end of the land part, *Green land, day* and *Green wood, rain*; the old scenes are the same, so that reports can be compared.
+
+**Crossing a border** takes a little more building than before: 2.7 s of work in all on Medium here (was 2.5), its longest step 73 ms (was 66),
+so on this slow machine the next country is there after 20 s where it was 15.
+
+**The browser test** plays a random world, and once its traveller died of thirst in a meeting and was then asked to walk over a border. It is now given
+back its life first.
+
+**Still weak.** Bare earth in dry and burnt countries is much alike. Tree crowns are angular far off. Dead woods in the cold are thin. Next: each of the
+other five countries, one at a time.
+
+**Please run the benchmark** on High (it says `C15.1`), with the phone cool.
+
+---
+
 # Commission 14
 
 **On merging (v0.26):** Andrew merged all of it. The two switches (`peoples` in the run, `folk` in the look) went, with every check of them; the same bot
