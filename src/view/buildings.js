@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { R } from './ctx.js';
 import { P, WIND, kit, kitMat, raw } from './kit.js';
+import { share } from './weld.js';
 import { patch } from './cel.js';
 import { addOutline, outlineOn, smoothNormals } from './outline.js';
 import { surface } from './paint.js';
@@ -407,6 +408,7 @@ function* finish(K, st, group) {
       const g = k.build();
       if (line && outlineOn(2)) smoothNormals(g); // (before it is cut up, so that lines close across the cuts)
       for (const part of squares(g)) {
+        share(part);
         const m = new THREE.Mesh(part, mat);
         if (late) m.renderOrder = late; // the streets after the houses on them, so only what can be seen is painted
         group.add(m);
@@ -415,6 +417,7 @@ function* finish(K, st, group) {
     }
     if (k.slight && !k.slight.empty) {
       for (const part of squares(k.slight.build())) {
+        share(part);
         const n = new THREE.Mesh(part, mat);
         n.userData.flat = true; // casts no shadow (scene.js)
         group.add(n);

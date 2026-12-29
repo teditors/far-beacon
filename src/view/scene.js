@@ -36,6 +36,7 @@ R.on('killed', (s, d) => d && d.c && markKilled(d.c.id));
 import { edged, kit, kitMat, linesOn } from './kit.js';
 import { celMat } from './cel.js';
 import { smoothNormals } from './outline.js';
+import { share } from './weld.js';
 import { lookFrom, makeLOD, makeLODs, makeSpread, treeMat, treeModel, updateLOD } from './plants.js';
 import { asThing, stuffMat, thingsGroup } from './things.js';
 import { TH, feline } from './themeflag.js';
@@ -166,25 +167,59 @@ const BUILD = {
    copy and survive dispose(); the oldest are let go when there are too many. The key holds whatever the model is made
    from (the world's seed, the site, the quality and the theme). */
 const MODELS = new Map();
+const HEAVY = 75; // megabytes of them that are kept besides those in view (a town is about twenty-five)
+function weightOf(m) {
+  const seen = new Set();
+  let n = 0;
+  m.traverse((o) => {
+    if (!o.geometry || seen.has(o.geometry)) return;
+    seen.add(o.geometry);
+    for (const k in o.geometry.attributes) n += o.geometry.attributes[k].array.byteLength;
+    if (o.geometry.index) n += o.geometry.index.array.byteLength;
+  });
+  return n / 1e6;
+}
 const noop = () => {};
 const modelKey = (key) => key + '|' + Q.label + '|' + JSON.stringify(SET.off) + '|' + (TH.id || ''); // C9: a theme dresses models
 function cachedModel(key, make) {
   key = modelKey(key);
   let m = MODELS.get(key);
-  if (!m) {
+  if (m)
+    MODELS.delete(key), MODELS.set(key, m); // the last used stand at the end
+  else {
     m = make();
     m.traverse((o) => {
+      if (o.isMesh && !o.isInstancedMesh && !o.geometry.kept) share(o.geometry);
       if (o.geometry) (o.geometry.dispose = noop), (o.geometry.kept = true);
       if (o.material) o.material.dispose = noop;
     });
+    m.userData.weight = weightOf(m);
     MODELS.set(key, m);
-    if (MODELS.size > 48) {
-      const [k, old] = MODELS.entries().next().value;
-      MODELS.delete(k);
-      old.traverse((o) => o.geometry && THREE.BufferGeometry.prototype.dispose.call(o.geometry));
-    }
   }
   return m.clone();
+}
+// Once a new land stands complete in the old one's place: of the models that are not in it, the longest unused are let go
+// when there is too much of them.
+function thin() {
+  const seen = new Set();
+  staticGroup.traverse((o) => o.geometry && seen.add(o.geometry));
+  const spare = [...MODELS].filter(([, m]) => {
+    let used = false;
+    m.traverse((o) => (used = used || seen.has(o.geometry)));
+    return !used;
+  });
+  let all = spare.reduce((n, [, m]) => n + m.userData.weight, 0);
+  for (const [k, m] of spare) {
+    if (all <= HEAVY && MODELS.size <= 48) break;
+    MODELS.delete(k);
+    all -= m.userData.weight;
+    // a land being made ready may still hold it: from now on it goes when that land goes
+    m.traverse((o) => {
+      if (!o.geometry) return;
+      delete o.geometry.dispose;
+      o.geometry.dispose();
+    });
+  }
 }
 const FLAT = { height: () => 0 };
 // The town or a level of the locked place, as a group centred on its own middle: a floor, and a block for every wall
@@ -420,6 +455,7 @@ function buildStaticInner() {
     FR.x = FR.y = FR.z = 0;
     V.base = V.terrain = FLAT;
     staticGroup.add(interiorGroup(V.S, R.areaRec(V.S), G.ts));
+    thin();
     usePools(V.S, R.areaRec(V.S));
     return;
   }
@@ -428,6 +464,7 @@ function buildStaticInner() {
   while (!(r = g.next()).done);
   install(r.value);
   if (r.value.far.length || Q.farland) late = { gen: laterG(r.value), at: performance.now() };
+  else thin();
 }
 /* A new land is on screen as soon as what stands near the player is built. The places further off (LATER metres) follow
    over the next few frames, nearest first, so that a new world does not keep anyone waiting. */
@@ -455,7 +492,7 @@ function buildLate(budget) {
   const t0 = performance.now();
   budget = Math.max(budget, Math.min(60, (t0 - late.at) / 4)); // a slow device has few frames, and gives more of each
   late.at = t0;
-  while (performance.now() - t0 < budget) if (late.gen.next().done) return (late = null);
+  while (performance.now() - t0 < budget) if (late.gen.next().done) return (late = null), thin();
 }
 /* Inside a building (C7), only the town is drawn of the land: through the door you see the street and the houses
    across it, and nothing of the land behind the walls costs anything. */
@@ -533,6 +570,7 @@ function stepBuild(budget) {
     slices = pending.slices;
   pending = null;
   install(r.value);
+  thin();
   perfBuild(busy);
   // a build spread over frames: its total, how many frames it took, and the most any one frame spent on it
   PF.parts = { spread: busy, frames: slices, longest };
@@ -998,6 +1036,7 @@ function* buildLand(S, timed) {
     });
     g.position.set(x, T.height(x, z), z);
     if (st.kind !== 'beacon') g.rotation.y = (site.k % 7) * 0.9;
+    g.traverse((o) => o.isMesh && !o.isInstancedMesh && !Object.hasOwn(o.geometry, 'dispose') && share(o.geometry)); // (not what is kept and drawn elsewhere)
     return g;
   }
   const far = [],

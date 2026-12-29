@@ -18,7 +18,7 @@ import { autoQuality, PF } from './perf.js';
 import { Q, SET } from './quality.js';
 import { buildDynamic, landGroups, renderer } from './scene.js';
 
-const MARK = 'C14.14'; // which state of the picture this measures: change it whenever a milestone changes the picture
+const MARK = 'C14.15'; // which state of the picture this measures: change it whenever a milestone changes the picture
 const at = (h) => h * 60 - 360; // the hour of the day as the rules count it
 /* Where to stand and look: of a ring of spots near the traveller and sixteen ways to look from each, the one with the
    longest clear sight over dry land. */
@@ -128,6 +128,8 @@ function benchBefore() {
   RUN.t0 = performance.now();
 }
 function benchAfter() {
+  RUN.was = RUN.took || 0;
+  RUN.took = performance.now() - RUN.t0;
   if (!RUN.sync) return;
   RUN.work.push(performance.now() - RUN.t0);
   settle();
@@ -199,6 +201,38 @@ async function partsOf(secs) {
   );
   return out;
 }
+/* What held the picture up, when it stood still for long: our own drawing, something else that kept the page busy (the
+   browser tidying its memory, say), new shaders, or the page being out of sight; none of these: the phone or its graphics. */
+const BUSY = [];
+let hid = 0;
+function watch() {
+  const onHide = () => document.hidden && hid++;
+  document.addEventListener('visibilitychange', onHide);
+  let o = null;
+  try {
+    o = new PerformanceObserver((l) => l.getEntries().forEach((e) => BUSY.push([e.startTime, e.duration])));
+    o.observe({ entryTypes: ['longtask'] });
+  } catch (e) {}
+  return () => (document.removeEventListener('visibilitychange', onHide), o && o.disconnect());
+}
+const shaders = () => (renderer.info.programs || []).length;
+async function whyHeld(h) {
+  await wait(60); // (the browser tells of a long task a little later)
+  const busy = BUSY.reduce((n, [t, d]) => n + Math.max(0, Math.min(t + d, h.to) - Math.max(t, h.from)), 0);
+  return (
+    Math.round(h.ms) +
+    ' ms, ' +
+    (h.at / 1000).toFixed(1) +
+    ' s in: our drawing ' +
+    Math.round(h.work) +
+    ' ms, page busy ' +
+    Math.round(busy) +
+    ' ms, new shaders ' +
+    h.made +
+    ', page hidden ' +
+    (h.hid ? 'yes' : 'no')
+  );
+}
 async function fly(scene, enter, secs, say) {
   const t0 = performance.now(),
     s = R.newGame(scene.seed, {}, scene.set);
@@ -222,6 +256,9 @@ async function fly(scene, enter, secs, say) {
   const dts = [];
   let last = 0,
     trod = '',
+    held = null,
+    made = shaders(),
+    hid0 = hid,
     calls = 0,
     tris = 0;
   const begun = performance.now(),
@@ -229,6 +266,18 @@ async function fly(scene, enter, secs, say) {
   while (!RUN.stop) {
     const now = await frame();
     if (last) dts.push(now - last);
+    if (last && now - last > 200 && (!held || now - last > held.ms))
+      held = {
+        ms: now - last,
+        from: last,
+        to: now,
+        at: last - begun,
+        work: Math.max(RUN.took, RUN.was),
+        made: shaders() - made,
+        hid: hid > hid0,
+      };
+    made = shaders();
+    hid0 = hid;
     last = now;
     calls = Math.max(calls, renderer.info.render.calls);
     tris = Math.max(tris, renderer.info.render.triangles);
@@ -256,6 +305,7 @@ async function fly(scene, enter, secs, say) {
     cost: part(c, 0.5),
     ours,
     parts,
+    held: held && (await whyHeld(held)),
     costWorst: part(c, 0.95),
     calls,
     tris,
@@ -375,6 +425,7 @@ function report(head, rate, list, again, rounds, stopped) {
   }
   for (const r of list)
     if (r.parts && r.parts.length) out.push(r.name + ', cost ms: ' + r.parts.map(([n, v]) => n + ' ' + ms(v)).join(', '));
+  for (const r of list) if (r.held) out.push('Held up in ' + r.name + ': ' + r.held);
   if (again && list[0])
     out.push(
       'First scene again at the end: ' + ms(again.mid) + ' ms, cost ' + ms(again.cost) + ' (was ' + ms(list[0].cost) + ')',
@@ -416,7 +467,8 @@ async function runBenchmark(hooks, long) {
     rounds = null,
     lock = null;
   V.bench = RUN;
-  const watched = autoQuality(null, false);
+  const watched = autoQuality(null, false),
+    unwatch = watch();
   try {
     try {
       lock = navigator.wakeLock && (await navigator.wakeLock.request('screen'));
@@ -450,6 +502,7 @@ async function runBenchmark(hooks, long) {
     Object.assign(RUN, { on: false, way: null, sync: false });
     const text = report(head, rate, list, again, rounds, stopped) + (failed.length ? '\nNot found: ' + failed.join(', ') : '');
     if (lock) lock.release().catch(() => {});
+    unwatch();
     veil.remove();
     bare.remove();
     hooks.restore(mine.S, mine.P); // (while V.bench stands, so that nothing of it is saved)

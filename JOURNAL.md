@@ -23,7 +23,8 @@ Towns belong to peoples now. You can tell whose a town is from its skyline, what
 | C14.11 | the naming test and what it changed | the same | `7fe1c92` |
 | C14.12 | no more freeze at every step in a town (after Andrew's first report) | none | `19e6849` |
 | C14.13 | what is behind you is not drawn | none | `e0e62d7` |
-| C14.14 | surfaces no longer flicker | none | the commit after it |
+| C14.14 | surfaces no longer flicker | none | `5edeaa6` |
+| C14.15 | lighter towns, less kept in memory | none | the commit after it |
 
 **Measured**, v0.25 and now, drawn in software here. *High can only be measured on the phone: Andrew's first report is in C14.12.*
 
@@ -51,6 +52,41 @@ are nearer 1600 than 1500. Shadows do not sway with the trees.
 3. The town plan is still one for all. The bones could say how wide a street is, and where the great building stands.
 4. `odd` in the frame is a list of special cases (`lean`, `plain`, `town`); with four more peoples it wants to be parts one can put together.
 5. *Condition* is in the frame and has one value. The ground for it is ready: `fixes.js` and `lands.js` already change a finished town from outside.
+
+---
+
+## C14.15 Lighter towns, and less kept in memory
+
+**Andrew's report on C14.14** (High; the first with what is behind you left out):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | ours | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 25.0 | 108.3 | 11335 | 20% | 30.1 | 5.8 | 269 | 2.00M |
+| Forest, morning | 16.7 | 16.8 | 42 | 0% | 24.4 | 5.7 | 238 | 1.88M |
+| Evening, far sight | 16.7 | 16.8 | 33 | 0% | 27.8 | 6.2 | 304 | 2.38M |
+| Storm | 16.7 | 33.4 | 225 | 4% | 26.0 | 5.8 | 238 | 1.58M |
+| Town, day | 16.7 | 41.7 | 117 | 5% | 35.1 | 7.3 | 422 | 2.94M |
+| Town, night | 16.7 | 25.1 | 25 | 0% | 39.2 | 8.1 | 509 | 3.25M |
+| Town, on foot | 16.7 | 16.8 | 67 | 2% | 34.8 | 7.4 | 506 | 3.28M |
+| A room | 16.7 | 16.8 | 17 | 0% | 29.8 | 6.0 | 144 | 699k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 20.8 | 1.9 | 67 | 243k |
+
+Town by day, cost: as it is 36.7, half the points 38.1, shadows not redrawn 36.9, no air 35.3, no finish or air 33.1, sky only 15.5. First scene again: cost 43.0 (was 30.1). Heap 1020 MB.
+
+**What it says.** The town at night runs at the screen's full rate for the first time (16.7, was 25.0), and walking in town is smooth (95% of frames within 16.8, was 50.0). Half the points save nothing, nor do the shadows: the
+cost is in the number of corners and models, not in the painting. And two things are not explained: one stall of **eleven seconds** in the first scene, and that same scene dearer at the end than at the start.
+
+**What was done.**
+
+- *Shared corners* (`share` in weld.js). Every triangle of a town had three corners of its own. Those that are alike in everything are now one, in finished towns, hamlets, ruins, landmarks and furniture. `tools/shared.py` (now in the full check) draws the same moment both ways: no difference. A land with all its far towns takes about 0.75 s more to
+  build here (5.0 to 5.8 s), nearly all of it after the first picture, a little each frame. Frames cost the same here, where there is no graphics card; what it gives a phone the next report will say.
+- *Old places are let go sooner* (`thin` in scene.js). Up to 48 places were kept whatever their size, thirteen whole towns among them. Now those in view stay, and 75 MB of others.
+- The same journey through three worlds holds 457 MB of models here, was 687.
+- *The benchmark tells what a stall was*: a line "Held up in ..." says how much of it was our drawing, how much something else that kept the page busy, whether shaders were made, and whether the page was out of sight.
+
+**Not known**: what the eleven seconds were. (Also seen once here, and not again in 46 starts and 5,300 worlds: a page of the readable build that failed as it opened, "undefined is not iterable".) They could not be brought about here. Less memory may help, if it was the browser tidying up; the new line will say if it happens again.
+
+**Please run the benchmark again** on High, with the phone cool and the game in front throughout.
 
 ---
 

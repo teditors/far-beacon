@@ -415,6 +415,8 @@ the race, so it can be asked of any save.
   that is not; below High neither do slender pieces. `Q.plainFolk` (Low) sets `B.lite`: shapes and bands without the small things; `Q.lite` (Fallback) is stricter. Paving goes in from the top
   layer down. `python3 tools/townbench.py` measures each people's town against the same town with their look off. `python3 tools/fighting.py` finds faces that
   share a plane and would flicker (a town's kits keep their parts a hair apart, `hair` in kit.js).
+  Finished models share their equal corners (`share` in weld.js), so they have an index: give them no more changes, or merge from the kit's own.
+  Built places are kept by weight (`cachedModel` and `thin` in scene.js).
 - A room you can walk into is the building's plain rectangle with its door where the rules put it: bones may do as they like above `H0` (3.3 m) and nothing outside the rectangle below it.
 - `python3 tools/look.py folk:<peoples>:<lands>:<palettes>:<views>` draws a grid of any of them; `a*b` is a mix.
 

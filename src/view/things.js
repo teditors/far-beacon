@@ -11,6 +11,7 @@ import { curledCat } from './catfoes.js';
 import { WIND, kit, kitMat, linesOn } from './kit.js';
 import { patch } from './cel.js';
 import { addOutline } from './outline.js';
+import { share } from './weld.js';
 import { Q } from './quality.js';
 import { R } from './ctx.js';
 import { dyeOf } from './folk/inside.js';
@@ -67,6 +68,7 @@ const _m = new THREE.Matrix4(),
   _y = new THREE.Vector3(0, 1, 0);
 // Merge placed models into one geometry, each vertex knowing its model's middle (for folding far things away).
 function merge(list) {
+  for (const e of list) if (e.g.index) e.g = e.g.toNonIndexed(); // (one that shares its corners: weld.js)
   let n = 0;
   for (const e of list) n += e.g.attributes.position.count;
   const pos = new Float32Array(n * 3),
@@ -269,7 +271,7 @@ function thingsGroup(S, id, ts, pos, frame, list) {
     }
     for (const list of small.length ? split(small) : []) g.add(new THREE.Mesh(merge(list), smallMat()));
     g.traverse((o) => {
-      if (o.geometry) o.geometry.dispose = () => {};
+      if (o.geometry) share(o.geometry).dispose = () => {};
       o.frustumCulled = !!cut;
     });
     BUILT.set(key, g);
