@@ -5,7 +5,7 @@
 #   any people in any land and palette, as one grid (a row for each people, land and palette, a column for each view).
 #   peoples: burghers, afronauts, or a*b (the shapes of a, the surfaces and clothes of b); several joined by commas;
 #   lands: hot, temperate, wet, cold, ashen, steppe, and with a ! after it the impossible town (cold!); palettes: earth, chalk, sunset, neon; views: FOLK_VIEWS below.
-#   e.g. python3 tools/look.py folk:burghers,afronauts:cold,hot:earth:far,hall,street,person high     (CELL=360x480, SEED=11)
+#   e.g. python3 tools/look.py folk:burghers,afronauts:cold,hot:earth:far,hall,street,person high     (CELL=360x480, SEED=11, FELINE=1)
 # Set CHROME=/opt/pw-browsers/chromium in a cloud session. Software rendering: slow, but the pictures are the same.
 import asyncio, os, sys
 from playwright.async_api import async_playwright
@@ -66,7 +66,7 @@ ROOMCAM = """const L = Rules.houseOf(S, S.area), ts = 5 * 28 / 36 / 3, h = 18 * 
       if (!best || v > best.v) best = { v, x, z, yaw }; } }
   if (!best) return false; g.P.x = best.x; g.P.z = best.z; g.P.yaw = best.yaw; g.P.pitch = -0.2; await wait(600);"""
 HOUSE = """const p = Rules.places(S).filter((p) => p.group === 'Houses')[%d]; if (!p) return false;
-  Rules.jumpTo(S, p.id); %s g.refresh(); g.buildStatic(); g.refresh(); """ + ROOMCAM.replace('ROOM', '-1')
+  Rules.jumpTo(S, p.id); %s g.refresh(); g.buildStatic(); g.refresh(); """ + ROOMCAM.replace('ROOM', '-1') + '}'
 DOOR = """const bs = Rules.buildingsOf(S, S.area); const b = bs.find((x) => x.kind === 'house') || bs[0]; if (!b) return false;
   const ts = 5 * 28 / 36, h = 18 * ts, dx = b.door.ox - b.door.x, dy = b.door.oy - b.door.y;
   const qx = (b.door.x + 0.5) * ts - h, qz = (b.door.y + 0.5) * ts - h;
@@ -309,6 +309,8 @@ IN_TOWN = """Rules.jumpTo(S, 'town:town'); S.time = %g * 60 - 360; g.refresh(); 
     const cx = ((b.x0 + b.x1 + 1) / 2) * ts - 70, cz = ((b.y0 + b.y1 + 1) / 2) * ts - 70; let q = back; const p = (d) => [ax + dx * d - dz * side * d, az + dz * d + dx * side * d]; while (q > 4 && ![0.3, 0.5, 0.7, 0.85, 1].every((t) => free(...p(q * t)))) q -= 1; const [x, z] = p(q); look(x, z, cx, cz, pitch); return q; };
   %s await wait(900); await wait(900);"""
 HABIT = "const l = Rules.peopleIn(S, S.area).filter((e) => ['sweep', 'feast', 'groove'].includes(e.w.doing)); if (!l.length) return false; const near = (e) => l.filter((o) => Math.hypot(o.w.x - e.w.x, o.w.y - e.w.y) < 4).length, c = l.sort((a, b) => near(b) - near(a))[0].w, [x, z] = at(c.x, c.y); let k = Math.atan2(-x, -z) + 0.5; const clear = (k) => [0.3, 0.6, 0.85, 1, 1.25].every((t) => [-0.25, 0, 0.25].every((a) => free(x + Math.sin(k + a) * DIST * t, z + Math.cos(k + a) * DIST * t))); for (let i = 0; i < 16 && !clear(k); i++) k += 0.393; look(x + Math.sin(k) * DIST, z + Math.cos(k) * DIST, x, z, 0); await wait(1500);"
+# a building of the town, from inside
+HOUSEIN = "{ const b = Rules.buildingsOf(S, S.area).find((x) => %s); if (!b) return false; S.player.x = b.door.ox; S.player.y = b.door.oy; Rules.move(S, b.door.x - b.door.ox, b.door.y - b.door.oy); g.refresh(); g.buildStatic(); g.refresh(); " + ROOMCAM.replace('ROOM', '-1') + '}'
 FOLK_VIEWS = {
     'hall': (15, "front(doorOf('elder')[0], 34, 0.35, 0.2);"),
     'house': (14, "let best = null; for (const b of doorOf('house')) { const q = front(b, 20, 0.5, 0.16); if (!best || q > best.q) best = { q, b }; } front(best.b, 20, 0.5, 0.16);"),
@@ -324,6 +326,10 @@ FOLK_VIEWS = {
     'side': (11, "look(at(17, 33)[0], at(17, 33)[1], at(20.5, 27)[0], at(20.5, 27)[1], 0.0);"),
     'yard': (11, "look(at(19.5, 29)[0], at(19.5, 29)[1], at(26, 27)[0], at(26, 27)[1], 0.05);"),
     'skate': (11, "await wait(500); let q = null; g.scene.traverse((o) => { if (o.userData.skate === 1) q = o; }); if (q) { const now = performance.now(); performance.now = () => now; await wait(900); const w = q.getWorldPosition(new THREE.Vector3()); g.P.x = w.x - 2.4; g.P.z = w.z + 2.6; g.P.yaw = Math.atan2(-(w.x - g.P.x), -(w.z - g.P.z)); g.P.pitch = -0.12; await wait(600); }"),
+    # inside: a house, the hall of the elder, the inn
+    'room': (11, HOUSEIN % "x.kind === 'house' && Rules.houseLayout(S, S.area, x).grade > 0"),
+    'elder': (11, HOUSEIN % "x.kind === 'elder'"),
+    'inn': (11, HOUSEIN % "x.kind === 'inn'"),
     'gate': (16, "look(at(20, 45)[0], at(20, 45)[1], at(17, 34)[0], at(17, 34)[1], 0.14);"),
     'wall': (10, "look(at(24, 27)[0], at(24, 27)[1], at(30, 36)[0], at(30, 36)[1], 0.14);"),
     'person': (11, "await wait(600); " + PERSON % (2.6, 2.6, -0.06)),
@@ -351,10 +357,10 @@ async def folk():
                 for j, v in enumerate(views):
                     hour, js = FOLK_VIEWS[v]
                     ok = await pg.evaluate("""async ([seed, set, js]) => { const g = window.__g, wait = (ms) => new Promise((r) => setTimeout(r, ms));
-                      g.newWorld(seed, set); document.querySelectorAll('#modal-close').forEach((b) => b.click()); const S = g.S; Rules.setTheme(S, null); g.refresh(); for (const c of document.querySelectorAll('#catsplash')) c.remove();
+                      g.newWorld(seed, set); document.querySelectorAll('#modal-close').forEach((b) => b.click()); const S = g.S; Rules.setTheme(S, FELINE ? 'feline' : null); g.refresh(); for (const c of document.querySelectorAll('#catsplash')) c.remove();
                       S.weather.storm = false; S.weather.changeAt = 1e9; Rules.setGodMode(S, true); S.creatures.forEach((c) => (c.cool = 999));
                       const r = await (new Function('g', 'S', 'wait', 'return (async () => {' + js + '})()'))(g, S, wait); document.getElementById('modal').hidden = true;
-                      for (const e of document.body.children) if (!e.querySelector('canvas') && e.tagName !== 'CANVAS') e.style.cssText = 'visibility:hidden;opacity:0'; return r !== false; }""",
+                      for (const e of document.body.children) if (!e.querySelector('canvas') && e.tagName !== 'CANVAS') e.style.cssText = 'visibility:hidden;opacity:0'; return r !== false; }""".replace('FELINE', 'true' if os.environ.get('FELINE') else 'false'),
                       [seed, dict({'folk': row[0], 'land': row[1].strip('!'), 'palette': row[2]}, **({'odd': 1} if '!' in row[1] else {})), IN_TOWN % (hour, js)])
                     if not ok: print('  skipped', row, v); continue
                     im = Image.open(io.BytesIO(await pg.screenshot(type='png'))).convert('RGB')

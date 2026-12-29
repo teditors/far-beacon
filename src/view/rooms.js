@@ -8,9 +8,10 @@
    of its grid lies in the town's frame, so the view can stand it exactly where the building is. */
 import * as THREE from 'three';
 import { R, TOWN_TS } from './ctx.js';
-import { P, kit, kitMat } from './kit.js';
+import { P, kit, kitMat, raw } from './kit.js';
 import { surface } from './paint.js';
-import { NIGHT } from './houseparts.js';
+import { NIGHT, face } from './houseparts.js';
+import { insideOf } from './folk/inside.js';
 import { patch } from './cel.js';
 import { grid, sculpt } from './shape.js';
 import { rnd } from './paint.js';
@@ -120,21 +121,26 @@ const CURTAINS = ['#b0483c', '#4a6e96', '#c89a3c', '#5f8a52', '#8a4a6a'];
 const BUILT = new Map();
 /* A house's room, as a group in the house's own frame (its grid's middle at the origin). */
 function houseGroup(S, id, L) {
-  const key = id + '|' + S.seed;
+  const own = insideOf(S, id, L), // walls, floor and windows in the manner of the people whose house it is (folk/inside.js)
+    key = [id, S.seed, Q.label, own ? JSON.stringify(own) : ''].join('|');
   if (BUILT.has(key)) return BUILT.get(key);
-  const lk = lookOf(L),
+  const lk = Object.assign(lookOf(L), own),
     walls = kit(),
     floor = kit(),
     ceil = kit(),
     wood = kit(),
     cloth = kit(),
     pane = kit(),
+    glow = kit(),
+    ks = { wood, cloth, pane, glow },
     sunny = [],
     dice = rnd((S.seed ^ (id.length * 7919) ^ (L.ox * 131 + L.oy * 17)) >>> 0),
     curtain =
-      L.empty || L.grade === 0 || L.kind === 'temple' || L.kind === 'smith'
+      L.empty || L.grade === 0 || L.kind === 'temple' || L.kind === 'smith' || (own && !own.curtain)
         ? null
-        : CURTAINS[Math.floor(dice() * CURTAINS.length)],
+        : own
+          ? own.curtain
+          : CURTAINS[Math.floor(dice() * CURTAINS.length)],
     W = R.W,
     cells = L.cells;
   // the footprint
@@ -160,14 +166,22 @@ function houseGroup(S, id, L) {
     w = right - left,
     d = bot - top;
   floor.add(P.box(w + 0.6, 0.1, d + 0.6), lk.fcol, { x: cx, y: 0.04, z: cz }, { uv: 1.0, jitter: 0.04 });
-  ceil.add(P.box(w + 0.6, 0.12, d + 0.6), '#9a7450', { x: cx, y: CEIL + 0.06, z: cz }, { uv: 2 });
+  ceil.add(P.box(w + 0.6, 0.12, d + 0.6), own ? own.ccol : '#9a7450', { x: cx, y: CEIL + 0.06, z: cz }, { uv: 2 });
+  if (own && own.ceiling) own.ceiling(ks, w, d, cx, cz);
+  if (own && own.below && !L.empty) own.below(ks, w, d, cx, cz);
   // beams across the shorter span
   const along = w < d;
-  for (let i = 1, n = Math.max(2, Math.round((along ? d : w) / 1.6)); i < n; i++) {
+  for (
+    let i = 1, n = own && !own.beam ? 0 : Math.max(2, Math.round((along ? d : w) / (own && own.round ? 0.8 : 1.6)));
+    i < n;
+    i++
+  ) {
     const o = (along ? top : left) + (i * (along ? d : w)) / n;
     wood.add(
-      P.box(along ? w : 0.2, 0.24, along ? 0.2 : d),
-      '#6a4a32',
+      own && own.round
+        ? raw(P.cyl(0.09, 0.09, along ? w : d, 7))[along ? 'rotateZ' : 'rotateX'](Math.PI / 2)
+        : P.box(along ? w : 0.2, 0.24, along ? 0.2 : d),
+      own ? own.beam : '#6a4a32',
       along ? { x: cx, y: CEIL - 0.11, z: o } : { x: o, y: CEIL - 0.11, z: cz },
     );
   }
@@ -183,13 +197,21 @@ function houseGroup(S, id, L) {
   const windowIn = (horiz, at, q, s) => {
     const put = (k, g, c, u, y, out, o) =>
       k.add(g, c, horiz ? { x: q + u, y, z: at + s * out } : { x: at + s * out, y, z: q + u, ry: Math.PI / 2 }, o);
-    put(pane, new THREE.PlaneGeometry(WW, WH), 0xffffff, 0, WY, T / 2 + 0.006, { edge: 0 });
-    for (const e of [-1, 1])
-      put(wood, P.box(0.09, WH + 0.1, 0.1), '#8a6038', (e * (WW + 0.08)) / 2, WY, T / 2 + 0.02, { along: true });
-    put(wood, P.box(WW + 0.3, 0.11, 0.12), '#8a6038', 0, WY + WH / 2 + 0.05, T / 2 + 0.03, { along: true });
-    put(wood, P.box(WW + 0.34, 0.06, 0.26), '#9a7048', 0, WY - WH / 2 - 0.03, T / 2 + 0.1, { along: true });
-    put(wood, P.box(0.04, WH, 0.05), '#8a6038', 0, WY, T / 2 + 0.02, { along: true });
-    put(wood, P.box(WW, 0.04, 0.05), '#8a6038', 0, WY + 0.1, T / 2 + 0.02, { along: true });
+    if (own)
+      own.windowOn(
+        face(horiz ? q : at + (s * T) / 2, horiz ? at + (s * T) / 2 : q, horiz ? (s > 0 ? 0 : Math.PI) : (s * Math.PI) / 2),
+        ks,
+        { w: WW, h: WH, y: WY },
+      );
+    else {
+      put(pane, new THREE.PlaneGeometry(WW, WH), 0xffffff, 0, WY, T / 2 + 0.006, { edge: 0 });
+      for (const e of [-1, 1])
+        put(wood, P.box(0.09, WH + 0.1, 0.1), '#8a6038', (e * (WW + 0.08)) / 2, WY, T / 2 + 0.02, { along: true });
+      put(wood, P.box(WW + 0.3, 0.11, 0.12), '#8a6038', 0, WY + WH / 2 + 0.05, T / 2 + 0.03, { along: true });
+      put(wood, P.box(WW + 0.34, 0.06, 0.26), '#9a7048', 0, WY - WH / 2 - 0.03, T / 2 + 0.1, { along: true });
+      put(wood, P.box(0.04, WH, 0.05), '#8a6038', 0, WY, T / 2 + 0.02, { along: true });
+      put(wood, P.box(WW, 0.04, 0.05), '#8a6038', 0, WY + 0.1, T / 2 + 0.02, { along: true });
+    }
     if (curtain && !Q.lite) {
       put(wood, P.box(WW + 0.66, 0.035, 0.035), '#5a3a24', 0, WY + WH / 2 + 0.17, T / 2 + 0.13, { along: true });
       for (const e of [-1, 1])
@@ -251,6 +273,8 @@ function houseGroup(S, id, L) {
       hi = horiz ? Math.max(ax, bx) : Math.max(az, bz),
       cuts = gaps.slice().sort((a, b) => a[0] - b[0]);
     let p = lo;
+    // a frame on the face of this wall that looks to side s, at m along it
+    const facing = (m, s) => face(horiz ? m : ax + (s * T) / 2, horiz ? az + (s * T) / 2 : m, horiz ? (s > 0 ? 0 : Math.PI) : (s * Math.PI) / 2); // prettier-ignore
     const piece = (from, to, y0, y1) => {
       if (to - from < 0.02) return;
       const m = (from + to) / 2,
@@ -261,20 +285,23 @@ function houseGroup(S, id, L) {
         horiz ? { x: m, y: (y0 + y1) / 2, z: az } : { x: ax, y: (y0 + y1) / 2, z: m },
         { uv: 2.2, shade: (yy) => 0.86 + 0.14 * yy },
       );
+      if (own && !L.empty)
+        for (const s of windows ? [Math.sign(horiz ? cz - az : cx - ax)] : [-1, 1]) own.wallOn(facing(m, s), ks, len, y0 === 0);
     };
     for (const [c, gw] of cuts) {
       piece(p, c - gw / 2, 0, CEIL);
       piece(c - gw / 2, c + gw / 2, 2.15, CEIL); // the lintel over a doorway
+      if (own && own.over && !L.empty) own.over(facing(c, windows ? Math.sign(horiz ? cz - az : cx - ax) : 1), ks);
       // the frame
       for (const sg of [-1, 1])
         wood.add(
           P.box(horiz ? 0.1 : T + 0.06, 2.15, horiz ? T + 0.06 : 0.1),
-          '#7a5636',
+          own ? own.frame : '#7a5636',
           horiz ? { x: c + (sg * gw) / 2, y: 1.075, z: az } : { x: ax, y: 1.075, z: c + (sg * gw) / 2 },
         );
       wood.add(
         P.box(horiz ? gw + 0.2 : T + 0.06, 0.12, horiz ? T + 0.06 : gw + 0.2),
-        '#7a5636',
+        own ? own.frame : '#7a5636',
         horiz ? { x: c, y: 2.15, z: az } : { x: ax, y: 2.15, z: c },
       );
       p = c + gw / 2;
@@ -291,7 +318,7 @@ function houseGroup(S, id, L) {
         if (to - q > 0.05)
           wood.add(
             P.box(horiz ? to - q : t, h, horiz ? t : to - q),
-            '#6a4a32',
+            own ? own.trim : '#6a4a32',
             horiz ? { x: (q + to) / 2, y, z: az } : { x: ax, y, z: (q + to) / 2 },
             { along: true },
           );
@@ -365,10 +392,11 @@ function houseGroup(S, id, L) {
     };
   add(floor, kitMat({ map: surface(lk.floor, 1) }));
   add(walls, kitMat({ map: surface(lk.wall, 1) }));
-  add(ceil, kitMat({ map: surface('wood', 2) }));
+  add(ceil, kitMat({ map: surface(own ? own.ceil : 'wood', 2) }));
   add(wood, kitMat({ map: surface('grain', 1) }), true);
   add(cloth, kitMat({ map: surface('cloth', 1), side: THREE.DoubleSide }));
   add(pane, paneMat());
+  add(glow, new THREE.MeshBasicMaterial({ vertexColors: true }));
   if (sunny.length) {
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.Float32BufferAttribute(sunny, 3));

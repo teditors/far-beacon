@@ -4,6 +4,21 @@ The brief (COMMISSION.md): peoples you can tell apart, in a world worth looking 
 
 **From Andrew, playing v0.25:** he noticed that you veer off your line when walking blind (`veer` in `src/content/astray.js`), took it for a bug, and loves it. **It stays.**
 
+## C14.9 Inside: a room belongs to its people too
+
+**What it is.** Walk in at a door and you are still among the same people. *Burghers:* panelling to the elbow in the colour of the door, lozenges in a band under the ceiling, panes set in lead, folded
+shutters, scrubbed boards. *Afronauts:* smooth white, three stripes running round the room and a great ring of them on the floor, portholes, lamps let into the ceiling, a star over each door. *Daykeepers:*
+the foot of the wall in the colour of the house, a line of discs, stepped frets under round poles, windows set deep in stone, a cloth drawn aside in each doorway.
+
+It follows the surface, the palette and the land, like the outside, so a mixed people has the rooms of the parent whose walls it has. Rugs, hangings and curtains are dyed in the town's colours. The
+furniture itself is the same for all, as the brief allows. A house that has stood empty has the colours under years of dust, and no pattern.
+
+**Also mended.** A leg of the ship came down through the ceiling of the room below.
+
+**Weak.** The chairs: heavy, wooden and red, in a ship. Furniture for each people is work for commission 16.
+
+---
+
 ## C14.8 The land comes into the town, and four towns that should not be there
 
 **What it is.** Until now a town in the desert and a town in the bog differed by their light. Now you see where you are from the street:

@@ -13,6 +13,7 @@ import { patch } from './cel.js';
 import { addOutline } from './outline.js';
 import { Q } from './quality.js';
 import { R } from './ctx.js';
+import { dyeOf } from './folk/inside.js';
 import { BROKEN, MODELS as FURNITURE, SKIN, tools } from './furniture.js';
 import { TRINKETS } from './trinkets.js';
 import { surface } from './paint.js';
@@ -221,17 +222,30 @@ function thingsGroup(S, id, ts, pos, frame, list) {
       );
     });
   if (!left.length && !dropped.length) return null;
-  const key = [id, S.seed, left.length, dropped.length, Q.label, S.realm || '', frame, ts, feline() ? 'cat' : ''].join('|');
+  const key = [
+    id,
+    S.seed,
+    left.length,
+    dropped.length,
+    Q.label,
+    S.realm || '',
+    S.gen ? JSON.stringify(S.gen) : '',
+    frame,
+    ts,
+    feline() ? 'cat' : '',
+  ].join('|');
   let g = BUILT.get(key);
   if (!g) {
-    const mark = R.C.civ && S.civ ? (R.trait(S, 'affinity') || {}).color : undefined,
+    const dye = dyeOf(S, id), // the cloth in a house is in the colours of its people
+      mark = R.C.civ && S.civ ? (R.trait(S, 'affinity') || {}).color : undefined,
       big = [],
       small = [];
     for (const t of left.concat(dropped)) {
       const kd = R.thingKind(t.k);
       if (!kd) continue;
       const [x, y, z] = pos(t);
-      const geo = modelGeo(t.k, colourOf(t, mark), t.old, t);
+      const own = dye && dye(t),
+        geo = modelGeo(t.k, own === undefined || own === null ? colourOf(t, mark) : own, t.old, t);
       (kd.fixed ? big : small).push({ g: geo, x, y: y + (t.h || 0), z, ry: t.ry || 0 });
       if (kd.fixed && feline()) catOn(big, t, geo, x, y + (t.h || 0), z); // C9: a cat asleep on it, often
     }

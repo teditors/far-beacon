@@ -405,7 +405,8 @@ the race, so it can be asked of any save.
 - `src/view/folk/frame.js`: a building is the **bones** of one culture calling the **skin** of a culture (maybe another) for every surface. Bones never draw a wall themselves; a skin answers every
   name in `SKIN`. That is why two cultures mix without a line written for the pair.
 - `src/view/folk/colour.js`: palette and land to colours (a palette may have `lands`: other colours in each). `fixes.js`: what a land asks of any house. `lands.js`: what it does to the streets and yards.
-  `odd.js`: the impossible towns, `ODD['<bones>:<land>']` (a test checks that each one named in the content is there); `skate.js`: the gardeners on the ice. `wear.js`: clothes, hats, hair.
+  `odd.js`: the impossible towns, `ODD['<bones>:<land>']` (a test checks that each one named in the content is there); `skate.js`: the gardeners on the ice.
+- `inside.js`: rooms, for `view/rooms.js`: `INSIDE[skin]` gives walls, floor, windows, doorways; `dyeOf` the colour of the cloth in them. `wear.js`: clothes, hats, hair.
 - One people's files: `<id>.js` (bones and skin of the houses), `<id>-town.js` (the streets, the square, the things standing about, the wall and gate), `wear-<id>.js` (clothes and hair; the
   first two are in `wear.js`). Shared shapes: `cut.js`, `gable.js`, `flight.js` (stairs), `glyph.js` (the twenty day signs), `stick.js`, `street.js`. What moves or changes with the day is made apart from
   the town, which is built once: `feast.js` (the house whose day it is), `beat.js` (the pulse of the lamps).

@@ -88,7 +88,8 @@ function about(T, n, near, fn) {
     placed++;
   }
 }
-const heap = (w, h, d, n) => sculpt(n || 10, 4, (a, b, q) => [a * w, Math.max(0, b) * h, q * d]);
+// a heap of snow, sand or ash; back: how far behind its middle it is cut off, where a wall stands (or it would lie in the room)
+const heap = (w, h, d, n, back) => sculpt(n || 10, 4, (a, b, q) => [a * w, Math.max(0, b) * h, Math.max(-(back || 9), q * d)]);
 
 /* A sail of cloth over (0, 0): w across, d along, hung by its corners at y, with the people's sign on it, to be read from below. */
 function sail(T, put, w, d, y, i) {
@@ -134,7 +135,9 @@ const LAND = {
         }
     if (Q.lite) return;
     about(T, T.lite ? 8 : 14, false, (put, k) => palm(T, put, k));
-    about(T, 10, true, (put) => put(K.ground, heap(1.7, 0.45, 0.8), YARD.hot, 0, 0.1, -0.3, null, { uv: 2, edge: 0, ink: 0 }));
+    about(T, 10, true, (put) =>
+      put(K.ground, heap(1.7, 0.45, 0.8, 10, 0.55), YARD.hot, 0, 0.1, -0.3, null, { uv: 2, edge: 0, ink: 0 }),
+    );
   },
   temperate(T) {
     const { K, C } = T;
@@ -188,7 +191,7 @@ const LAND = {
       put(K.plain, heap(T.ts * 0.62, 0.5 + (k % 5) * 0.09, 0.62, T.lite ? 7 : 10), snow(k), 0, 0.08, 0, null, { ink: 0.6 }),
     );
     if (Q.lite) return;
-    about(T, 16, true, (put, k) => put(K.plain, heap(2, 0.8, 0.9), snow(k), 0, 0.08, -0.35, null, { ink: 0.6 }));
+    about(T, 16, true, (put, k) => put(K.plain, heap(2, 0.8, 0.9, 10, 0.5), snow(k), 0, 0.08, -0.35, null, { ink: 0.6 }));
     about(T, 6, true, (put) => {
       // wood for the winter, with snow on it
       for (let j = 0; j < 4; j++)
@@ -214,7 +217,11 @@ const LAND = {
     });
     if (Q.lite) return;
     about(T, 22, true, (put, k) =>
-      put(K.ground, heap(2.1, 0.75 + (k % 3) * 0.2, 1.1), YARD.ashen, 0, 0.06, -0.4, null, { uv: 2, edge: 0, ink: 0.6 }),
+      put(K.ground, heap(2.1, 0.75 + (k % 3) * 0.2, 1.1, 10, 0.45), YARD.ashen, 0, 0.06, -0.4, null, {
+        uv: 2,
+        edge: 0,
+        ink: 0.6,
+      }),
     );
   },
   steppe(T) {

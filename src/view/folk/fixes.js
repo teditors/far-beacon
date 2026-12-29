@@ -114,7 +114,7 @@ const FIX = {
       B,
       1,
       (p, q) =>
-      put(B.K.plain, sculpt(10, 4, (a, b, c) => [(a * (q - p)) / 2, Math.max(0, b) * 0.42, c * 0.5]), '#e8f0f6', (p + q) / 2, 0.05, 0.1, null, { ink: 0.5 }), // prettier-ignore
+      put(B.K.plain, sculpt(10, 4, (a, b, c) => [(a * (q - p)) / 2, Math.max(0, b) * 0.42, Math.max(-0.2, c) * 0.5]), '#e8f0f6', (p + q) / 2, 0.05, 0.1, null, { ink: 0.5 }), // prettier-ignore
     );
     if (B.lite) return;
     for (const [x, z, len, ry] of [
@@ -124,7 +124,11 @@ const FIX = {
     ])
       B.face(x, z, ry)(
         B.K.plain,
-        sculpt(14, 5, (a, b, q) => [a * (len / 2 + 0.3), Math.max(0, b) * (0.62 + 0.18 * Math.sin(a * 7 + x)), q * 0.62]),
+        sculpt(14, 5, (a, b, q) => [
+          a * (len / 2 + 0.3),
+          Math.max(0, b) * (0.62 + 0.18 * Math.sin(a * 7 + x)),
+          Math.max(-0.1, q) * 0.62,
+        ]),
         '#e8f0f6',
         0,
         0,

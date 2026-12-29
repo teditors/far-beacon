@@ -11,19 +11,16 @@ import { stick } from './stick.js';
 import { mix } from './colour.js';
 
 /* ---------- bones ---------- */
-// four struts, from beside the walls out to the rim of a disc
+// four struts: up beside the corners, past the ceiling of the room inside, and then in under the disc
 function struts(B, y, rx, rz, r) {
+  const up = Math.min(y, B.H0 - 0.2);
   for (const sx of [-1, 1])
-    for (const sz of [-1, 1])
-      B.skin.leg(B, {
-        x: sx * (B.w / 2 + 0.18),
-        z: sz * (B.d / 2 + 0.18),
-        x1: sx * rx * 0.72,
-        z1: sz * rz * 0.72,
-        y0: 0,
-        y1: y,
-        r,
-      });
+    for (const sz of [-1, 1]) {
+      const x = sx * (B.w / 2 + 0.18),
+        z = sz * (B.d / 2 + 0.18);
+      B.skin.leg(B, { x, z, y0: 0, y1: up, r });
+      if (y > up + 0.2) B.skin.leg(B, { x, z, x1: sx * rx * 0.72, z1: sz * rz * 0.72, y0: up, y1: y, r });
+    }
 }
 /* The one hall of theirs that never flew (odd.js): it simply grew here, they say. A round hill of grass over the hall, with
    portholes in it, a tree on top, and washing out. */

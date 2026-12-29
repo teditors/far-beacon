@@ -1314,6 +1314,8 @@ async function lookChecks() {
     const s = R.newGame(seed, null, set);
     return [s.town, ...(s.towns || [])].filter((t) => t && R.folkAt(s, t).odd).map((t) => R.folkAt(s, t));
   };
+  const rooms = require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/inside.js'), 'utf8');
+  for (const c of F.cultures) need(rooms.includes('\n  ' + c.id + '(I) {'), c.id + ' has no rooms of its own (view/folk/inside.js)');
   let some = 0;
   for (let i = 0; i < 150; i++) {
     const l = strangeIn(31000 + i);
