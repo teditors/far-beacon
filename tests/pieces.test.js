@@ -1604,12 +1604,60 @@ async function landChecks() {
     need(onRoad < 1.5, 'the land: ' + climate + ' heaves its roads by ' + onRoad.toFixed(1) + ' m');
   }
 }
+// The strange countries (C15.6, view only): everything that stands in one exists, is of a trait the rules know, and is not too costly to draw.
+async function strangeChecks() {
+  const out = require('path').join(__dirname, '../build/strange.cjs');
+  require('esbuild').buildSync({
+    stdin: {
+      contents: `export { HERE, wonderModel } from './src/view/land/strange.js'; export { WONDERS } from './src/view/land/wonders.js'; export { MORE } from './src/view/land/oddplaces.js'; export { PARTS } from './src/view/levelparts.js';`,
+      resolveDir: require('path').join(__dirname, '..'),
+    },
+    bundle: true,
+    format: 'cjs',
+    platform: 'node',
+    outfile: out,
+    logLevel: 'error',
+  });
+  const { HERE, WONDERS, wonderModel, MORE, PARTS } = require(out),
+    known = JSON.stringify([R.C.regionRares, R.C.biomeGen, R.C.realms]),
+    used = new Set();
+  // the places in the sky and under the sea have more to dress them with, all of it real
+  const places = [...R.C.sky.kinds, ...R.C.sea.kinds].map((k) => k.id);
+  for (const id in MORE) {
+    need(places.includes(id), 'strange countries: no such place as ' + id);
+    for (const [name] of MORE[id].props) need(PARTS[name], 'strange countries: no ' + name + ' for ' + id);
+  }
+  for (const of in HERE) {
+    need(known.includes('"' + of + '"'), 'strange countries: the rules know of no ' + of);
+    for (const [name, often, lo, hi] of HERE[of]) {
+      need(WONDERS[name], 'strange countries: no ' + name + ' for ' + of);
+      need(
+        often > 0 && often <= 0.15 && lo <= hi,
+        'strange countries: ' + name + ' in ' + of + ' is too common, or its sizes are the wrong way round',
+      );
+      used.add(name);
+    }
+  }
+  for (const r of R.C.regionRares.list) need(HERE[r.id], 'strange countries: nothing stands in a ' + r.id + ' country');
+  for (const name in WONDERS) {
+    need(used.has(name), 'strange countries: ' + name + ' stands nowhere');
+    for (const d of [1, 0]) {
+      const g = wonderModel(name, { leaf: 0x6a8a4a, stone: 0x9a948a }, d),
+        p = g.attributes.position.array,
+        tris = p.length / 9;
+      need(p.every(Number.isFinite), 'strange countries: ' + name + ' has a point that is nowhere');
+      need(tris < (d ? 9000 : 1500), 'strange countries: ' + name + (d ? '' : ' far off') + ' has ' + tris + ' triangles');
+    }
+  }
+}
 lookChecks()
   .catch((e) => errs.push('the look: ' + (e.stack || e)))
   .then(() => groundChecks())
   .catch((e) => errs.push('the ground: ' + (e.stack || e)))
   .then(() => landChecks())
   .catch((e) => errs.push('the land: ' + (e.stack || e)))
+  .then(() => strangeChecks())
+  .catch((e) => errs.push('the strange countries: ' + (e.stack || e)))
   .then(() => scoreChecks())
   .catch((e) => errs.push('the score: ' + (e.stack || e)))
   .then(() => {
@@ -1618,6 +1666,6 @@ lookChecks()
       process.exit(1);
     }
     console.log(
-      'pieces ok: year, rolled gods, artifacts, rare regions, creature specials, exotics, towns, errands, odd weather, generated biomes, odd levels, relic natures, lairs, far finds, town life, roster, plot, hamlets, steads, tiers, world size, more towns, crafting, trade, the look, the ground, the land, the score, things, interiors, rooms, theft, secrets',
+      'pieces ok: year, rolled gods, artifacts, rare regions, creature specials, exotics, towns, errands, odd weather, generated biomes, odd levels, relic natures, lairs, far finds, town life, roster, plot, hamlets, steads, tiers, world size, more towns, crafting, trade, the look, the ground, the land, strange countries, the score, things, interiors, rooms, theft, secrets',
     );
   });

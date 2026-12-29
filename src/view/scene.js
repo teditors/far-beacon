@@ -24,6 +24,7 @@ import { makeGrass } from './grass.js';
 import { makeTurf, tread } from './land/turf.js';
 import { plantWoods } from './land/woods.js';
 import { plantStones, stoneMat, stoneModel } from './land/stones.js';
+import { besides, plantWonders, reachOf, wonderModel } from './land/strange.js';
 import { soilMaterial, soilTextures } from './land/soil.js';
 import { clearing, countryAt, grassAsker, groundReader, layAt, roadLattice } from './land/lay.js';
 import { makeScatter, rockMat, rockModel, spireModel } from './rocks.js';
@@ -988,10 +989,22 @@ function* buildLand(S, timed) {
   }
   const free = (x, z, wide) =>
       !nearSite(x, z) && !(T.roadNear && T.roadNear(x, z) < 3.4 + wide) && !(T.water && T.water.mask(x, z) > 0.02),
-    ofLand = { T, EW, MARGIN, land, arrive: ARRIVE, ok: free },
     stoneOf = (bi) => pal[bi].cols[2].clone().lerp(new THREE.Color(0xa8a094), 0.35),
+    byBiome = (bi) => ({ leaf: pal[bi].lush.getHex(), stone: stoneOf(bi).getHex() }),
+    // what makes a country strange stands first; its trees and stones keep clear of that
+    wonders = newLand ? yield* plantWonders({ S, T, EW, MARGIN, land, arrive: ARRIVE, ok: free, colours: byBiome }) : null,
+    clearOf = wonders ? besides(wonders) : null,
+    ofLand = { T, EW, MARGIN, land, arrive: ARRIVE, ok: (x, z, wide) => free(x, z, wide) && clearOf(x, z, wide) },
     woods = newLand ? yield* plantWoods(ofLand) : null,
     stones = newLand ? yield* plantStones({ ...ofLand, colours: pal.map((_, bi) => stoneOf(bi).getHex()) }) : null;
+  if (wonders) {
+    group.userData.wonders = wonders; // (for looking at: tools/strange.py)
+    for (const w of wonders) {
+      for (const d of [0, 1]) yield wonderModel(w.name, w.c, d);
+      const lod = makeLODs(group, (d) => [wonderModel(w.name, w.c, d ? 1 : 0), stuffMat()], w.list, w.tint, reachOf());
+      if (lod) (group.userData.lods = group.userData.lods || []).push(lod);
+    }
+  }
   // grass and flowers round the player (grass.js), re-scattered as they walk (treesNear)
   const homeSpots = homes.concat(cottages);
   const turf = newLand
@@ -1022,7 +1035,11 @@ function* buildLand(S, timed) {
     group,
     T,
     S.seed,
-    (x, z) => !nearSite(x, z) && !(T.water && T.water.mask(x, z) > 0.05) && !(T.roadNear && T.roadNear(x, z) < 4),
+    (x, z) =>
+      !nearSite(x, z) &&
+      !(T.water && T.water.mask(x, z) > 0.05) &&
+      !(T.roadNear && T.roadNear(x, z) < 4) &&
+      (!clearOf || clearOf(x, z, 0.3)),
   );
   part('trees');
   const instances = (geom, mat, list, tint) => {

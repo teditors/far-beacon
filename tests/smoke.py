@@ -63,8 +63,7 @@ async def main():
         async def press(text):
             try: await pg.locator('#actions button', has_text=text).first.click()
             except Exception:  # (the first world is a new one every time: say which it was, and what stood in the way)
-                print('  no button "%s":' % text, await pg.evaluate("()=>{const S=window.__g.S;return JSON.stringify({seed:S.seed,area:S.area,at:[S.player.x,S.player.y],over:S.over,combat:!!S.combat,moment:S.moment&&S.moment.id,buttons:[...document.querySelectorAll('#actions button')].map(b=>b.textContent),window:document.getElementById('modal').hidden?null:document.getElementById('modal-title').textContent,log:S.log.slice(-4).map(l=>l.msg)})}"))
-                raise
+                raise AssertionError('no button "%s": ' % text + await pg.evaluate("()=>{const S=window.__g.S;return JSON.stringify({seed:S.seed,area:S.area,at:[S.player.x,S.player.y],over:S.over,combat:!!S.combat,moment:S.moment&&S.moment.id,buttons:[...document.querySelectorAll('#actions button')].map(b=>b.textContent),window:document.getElementById('modal').hidden?null:document.getElementById('modal-title').textContent,log:S.log.slice(-4).map(l=>l.msg)})}")) from None
             await pg.wait_for_timeout(200)
         # this walk is about the town: the road is kept quiet for it (its troubles have a step of their own below, C12), and the
         # traveller left where they were: a refresh alone puts them down at the tile's usual spot
@@ -170,7 +169,7 @@ async def main():
         assert (await pg.evaluate("()=>window.__g.S.area")).startswith('vault'), 'did not enter the vault'
         await pg.wait_for_timeout(300); await shot('5-vault')
         await pg.keyboard.down('w'); await pg.wait_for_timeout(1500); await pg.keyboard.up('w')
-        await pg.evaluate("()=>{const S=window.__g.S;S.creatures.forEach(c=>c.cool=99);}")
+        await pg.evaluate("()=>{const S=window.__g.S;S.combat=null;S.creatures.length=0;}")  # (something may have come up on that walk)
         await goto('stairsDown'); await press('Go down'); steps.append('down a level')
         assert await pg.evaluate("()=>window.__g.S.area") == 'vault2', 'did not go down'
         await pg.click('#btn-map'); await pg.wait_for_timeout(150); await shot('6-vault-map'); await pg.click('#modal-close')
@@ -363,6 +362,7 @@ async def main():
           S.company=[{town:'town',id:w.id,name:w.name,role:w.role,seed:w.seed,climate:'temperate',call:'way',since:S.time,until:S.time+4000,wish:'shrine',said:{},told:[],lands:[],last:S.time}];
           S.player.x=at[0];S.player.y=at[1]+2;g.refresh();g.P.yaw=Math.PI;g.input.fy=1;let d=0;for(let i=0;i<12;i++){await wait(250);d=Math.max(d,Math.hypot(g.MATE.x-g.P.x,g.MATE.z-g.P.z))}g.input.fy=0;return g.MATE.a?d:-1}""", spot)
         assert 0 < far < 15, 'company did not walk along: %r' % far
+        await pg.evaluate("()=>{const g=window.__g,S=g.S;S.combat=null;S.moment=null;S.creatures.length=0;g.refresh();}")
         await press('Survey'); await press('Talk to'); assert await pg.locator('#modal-body button', has_text='Part').count() == 1, 'company has no window'
         await pg.locator('#modal-body button', has_text='Part').click(); await pg.wait_for_timeout(300)
         assert await pg.evaluate("()=>!window.__g.S.company.length"), 'company did not go home when asked'

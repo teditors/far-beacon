@@ -2,6 +2,33 @@
 
 The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it. Under way. Pieces, newest first.
 
+## C15.6 The strange countries
+
+**What it is.** The rules have long had strange countries: one that glows, one that is hollow, a bitter one, an empty one, bogs and salt pans, and
+eight other worlds. Most were a wash of colour over the usual land. **Now each has something that stands nowhere else**, thirty-two of them,
+seen from far enough off to walk to:
+
+- **Glowing**: trees hung with lights, and caps that light the grass at night. **Hollow**: arches one walks through, and stone flutes.
+  **Heavy**: great balls that have sunk into the ground. **Sweet**: trees all blossom. **Bitter**: sulphur in dripping steps, bristling with needles.
+  **Empty**: a few robed watchers, who are stone. **Teeming**: trees with more hives and nests than leaves. **Sacred**: a ring of stones.
+  **Parched**: the ribs of something. **Rich**: golden trees. **Drowned**: trees on stilts. **Burned**: a chimney and a hearth, and no house.
+- **Strange**: trees that coil, and parasols. **Great-wooded**: a tree of forty metres.
+- **Odd grounds**: terraces of coloured hot water, glass crystals, salt pillars, bog oaks with lights about them, flowers one looks up at,
+  small burning vents, and waves that froze as they broke.
+- **Other worlds**: glass trees; islands in the air; sundials the size of a mill; a door at the top of a stair with light behind it; trees standing on
+  their heads; looking glasses taller than a house; moons that came down, one with a ladder against it; a hand above the ash.
+
+**The places in the sky and under the sea** got the same care. An isle has long grass moving in the wind, ferns, a ragged edge, and other isles
+adrift around it. The moon has wide craters and needles of blue glass. Sea caves, sea halls, wrecks and drowned halls have banks of coral, anemones,
+kelp that goes up out of the light, and shoals of small fish going round. (The floor round the pillars' feet in the sea halls was never laid: it is now.)
+
+Only the picture changes: nothing hides a sign, a spring or a creature, they keep off roads and places, and trees and stones keep off them.
+**Switch**: `land`. **Code**: `src/view/land/strange.js` (`HERE`: which country has what), `wonders.js`, `farwonders.js`, `oddplaces.js` (sky and sea); `python3 tools/strange.py`
+photographs any of them.
+
+**What it costs**, on this machine: 3 to 4% of a frame in the countries fullest of them, on High and on Medium. Places in the sky and under the sea
+cost up to a third more on Medium, and are still less than half of open country. Low has the countries' sights only; Fallback has none of it.
+
 ## C15.5 Nobody sinks into the bed
 
 From Andrew's pictures: heads lost in pillows, somebody half under the floor, a blanket's stripes dipping through the blanket, a well whose

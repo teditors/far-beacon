@@ -536,6 +536,8 @@ moving to another version of Three.js**, compare before and after: `python3 tool
 | `weather.js` | what falls in a storm, as small cards moved by the shader, and the splashes of rain (`FALL`: each kind) |
 | `rocks.js` | rocks and spires in three details, and the scatter of small things near the traveller (`LANDS`: what each climate has) |
 | `masonry.js` | what ruins and landmarks are built with: a wall as a sheet of stones, round stones, crags, small things gathered into one mesh |
+| `land/strange.js`, `wonders.js`, `farwonders.js` | what stands only in a strange country or another world: `HERE` says which trait has what, `WONDERS` has the models; `python3 tools/strange.py` photographs them (C15.6) |
+| `land/oddplaces.js` | what the new land adds to places in the sky and under the sea: `MORE` says which place has what more, the rest is grass, drifting isles and shoals (C15.6) |
 | `heights.js`, `rest.js` | how high any model's upper side is, and people lying and sitting on it without sinking (C15.5) |
 | `actors.js` | makes people and creatures move, their joints worked in the vertex shader; they walk from where they were drawn (never jump), wander, rise in, fall when killed; `shiftActors` when the frame moves |
 | `fx.js` | fires, drawn columns of smoke and light (`pillar`), pools of water and blob shadows |

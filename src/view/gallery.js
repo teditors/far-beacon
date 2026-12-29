@@ -1,5 +1,7 @@
 /* The gallery (commission 10): any one model, alone on a plain floor, for tools/gallery.py and for looking at a model
    while working on it. Not part of the game: window.__g.gallery.list() names them, .show(name, view) draws one. */
+import { wonderModel } from './land/strange.js';
+import { WONDERS } from './land/wonders.js';
 import * as THREE from 'three';
 import { P, R, V } from './ctx.js';
 import { camera, hemi, lamp, renderer, scene, sun } from './scene.js';
@@ -57,6 +59,7 @@ function list() {
   for (const l of 'beacon shrine cave den well door wayfarer camp shelter lost stone herbs cache'.split(' '))
     out.push('land-' + l);
   for (const n in SCATTER) out.push('scatter-' + n);
+  for (const n in WONDERS) out.push('wonder-' + n);
   for (const n of Object.keys(PLANTS).concat(Object.keys(BOUND), 'gate', 'scarecrow')) out.push('field-' + n);
   out.push('bridge-wood', 'bridge-stone');
   for (const c of ['hot', 'wet', 'cold']) out.push('rock-' + c, 'rock-spire' + c);
@@ -105,6 +108,12 @@ function make(name) {
       R.C.kinds[form] && R.C.kinds[form].game ? n : undefined,
     );
   }
+  if (fam === 'wonder')
+    // wonder-<name>, or wonder-<name>~0 as drawn further off (land/strange.js)
+    return new THREE.Mesh(
+      wonderModel(what.split('~')[0], { leaf: 0x6a8a4a, stone: 0x9a948a }, what.includes('~') ? +what.split('~')[1] : 1),
+      stuffMat(),
+    );
   if (fam === 'tree') {
     // tree-<shape>, or tree-<shape>~1 and ~0 for how it is drawn further off
     const d = what.includes('~') ? +what.split('~')[1] : 2;
