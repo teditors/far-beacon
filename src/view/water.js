@@ -217,7 +217,9 @@ function* waterMesh(T, g, sink, hollow, keep, colourAt) {
     shore = [],
     col = [],
     tri = [],
+    run = [],
     c = new THREE.Color(),
+    q = [0, 0, 0],
     inner = (x, z) => Math.abs(x) < keep && Math.abs(z) < keep;
   for (let iz = 0; iz <= n; iz++) {
     for (let ix = 0; ix <= n; ix++) m[iz * N1 + ix] = W.mask(-g.half + ix * g.cell, -g.half + iz * g.cell);
@@ -231,7 +233,10 @@ function* waterMesh(T, g, sink, hollow, keep, colourAt) {
       deep = W.deep(x, z),
       ice = W.ice(x, z);
     idx[k] = pos.length / 3;
-    pos.push(x, W.level(x, z) - sink, z);
+    const in_ = W.streams && W.streams.nudge(x, z);
+    if (in_) pos.push(in_[0], W.level(x, z) - sink, in_[1]);
+    else pos.push(x, W.level(x, z) - sink, z);
+    if (W.streams) run.push(...W.streams.run(x, z, q));
     wa.push(Math.min(1, m[k] * 1.6), deep, ice);
     // how far from the shore, in metres (less than nothing on land), from the depth over the bed and how steep that is
     const H = (i, j) => g.h[Math.max(0, Math.min(n, j)) * N1 + Math.max(0, Math.min(n, i))],
@@ -263,6 +268,7 @@ function* waterMesh(T, g, sink, hollow, keep, colourAt) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('wa', new THREE.Float32BufferAttribute(wa, 3));
   geo.setAttribute('shore', new THREE.Float32BufferAttribute(shore, 1));
+  if (run.length) geo.setAttribute('run', new THREE.Float32BufferAttribute(run, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const nrm = new Float32Array(pos.length);
   for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;

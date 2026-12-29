@@ -1,7 +1,7 @@
 # Photographs the land (commission 15) as one sheet: a row for each land and hour, a column for each view.
 # Usage: python3 tools/land.py <lands> <hours> <views> [quality] [out.jpg]
 #   lands: temperate, wet, cold, hot, steppe, ashen (a whole world of that climate), or temperate@12 (that seed), or name=<part of a region's name>; hours: day, dawn, evening, night, storm;
-#   views: near (at one's feet), open, wood, edge (of a wood), water, rise (toward high ground), special, road, far; several joined by commas
+#   views: near (at one's feet), open, wood, edge (of a wood), water, rise (toward high ground), special, road, far, fall (from below one), river (stones in it); several joined by commas
 #   e.g. python3 tools/land.py temperate day,evening,storm near,open,wood,water,rise high build/land.jpg
 #   SEED=11, CELL=360x640, OFF=land (look switches off), PAGE=another build, FRAMES=6 (the first view, six frames in a row: for shimmer),
 #   STEP=0.3 (metres walked between those frames), SKIP=n (the nth best place of each view), LABELS=0 (nothing written on it: for the naming test)
@@ -30,6 +30,12 @@ const V = {
   special: (x, y, a) => (ter[y * W + x] === 5 ? near(x, y, 5) * 2 : -90) + line(x, y, a, 4, (t) => (t === 5 ? 1 : 0)),
 };
 V.near = V.far = V.open; V.road = (x, y, a) => (m.road[y * W + x] ? 0 : -90) + line(x, y, a, 3, (t, e, d, i) => (m.road[i] ? 5 : 0));
+if (VIEW === 'fall' || VIEW === 'river') { // (needs the drawn land: streams.js)
+  g.buildStatic(); g.refresh(); const T0 = g.V.base, st = T0.water.streams; if (!st) return false;
+  const inside = (p) => Math.abs(p.x) < 460 && Math.abs(p.z) < 460, L = (VIEW === 'fall' ? st.falls : st.wakes).filter(inside).sort((a, b) => (VIEW === 'fall' ? b.up - b.dn - a.up + a.dn : b.w - a.w)), f = L[SKIP]; if (!f) return false;
+  const [dx, dz] = VIEW === 'fall' ? [f.dx, f.dz] : [Math.sin(f.turn), Math.cos(f.turn)], far = VIEW === 'fall' ? 19 : 7, side = VIEW === 'fall' ? 7 : 2.5, x = f.x + dx * far + dz * side, z = f.z + dz * far - dx * side;
+  S.player.x = Math.max(0, Math.min(W - 1, Math.floor((x + HF) / TS))); S.player.y = Math.max(0, Math.min(W - 1, Math.floor((z + HF) / TS))); g.refresh(); g.buildStatic(); g.refresh();
+  g.P.x = x; g.P.z = z; g.P.y = Math.max(T0.height(x, z), T0.waterAt(x, z)) + 1.7; g.P.yaw = Math.atan2(x - f.x, z - f.z); g.P.pitch = VIEW === 'fall' ? -0.05 : -0.3; return true; }
 let L = [];
 for (let y = 4; y < 32; y++) for (let x = 4; x < 32; x++) if (clear(x, y)) for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; L.push({ x, y, a, v: V[VIEW](x, y, a) }); }
 L.sort((p, q) => q.v - p.v); const c = L[SKIP * 11]; if (!c || c.v < -40) return false;

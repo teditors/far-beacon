@@ -2,6 +2,22 @@
 
 The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it. Under way. Pieces, newest first.
 
+## C15.7 Running water
+
+**What it is.** Rivers stood as still as ponds. **Now they run**: the ripples go down the river, faster where it drops more, and white water breaks
+round stones that stand in the stream, with a tail trailing from each.
+
+**Where a river drops more than a metre from one reach to the next it falls**, all at once and the whole width of it, over a ledge with boulders on
+its lip into a pool that is white at the foot. There are one to three in a green or wet country, up to three metres high, and you often find them at the
+head of a small gorge. A river never stands higher than it did, so its banks still hold it; and there are none under a road or by a place.
+
+Only the picture changes. **Switch**: `land`. **Code**: `src/view/land/streams.js`, asked by `terrain.js`; the current is in `waters.js` (High only: it costs
+one more reading). `python3 tools/land.py temperate@12 day fall,river` photographs a fall and a stone.
+
+**What it costs**: nothing that can be told from the noise, on High, Medium and Low, by the water and in the open (471 and 435 ms, 170 and 170, 144 and 147).
+
+**Still weak.** Frozen rivers do not fall. A fall makes no sound of its own.
+
 ## C15.6 The strange countries
 
 **What it is.** The rules have long had strange countries: one that glows, one that is hollow, a bitter one, an empty one, bogs and salt pans, and

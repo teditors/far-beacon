@@ -1650,6 +1650,59 @@ async function strangeChecks() {
     }
   }
 }
+// Running water (C15.7, view only): a river goes downhill, falls only where it may, and never stands higher than it did.
+async function streamChecks() {
+  const out = require('path').join(__dirname, '../build/streams.cjs');
+  require('esbuild').buildSync({
+    entryPoints: [require('path').join(__dirname, '../src/view/land/streams.js')],
+    bundle: true,
+    format: 'cjs',
+    platform: 'node',
+    outfile: out,
+    logLevel: 'error',
+  });
+  const { streamsOf } = require(out),
+    TS = 28,
+    HALF = (R.W * TS) / 2,
+    MARGIN = 2,
+    EW = R.W + MARGIN * 2,
+    grid = () => new Float32Array(EW * EW),
+    wk = new Uint8Array(EW * EW),
+    wl = grid(),
+    X = 20;
+  // straight down the map, level but for a drop of two metres at row 15 and another, under a road, at row 28
+  for (let y = 0; y < EW; y++) (wk[y * EW + X] = 1), (wl[y * EW + X] = 10 - y * 0.02 - (y > 15 ? 2 : 0) - (y > 28 ? 2 : 0));
+  for (let y = 0; y < EW; y++) for (const d of [-2, -1, 1, 2]) wl[y * EW + X + d] = wl[y * EW + X];
+  const field = (g) => (x, z) => {
+      const fx = Math.max(0, Math.min(EW - 1.001, (x + HALF) / TS - 0.5 + MARGIN)),
+        fz = Math.max(0, Math.min(EW - 1.001, (z + HALF) / TS - 0.5 + MARGIN)),
+        i = Math.floor(fx),
+        j = Math.floor(fz),
+        a = fx - i,
+        b = fz - j;
+      return (
+        (g[j * EW + i] * (1 - a) + g[j * EW + i + 1] * a) * (1 - b) +
+        (g[(j + 1) * EW + i] * (1 - a) + g[(j + 1) * EW + i + 1] * a) * b
+      );
+    },
+    st = streamsOf({ EW, MARGIN, wk, deepT: grid(), wl, field, barred: (e) => Math.floor(e / EW) === 28 }),
+    before = field(wl);
+  need(st.falls.length === 1, 'running water: ' + st.falls.length + ' falls where one should be');
+  const f = st.falls[0];
+  if (!f) return;
+  need(Math.abs(f.up - f.dn - 2) < 0.1, 'running water: a fall of ' + (f.up - f.dn) + ' m where the river drops 2');
+  let was = 1e9;
+  for (let s = -40; s <= 60; s += 0.5) {
+    const h = st.level(f.x, f.z + s);
+    need(h <= before(f.x, f.z + s) + 1e-3, 'running water: it stands above its banks ' + s + ' m from a fall');
+    need(h <= was + 1e-3, 'running water: it climbs ' + s + ' m from a fall');
+    need(st.pool(f.x, f.z + s) >= 0, 'running water: a pool that is a hump');
+    was = h;
+  }
+  need(f.up - st.level(f.x, f.z + 4) > 1.9, 'running water: the fall is a slope');
+  const run = st.run(f.x, f.z + 60, [0, 0, 0]);
+  need(run[1] > 0.1 && Math.abs(run[0]) < 0.05, 'running water: the current does not go down the river: ' + run);
+}
 lookChecks()
   .catch((e) => errs.push('the look: ' + (e.stack || e)))
   .then(() => groundChecks())
@@ -1658,6 +1711,8 @@ lookChecks()
   .catch((e) => errs.push('the land: ' + (e.stack || e)))
   .then(() => strangeChecks())
   .catch((e) => errs.push('the strange countries: ' + (e.stack || e)))
+  .then(() => streamChecks())
+  .catch((e) => errs.push('running water: ' + (e.stack || e)))
   .then(() => scoreChecks())
   .catch((e) => errs.push('the score: ' + (e.stack || e)))
   .then(() => {
@@ -1666,6 +1721,6 @@ lookChecks()
       process.exit(1);
     }
     console.log(
-      'pieces ok: year, rolled gods, artifacts, rare regions, creature specials, exotics, towns, errands, odd weather, generated biomes, odd levels, relic natures, lairs, far finds, town life, roster, plot, hamlets, steads, tiers, world size, more towns, crafting, trade, the look, the ground, the land, strange countries, the score, things, interiors, rooms, theft, secrets',
+      'pieces ok: year, rolled gods, artifacts, rare regions, creature specials, exotics, towns, errands, odd weather, generated biomes, odd levels, relic natures, lairs, far finds, town life, roster, plot, hamlets, steads, tiers, world size, more towns, crafting, trade, the look, the ground, the land, strange countries, running water, the score, things, interiors, rooms, theft, secrets',
     );
   });

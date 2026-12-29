@@ -3,6 +3,7 @@
 import { HALF, R, TS, WORLD, clamp, lerp, mulberry, smooth } from './ctx.js';
 import { Q, lookOn } from './quality.js';
 import { landForm } from './land/form.js';
+import { streamsOf } from './land/streams.js';
 import { homesAt } from './homestead.js';
 
 const PAD = { town: 102, vault: 11, beacon: 9, spring: 6, hamlet: 10, camp: 8, siege: 8, stone: 7, den: 9, home: 14 }; // metres of level ground under each kind of site
@@ -256,15 +257,20 @@ function* makeTerrainG(s) {
     },
     wmaskG = new Float32Array(EW * EW);
   for (let e = 0; e < EW * EW; e++) wmaskG[e] = wk[e] ? 1 : 0;
-  const water = wet
-    ? {
-        level: field(wl, true),
-        mask: soft(wmaskG),
-        shore: field(wmaskG, false),
-        deep: soft(deepT),
-        ice: soft(Float32Array.from(wk, (k) => (k === 2 ? 1 : 0))),
-      }
-    : null;
+  const byRoad = new Set();
+  if (newLand && wet) for (const q of land.sites) byRoad.add((q.y + MARGIN) * EW + q.x + MARGIN);
+  const streams =
+      newLand && wet ? streamsOf({ EW, MARGIN, wk, deepT, wl, field, barred: (e) => land.road[e] || byRoad.has(e) }) : null, // (commission 15)
+    water = wet
+      ? {
+          streams,
+          level: streams ? streams.level : field(wl, true),
+          mask: soft(wmaskG),
+          shore: field(wmaskG, false),
+          deep: soft(deepT),
+          ice: soft(Float32Array.from(wk, (k) => (k === 2 ? 1 : 0))),
+        }
+      : null;
   const carve = (x, z, h) => {
     const m = water.mask(x, z);
     if (newLand) {
@@ -277,7 +283,7 @@ function* makeTerrainG(s) {
       }
     }
     if (m <= 0) return h;
-    const depth = 1.1 + 2.6 * water.deep(x, z);
+    const depth = 1.1 + 2.6 * water.deep(x, z) + (streams ? streams.pool(x, z) : 0);
     return Math.min(h, water.level(x, z) + 0.5 - (depth + 0.5) * m);
   };
   yield;

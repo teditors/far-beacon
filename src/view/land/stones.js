@@ -12,6 +12,7 @@ import { kit } from '../kit.js';
 import { celMat, patch } from '../cel.js';
 import { dice } from '../plants.js';
 import { LAND } from './now.js';
+import { stonesIn } from './streams.js';
 
 /* A slab standing on y = 0: n sides, r across, h high, its outline and its worn upper edge its own. top: how much of its width the top
    keeps; lean: how far the top is shifted (x, z). */
@@ -205,6 +206,7 @@ const CAPS = {
   steppe: [0x9a9450, 0.9],
   hot: [0, 2],
   ashen: [0x3a3838, 0.86],
+  stream: [0x4d5a3a, 0.96], // (standing in a river: wet, with a little weed)
 };
 const MATS = {};
 function stoneMat(climate) {
@@ -333,11 +335,12 @@ function* plantStones({ T, EW, MARGIN, land, colours, ok, arrive }) {
     sc = new THREE.Vector3(),
     tone = colours.map((c) => new THREE.Color(c)),
     cl = land.biomes.map(climateOf);
-  const lay = (bi, name, r, px, pz, w, h, ry, sink) => {
+  const lay = (bi, name, r, px, pz, w, h, ry, sink, wet) => {
     const va = r() < 0.5 || Q.outline < 3 ? 0 : 1, // (two of each form on High, one below)
-      key = name + va + cl[bi];
+      kind = wet && cl[bi] !== 'cold' ? 'stream' : cl[bi],
+      key = name + va + kind;
     let L = lists.get(key);
-    if (!L) lists.set(key, (L = { name, v: va, climate: cl[bi], list: [], tint: [] }));
+    if (!L) lists.set(key, (L = { name, v: va, climate: kind, list: [], tint: [] }));
     e.set((r() - 0.5) * 0.1, ry === null ? r() * 6.283 : ry, (r() - 0.5) * 0.1);
     q.setFromEuler(e);
     sc.set(w, h, w);
@@ -363,7 +366,19 @@ function* plantStones({ T, EW, MARGIN, land, colours, ok, arrive }) {
         t = land.terrain[en],
         bi = land.biome[en],
         o = LIE[cl[bi]] || LIE.temperate;
-      if (t === 4 || t === R.DEEP) continue;
+      if (t === R.DEEP) continue;
+      if (t === 4) {
+        if (T.water && T.water.streams)
+          stonesIn(
+            T,
+            x,
+            y,
+            T.tileRand(x, y, 23),
+            x < -8 || y < -8 || x >= R.W + 8 || y >= R.H + 8 ? Q.rocksF * 0.5 : Q.rocksN,
+            (px, pz, w, h, sink) => lay(bi, 'boulder', T.tileRand(x, y, 24 + Math.floor(px * 7)), px, pz, w, h, null, sink, true),
+          );
+        continue;
+      }
       const r = T.tileRand(x, y, 16),
         x0 = x * TS - HALF,
         z0 = y * TS - HALF,

@@ -24,6 +24,7 @@ import { makeGrass } from './grass.js';
 import { makeTurf, tread } from './land/turf.js';
 import { plantWoods } from './land/woods.js';
 import { plantStones, stoneMat, stoneModel } from './land/stones.js';
+import { streamGroup } from './land/streams.js';
 import { besides, plantWonders, reachOf, wonderModel } from './land/strange.js';
 import { soilMaterial, soilTextures } from './land/soil.js';
 import { clearing, countryAt, grassAsker, groundReader, layAt, roadLattice } from './land/lay.js';
@@ -997,6 +998,8 @@ function* buildLand(S, timed) {
     ofLand = { T, EW, MARGIN, land, arrive: ARRIVE, ok: (x, z, wide) => free(x, z, wide) && clearOf(x, z, wide) },
     woods = newLand ? yield* plantWoods(ofLand) : null,
     stones = newLand ? yield* plantStones({ ...ofLand, colours: pal.map((_, bi) => stoneOf(bi).getHex()) }) : null;
+  const running = newLand && streamGroup(T);
+  if (running) group.add(running);
   if (wonders) {
     group.userData.wonders = wonders; // (for looking at: tools/strange.py)
     for (const w of wonders) {
