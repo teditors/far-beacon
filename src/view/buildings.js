@@ -32,6 +32,7 @@ import {
 } from './houseparts.js';
 import { PROPS, flag, lamp } from './props.js';
 import { drawn, folkBuilding, folkLamp } from './folk/frame.js';
+import { folkThing, streets, townOf, wallBlock } from './folk/street.js';
 
 // small seeded dice for one town
 function dice(seed) {
@@ -94,8 +95,8 @@ function styleOf(S, townId, biome) {
   st.banners = st.banners.map((c) => (c === 'god' ? hex(R.godOf(S).color) : c));
   st.biome = biome;
   // the people who live there, if they have a culture that can be drawn (commission 14): see folk/frame.js
-  if (t && !ra.lost && R.folkOn(S) && lookOn('folk')) {
-    const f = R.folkAt(S, t);
+  if ((t || !townId) && !ra.lost && R.folkOn(S) && lookOn('folk')) {
+    const f = t ? R.folkAt(S, t) : R.folkOfLand(S, biome); // (a hamlet is of the people who like that land best)
     if (drawn(f.parts)) (st.folk = f), (st.banners = R.byId(R.C.folk.palettes, f.palette).cloth);
   }
   return st;
@@ -893,7 +894,11 @@ function* townGroupG(S, townId, map, ts) {
   st.span = size;
   // the ground: streets of packed earth, the plaza paved
   K.ground.add(P.box(size, 0.1, size), st.ground, { y: 0.03 }, { uv: 2.5, jitter: 0.04 });
-  K.cobble.add(P.box(13 * ts, 0.1, 13 * ts), st.plinth, { y: 0.06 }, { uv: 3, jitter: 0.03 });
+  const own = townOf(st), // what this people puts between its houses, if it has its own (folk/street.js)
+    open = (x, y) => x >= 0 && y >= 0 && x < W && y < W && T[y * W + x] !== R.WALL && !map.sites[y * W + x],
+    town = own && streets(K, st, r, { ts, c, W, at, open });
+  if (own) own.paving(town);
+  else K.cobble.add(P.box(13 * ts, 0.1, 13 * ts), st.plinth, { y: 0.06 }, { uv: 3, jitter: 0.03 });
   // buildings
   const kindAt = {};
   for (const k in map.sites) {
@@ -944,10 +949,10 @@ function* townGroupG(S, townId, map, ts) {
   }
   yield;
   // the outer wall, and towers by each gate
-  if (walled) outerWall(K, st, r, map, ts, at);
+  if (walled) outerWall(K, st, r, map, ts, at, town);
+  if (own && !Q.lite) own.square(town);
   yield;
   // street lamps along the main streets, and the trade's things beside the houses
-  const open = (x, y) => x >= 0 && y >= 0 && x < W && y < W && T[y * W + x] !== R.WALL && !map.sites[y * W + x];
   const step = Math.max(2, Math.round(5 / Math.max(0.3, st.lanterns))),
     light = (x, z) => (st.folk ? folkLamp(K, st, r, x, z) : lamp(K, st, x, z));
   for (let i = 3; i < W - 3; i += step)
@@ -979,7 +984,8 @@ function* townGroupG(S, townId, map, ts) {
     ].find(([dx, dy]) => T[(y + dy) * W + x + dx] === R.WALL);
     if (!by) continue;
     const name = st.props[placed % st.props.length];
-    PROPS[name](K, st, r, at(x), at(y), by[0] ? Math.PI / 2 : 0);
+    if (own && placed % 3) folkThing(town, placed, at(x), at(y), Math.atan2(-by[0], -by[1]));
+    else PROPS[name](K, st, r, at(x), at(y), by[0] ? Math.PI / 2 : 0);
     placed++;
   }
   // standing stones round the plaza for keepers of lore
@@ -1003,7 +1009,7 @@ function* townGroupG(S, townId, map, ts) {
   return yield* finish(K, st, group);
 }
 // A walled town's wall: stone with battlements, a log palisade, or banked mud, by climate; towers at the gates.
-function outerWall(K, st, r, map, ts, at) {
+function outerWall(K, st, r, map, ts, at, town) {
   K.wall.cur = (st.outer === 'mud' ? 'adobe' : st.walls) + ':0';
   K.roof.cur = st.roofTex + ':0';
   const W = R.W,
@@ -1028,6 +1034,13 @@ function outerWall(K, st, r, map, ts, at) {
       }),
       lies = y === 0 || y === W - 1, // the wall runs along x here
       out = lies ? [0, y ? 1 : -1] : [x ? 1 : -1, 0]; // away from the town
+    if (town) {
+      const B = wallBlock(town, px, pz, Math.atan2(out[0], out[1])),
+        corner = (x === 0 || x === W - 1) && lies;
+      if (nearGate || corner) townOf(st).gate(town, B, ts * 1.1, nearGate);
+      else townOf(st).wall(town, B, ts);
+      continue;
+    }
     if (st.outer === 'palisade') {
       // pointed logs side by side, bound by two rails
       for (let k = 0; k < 4; k++) {
@@ -1091,7 +1104,7 @@ function hamletGroup(S, biome, seed) {
     K = kits(st),
     group = new THREE.Group();
   st.props = ['woodpile', 'barrel'];
-  st.banners = [];
+  if (!st.folk) st.banners = [];
   for (const [x, z, a] of [
     [-6, -4, 0.3],
     [5, -5, -0.4],
@@ -1109,7 +1122,8 @@ function hamletGroup(S, biome, seed) {
     });
   }
   PROPS.woodpile(K, st, r, 0, -8, 0.4);
-  lamp(K, st, 2.4, 2.4);
+  if (st.folk) folkLamp(K, st, r, 2.4, 2.4);
+  else lamp(K, st, 2.4, 2.4);
   return now(finish(K, st, group));
 }
 // One building alone, for the gallery: a house (kind null) or an 'elder', 'inn' or 'shop' of a climate, or a trade's house.

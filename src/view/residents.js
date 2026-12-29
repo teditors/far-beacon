@@ -20,6 +20,14 @@ function held(what) {
       k.add(P.cyl(0.115, 0.115, 0.02, 8), 0x5a8aa8, { y: 0.225 });
       k.add(P.box(0.015, 0.2, 0.015), 0x4a4038, { x: 0.1, y: 0.32, rz: 0.4 });
       k.add(P.box(0.015, 0.2, 0.015), 0x4a4038, { x: -0.1, y: 0.32, rz: -0.4 });
+    } else if (what === 'sweep') {
+      k.add(P.cyl(0.02, 0.02, 1.5, 6), 0xb08a54, { y: 0.8 });
+      k.add(P.cone(0.13, 0.4, 7), 0xd8b060, { y: 0.17 });
+      k.add(P.cyl(0.05, 0.06, 0.06, 7), 0x8a3a2a, { y: 0.36 });
+    } else if (what === 'feast') {
+      // a flat cake with a bite out of it
+      k.add(P.cyl(0.12, 0.12, 0.03, 10), 0xe0b060, {});
+      k.add(P.blob(0.05), 0xc04a3a, { x: 0.03, y: 0.03 });
     } else {
       k.add(P.box(0.13, 0.03, 0.13), 0x3a3430, { y: 0 });
       k.add(P.box(0.1, 0.17, 0.1), 0xffd890, { y: 0.1 });
@@ -31,6 +39,8 @@ function held(what) {
   }
   const m = new THREE.Mesh(HELD[what], kitMat());
   if (what === 'carry') m.position.set(-0.3, 0.42, 0.06);
+  else if (what === 'sweep') m.position.set(0.06, 0.02, 0.5), (m.rotation.x = 0.3);
+  else if (what === 'feast') m.position.set(-0.12, 1.2, 0.36);
   else m.position.set(-0.27, 0.92, 0.42);
   return m;
 }
@@ -84,10 +94,10 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
     const g = new THREE.Group(),
       m = figure(p, w, climate),
       key = 'p:' + p.town + ':' + p.id,
-      still = ['lie', 'sit', 'eat', 'work', 'warm'].includes(w.pose);
+      still = ['lie', 'sit', 'eat', 'work', 'warm', 'groove', 'feast'].includes(w.pose);
     g.add(m);
     if (w.pose !== 'lie' && w.pose !== 'sit' && w.pose !== 'eat') g.add(blob(0.5));
-    if (w.pose === 'carry' || w.pose === 'lamp') m.add(held(w.pose));
+    if (['carry', 'lamp', 'sweep', 'feast'].includes(w.pose)) m.add(held(w.pose));
     g.position.set(x, y, z);
     g.rotation.y = w.ry;
     group.add(g);

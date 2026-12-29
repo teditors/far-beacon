@@ -4,6 +4,25 @@ The brief (COMMISSION.md): peoples you can tell apart, in a world worth looking 
 
 **From Andrew, playing v0.25:** he noticed that you veer off your line when walking blind (`veer` in `src/content/astray.js`), took it for a bug, and loves it. **It stays.**
 
+## C14.5 The burghers, whole: streets, walls, and seven o'clock
+
+**What it is.** The burghers' towns now have streets of their own, not only houses: cobbles with a gutter as straight as a ruler, stalls in two rows that face each other, clipped trees in pairs, brooms on
+a rack by size, a board with the rules, and a tall striped maypole with the guilds' shields. A town with a wall has one with a roofed wooden walk along the top, and timbered gate towers under pointed
+roofs. The hamlets on the land are built by whichever people of this world is most at home there.
+
+**Their obsession, in play.** At seven and at six the clock strikes, every household sends somebody out with a broom, and the street is swept. You can take the other broom.
+
+**The hook under it.** What a people does together is data (`habit` in `src/content/folk.js`) and goes into the people's days (`HABITS`), so the others have theirs too, from now on in the rules: the
+day-counters eat in the street before the houses whose day it is, and the Afronauts dance in the square at eight. Joining in takes a quarter of an hour, can be done once a day in a town, and is worth
+the same with everyone. Keepers of doors never leave them for it, and nobody stands in a doorway: `tests/pieces.test.js` follows them for twenty days.
+
+**The frame.** A culture has a fifth thing now, `town` (`src/view/folk/street.js`): paving, square, things, wall and gate. It goes with the bones, and asks the skin for its walls and roofs: so in a mixed
+town the gate towers wear chrome domes and the brooms are still on their rack.
+
+**Weak.** The stalls and carts are everybody's, in their colours. Nothing yet happens if you leave a mess.
+
+---
+
 ## C14.4 The peoples, a thin slice: two of them, told apart from the road
 
 > **Andrew, one more run of the benchmark, please** (High, the first line says C14.4). Its two town scenes are the ones this changes. And if you have the time, walk into two or three towns: can you say

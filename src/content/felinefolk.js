@@ -45,5 +45,9 @@ cat('afronauts', {
     '"Tall paws. You get the dinner a little earlier up here."',
   ],
 });
+pairs('Dance', 'Wiggle');
+pairs('Take the other broom', 'Chase the other broom');
+pairs('Step in on the one', 'Step in on the first purr');
+pairs('Sweep', 'Bat at it');
 pairs(F.ask.label, 'Ask about their naps');
 export default { exact, lines: [], phrases: {}, words: {} };

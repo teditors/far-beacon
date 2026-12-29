@@ -308,12 +308,20 @@ IN_TOWN = """Rules.jumpTo(S, 'town:town'); S.time = %g * 60 - 360; g.refresh(); 
   const front = (b, back, side, pitch) => { const [dx, dz] = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[b.door.side], [ax, az] = at(b.door.x, b.door.y);
     const cx = ((b.x0 + b.x1 + 1) / 2) * ts - 70, cz = ((b.y0 + b.y1 + 1) / 2) * ts - 70; let q = back; const p = (d) => [ax + dx * d - dz * side * d, az + dz * d + dx * side * d]; while (q > 4 && ![0.3, 0.5, 0.7, 0.85, 1].every((t) => free(...p(q * t)))) q -= 1; const [x, z] = p(q); look(x, z, cx, cz, pitch); return q; };
   %s await wait(900); await wait(900);"""
+HABIT = "const l = Rules.peopleIn(S, S.area).filter((e) => ['sweep', 'feast', 'groove'].includes(e.w.doing)); if (!l.length) return false; const near = (e) => l.filter((o) => Math.hypot(o.w.x - e.w.x, o.w.y - e.w.y) < 4).length, c = l.sort((a, b) => near(b) - near(a))[0].w, [x, z] = at(c.x, c.y); let k = Math.atan2(-x, -z) + 0.5; const clear = (k) => [0.3, 0.6, 0.85, 1, 1.25].every((t) => [-0.25, 0, 0.25].every((a) => free(x + Math.sin(k + a) * DIST * t, z + Math.cos(k + a) * DIST * t))); for (let i = 0; i < 16 && !clear(k); i++) k += 0.393; look(x + Math.sin(k) * DIST, z + Math.cos(k) * DIST, x, z, 0); await wait(1500);"
 FOLK_VIEWS = {
     'hall': (15, "front(doorOf('elder')[0], 34, 0.35, 0.2);"),
     'house': (14, "let best = null; for (const b of doorOf('house')) { const q = front(b, 20, 0.5, 0.16); if (!best || q > best.q) best = { q, b }; } front(best.b, 20, 0.5, 0.16);"),
     'street': (10.5, "look(at(18, 30)[0], at(18, 30)[1], 0, 0, 0.1);"),
     'plaza': (16, "look(at(15, 22)[0], at(15, 22)[1], at(21, 10)[0], at(21, 10)[1], 0.14);"),
     'night': (22.5, "look(at(18, 30)[0], at(18, 30)[1], 0, 0, 0.12);"),
+    'market': (9.5, "look(at(20, 24)[0], at(20, 24)[1], at(14, 13)[0], at(14, 13)[1], 0.22);"),
+    # what each people does together, at its hour
+    'sweep': (7.2, HABIT.replace('DIST', '5')),
+    'feast': (12.6, HABIT.replace('DIST', '6')),
+    'groove': (20.3, HABIT.replace('DIST', '9')),
+    'gate': (16, "look(at(20, 45)[0], at(20, 45)[1], at(17, 34)[0], at(17, 34)[1], 0.14);"),
+    'wall': (10, "look(at(24, 27)[0], at(24, 27)[1], at(30, 36)[0], at(30, 36)[1], 0.14);"),
     'person': (11, "await wait(600); " + PERSON % (2.6, 2.6, -0.06)),
     'close': (11, "await wait(600); " + PERSON % (1.0, 1.0, 0.0)),
     # from the road, as far off as the town is wide twice over: outside, over the land

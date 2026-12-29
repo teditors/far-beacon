@@ -14,6 +14,9 @@
                about one world in fifty has one such town
      names     what they call themselves, one of a and one of b
      seen      how the game tells of them: what one sees from the road
+     habit     the obsession, as something done together: { what, word (how one sees them at it), pose, at: 'door' or 'square',
+               who: 'one' of each house, the 'house' whose day it is, or 'most'; hours: [[from, to]...]; rings: { hour: what one
+               hears and sees when it begins }; join: { label, go, note, text } to do it with them }. The gain is the same with all
      arrive    said on coming into a town of theirs, once a day: {clock} the time, {day} the day of the count
      talk      what they say when asked about their ways; {good}: what the day is good for
      manner    how they are; greet: how they greet you; does: their one obsession, in words
@@ -65,6 +68,27 @@ export default {
         manner: 'They like a thing to be where it belongs.',
         greet: '"Wipe your boots, please," they say, and mean it kindly.',
         does: 'The street is swept twice a day, and the clock is right.',
+        habit: {
+          what: 'sweep',
+          word: 'sweeping the street',
+          pose: 'sweep',
+          at: 'door',
+          who: 'one',
+          hours: [
+            [7, 7.5],
+            [18, 18.4],
+          ],
+          rings: {
+            7: 'The clock on the hall strikes seven, and all along the street doors open, each with a broom in it.',
+            18: 'Six strokes from the hall, and out come the brooms again. The street was clean already.',
+          },
+          join: {
+            label: 'Take the other broom',
+            go: 'Sweep',
+            note: 'A quarter of an hour. They will remember it.',
+            text: 'You sweep your half of the step, and {name} sweeps it once more after you, kindly. "Better," they say, of the step, and perhaps of you.',
+          },
+        },
         arrive: 'The clock on the hall says {clock}. You feel it is not a matter of opinion.',
         talk: [
           '"We had a crooked shutter once. In my grandmother\'s day. We do not talk about it."',
@@ -97,6 +121,23 @@ export default {
         manner: 'They know what day it is, and what that day is good for.',
         greet: 'They ask on what day you were born, and nod slowly at the answer.',
         does: 'Every house faces a day of the count, and is freshly painted when its day comes round.',
+        habit: {
+          what: 'feast',
+          word: 'eating before the house whose day it is',
+          pose: 'feast',
+          at: 'door',
+          who: 'house',
+          hours: [[12, 14]],
+          rings: {
+            12: 'It is noon on {day}, and before the houses of that day the paint is fresh and people are eating in the street.',
+          },
+          join: {
+            label: 'Eat with them on their day',
+            go: 'Sit down',
+            note: 'A quarter of an hour. They will remember it.',
+            text: '{name} moves up, and somebody puts a warm flat cake into your hand. It is {day}, a good day for {good}, and for this.',
+          },
+        },
         arrive: 'Someone at the gate tells you the day, as others would tell you the time: {day}.',
         talk: [
           '"This house looks toward its own day. When that day comes round we paint it, and eat outside."',
@@ -129,6 +170,23 @@ export default {
         manner: 'They did not build here. They landed here.',
         greet: '"You are right on time," they say. They say it to everyone.',
         does: 'Everything happens on the one: the lamps, the hammers and the footsteps keep one slow beat.',
+        habit: {
+          what: 'groove',
+          word: 'dancing on the one',
+          pose: 'groove',
+          at: 'square',
+          who: 'most',
+          hours: [[19.9, 21]],
+          rings: {
+            20: 'The lamps go down together, and come up together, and on that beat the whole square is dancing.',
+          },
+          join: {
+            label: 'Step in on the one',
+            go: 'Dance',
+            note: 'A quarter of an hour. They will remember it.',
+            text: 'You miss the one, and miss it again, and then {name} counts it for you with an eyebrow, and there it is, and you are on it.',
+          },
+        },
         arrive: 'The lamps swell and sink together, slowly, and before you know it you are walking in time.',
         talk: [
           '"Listen for the first beat and leave the others alone. They will look after themselves."',

@@ -31,7 +31,7 @@ const RY = { s: 0, n: Math.PI, e: Math.PI / 2, w: -Math.PI / 2 };
 const drawn = (parts) => FOLK[parts.bones] && FOLK[parts.skin] && parts;
 
 function start(K, st, r, b) {
-  const front = RY[b.door] || 0,
+  const front = b.ry !== undefined ? b.ry : RY[b.door] || 0,
     side = b.door === 'e' || b.door === 'w',
     w = side ? b.d : b.w,
     d = side ? b.w : b.d,
@@ -161,4 +161,4 @@ function folkLamp(K, st, r, x, z) {
   const B = start(K, st, r, { cx: 0, cz: 0, w: 1, d: 1 });
   B.skin.lamp(B, x, z);
 }
-export { FOLK, H0, SKIN, drawn, folkBuilding, folkLamp };
+export { FOLK, H0, SKIN, drawn, folkBuilding, folkLamp, start };

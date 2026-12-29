@@ -476,6 +476,7 @@ function world(now, dt) {
     if (Math.random() < 0.5) noiseHit(now, 0.05, 2400 + Math.random() * 1200, 0.12, sfxBus, 'bandpass', 8);
     else pluck(now, 72 + Math.floor(Math.random() * 5) * 2, 0.02, sfxBus);
   }
+  strikes(S, rec, now);
   // a fire crackles at your camp
   const camp =
     S.camp &&
@@ -511,6 +512,17 @@ function world(now, dt) {
   const chp = foe ? foe.hp : null;
   if (seen.chp !== null && chp !== null && chp < seen.chp) blow(now);
   seen.chp = chp;
+}
+// C14: where the hall has a clock, it strikes the hour, and gets the number right
+let struck = null;
+function strikes(S, rec, now) {
+  const hour = Math.floor((S.time + 360) / 60),
+    was = struck;
+  struck = hour;
+  if (was === null || hour === was || hour - was > 2 || rec.kind !== 'town' || !R.folkOn(S)) return;
+  if (R.folkAt(S, R.curTown(S)).parts.habits !== 'burghers') return;
+  for (let i = 0; i < ((hour + 11) % 12) + 1; i++)
+    bell(now + 0.1 + i * 1.25, 52, 0.09, sfxBus), bell(now + 0.1 + i * 1.25, 59, 0.03, sfxBus);
 }
 function step(t, S, look) {
   const ti = S.player.y * R.W + S.player.x,

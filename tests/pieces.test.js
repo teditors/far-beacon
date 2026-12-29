@@ -124,6 +124,43 @@ const findSeed = (fn, from = 1) => {
     'the new world screen is not listened to',
   );
   need(R.newGame(3, {}, { folk: 'burghers', land: 'cold', odd: 1 }).town.odd, 'no impossible town when asked for one');
+  // what they do together: at its hour, the ones who should, out of doors and never in a doorway; keepers keep their hours
+  for (const c of F.cultures) {
+    const h = c.habit,
+      w = R.newGame(4, {}, { folk: c.id }),
+      doors = new Set(R.buildingsOf(w, 'town').flatMap((b) => [b.door.ox + ',' + b.door.oy, b.door.x + ',' + b.door.y]));
+    let seen = 0;
+    for (let d = 1; d <= 20; d++)
+      for (const [a, b] of h.hours) {
+        w.time = ((a + b) / 2 - 6) * 60 + 1440 * d;
+        for (const p of R.peopleOf(w, 'town')) {
+          const q = R.nowAt(w, p);
+          if (q.doing !== h.what) continue;
+          seen++;
+          need(!p.keeper, c.id + ': a keeper left the door for ' + h.what);
+          need(q.area === 'town' && !doors.has(q.x + ',' + q.y), c.id + ': ' + h.what + ' in a doorway');
+          if (h.who === 'house') need(R.houseDay(w, p.home) === R.dayCount(w, d).i, c.id + ': a feast on the wrong day');
+        }
+      }
+    need(seen > 10, c.id + ': nobody was seen ' + h.word + ' in twenty days');
+    // and it is worth exactly as much with every people
+    w.time = ((h.hours[0][0] + h.hours[0][1]) / 2 - 6) * 60 + 1440;
+    const at = () => R.peopleOf(w, 'town').find((p) => R.nowAt(w, p).doing === h.what);
+    for (let d = 1; d < 30 && !at(); d++) w.time += 1440;
+    const p = at(),
+      q = R.nowAt(w, p);
+    const now = w.time;
+    R.setGodMode(w, true);
+    R.jumpTo(w, 'town:town');
+    Object.assign(w.player, { x: q.x, y: q.y });
+    w.time = now;
+    need(R.meet(w, p.id), c.id + ': nobody to join');
+    const t0 = w.time,
+      was = w.folk.town[p.id][0];
+    need(R.talkUse(w, 'joinIn') && w.time - t0 === 15, c.id + ': joining in took ' + (w.time - t0));
+    need(w.folk.town[p.id][0] - was === 2, c.id + ': joining in was worth ' + (w.folk.town[p.id][0] - was));
+    need(!R.talkInfo(w).options.some((o) => o.id === 'joinIn'), c.id + ': joined in twice in a day');
+  }
   // the day count: every day another, and two hundred and sixty of them
   const days = new Set();
   for (let d = 0; d < 260; d++) days.add(R.dayCount(s, d).text);

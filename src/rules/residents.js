@@ -16,7 +16,7 @@
 import { C, FLOOR, H, W, WALL, byId, emit, idx, on, say, srand, stream } from './core.js';
 import { allTowns, areaRec, curTown, inTown, mapOf, townById } from './areas.js';
 import { buildingsOf, houseLayout, interiorsOn } from './houses.js';
-import { ABSENT, ACTIONS, LAST_ACTIONS, NOTES, TALK_MORE } from './hooks.js';
+import { ABSENT, ACTIONS, LAST_ACTIONS, NOTES, TALK_MORE, HABITS } from './hooks.js';
 import { itemName } from './items.js';
 import { gainXp } from './progress.js';
 import { advance } from './systems.js';
@@ -44,7 +44,7 @@ function townFolk(s, townId) {
   const t = townById(s, townId),
     map = t && s.areas[townId] && mapOf(s, townId);
   if (!map || !map.terrain) return null;
-  const key = [s.seed, s.realm || '', townId].join('|'),
+  const key = [s.seed, s.realm || '', townId, s.off && s.off.peoples ? 'plain' : ''].join('|'),
     have = TOWNS.get(key);
   if (have && have.T === map.terrain) return have;
   const r = stream(s.seed, 'residents:' + townId),
@@ -363,7 +363,7 @@ function pathOf(F, a, b) {
 const STEP = 0.5; // minutes to a tile of street, the same as yours
 /* A person's day d as a list of [hour it starts, what they do], from the hour they wake. What: 'sleep', 'meal', 'work',
    'hearth', 'well', 'square', 'inn', 'play', 'home', 'watch'. */
-function planOf(p, d) {
+function planOf(s, p, d) {
   if (p.plan && p.plan.d === d) return p.plan.list;
   const j = (k, spread) => (hash(p.seed, d, k) - 0.5) * 2 * spread, // a little different every day
     house = (k, spread) => (hash(p.home, d, k) - 0.5) * 2 * spread, // the household keeps its hours together
@@ -428,8 +428,20 @@ function planOf(p, d) {
   }
   // a late supper puts the evening off: each thing begins after the one before it, and a day always ends in bed
   for (let i = 1; i < list.length; i++) list[i][0] = Math.max(list[i][0], list[i - 1][0] + 0.25);
+  for (const f of HABITS) for (const e of f.plan(s, p.town, p, d) || []) between(list, e);
   p.plan = { d, list };
   return list;
+}
+// Something that has its own hour, put into a day: what they were at goes on after it, unless the next thing has begun.
+function between(list, [from, to, what]) {
+  const WALK = 0.6; // hours: nobody is sent on while still on the way to something else
+  let was = null;
+  for (const e of list) if (e[0] < to) was = e[1];
+  const before = list.filter((e, i) => e[0] < from && (i === 0 || e[0] <= from - WALK)),
+    rest = list.filter((e) => e[0] >= to);
+  if (!before.length || was === null) return; // not up yet
+  if (!rest.length || rest[0][0] > to + WALK) rest.unshift([to, was]);
+  list.splice(0, list.length, ...before, [from, what], ...rest);
 }
 const WORDS = {
   sleep: 'asleep',
@@ -444,6 +456,7 @@ const WORDS = {
   watch: 'on watch',
   away: 'out in the fields',
 };
+const wordFor = (what) => WORDS[what] || HABITS.map((f) => f.word(what)).find(Boolean);
 // Where one thing is done: { at (the town tile it is at, or the door it is behind), spot, area }.
 function placeOf(s, F, p, what, d) {
   const inHouse = (id, spot, doing) => {
@@ -504,6 +517,26 @@ function placeOf(s, F, p, what, d) {
       seats = sp.table.concat(sp.hearth);
     return inHouse(i.work, seats.length ? seats[Math.floor(hash(p.seed, d, 'seat') * seats.length)] : stand(sp, 'inn'), 'inn');
   }
+  for (const f of HABITS) {
+    const o = f.where(s, p.town, p, what, d);
+    if (!o) continue;
+    if (o.at === 'square') return out(yard.square, what, o.pose);
+    // before their own door, each a step or two to the side of it, so that nobody stands in the way in
+    const b = F.house(p.home),
+      along = b.door.side === 'n' || b.door.side === 's',
+      T = F.T,
+      free = [1, -1, 2, -2, 3, -3]
+        .map((k) => [b.door.ox + (along ? k : 0), b.door.oy + (along ? 0 : k)])
+        .filter(([x, y]) => x > 0 && y > 0 && x < W - 1 && y < H - 1 && T[idx(x, y)] === FLOOR && !F.doors.has(idx(x, y)));
+    if (!free.length) return out(yard.square, what, o.pose);
+    const [x, y] = free[n % free.length];
+    return {
+      at: idx(x, y),
+      area: F.town,
+      doing: what,
+      spot: { x, y, px: 0, pz: 0, h: 0, ry: hash(p.seed, d) * 6.283, pose: o.pose },
+    };
+  }
   // work
   if (p.keeper || (p.job === X().keepers.inn && F.keeper.inn)) {
     const id = p.work || F.keeper.inn.work,
@@ -539,7 +572,7 @@ function whereIs(s, p, time) {
     t = time === undefined ? s.time : time;
   let d = dayOf(t),
     h = hourOf(t),
-    list = planOf(p, d),
+    list = planOf(s, p, d),
     i = list.length - 1;
   while (i >= 0 && list[i][0] > h) i--;
   let start,
@@ -549,12 +582,12 @@ function whereIs(s, p, time) {
   if (i < 0) {
     // still yesterday's last thing
     d0 = d - 1;
-    list = planOf(p, d0);
+    list = planOf(s, p, d0);
     i = list.length - 1;
     h += 24;
   }
   [start, what] = list[i];
-  before = i > 0 ? [list[i - 1][1], d0] : [planOf(p, d0 - 1).slice(-1)[0][1], d0 - 1];
+  before = i > 0 ? [list[i - 1][1], d0] : [planOf(s, p, d0 - 1).slice(-1)[0][1], d0 - 1];
   p.plan = null; // (one day is kept at a time; asking about the day before may have changed it)
   const memo = p.places || (p.places = new Map()),
     place = (w, day) => {
@@ -570,7 +603,7 @@ function whereIs(s, p, time) {
   let from = place(before[0], before[1]);
   if (before[0] === 'watch') {
     // from wherever the round had got to
-    const began = planOf(p, before[1]).find((e) => e[1] === 'watch')[0];
+    const began = planOf(s, p, before[1]).find((e) => e[1] === 'watch')[0];
     p.plan = null;
     from = Object.assign({}, from, { at: roundAt(s, F, p, (start + (d0 - before[1]) * 24 - began) * HM) });
   }
@@ -1052,7 +1085,7 @@ ACTIONS.push((s, st, a) => {
       id: 'townAsk',
       section: 'person:' + p.id,
       label: 'Talk to ' + p.name,
-      hint: p.role + (WORDS[w.doing] && w.doing !== 'work' ? ', ' + WORDS[w.doing] : ''),
+      hint: p.role + (wordFor(w.doing) && w.doing !== 'work' ? ', ' + wordFor(w.doing) : ''),
     });
   // inside, the keeper of the place does business over the counter
   if (rec.kind === 'house' && rec.b.kind !== 'house') {

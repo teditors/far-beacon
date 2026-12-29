@@ -2465,7 +2465,7 @@ Days of the count: numbers 1 to 13, and Heron (fishing), Wind (letting go), Hous
 
 ## Themes: Super Feline Mode
 
-**Super Feline Mode** (`feline`): the same rules, every word in its own. Rolled by itself in about 1 world in 50 (switch `felineroll`). 1795 whole texts, 139 phrases and 923 words are renamed; names built from content get a name in its style ({n}paws, Mew{l}, {n}whiskers, {n}kins, Purr{l}, {n}fluff, {n}mittens, Sir {n}, {n}-Meow); a text with nothing renamed gets a flourish (Mrrp. Purr. (meow) Mew! *tail flick* Prrrt? *slow blink* Nya.).
+**Super Feline Mode** (`feline`): the same rules, every word in its own. Rolled by itself in about 1 world in 50 (switch `felineroll`). 1799 whole texts, 139 phrases and 923 words are renamed; names built from content get a name in its style ({n}paws, Mew{l}, {n}whiskers, {n}kins, Purr{l}, {n}fluff, {n}mittens, Sir {n}, {n}-Meow); a text with nothing renamed gets a flourish (Mrrp. Purr. (meow) Mew! *tail flick* Prrrt? *slow blink* Nya.).
 
 | Race | As a cat |
 | --- | --- |
@@ -4308,6 +4308,10 @@ Days of the count: numbers 1 to 13, and Heron (fishing), Wind (letting go), Hous
 | "The glasses? The stars look at us all night. It is only polite." | "The goggles? The red dots look at us all through the dark. It is only polite." |
 | "No, she does not fly now. She is parked. There is a difference, and it is attitude." | "No, the big can does not open now. She is parked. There is a difference, and it is cattitude." |
 | "Tall shoes. You get the news a little earlier up here." | "Tall paws. You get the dinner a little earlier up here." |
+| Dance | Wiggle |
+| Take the other broom | Chase the other broom |
+| Step in on the one | Step in on the first purr |
+| Sweep | Bat at it |
 | Ask about their ways | Ask about their naps |
 | Far Beacon | Far Red Dot |
 | Back away slowly | Leave backwards, as if it was your idea |

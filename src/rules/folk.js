@@ -6,11 +6,13 @@
    In new worlds a town's race is one of those the world offers, and one whose culture would live in that land (SETTLERS).
    In old ones the race stays, and a culture that would never live there gives way to another of the world's. */
 import { C, byId, on, say, stream } from './core.js';
-import { NOTES, SETTLERS, SKETCHERS, SWITCHES, TALK_MORE } from './hooks.js';
+import { HABITS, NOTES, SETTLERS, SKETCHERS, SWITCHES, TALK_MORE } from './hooks.js';
 import { allTowns, curTown, inTown, regionId, townArea, townById, withTown } from './areas.js';
 import { offerOf } from './roster.js';
 import { ensureBiomes } from './biomegen.js';
 import { firstTownRegion } from './plot.js';
+import { feel, nowAt as whereNow, peopleOf } from './residents.js';
+import { advance } from './systems.js';
 
 const F = () => C.folk;
 const culture = (id) => byId(F().cultures, id);
@@ -118,6 +120,26 @@ function folkAt(s, t) {
     land,
     condition: 'default',
     odd,
+  };
+}
+// The people of the open land of a biome (its hamlets): the culture of this world that is most at home there.
+function folkOfLand(s, biome) {
+  const W = worldFolk(s),
+    land = landOf(biome.id) === 'temperate' && biome.parts ? biome.parts.climate : landOf(biome.id),
+    best = Math.max(...W.list.map((id) => fits(culture(id), land))),
+    id = pickOf(
+      stream(s.seed, 'folk:of:' + biome.id),
+      W.list.filter((q) => fits(culture(q), land) === best),
+    );
+  return {
+    parts: pure(id),
+    mixed: false,
+    id,
+    name: 'the ' + W.of[id].name,
+    palette: W.of[id].palette,
+    land,
+    condition: 'default',
+    odd: null,
   };
 }
 const folkOn = (s) => !(s.off && s.off.peoples);
@@ -237,6 +259,63 @@ TALK_MORE.push({
     return filled(s, list[(p.seed + day) % list.length]);
   },
 });
+/* ---------- what they do together ---------- */
+const DAY = (s) => Math.floor((s.time + 360) / 1440);
+const habitAt = (s, town) => {
+  const t = townById(s, town);
+  return folkOn(s) && t ? culture(folkAt(s, t).parts.habits).habit : null;
+};
+// the day of the count a house looks toward, for the daykeepers: one of the twenty names
+const houseDay = (s, home) => Math.floor(stream(s.seed, 'folk:day:' + home)() * F().days.names.length);
+HABITS.push({
+  plan(s, town, p, d) {
+    const h = habitAt(s, town);
+    if (!h || p.keeper || (p.job && p.job.id === 'watch')) return null; // doors keep their hours
+    const grown = p.kin.filter((q) => q.age !== 'child' && !q.keeper && !(q.job && q.job.id === 'watch')),
+      goes =
+        h.who === 'one'
+          ? grown[d % (grown.length || 1)] === p
+          : h.who === 'house'
+            ? houseDay(s, p.home) === dayCount(s, d).i
+            : (p.seed + d * 7) % 5 > 0;
+    return goes ? h.hours.map(([a, b]) => [a, b, h.what]) : null;
+  },
+  word: (what) => (F().cultures.find((c) => c.habit.what === what) || { habit: {} }).habit.word,
+  where(s, town, p, what) {
+    const h = habitAt(s, town);
+    return h && h.what === what ? h : null;
+  },
+});
+// The hour at which it begins is told to whoever is in the town.
+on('did', (s) => {
+  if (!folkOn(s) || !inTown(s) || s.over) return;
+  const t = curTown(s),
+    h = habitAt(s, t.id || 'town'),
+    hour = Math.floor((s.time + 360) / 60),
+    text = h && h.rings[hour % 24];
+  if (!text || t.rang === hour || (h.who === 'house' && !someFeast(s, t))) return;
+  t.rang = hour;
+  say(s, filled(s, text));
+});
+const someFeast = (s, t) => peopleOf(s, t.id || 'town').some((p) => houseDay(s, p.home) === dayCount(s).i && !p.keeper);
+// Do it with them: once a day in a town, a quarter of an hour, and the same good will from any people.
+TALK_MORE.push({
+  options(s, p, lv) {
+    const h = lv > 0 && habitAt(s, p.town),
+      t = h && townById(s, p.town);
+    return t && t.joined !== DAY(s) && whereNow(s, p).doing === h.what
+      ? [{ id: 'joinIn', label: h.join.label, go: h.join.go, note: h.join.note }]
+      : [];
+  },
+  use(s, p, id) {
+    const h = id === 'joinIn' && habitAt(s, p.town);
+    if (!h) return null;
+    townById(s, p.town).joined = DAY(s);
+    for (const q of p.kin) feel(s, q, q === p ? 2 : 1);
+    advance(s, 15, 'rest');
+    return filled(s, h.join.text.replace('{name}', p.name));
+  },
+});
 NOTES.push((s) =>
   folkOn(s)
     ? allTowns(s)
@@ -246,4 +325,17 @@ NOTES.push((s) =>
 );
 SWITCHES.push(['peoples', 'Peoples with a culture of their own (towns look, and are, as their race has it)']);
 
-export { clockSays, dayCount, folkAt, folkOn, landOf, mixOf, raceFolk, tellOf, worldFolk, PARTS as FOLK_PARTS };
+export {
+  clockSays,
+  dayCount,
+  houseDay,
+  folkAt,
+  folkOfLand,
+  folkOn,
+  landOf,
+  mixOf,
+  raceFolk,
+  tellOf,
+  worldFolk,
+  PARTS as FOLK_PARTS,
+};

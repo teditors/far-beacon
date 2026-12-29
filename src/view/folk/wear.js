@@ -29,7 +29,6 @@ const burghers = {
       L.apron = L.bust && r(53) < 0.7 ? 1 : 0;
       L.cloak = 0;
       L.hatKind = L.bust ? pick(54, ['wings', 'coif', 'coif', 'wings']) : pick(54, ['flatcap', 'flatcap', 'tall', 0]);
-      if (r(55) < 0.14) (L.broom = 1), (L.grip = 1); // somebody is always sweeping
     }
     if (what === 'child') (L.hatKind = L.bust ? 'coif' : 'flatcap'), (L.apron = L.bust);
     if (what === 'shop') L.hatKind = 'flatcap';

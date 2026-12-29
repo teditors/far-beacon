@@ -82,6 +82,10 @@ const ANSWERS = [];
 const SHOWS = [];
 // TALK_MORE: more to ask of people: { options(s, p, level) -> [...], use(s, p, id, arg, level) -> words or null }.
 const TALK_MORE = [];
+/* HABITS: what a town's people do together that their neighbours do not (commission 14: folk.js):
+     { plan(s, town, person, day) => [[from, to, what]...] hours of the day it takes, or nothing     word(what) => 'sweeping'
+       where(s, town, person, what, day) => { at: 'door' or 'square', pose } } */
+const HABITS = [];
 // ABSENT: functions (s, person) => true while one of a town's people is somewhere else, with you (company.js).
 const ABSENT = [];
 // SHELTERS: functions (s) => true if something a piece keeps shelters you where you stand (a hole in the snow: roadlore.js).
@@ -118,6 +122,7 @@ export {
   GUIDES,
   SIGHTS,
   TALK_MORE,
+  HABITS,
   STEPPERS,
   MEETINGS,
   ANSWERS,

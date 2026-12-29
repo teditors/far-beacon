@@ -627,3 +627,4 @@ function leaf(B, put, x, z) {
   put(B.K.plain, new THREE.TorusGeometry(0.07, 0.018, 5, 10), IRON, x + 0.44, 1.1, z + 0.075);
 }
 export { banner, bones, off, skin, steps };
+export { town } from './burghers-town.js';
