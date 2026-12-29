@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { R } from './ctx.js';
 import { P, WIND, kit, kitMat, raw } from './kit.js';
 import { patch } from './cel.js';
-import { addOutline } from './outline.js';
+import { addOutline, outlineOn, smoothNormals } from './outline.js';
 import { surface } from './paint.js';
 import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
 import { feline } from './themeflag.js';
@@ -370,19 +370,55 @@ function choose(K, st, r) {
   K.roof.cur = r.pick(rmix) + ':' + Math.floor(r() * 3);
 }
 // The kits made into meshes, each with its painted surface.
+/* A big model cut into squares of ground, each a mesh of its own: then the half of a town behind one's back is not drawn, nor
+   the far side of it into the shadows of a lamp. Small ones stay whole, as every mesh costs something too. */
+const SQUARE = 47, // metres
+  WHOLE = 9000; // triangles
+function squares(geo) {
+  const p = geo.attributes.position.array,
+    n = p.length / 9;
+  if (geo.index || n < WHOLE) return [geo];
+  const by = new Map();
+  for (let t = 0; t < n; t++) {
+    const o = t * 9,
+      key =
+        Math.floor((p[o] + p[o + 3] + p[o + 6]) / 3 / SQUARE + 0.5) * 1000 +
+        Math.floor((p[o + 2] + p[o + 5] + p[o + 8]) / 3 / SQUARE + 0.5);
+    let l = by.get(key);
+    if (!l) by.set(key, (l = []));
+    l.push(t);
+  }
+  return [...by.values()].map((l) => {
+    const g = new THREE.BufferGeometry();
+    for (const name in geo.attributes) {
+      const a = geo.attributes[name],
+        w = a.itemSize * 3,
+        out = new a.array.constructor(l.length * w);
+      for (let i = 0; i < l.length; i++) for (let k = 0, q = l[i] * w, r = i * w; k < w; k++) out[r + k] = a.array[q + k];
+      g.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize, a.normalized));
+    }
+    return g;
+  });
+}
 function* finish(K, st, group) {
   // line: outlined (C6), for the houses and what stands in the streets, never the streets themselves
   const add = (k, mat, line, late) => {
     if (!k.empty) {
-      const m = new THREE.Mesh(k.build(), mat);
-      if (late) m.renderOrder = late; // the streets after the houses on them, so only what can be seen is painted
-      group.add(m);
-      if (line) addOutline(m, 2, 70);
+      const g = k.build();
+      if (line && outlineOn(2)) smoothNormals(g); // (before it is cut up, so that lines close across the cuts)
+      for (const part of squares(g)) {
+        const m = new THREE.Mesh(part, mat);
+        if (late) m.renderOrder = late; // the streets after the houses on them, so only what can be seen is painted
+        group.add(m);
+        if (line) addOutline(m, 2, 70);
+      }
     }
     if (k.slight && !k.slight.empty) {
-      const n = new THREE.Mesh(k.slight.build(), mat);
-      n.userData.flat = true; // casts no shadow (scene.js)
-      group.add(n);
+      for (const part of squares(k.slight.build())) {
+        const n = new THREE.Mesh(part, mat);
+        n.userData.flat = true; // casts no shadow (scene.js)
+        group.add(n);
+      }
     }
   };
   yield;

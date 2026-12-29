@@ -20,9 +20,11 @@ Towns belong to peoples now. You can tell whose a town is from its skyline, what
 | C14.8 | six lands in the streets; four impossible towns | the same | `b7d6595` |
 | C14.9 | rooms of their own | the same | `86f8a97` |
 | C14.10 | Super Feline Mode on every people, wayfarers, How to play | the same | `7a4821c` |
-| C14.11 | the naming test and what it changed | the same | the commit of this summary |
+| C14.11 | the naming test and what it changed | the same | `7fe1c92` |
+| C14.12 | no more freeze at every step in a town (after Andrew's first report) | none | `19e6849` |
+| C14.13 | what is behind you is not drawn | none | the commit after it |
 
-**Measured**, v0.25 and now, drawn in software here. *High can only be measured on the phone, and no report has come yet.*
+**Measured**, v0.25 and now, drawn in software here. *High can only be measured on the phone: Andrew's first report is in C14.12.*
 
 | | v0.25 | now |
 | --- | --- | --- |
@@ -48,6 +50,34 @@ are nearer 1600 than 1500. Shadows do not sway with the trees.
 3. The town plan is still one for all. The bones could say how wide a street is, and where the great building stands.
 4. `odd` in the frame is a list of special cases (`lean`, `plain`, `town`); with four more peoples it wants to be parts one can put together.
 5. *Condition* is in the frame and has one value. The ground for it is ready: `fixes.js` and `lands.js` already change a finished town from outside.
+
+---
+
+## C14.13 What is behind you is not drawn
+
+**Andrew asked**: "are interiors and obscured NPCs/objects being rendered, maybe?" Yes, though they were not the weight. Counted in the benchmark's town by day, High, of 2.8 million triangles a frame (a mean; the report gives
+the most): people and all other things that move some 40 thousand, rooms seen through doors under 30 thousand, trees 990 thousand, the houses 1.3 million with their lines and shadows. The trees all round were drawn whichever way one looked,
+and a town was one piece: all of it or nothing. A phone held upright sees 37 degrees of the 360.
+
+**What is new.** Trees, rocks and crops are sorted by whether they are in view (`lookFrom`, plants.js), those out of view kept only for the shade they throw into it. A town is cut into squares (`squares`, buildings.js), the far
+woods into slices, and the rooms are left out when behind one. The picture is the same: `tools/unseen.py` draws the same moment with everything and with only what is in view, and compares them point by point; it is now one of the checks.
+
+| The benchmark on High, the most triangles in a frame | before (the phone's report) | now |
+| --- | --- | --- |
+| Open land | 2.40M | 1.13M |
+| Forest | 2.91M | 1.20M |
+| Town by day | 3.81M | 1.71M |
+| Town by night | 4.42M | 3.01M |
+| A room | 737k | 419k |
+
+(The "now" was counted here, on a smaller screen of nearly the same shape.)
+
+*What stands hidden behind a house* is still sent, though not painted: the chip sorts that out by itself. Leaving it out as well would take a rule for what hides what. Whether that is worth it, the next report can say.
+
+**The benchmark says more**: "ours" is the part of a frame's cost that is our own work and not the graphics chip's; and for the town by day it takes the frame apart: with half the points, without new shadows, without the air, without the
+finish, with the sky alone. That says where to cut next.
+
+> **Andrew, please run it once more**, on High. The line that begins "Town, day, cost ms" is the one that matters.
 
 ---
 

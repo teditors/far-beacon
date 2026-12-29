@@ -784,31 +784,102 @@ function makeLODs(group, models, list, tint, o) {
     o,
   };
 }
+/* Which way the traveller looks, with room to spare (`inView`): a phone held upright sees a tenth of the world around, and
+   what stands behind one's back need not be drawn. The view is a wedge on the map, wider when one looks up or down; it is
+   set anew once one has turned TURN, so trees are always there before they come into sight. */
+const TURN = 0.17, // radians
+  SPARE = 11; // metres beside the wedge that still count: a wide tree, and the steps between two sortings
+const EYE = { yaw: 0, half: 4, ax: 0, az: 0, bx: 0, bz: 0, all: true, n: 0 };
+function lookFrom(yaw, pitch, fov, aspect) {
+  const up = (fov * Math.PI) / 360,
+    lean = Math.abs(pitch) + up,
+    half = lean > 1.35 || EYE.wide ? 4 : Math.atan((Math.tan(up) * aspect) / Math.cos(lean)) + TURN + 0.05,
+    off = Math.abs(Math.atan2(Math.sin(yaw - EYE.yaw), Math.cos(yaw - EYE.yaw)));
+  // (still inside what was sorted for last time?)
+  if (EYE.n && (EYE.all || off + half <= EYE.half + TURN) && (EYE.all ? half > 1.45 : EYE.half - half < 0.3)) return;
+  Object.assign(EYE, { yaw, half, all: half > 1.45, n: EYE.n + 1 });
+  // the wedge's two sides, as the directions that point into it
+  const l = yaw + half,
+    r = yaw - half;
+  EYE.ax = Math.cos(l);
+  EYE.az = -Math.sin(l);
+  EYE.bx = -Math.cos(r);
+  EYE.bz = Math.sin(r);
+}
+const inView = (dx, dz) => EYE.all || (dx * EYE.ax + dz * EYE.az > -SPARE && dx * EYE.bx + dz * EYE.bz > -SPARE);
+/* Each of the meshes holds first what is in view, then what is not but may throw its shade into it, the nearest first:
+   the picture draws only the first part (count), the sun's boxes as far as they reach (userData.shade, shadows.js). */
+const RINGS = [70 * 70, 190 * 190];
+let sortIn = new Uint8Array(0);
 function updateLOD(rec, x, z, radius, force) {
-  if (!force && rec.at && Math.abs(rec.at.x - x) + Math.abs(rec.at.z - z) < (Q.treeClose ? 6 : 25)) return;
-  rec.at = { x, z };
-  const r2 = (rec.o.near || radius) ** 2,
+  const near = rec.o.near || radius,
+    moved = !rec.at || Math.abs(rec.at.x - x) + Math.abs(rec.at.z - z) >= (Q.treeClose ? 6 : 25);
+  if (!force && !moved && rec.eye === EYE.n) return;
+  if (moved || force) rec.at = { x, z };
+  else (x = rec.at.x), (z = rec.at.z); // (turned on the spot: the same trees close and far as before)
+  rec.eye = EYE.n;
+  const r2 = near ** 2,
     c2 = Q.treeClose ? (rec.o.close || Q.treeClose) ** 2 : 0,
     L = rec.list,
     T = rec.tint,
-    at = [0, 0, 0],
+    n = rec.n,
     M = rec.lods.map((m) => m && m.instanceMatrix.array),
     C = rec.lods.map((m) => m && m.instanceColor.array),
-    most = rec.lods[0] ? rec.lods[0].instanceMatrix.count : 0;
-  for (let i = 0; i < rec.n; i++) {
+    most = rec.lods[0] ? rec.lods[0].instanceMatrix.count : 0,
+    at = new Int32Array(12); // for each detail: in view, near, further, the rest
+  if (sortIn.length < n) sortIn = new Uint8Array(n * 2);
+  let close = 0;
+  for (let i = 0; i < n; i++) {
     const dx = L[i * 16 + 12] - x,
       dz = L[i * 16 + 14] - z,
       q = dx * dx + dz * dz,
-      d = q < c2 && at[0] < most ? 0 : q < r2 ? 1 : 2,
-      j = at[d]++;
-    if (!M[d]) continue;
-    M[d].set(L.subarray(i * 16, i * 16 + 16), j * 16);
-    C[d].set(T.subarray(i * 3, i * 3 + 3), j * 3);
+      d = q < c2 && close < most ? 0 : q < r2 ? 1 : 2;
+    if (!d) close++;
+    at[(sortIn[i] = d * 4 + (inView(dx, dz) ? 0 : q < RINGS[0] ? 1 : q < RINGS[1] ? 2 : 3))]++;
   }
-  rec.lods.forEach((m, d) => {
-    if (!m) return;
-    m.count = at[d];
-    m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
-  });
+  for (let d = 0; d < 3; d++) {
+    const m = rec.lods[d],
+      o = d * 4,
+      a = at[o],
+      b = a + at[o + 1],
+      c = b + at[o + 2],
+      all = c + at[o + 3];
+    at[o] = 0;
+    at[o + 1] = a;
+    at[o + 2] = b;
+    at[o + 3] = c;
+    if (!m) continue;
+    m.count = a;
+    m.layers.mask = all ? 1 : 0; // (an empty one is passed by)
+    for (const c of m.children) c.layers.mask = a ? 1 : 0;
+    m.userData.shade = [b, c, all];
+    for (const [buf, w] of [
+      [m.instanceMatrix, 16],
+      [m.instanceColor, 3],
+    ]) {
+      buf.clearUpdateRanges();
+      if (all) buf.addUpdateRange(0, all * w), (buf.needsUpdate = true); // only as much as there is goes to the graphics chip
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const s = sortIn[i],
+      d = s >> 2;
+    if (!M[d]) continue;
+    const j = at[s]++;
+    for (let k = 0, p = i * 16, q = j * 16; k < 16; k++) M[d][q + k] = L[p + k];
+    for (let k = 0; k < 3; k++) C[d][j * 3 + k] = T[i * 3 + k];
+  }
 }
-export { treeModel, treeMat, shapeOf, SHAPES, makeLOD, makeLODs, updateLOD };
+// Things that have one form near and far, sorted by the view like the trees
+function makeSpread(mesh) {
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  return {
+    list: mesh.instanceMatrix.array.slice(),
+    tint: mesh.instanceColor.array.slice(),
+    n: mesh.instanceMatrix.count,
+    lods: [null, null, mesh],
+    at: null,
+    o: { near: 1e-6, close: 1e-6 },
+  };
+}
+export { treeModel, treeMat, shapeOf, SHAPES, makeLOD, makeLODs, makeSpread, lookFrom, EYE as SEEN, updateLOD };

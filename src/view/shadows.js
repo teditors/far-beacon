@@ -114,13 +114,15 @@ function hillShade(ground) {
   m.castShadow = true;
   return m;
 }
+// How many of a mesh's instances a box of shadow wants: more than the eye sees, as shade falls from behind one's back (plants.js)
+const all = (m, i) => (m.userData.shade ? m.userData.shade[i] : m.count);
 // Instances spread over the whole land: drawn into the widest box only.
 function farCaster(m) {
   let was = 0;
   m.castShadow = true;
   m.onBeforeShadow = (r, o, cam, box) => {
     was = m.count;
-    if (box !== lights[2].shadow.camera) m.count = 0;
+    m.count = box === lights[2].shadow.camera ? all(m, 2) : 0;
   };
   m.onAfterShadow = () => (m.count = was);
 }
@@ -130,7 +132,7 @@ function nearCaster(m) {
   m.castShadow = true;
   m.onBeforeShadow = (r, o, cam, box) => {
     was = m.count;
-    if (box.isPerspectiveCamera) m.count = 0;
+    m.count = box.isPerspectiveCamera ? 0 : all(m, Q.cascades ? lights.findIndex((l) => l.shadow.camera === box) : 2);
   };
   m.onAfterShadow = () => (m.count = was);
 }

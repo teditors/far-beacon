@@ -35,7 +35,7 @@ const steps = [
   ['classes', 'node', ['tests/meets.js', '3000', '--classes', '--check']],
   ['almanac', 'node', ['tools/almanac.js', '--check']],
 ];
-if (!quick) steps.push(['playtest', 'node', ['tests/playtest.js', '40']], ['bench', 'python3', ['tests/benchmark.py']], ['browser', 'python3', ['tests/smoke.py']]);
+if (!quick) steps.push(['playtest', 'node', ['tests/playtest.js', '40']], ['bench', 'python3', ['tests/benchmark.py']], ['unseen', 'python3', ['tools/unseen.py']], ['browser', 'python3', ['tests/smoke.py']]);
 let failed = 0;
 // The rules are built once, by the first step: BUILT tells tests/lib.js not to build them again under another test's feet.
 const run = ([name, cmd, args]) =>
@@ -48,7 +48,7 @@ const run = ([name, cmd, args]) =>
         cwd: ROOT,
         encoding: 'utf8',
         maxBuffer: 1 << 26,
-        timeout: name === 'browser' || name === 'bench' ? 1200000 : 600000, // the browser test is slow on a software renderer
+        timeout: ['browser', 'bench', 'unseen'].includes(name) ? 1200000 : 600000, // the browser test is slow on a software renderer
         env: Object.assign({}, process.env, name === 'build' ? {} : { BUILT: '1' }),
       },
       (e, out, err) => {
@@ -70,7 +70,7 @@ const run = ([name, cmd, args]) =>
   });
 async function main() {
   if (await run(steps.shift())) {
-    const late = steps.filter((s) => ['browser', 'bench', 'playtest'].includes(s[0])),
+    const late = steps.filter((s) => ['browser', 'bench', 'unseen', 'playtest'].includes(s[0])),
       todo = steps.filter((s) => !late.includes(s)),
       slow = ['pieces', 'quest', 'perils', 'stay', 'c4', 'home', 'company', 'classes'], // the longest first
       at = (s) => (slow.indexOf(s[0]) + slow.length) % slow.length; // (-1: the last)

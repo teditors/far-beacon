@@ -506,7 +506,7 @@ moving to another version of Three.js**, compare before and after: `python3 tool
 | `creatures.js` | every creature's body |
 | `paint.js` | every texture, made in code: drawn surfaces (stone, brick, wood, grain, thatch, tiles, cloth, plaster) as distance fields that cel.js cuts crisp at any size |
 | `kit.js` | the modelling kit: a model is parts (box, cone, ball...) with colours and places, merged into one geometry (one draw call; instanced, a whole forest is one); parts can hang from joints; `swaying` bends tops in the wind |
-| `plants.js` | a shape for each woodland, near and far versions, sorted by distance from the player as they walk (`updateLOD`) |
+| `plants.js` | a shape for each woodland, near and far versions, sorted as the player walks and turns: by distance, and by whether they are in view (`updateLOD`, `lookFrom`; `python3 tools/unseen.py` proves that nothing is missed) |
 | `buildings.js` | towns and hamlets from their climate, trade and custom (data: `content/townlooks.js`); windows and lamps glow at night (`setNight`) |
 | `levels.js` | levels: walls, floors, edges, sky and clouds below, and what each kind of place is dressed with (`DRESS`) |
 | `levelparts.js` | what levels are dressed with: wall panels, arches, pillars, stairs, lamps, tombs, carts, weed, coral |
@@ -544,7 +544,7 @@ not enough does it step the quality down a level (`autoQuality`), and ui.js says
 use) rather than a constant: `terrain.js` takes the drawn margin and the ground's fineness from it (`setDetail`), the
 scene takes tree and rock density, the renderer its pixel ratio. `src/view/perf.js` is the on-screen meter. Measure a
 change with `python3 tools/bench.py fallback low medium high` before and after, and photograph it with
-`python3 tools/look.py` (pictures in `docs/look/`). Saves write map grids as run-length text
+`python3 tools/look.py` (pictures in `docs/look/`). Whatever is put out in `buildDynamic` is put out again at every tile walked, and a town's tiles are under 4 m: keep its models, never make them there. Saves write map grids as run-length text
 (`packGrid` in save.js).
 
 ## Plugging a piece in

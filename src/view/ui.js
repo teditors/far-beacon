@@ -5,8 +5,8 @@ import { GAPS } from './beasts.js';
 import { gallery } from './gallery.js';
 import { $, G, P, R, V, VIEW, clamp, el, f1 } from './ctx.js';
 import { guard, showError, errors } from './oops.js';
-import { act, codex, codexTotal, enter, input, load, loop, placePlayer, randomSeed, save, start, sync } from './run.js';
-import { box, buildDynamic, buildStatic, renderer, resize, scene } from './scene.js';
+import { act, codex, codexTotal, enter, frame, input, load, loop, placePlayer, randomSeed, save, start, sync } from './run.js';
+import { box, buildDynamic, buildStatic, renderer, resize, scene, treesNear } from './scene.js';
 import { LOOK_SWITCHES, ORDER, Q, QUALITY, SET, lookChanged, lookOn, saveSettings, setQuality } from './quality.js';
 import { PF, autoQuality } from './perf.js';
 import { runBenchmark } from './benchmark.js';
@@ -17,6 +17,8 @@ import { syncTheme, onThemeChange } from './theme.js';
 import { catSplash, drawPaw } from './catsplash.js';
 import { openCarvings, openNotebook, startScript } from './script.js';
 import { homesAt } from './homestead.js';
+import { SEEN } from './plants.js';
+import { SUNS } from './shadows.js';
 import { FOLLOWING } from './following.js';
 import { keepPage, pageBody, pages } from './page.js';
 import { setCatSongs, songsNote, loadList } from './catsongs.js';
@@ -2133,6 +2135,14 @@ window.__g = {
   scene,
   renderer,
   buildStatic: () => buildStatic(true), // every place at once, for the tools
+  turned: treesNear, // what is sorted anew when one turns
+  // one picture, with what is behind the eye drawn too (wide) or left out as in play: they must be the same (tools/unseen.py)
+  drawOnce(wide) {
+    SEEN.wide = wide;
+    SEEN.n = 0;
+    for (const l of SUNS) l.shadow.needsUpdate = true;
+    frame();
+  },
   PF,
   Q,
   setQuality(name) {

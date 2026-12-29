@@ -36,7 +36,7 @@ R.on('killed', (s, d) => d && d.c && markKilled(d.c.id));
 import { edged, kit, kitMat, linesOn } from './kit.js';
 import { celMat } from './cel.js';
 import { smoothNormals } from './outline.js';
-import { makeLOD, makeLODs, treeMat, treeModel, updateLOD } from './plants.js';
+import { lookFrom, makeLOD, makeLODs, makeSpread, treeMat, treeModel, updateLOD } from './plants.js';
 import { asThing, stuffMat, thingsGroup } from './things.js';
 import { TH, feline } from './themeflag.js';
 import { catBed, cardboard } from './catworld.js';
@@ -947,6 +947,7 @@ function* buildLand(S, timed) {
     if (tint) inst.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(tint), 3);
     inst.frustumCulled = false; // its instances are spread over the whole land
     group.add(inst);
+    if (tint) (group.userData.lods = group.userData.lods || []).push(makeSpread(inst));
   };
   yield;
   for (let bi = 0; bi < pal.length; bi++) {
@@ -1073,6 +1074,7 @@ function treesNear(force) {
   const lods = (staticGroup && staticGroup.userData.lods) || [];
   if (!staticGroup) return;
   seenOnly(P.x, P.z);
+  lookFrom(P.yaw, P.pitch, camera.fov, camera.aspect);
   const x = P.x - staticGroup.position.x,
     z = P.z - staticGroup.position.z;
   for (const rec of lods) updateLOD(rec, x, z, Q.treeNear, force);

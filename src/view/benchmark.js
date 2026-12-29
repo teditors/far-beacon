@@ -16,9 +16,9 @@ import * as THREE from 'three';
 import { EYE, P, R, TOWN_TS, V, el } from './ctx.js';
 import { autoQuality, PF } from './perf.js';
 import { Q, SET } from './quality.js';
-import { buildDynamic, renderer } from './scene.js';
+import { buildDynamic, landGroups, renderer } from './scene.js';
 
-const MARK = 'C14.12'; // which state of the picture this measures: change it whenever a milestone changes the picture
+const MARK = 'C14.13'; // which state of the picture this measures: change it whenever a milestone changes the picture
 const at = (h) => h * 60 - 360; // the hour of the day as the rules count it
 /* Where to stand and look: of a ring of spots near the traveller and sixteen ways to look from each, the one with the
    longest clear sight over dry land. */
@@ -83,7 +83,7 @@ const SCENES = [
   { name: 'Forest, morning', seed: 11, make: land('Taiga', 9) },
   { name: 'Evening, far sight', seed: 11, make: land('Salt', 19.2) },
   { name: 'Storm', seed: 222, make: land('(1, 1)', 13, true) },
-  { name: 'Town, day', seed: 11, make: street(13) },
+  { name: 'Town, day', seed: 11, make: street(13), parts: true },
   { name: 'Town, night', seed: 11, make: street(22) },
   // on foot: at every tile what can change is put out anew, as when you play (the other scenes only glide by)
   { name: 'Town, on foot', seed: 11, make: street(13, 28), steps: true },
@@ -115,7 +115,7 @@ const settle = () => {
   const gl = renderer.getContext();
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
 };
-const RUN = { on: false, stop: false, way: null, t: 0, sync: false, cost: [] };
+const RUN = { on: false, stop: false, way: null, t: 0, sync: false, cost: [], work: [] };
 // called by the frame loop (run.js) round the drawing of every frame while the benchmark runs
 function benchBefore() {
   if (!RUN.way) return;
@@ -129,8 +129,75 @@ function benchBefore() {
 }
 function benchAfter() {
   if (!RUN.sync) return;
+  RUN.work.push(performance.now() - RUN.t0);
   settle();
   RUN.cost.push(performance.now() - RUN.t0);
+}
+// the whole cost of some frames along the way, each waited for; RUN.work: our own part of it, before the chip is done
+async function weigh(n, most) {
+  RUN.cost = [];
+  RUN.work = [];
+  RUN.sync = true;
+  const c0 = performance.now();
+  for (let i = 0; i < n && !RUN.stop && performance.now() - c0 < most; i++) (RUN.t = i / n), await frame();
+  RUN.sync = false;
+  return sorted(RUN.cost);
+}
+/* What a frame's cost is made of: the same way again, each time with one thing left out. What is then saved is what that
+   thing costs. All is put back at the end. */
+async function partsOf(secs) {
+  const out = [],
+    was = renderer.getPixelRatio(),
+    size = (k) => (renderer.setPixelRatio(was * k), renderer.setSize(window.innerWidth, window.innerHeight, false)),
+    without = async (name, off, on) => {
+      if (RUN.stop) return;
+      try {
+        off();
+        for (let i = 0; i < 4; i++) await frame(); // (new shaders are made here, not in what is timed)
+        settle();
+        out.push([name, part(await weigh(12, Math.min(900, secs * 1000)), 0.5)]);
+      } finally {
+        on();
+      }
+    };
+  const map = renderer.shadowMap,
+    keep = { air: Q.air, post: Q.post, auto: map.autoUpdate };
+  await without(
+    'as it is',
+    () => {},
+    () => {},
+  );
+  await without(
+    'half the points',
+    () => size(0.707),
+    () => size(1),
+  );
+  await without(
+    'shadows not redrawn',
+    () => ((map.autoUpdate = false), (map.needsUpdate = false)),
+    () => (map.autoUpdate = keep.auto),
+  );
+  if (keep.air)
+    await without(
+      'no air',
+      () => (Q.air = false),
+      () => (Q.air = keep.air),
+    );
+  if (keep.post)
+    await without(
+      'no finish or air',
+      () => (Q.post = false),
+      () => (Q.post = keep.post),
+    );
+  const hidden = [];
+  await without(
+    'sky only',
+    () => {
+      for (const g of landGroups()) if (g && g.visible) (g.visible = false), hidden.push(g);
+    },
+    () => hidden.forEach((g) => (g.visible = true)),
+  );
+  return out;
 }
 async function fly(scene, enter, secs, say) {
   const t0 = performance.now(),
@@ -174,15 +241,10 @@ async function fly(scene, enter, secs, say) {
       if (tile !== trod) (trod = tile), buildDynamic();
     }
   }
-  // the whole cost of a frame, waited for
-  RUN.cost = [];
-  RUN.sync = true;
-  const c0 = performance.now();
-  for (let i = 0; i < 24 && !RUN.stop && performance.now() - c0 < Math.min(1500, secs * 1000); i++)
-    (RUN.t = i / 24), await frame();
-  RUN.sync = false;
-  const a = sorted(dts),
-    c = sorted(RUN.cost);
+  const c = await weigh(24, Math.min(1500, secs * 1000)),
+    ours = part(sorted(RUN.work), 0.5),
+    a = sorted(dts),
+    parts = scene.parts ? await partsOf(secs) : null;
   return {
     name: scene.name,
     build,
@@ -192,6 +254,8 @@ async function fly(scene, enter, secs, say) {
     worst: a.length ? a[a.length - 1] : 0,
     slow: a.length ? dts.filter((d) => d > 34).length / a.length : 0,
     cost: part(c, 0.5),
+    ours,
+    parts,
     costWorst: part(c, 0.95),
     calls,
     tris,
@@ -258,6 +322,7 @@ const line = (r) =>
   (Math.round(r.worst) + '').padStart(6) +
   (Math.round(r.slow * 100) + '%').padStart(6) +
   (ms(r.cost) + '').padStart(8) +
+  (ms(r.ours) + '').padStart(6) +
   (r.calls + '').padStart(7) +
   kilo(r.tris).padStart(8) +
   (Math.round(r.build) + '').padStart(7);
@@ -288,6 +353,7 @@ function report(head, rate, list, again, rounds, stopped) {
         'worst'.padStart(6) +
         '>34ms'.padStart(6) +
         'cost'.padStart(8) +
+        'ours'.padStart(6) +
         'draws'.padStart(7) +
         'tris'.padStart(8) +
         'build'.padStart(7),
@@ -307,6 +373,8 @@ function report(head, rate, list, again, rounds, stopped) {
         ' ms.',
     );
   }
+  for (const r of list)
+    if (r.parts && r.parts.length) out.push(r.name + ', cost ms: ' + r.parts.map(([n, v]) => n + ' ' + ms(v)).join(', '));
   if (again && list[0])
     out.push(
       'First scene again at the end: ' + ms(again.mid) + ' ms, cost ' + ms(again.cost) + ' (was ' + ms(list[0].cost) + ')',

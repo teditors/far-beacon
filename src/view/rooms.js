@@ -403,7 +403,6 @@ function houseGroup(S, id, L) {
     sg.dispose = () => {};
     g.add(new THREE.Mesh(sg, sunnyMat()));
   }
-  g.traverse((o) => (o.frustumCulled = false));
   g.userData.room = id;
   BUILT.set(key, g);
   if (BUILT.size > 12) {

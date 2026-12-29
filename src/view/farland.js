@@ -14,6 +14,7 @@ import { climateOf } from './look.js';
 
 const REACH = 5200, // metres from the middle of the region to the last of it
   CELL = 56,
+  SLICES = 10,
   WOODS = 2300; // how far off woods still have treetops
 const PALE = new THREE.Color(0xe9eef6);
 
@@ -206,18 +207,22 @@ function* farLand(S, base) {
   // the woods
   const m = new THREE.Matrix4();
   for (const pointed of [true, false]) {
-    const list = woods.filter((w) => /cold|polar|tundra|alpine/.test(climateOf(w[3])) === pointed);
-    if (!list.length) continue;
-    const mesh = new THREE.InstancedMesh(clump(pointed), celMat({}, {}), list.length);
-    list.forEach(([x, h, z, b, s], i) => {
-      m.makeRotationY(x + z)
-        .scale(new THREE.Vector3(s, s, s))
-        .setPosition(x, h, z);
-      mesh.setMatrixAt(i, m);
-      mesh.setColorAt(i, c.set((b.forest.tree && b.forest.tree.color) || b.colors[3]));
-    });
-    mesh.renderOrder = 61;
-    group.add(mesh);
+    const all = woods.filter((w) => /cold|polar|tundra|alpine/.test(climateOf(w[3])) === pointed);
+    // in slices like a cake's, so that those behind one's back are not drawn
+    for (let q = 0; q < SLICES; q++) {
+      const list = all.filter((w) => Math.floor(((Math.atan2(w[2], w[0]) / 6.2832 + 1) % 1) * SLICES) === q);
+      if (!list.length) continue;
+      const mesh = new THREE.InstancedMesh(clump(pointed), celMat({}, {}), list.length);
+      list.forEach(([x, h, z, b, s], i) => {
+        m.makeRotationY(x + z)
+          .scale(new THREE.Vector3(s, s, s))
+          .setPosition(x, h, z);
+        mesh.setMatrixAt(i, m);
+        mesh.setColorAt(i, c.set((b.forest.tree && b.forest.tree.color) || b.colors[3]));
+      });
+      mesh.renderOrder = 61;
+      group.add(mesh);
+    }
     yield;
   }
   // the towns
