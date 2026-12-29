@@ -288,7 +288,8 @@ function paintKit(plain, decal) {
     get empty() {
       return plain.empty;
     },
-    build: () => plain.build(),
+    build: (some) => plain.build(some),
+    lots: (...a) => plain.lots(...a),
     slight: plain.slight,
     add(g, c, at, o) {
       if (!o || o.ink !== 0 || o.edge !== 0) return plain.add(g, c, at, o), self;
@@ -316,7 +317,8 @@ function twoKits(main, slight) {
       return main.empty;
     },
     slight,
-    build: () => main.build(),
+    build: (some) => main.build(some),
+    lots: (...a) => main.lots(...a),
     add(g, c, at, o) {
       if (Q.label === 'High') return main.add(g, c, at, o), self;
       let l;
@@ -375,81 +377,55 @@ function choose(K, st, r) {
    the far side of it into the shadows of a lamp. Small ones stay whole, as every mesh costs something too. */
 const SQUARE = 47, // metres
   WHOLE = 9000; // triangles
-function squares(geo) {
-  const p = geo.attributes.position.array,
-    n = p.length / 9;
-  if (geo.index || n < WHOLE) return [geo];
-  const by = new Map();
-  for (let t = 0; t < n; t++) {
-    const o = t * 9,
-      key =
-        Math.floor((p[o] + p[o + 3] + p[o + 6]) / 3 / SQUARE + 0.5) * 1000 +
-        Math.floor((p[o + 2] + p[o + 5] + p[o + 8]) / 3 / SQUARE + 0.5);
-    let l = by.get(key);
-    if (!l) by.set(key, (l = []));
-    l.push(t);
-  }
-  return [...by.values()].map((l) => {
-    const g = new THREE.BufferGeometry();
-    for (const name in geo.attributes) {
-      const a = geo.attributes[name],
-        w = a.itemSize * 3,
-        out = new a.array.constructor(l.length * w);
-      for (let i = 0; i < l.length; i++) for (let k = 0, q = l[i] * w, r = i * w; k < w; k++) out[r + k] = a.array[q + k];
-      g.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize, a.normalized));
-    }
-    return g;
-  });
-}
 function* finish(K, st, group) {
-  // line: outlined (C6), for the houses and what stands in the streets, never the streets themselves
-  const add = (k, mat, line, late) => {
-    if (!k.empty) {
-      const g = k.build();
-      if (line && outlineOn(2)) smoothNormals(g); // (before it is cut up, so that lines close across the cuts)
-      for (const part of squares(g)) {
-        share(part);
-        const m = new THREE.Mesh(part, mat);
+  /* line: outlined (C6), for the houses and what stands in the streets, never the streets themselves. Each square is joined, its
+     outline worked out and its like corners shared in steps of their own, so that a town coming into sight stops nothing. */
+  const add = function* (k, mat, line, late) {
+    if (!k.empty)
+      for (const lot of k.lots(SQUARE, WHOLE)) {
+        const g = k.build(lot);
+        yield;
+        if (line && outlineOn(2)) smoothNormals(g), yield;
+        const m = new THREE.Mesh(share(g), mat);
         if (late) m.renderOrder = late; // the streets after the houses on them, so only what can be seen is painted
         group.add(m);
         if (line) addOutline(m, 2, 70);
+        yield;
       }
-    }
-    if (k.slight && !k.slight.empty) {
-      for (const part of squares(k.slight.build())) {
-        share(part);
-        const n = new THREE.Mesh(part, mat);
+    if (k.slight && !k.slight.empty)
+      for (const lot of k.slight.lots(SQUARE, WHOLE)) {
+        const n = new THREE.Mesh(share(k.slight.build(lot)), mat);
         n.userData.flat = true; // casts no shadow (scene.js)
         group.add(n);
+        yield;
       }
-    }
   };
   yield;
-  add(K.ground, kitMat({ map: surface('dirt', 0) }), false, 56);
-  add(K.cobble, kitMat({ map: surface('cobble', 0) }), false, 55);
-  add(K.pave, kitMat({ map: surface('stone', 0) }), false, 54);
+  yield* add(K.ground, kitMat({ map: surface('dirt', 0) }), false, 56);
+  yield* add(K.cobble, kitMat({ map: surface('cobble', 0) }), false, 55);
+  yield* add(K.pave, kitMat({ map: surface('stone', 0) }), false, 54);
   for (const key in K.walls) {
     yield;
-    add(K.walls[key], kitMat({ map: surface(key.split(':')[0], +key.split(':')[1]) }), true);
+    yield* add(K.walls[key], kitMat({ map: surface(key.split(':')[0], +key.split(':')[1]) }), true);
   }
   for (const key in K.roofs) {
     yield;
-    add(K.roofs[key], kitMat({ map: surface(key.split(':')[0], +key.split(':')[1]) }), true);
+    yield* add(K.roofs[key], kitMat({ map: surface(key.split(':')[0], +key.split(':')[1]) }), true);
   }
   yield;
-  add(K.wood, kitMat({ map: surface('wood') }), true);
+  yield* add(K.wood, kitMat({ map: surface('wood') }), true);
   yield;
-  add(K.stone, kitMat({ map: surface('stone') }), true);
+  yield* add(K.stone, kitMat({ map: surface('stone') }), true);
   yield;
-  add(K.cloth, kitMat({ map: surface('cloth'), side: THREE.DoubleSide }));
-  add(K.plain, kitMat({ side: THREE.DoubleSide }), true);
-  add({ empty: true, slight: K.decal }, kitMat({ side: THREE.DoubleSide }));
-  add(K.cats, kitMat(), true);
+  yield* add(K.cloth, kitMat({ map: surface('cloth'), side: THREE.DoubleSide }));
+  yield* add(K.plain, kitMat({ side: THREE.DoubleSide }), true);
+  yield* add({ empty: true, slight: K.decal }, kitMat({ side: THREE.DoubleSide }));
+  yield* add(K.cats, kitMat(), true);
   yield;
-  add(K.glass, glassMat());
-  add(K.glow, GLOW);
-  add(K.neon, NEON);
-  add(K.chrome, kitMat({ side: THREE.DoubleSide }, { chrome: true }), true);
+  yield* add(K.glass, glassMat());
+  yield* add(K.glow, GLOW);
+  yield* add(K.neon, NEON);
+  yield* add(K.chrome, kitMat({ side: THREE.DoubleSide }, { chrome: true }), true);
   if (K.clocks.length) group.add(handsOf(K.clocks));
   for (const { id, at } of K.signs) {
     // hung out over the street beside the door, to be seen from along it
@@ -1060,8 +1036,8 @@ function* townGroupG(S, townId, map, ts) {
   }
   yield;
   // the outer wall, and towers by each gate
-  if (walled) outerWall(K, st, r, map, ts, at, town);
-  if (own && !Q.lite) own.square(town);
+  if (walled) yield* outerWall(K, st, r, map, ts, at, town);
+  if (own && !Q.lite) own.square(town), yield;
   if (own) landTown(town); // what the land has done to it
   yield;
   // street lamps along the main streets, and the trade's things beside the houses
@@ -1125,7 +1101,7 @@ function* townGroupG(S, townId, map, ts) {
   return yield* finish(K, st, group);
 }
 // A walled town's wall: stone with battlements, a log palisade, or banked mud, by climate; towers at the gates.
-function outerWall(K, st, r, map, ts, at, town) {
+function* outerWall(K, st, r, map, ts, at, town) {
   K.wall.cur = (st.outer === 'mud' ? 'adobe' : st.walls) + ':0';
   K.roof.cur = st.roofTex + ':0';
   const W = R.W,
@@ -1136,6 +1112,7 @@ function outerWall(K, st, r, map, ts, at, town) {
     const x = i % W,
       y = Math.floor(i / W);
     if (!onRing(x, y) || T[i] !== R.WALL) continue;
+    if (y % 4 === 0 && x % 4 === 0) yield; // a few lengths at a time
     const px = at(x),
       pz = at(y),
       nearGate = [

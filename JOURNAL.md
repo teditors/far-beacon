@@ -24,7 +24,8 @@ Towns belong to peoples now. You can tell whose a town is from its skyline, what
 | C14.12 | no more freeze at every step in a town (after Andrew's first report) | none | `19e6849` |
 | C14.13 | what is behind you is not drawn | none | `e0e62d7` |
 | C14.14 | surfaces no longer flicker | none | `5edeaa6` |
-| C14.15 | lighter towns, less kept in memory | none | the commit after it |
+| C14.15 | lighter towns, less kept in memory | none | `7fd8c90` |
+| C14.16 | no hitch as a town comes into sight | none | the commit after it |
 
 **Measured**, v0.25 and now, drawn in software here. *High can only be measured on the phone: Andrew's first report is in C14.12.*
 
@@ -52,6 +53,40 @@ are nearer 1600 than 1500. Shadows do not sway with the trees.
 3. The town plan is still one for all. The bones could say how wide a street is, and where the great building stands.
 4. `odd` in the frame is a list of special cases (`lean`, `plain`, `town`); with four more peoples it wants to be parts one can put together.
 5. *Condition* is in the frame and has one value. The ground for it is ready: `fixes.js` and `lands.js` already change a finished town from outside.
+
+---
+
+## C14.16 A town coming into sight no longer stops the picture
+
+**The eleven seconds of the last report**: Andrew had turned the screen off. No fault of the game.
+
+**Andrew's report on C14.15** (High, a clean run, drawn at 1079 x 2242):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | ours | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 50.1 | 217 | 8% | 28.6 | 6.2 | 278 | 2.06M |
+| Forest, morning | 16.7 | 25.0 | 200 | 3% | 29.0 | 6.5 | 262 | 2.29M |
+| Evening, far sight | 16.7 | 16.8 | 33 | 0% | 27.2 | 5.8 | 262 | 2.54M |
+| Storm | 16.7 | 50.1 | 400 | 12% | 22.4 | 5.2 | 234 | 1.55M |
+| Town, day | 16.7 | 41.8 | 233 | 6% | 33.8 | 7.3 | 401 | 2.89M |
+| Town, night | 16.7 | 25.0 | 42 | 0% | 38.2 | 8.7 | 499 | 3.22M |
+| Town, on foot | 16.7 | 16.8 | 158 | 2% | 33.7 | 7.6 | 548 | 3.63M |
+| A room | 16.7 | 16.8 | 25 | 0% | 27.4 | 6.1 | 147 | 764k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 19.3 | 2.0 | 64 | 225k |
+
+Town by day, cost: as it is 41.0, half the points 33.5, shadows not redrawn 34.6, no air 34.3, no finish or air 38.9, sky only 16.1. First scene again 29.3 (was 28.6): no warmth to speak of. Mean cost 28.8 (was 29.8). Heap 712 MB
+(was 1020). First picture 4.2 s (was 2.5 s; runs have ranged from 2.1 to 4.8).
+
+**What it says.** Every scene has the screen's full rate as its middle. The cost of a frame hardly fell with the shared corners (about a millisecond, within what two runs differ by); the memory did. What is left to feel is the hitches: the new lines
+say 217 to 400 ms, the page busy, not our drawing, no new shaders.
+
+**What it was.** Places further off are built a little each frame after the land is on screen, but some of the steps were not little: all the walls of a town joined, outlined, cut up and packed at once (471 ms in the storm's world here; C14.15 had
+made these steps longer), and a town's whole outer wall raised at once (up to 319 ms).
+
+**What was done.** A town's parts are sorted by the square of ground they stand on before they are joined (`lots` in kit.js), and each square is joined, outlined and packed in steps of its own. The outer wall goes up a few lengths at a time. The
+longest step here is now 65 ms, and the whole takes no longer than before.
+
+**Please run the benchmark again** on High: the "Held up in ..." lines should be gone or much shorter.
 
 ---
 

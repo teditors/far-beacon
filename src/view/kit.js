@@ -111,7 +111,7 @@ function hair(g) {
    with position, normal, colour, uv and edge. Shapes with more form than these: shape.js. */
 // apart: for a town's kits (hair, above)
 function kit(apart) {
-  const parts = [];
+  const own = [];
   let anyBone = false,
     anyBend = false,
     anyInk = false;
@@ -244,16 +244,42 @@ function kit(apart) {
       for (const k of Object.keys(g.attributes))
         if (k !== 'position' && k !== 'normal' && k !== 'color' && k !== 'uv' && k !== 'edge' && k !== 'knee')
           g.deleteAttribute(k);
-      parts.push(g);
+      own.push(g);
       return self;
     },
     get empty() {
-      return !parts.length;
+      return !own.length;
     },
     get count() {
-      return parts.length;
+      return own.length;
     },
-    build() {
+    /* The parts sorted by the square of ground they stand on, `size` metres wide (what is longer than that lies by itself):
+       a list of lists, each to be given to build. A kit of fewer than `least` triangles stays whole. */
+    lots(size, least) {
+      let n = 0;
+      for (const g of own) n += g.attributes.position.count / 3;
+      if (n < least) return [own];
+      const by = new Map();
+      for (const g of own) {
+        const p = g.attributes.position.array;
+        let x0 = Infinity,
+          x1 = -Infinity,
+          z0 = Infinity,
+          z1 = -Infinity;
+        for (let i = 0; i < p.length; i += 3) {
+          if (p[i] < x0) x0 = p[i];
+          if (p[i] > x1) x1 = p[i];
+          if (p[i + 2] < z0) z0 = p[i + 2];
+          if (p[i + 2] > z1) z1 = p[i + 2];
+        }
+        const at = (a, c) => Math.floor((a + c) / 2 / size + 0.5),
+          key = Math.max(x1 - x0, z1 - z0) > size ? 'long' : at(x0, x1) + ',' + at(z0, z1);
+        (by.get(key) || by.set(key, []).get(key)).push(g);
+      }
+      return [...by.values()];
+    },
+    build(some) {
+      const parts = some || own;
       let n = 0;
       for (const g of parts) n += g.attributes.position.count;
       const pos = new Float32Array(n * 3),
