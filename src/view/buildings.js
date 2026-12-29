@@ -7,7 +7,7 @@
    At night its windows and lamps glow (setNight, called each frame). */
 import * as THREE from 'three';
 import { R } from './ctx.js';
-import { P, WIND, kit, kitMat } from './kit.js';
+import { P, WIND, kit, kitMat, raw } from './kit.js';
 import { patch } from './cel.js';
 import { addOutline } from './outline.js';
 import { surface } from './paint.js';
@@ -279,23 +279,80 @@ function switchKit(table, cur) {
   };
   return self;
 }
+/* Flat paint with no line round it or in it goes to a kit of its own (decal), which is drawn once: not again for its
+   outline, nor for its shadow. Below High a thin board of it is only its front. */
+function paintKit(plain, decal) {
+  const self = {
+    get empty() {
+      return plain.empty;
+    },
+    build: () => plain.build(),
+    slight: plain.slight,
+    add(g, c, at, o) {
+      if (!o || o.ink !== 0 || o.edge !== 0) return plain.add(g, c, at, o), self;
+      const q = g.type === 'BoxGeometry' && g.parameters;
+      if (q && Q.label !== 'High') {
+        const t = Math.min(q.width, q.height, q.depth);
+        if (t < 0.12 && t === q.depth) g = raw(new THREE.PlaneGeometry(q.width, q.height)).translate(0, 0, t / 2);
+        else if (t < 0.12 && t === q.height)
+          g = raw(new THREE.PlaneGeometry(q.width, q.depth))
+            .rotateX(-Math.PI / 2)
+            .translate(0, t / 2, 0);
+      }
+      decal.add(g, c, at, o);
+      return self;
+    },
+  };
+  return self;
+}
+/* Below High, what is slender (beams, frames, rails, small balls) goes to a second kit of the same stuff that throws no
+   shadow and has no line drawn round it: it keeps its inner lines, and costs a third. */
+const _box = new THREE.Box3();
+function twoKits(main, slight) {
+  const self = {
+    get empty() {
+      return main.empty;
+    },
+    slight,
+    build: () => main.build(),
+    add(g, c, at, o) {
+      if (Q.label === 'High') return main.add(g, c, at, o), self;
+      let l;
+      const q = g.type === 'BoxGeometry' && g.parameters;
+      if (q) l = [q.width, q.height, q.depth];
+      else {
+        if (!g.boundingBox) g.computeBoundingBox();
+        const v = _box.copy(g.boundingBox);
+        l = [v.max.x - v.min.x, v.max.y - v.min.y, v.max.z - v.min.z];
+      }
+      l.sort((a, b2) => a - b2);
+      (l[1] < 0.42 ? slight : main).add(g, c, at, o);
+      return self;
+    },
+  };
+  return self;
+}
 function kits(st) {
   const walls = {},
-    roofs = {};
+    roofs = {},
+    decal = kit(),
+    two = () => (st.folk ? twoKits(kit(), kit()) : kit());
   return {
+    decal,
     ground: kit(),
     cobble: kit(),
+    pave: kit(), // slabs of stone underfoot: put in what lies on top first, so that nothing under it is painted twice
     walls,
     roofs,
     wall: switchKit(walls, st.walls + ':0'),
     roof: switchKit(roofs, st.roofTex + ':0'),
-    wood: kit(),
-    stone: kit(),
+    wood: two(),
+    stone: two(),
     cloth: kit(),
-    plain: kit(), // flat colour: paint, iron, snow, flowers, fruit
+    plain: st.folk ? paintKit(two(), decal) : kit(), // flat colour: paint, iron, snow, flowers, fruit
     glass: kit(), // window panes
     glow: kit(), // flames and lanterns
-    chrome: kit(), // polished metal
+    chrome: two(), // polished metal
     neon: kit(), // edges that are dark by day and alight at night
     clocks: [], // { x, y, z, ry, s }: clock faces, whose hands show the hour (setClocks)
     cats: kit(), // C9: cats on the roofs, in their own colours
@@ -315,15 +372,22 @@ function choose(K, st, r) {
 function* finish(K, st, group) {
   // line: outlined (C6), for the houses and what stands in the streets, never the streets themselves
   const add = (k, mat, line, late) => {
-    if (k.empty) return;
-    const m = new THREE.Mesh(k.build(), mat);
-    if (late) m.renderOrder = late; // the streets after the houses on them, so only what can be seen is painted
-    group.add(m);
-    if (line) addOutline(m, 2, 70);
+    if (!k.empty) {
+      const m = new THREE.Mesh(k.build(), mat);
+      if (late) m.renderOrder = late; // the streets after the houses on them, so only what can be seen is painted
+      group.add(m);
+      if (line) addOutline(m, 2, 70);
+    }
+    if (k.slight && !k.slight.empty) {
+      const n = new THREE.Mesh(k.slight.build(), mat);
+      n.userData.flat = true; // casts no shadow (scene.js)
+      group.add(n);
+    }
   };
   yield;
   add(K.ground, kitMat({ map: surface('dirt', 0) }), false, 56);
   add(K.cobble, kitMat({ map: surface('cobble', 0) }), false, 55);
+  add(K.pave, kitMat({ map: surface('stone', 0) }), false, 54);
   for (const key in K.walls) {
     yield;
     add(K.walls[key], kitMat({ map: surface(key.split(':')[0], +key.split(':')[1]) }), true);
@@ -339,6 +403,7 @@ function* finish(K, st, group) {
   yield;
   add(K.cloth, kitMat({ map: surface('cloth'), side: THREE.DoubleSide }));
   add(K.plain, kitMat({ side: THREE.DoubleSide }), true);
+  add({ empty: true, slight: K.decal }, kitMat({ side: THREE.DoubleSide }));
   add(K.cats, kitMat(), true);
   yield;
   add(K.glass, glassMat());
@@ -388,7 +453,8 @@ const PETALS = [
    ('n', 's', 'e', 'w'), kind: 'elder', 'inn', 'shop' or a house. */
 function building(K, st, r, b) {
   const { cx, cz, kind, w, d } = b;
-  if (st.folk) return folkBuilding(K, st, r, b);
+  // (dice of its own, so that a house is the same house at every quality)
+  if (st.folk) return folkBuilding(K, st, dice(hash([st.seed, Math.round(cx * 4), Math.round(cz * 4)].join())), b);
   if (st.roof === 'dome') return tents(K, st, r, b);
   choose(K, st, r);
   const made = K.wall.cur.split(':')[0], // what its walls are of
@@ -894,6 +960,7 @@ function* townGroupG(S, townId, map, ts) {
     walled = !!(S.areas[townId] && S.areas[townId].walled),
     c = 18;
   st.span = size;
+  st.seed = S.seed + ':' + (townId || 'town');
   // the ground: streets of packed earth, the plaza paved
   K.ground.add(P.box(size, 0.1, size), st.ground, { y: 0.03 }, { uv: 2.5, jitter: 0.04 });
   const own = townOf(st), // what this people puts between its houses, if it has its own (folk/street.js)
@@ -924,6 +991,7 @@ function* townGroupG(S, townId, map, ts) {
         d: (b.y1 - b.y0 + 1) * ts - 0.5,
         kind: ['elder', 'inn', 'shop'].includes(rb.kind) ? rb.kind : null,
         sign: rb.kind,
+        home: rb.id,
         door: rb.door.side,
         doorOff: off,
         open: true,

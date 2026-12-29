@@ -572,7 +572,7 @@ function limbs(k, L, B) {
     robe = L.outfit === 'robe' || L.outfit === 'dress',
     legs = L.legs || dk(cloth, 0.62),
     boot = L.boot || 0x4a3426,
-    sleeve = L.outfit === 'apron' || L.outfit === 'vest' ? L.shirt || 0xd8cdb6 : cloth,
+    sleeve = L.sleeve ? L.sleeve : L.outfit === 'apron' || L.outfit === 'vest' ? L.shirt || 0xd8cdb6 : cloth,
     rolled = L.outfit === 'apron';
   for (const s of [-1, 1]) {
     const hip = [s * 0.092, 0.9, 0],

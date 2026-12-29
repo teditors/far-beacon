@@ -3,6 +3,7 @@
    posts. What is lit swells with the beat (beat.js). */
 import * as THREE from 'three';
 import { P, raw } from '../kit.js';
+import { Q } from '../quality.js';
 import { loft } from '../shape.js';
 import { mix } from './colour.js';
 import { slab, starPts } from './cut.js';
@@ -156,7 +157,7 @@ const town = {
       }
     // the floor: tiles of colour, some of them lit from under, in rings about the well
     pave(T, 13 * ts, 0.09, road, 'plain');
-    if (lite) return;
+    if (Q.lite) return;
     for (let x = -6; x <= 6; x++)
       for (let y = -6; y <= 6; y++) {
         const ring = Math.max(Math.abs(x), Math.abs(y));

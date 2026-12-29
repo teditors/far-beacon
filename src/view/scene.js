@@ -6,7 +6,7 @@ import { makeRenderer } from './engine.js';
 import { $, FR, G, HALF, P, R, TOWN_TS, TS, V, clamp, setGeometry } from './ctx.js';
 const clampI = (i, n) => (i < 0 ? 0 : i > n ? n : i);
 import { EW, MARGIN, PAD, SINK, makeTerrainG } from './terrain.js';
-import { Q, SET } from './quality.js';
+import { Q, SET, lookOn } from './quality.js';
 import { PF, perfBuild } from './perf.js';
 import { surface } from './paint.js';
 import { groundsMaterial, kindsOf, plainTint, specialKind } from './grounds.js';
@@ -27,6 +27,7 @@ import { blob, fire, pillar, water } from './fx.js';
 import { PROPS, tent } from './props.js';
 import { addOutline } from './outline.js';
 import { drawPeople } from './residents.js';
+import { feastOf } from './folk/feast.js';
 import { LONG, SHADE, SIZE, HIGH, looksOf, matePlace, meetingPlace, printsMesh } from './beasts.js';
 import { perilsMesh, whoIsHere } from './perils.js';
 import { clearActors, creatureActor, markKilled, personActor, settleActors, shiftActors, track } from './actors.js';
@@ -148,7 +149,9 @@ const BUILD = {
   },
   // a few small houses round a well, in the region's own style (buildings.js)
   hamlet(S, st, at) {
-    return cachedModel('hamlet' + S.seed + ':' + at.seed, () => hamletGroup(S, at.biome, at.seed).add(BUILD.well()));
+    return cachedModel('hamlet' + S.seed + ':' + at.seed + JSON.stringify([S.gen, S.off]), () =>
+      hamletGroup(S, at.biome, at.seed).add(BUILD.well()),
+    );
   },
   ruin(s, site, at) {
     // built as its people built, then aged (ruins.js); of cardboard in Super Feline Mode (C9)
@@ -205,7 +208,13 @@ function interiorGroup(map, rec, ts, id) {
   const look = R.levelLook(V.S) || { stone: 0x6a6660, floor: 0x3e3a35 };
   return cachedModel(['level', V.S.seed, rec.id].join(':'), () => levelGroup(V.S, rec, map, look, ts));
 }
-const townKey = (id) => 'town' + V.S.seed + ':' + (id || 'town') + ':' + (V.S.realm || '');
+const townKey = (id) => 'town' + V.S.seed + ':' + (id || 'town') + ':' + (V.S.realm || '') + folkKey(id);
+// whose town it is: the same world can be made again with another people chosen
+function folkKey(id) {
+  const t = R.folkOn(V.S) && lookOn('folk') && R.townById(V.S, id || 'town'),
+    f = t && R.folkAt(V.S, t);
+  return f ? ':' + [f.parts.bones, f.parts.skin, f.palette, f.land].join() : '';
+}
 function* townG(map, id, ts) {
   const g = yield* townGroupG(V.S, id || 'town', map, ts),
     size = R.W * ts;
@@ -1033,7 +1042,7 @@ function dressed(group) {
       o.receiveShadow = true;
       if (land) return Q.cascades && hills.push(o);
       if (o.isInstancedMesh && o.userData.near) nearCaster(o);
-      else if (!o.isInstancedMesh) o.castShadow = true;
+      else if (!o.isInstancedMesh && !o.userData.flat) o.castShadow = true;
       else if (Q.cascades) farCaster(o); // the land's far trees and rocks: only into the widest box
     });
     for (const o of hills) o.parent.add(hillShade(o));
@@ -1274,6 +1283,8 @@ function drawArea(id, kind, nb, L) {
       for (const k in map.sites) if (map.sites[k].kind === 'folk' || R.byId(R.C.townLife.services, map.sites[k].kind)) cap++;
     }
     drawPeople(dynGroup, id, ts, at, blob, climateOf(R.biomeOf(V.S)), cap, P);
+    const feast = kind === 'town' && !nb && feastOf(V.S, id);
+    if (feast) dynGroup.add(feast); // the house whose day it is
   }
   // the stones their signs are cut in (C11)
   if (!nb) {

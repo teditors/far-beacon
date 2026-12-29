@@ -430,6 +430,15 @@ async def main():
         assert 'Kibble' not in hud and 'Meownu' not in hud, 'Super Feline Mode off: cat words left: %r' % hud[:400]
         assert await pg.evaluate("()=>{const c=document.getElementById('catpov');return !c||getComputedStyle(c).display==='none'}"), 'the cat\'s-eye view stayed after the mode was turned off'
         steps.append('super feline mode on and off')
+        # commission 14: the shapes of any people stand under the surface of any other, in every palette, and nothing comes out as no number
+        bad = await pg.evaluate("""()=>{const g=window.__g,F=['burghers','afronauts','daykeepers'],bad=[];let k=0;
+          for(const a of F)for(const b of F)for(const pal of ['earth','chalk','sunset','neon'])for(const h of ['','-elder']){
+            if(k++%2&&a===b)continue;const n='folk-'+a+(a===b?'':'*'+b)+'-temperate-'+pal+h+'~1';
+            try{let v=0,nan=0;g.gallery.make(n).traverse(o=>{const p=o.geometry&&o.geometry.attributes.position;if(!p)return;v+=p.count;for(let i=0;i<p.array.length;i++)if(p.array[i]!==p.array[i])nan++});
+              if(v<300||nan)bad.push(n+' '+v+' points, '+nan+' not a number')}catch(e){bad.push(n+' '+e.message)}}
+          return bad}""")
+        assert not bad, 'peoples mixed: %r' % bad[:5]
+        steps.append('every people under every surface')
         await b.close()
         print('smoke steps:', ', '.join(steps))
         if errs:

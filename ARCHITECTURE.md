@@ -405,6 +405,12 @@ the race, so it can be asked of any save.
 - `src/view/folk/frame.js`: a building is the **bones** of one culture calling the **skin** of a culture (maybe another) for every surface. Bones never draw a wall themselves; a skin answers every
   name in `SKIN`. That is why two cultures mix without a line written for the pair.
 - `src/view/folk/colour.js`: palette and land to colours. `fixes.js`: what everyone does about a land (sails, snowbanks). `wear.js`: clothes, hats, hair.
+- One people's files: `<id>.js` (bones and skin of the houses), `<id>-town.js` (the streets, the square, the things standing about, the wall and gate), `wear-<id>.js` (clothes and hair; the
+  first two are in `wear.js`). Shared shapes: `cut.js`, `gable.js`, `flight.js` (stairs), `glyph.js` (the twenty day signs), `stick.js`, `street.js`. What moves or changes with the day is made apart from
+  the town, which is built once: `feast.js` (the house whose day it is), `beat.js` (the pulse of the lamps).
+- **Kits and their cost** (`kits` in `buildings.js`): `K.plain`, `wood`, `stone` and `chrome` are drawn again for the outline and the shadow. Paint given `{ edge: 0, ink: 0 }` goes to a flat layer
+  that is not; below High neither do slender pieces. `Q.plainFolk` (Low) sets `B.lite`: shapes and bands without the small things; `Q.lite` (Fallback) is stricter. Paving goes in from the top
+  layer down. `python3 tools/townbench.py` measures each people's town against the same town with their look off.
 - A room you can walk into is the building's plain rectangle with its door where the rules put it: bones may do as they like above `H0` (3.3 m) and nothing outside the rectangle below it.
 - `python3 tools/look.py folk:<peoples>:<lands>:<palettes>:<views>` draws a grid of any of them; `a*b` is a mix.
 

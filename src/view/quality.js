@@ -59,7 +59,15 @@ const QUALITY = {
     treeClose: 0, // and within which they have single leaves, roots and all; 0: nowhere
     fogBands: true,
   },
-  low: Object.assign({}, OLD_HIGH, { label: 'Low', treeClose: 30, toon: true, outline: 1, skyline: 2, fogBands: true }),
+  low: Object.assign({}, OLD_HIGH, {
+    label: 'Low',
+    plainFolk: true,
+    treeClose: 30,
+    toon: true,
+    outline: 1,
+    skyline: 2,
+    fogBands: true,
+  }),
   medium: Object.assign({}, OLD_HIGH, {
     label: 'Medium',
     toon: true,

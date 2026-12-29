@@ -4,6 +4,7 @@
    bones: the shapes; skin: what they are made of. See frame.js. */
 import * as THREE from 'three';
 import { P, raw } from '../kit.js';
+import { Q } from '../quality.js';
 import { loft, sculpt } from '../shape.js';
 import { IRON, dark } from '../houseparts.js';
 import { gable } from './gable.js';
@@ -200,8 +201,9 @@ function clock(B, put, y, s) {
 }
 
 /* ---------- skin ---------- */
+const board = (w, h, t) => (Q.lite ? raw(new THREE.PlaneGeometry(w, h)).translate(0, 0, t / 2) : P.box(w, h, t)); // on Fallback its face alone
 const beam = (B, put, w, h, t, x, y, z, rz) =>
-  put(B.C.glow ? B.K.neon : B.K.wood, P.box(w, h, t), B.C.glow || B.C.frame, x, y, z, rz ? { rz } : null, { uv: 2 });
+  put(B.C.glow ? B.K.neon : B.K.wood, board(w, h, t), B.C.glow || B.C.frame, x, y, z, rz ? { rz } : null, { uv: 2 });
 const skin = {
   // walls: the ground floor in the land's own stone, above it plaster between beams
   wall(B, m) {
@@ -247,7 +249,7 @@ const skin = {
   window(B, put, x, y, w, h, o) {
     const { K, C } = B,
       lit = ['#ffcf80', '#ffc266', '#ffd998'][Math.floor(B.r() * 3)];
-    put(K.glass, P.box(w, h, 0.05), lit, x, y, 0.02);
+    put(K.glass, board(w, h, 0.05), lit, x, y, 0.02);
     if (B.lite) return;
     for (const s of [-1, 1]) put(K.wood, P.box(0.09, h + 0.1, 0.14), C.frame, x + s * (w / 2 + 0.02), y, 0.06);
     for (const s of [-1, 1]) put(K.wood, P.box(w + 0.26, 0.1, 0.18), C.frame, x, y + s * (h / 2 + 0.04), 0.07);
@@ -314,6 +316,12 @@ const skin = {
   cap(B, put, x, y, w, last) {
     put(B.K.stone, P.box(w + 0.16, 0.16, 0.58), mix(B.L.stone, '#ffffff', 0.2), x, y + 0.04, 0, null, { uv: 1.5 });
     if (last && x > 0 && !B.lite) put(B.K.stone, P.ball(0.24, 10, 8), mix(B.L.stone, '#ffffff', 0.2), 0, y + 0.36, 0);
+  },
+  // at the foot and the head of a stair a stone post with a ball on it
+  newel(B, put, y, s) {
+    const c = mix(B.L.stone, '#ffffff', 0.2);
+    put(B.K.stone, P.box(s * 0.9, s * 1.3, s * 0.9), c, 0, y + s * 0.65, 0, null, { uv: 1.5 });
+    put(B.K.stone, P.ball(s * 0.45, 10, 8), c, 0, y + s * 1.7, 0);
   },
   edge(B, o) {
     // the ends of the floor beams, all the way round under the storey that leans out

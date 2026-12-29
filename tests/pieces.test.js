@@ -1288,6 +1288,13 @@ async function lookChecks() {
   need(L.lookFor(c, 1, 0, null).names.length >= 1, 'a real world has no look');
 }
 // The score (commission 7, view only): src/view/score.js composes from content/music.js with no sound.
+// The signs of the daykeepers' days (commission 14): one for each name, all different, seven by seven.
+{
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/glyph.js'), 'utf8'),
+    signs = src.match(/'[#.|]{55}'/g) || [];
+  need(signs.length === R.C.folk.days.names.length && new Set(signs).size === signs.length, 'the days have ' + signs.length + ' signs');
+  need(signs.every((g) => g.slice(1, -1).split('|').every((row) => row.length === 7)), 'a sign is not seven by seven');
+}
 async function scoreChecks() {
   // the beat the Afronauts' lamps swell to (commission 14): the music's own tempo, and never a flash
   const B = await import('../src/view/folk/beat.js'),

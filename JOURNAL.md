@@ -4,6 +4,42 @@ The brief (COMMISSION.md): peoples you can tell apart, in a world worth looking 
 
 **From Andrew, playing v0.25:** he noticed that you veer off your line when walking blind (`veer` in `src/content/astray.js`), took it for a bug, and loves it. **It stays.**
 
+## C14.7 The daykeepers, whole: stairs into the sky, and a day for every house
+
+**What it is.** The third people, after Mexica building at its height. Their hall is a stair into the sky: four painted stages, a broad double stair up the front with serpents looking out at its
+foot, two bright houses at the top and a fire between them that is never let out. Ordinary houses are rooms in steps, two rooms with a roof on pillars between them, or a small platform with a stair of its own.
+Flat roofs with stepped teeth, red feet to the walls, rows of discs, cloth for doors. In wet, mild and cold lands a narrow canal runs down each side of the streets, with gardens afloat in basins; where water is
+dear, a painted band instead. The square is the wheel of the twenty days, and you walk on it.
+
+**Their obsession, in play.** Every house has the sign of a day over its door (twenty signs, drawn for this in blocks of seven by seven). When that day comes round, about one house in twenty a day,
+it is hung with flowers, there are petals on the step and food on a cloth, and its people eat outside from noon until two. They are the same days the rules count: read the sign, ask what day it is, and
+you know whose turn it is tomorrow.
+
+**What they wear.** Woven cloth with banded hems, cloaks knotted on one shoulder, collars, discs at the ears, hair wound up or cut straight. Long green feathers are only for the one who counts the
+days. No skulls, no sacrifices, and I took feathers off everyone else after a first look, as they had begun to look like a costume.
+
+**Any shapes under any surface.** All nine pairs of the three peoples now build (`daykeepers*afronauts`: a platform with portholes; `afronauts*daykeepers`: a ship with a fan of feathers for fins), though
+only the one pair is rolled in worlds.
+
+**What it costs.** `tools/townbench.py` is new: a town of each people against the same town with their look off. The first count was bad (Medium drew up to 2.2 million triangles). Now, in milliseconds
+of slow software drawing, standing in the square:
+
+| | off | burghers | Afronauts | daykeepers |
+| --- | --- | --- | --- | --- |
+| Fallback | 35 | 42 | 38 | 38 |
+| Low | 142 | 148 | 138 | 142 |
+| Medium | 154 | 188 | 168 | 173 |
+
+What did it: flat paint has a layer of its own that is drawn once, not again for its outline and its shadow; below High slender things have no shadow; Low has the shapes and bands without the small things.
+
+**Also mended.** Making the same world again with another people showed the old people's town. A house changed its colour with the quality level.
+
+**Please run the benchmark again** when you have a minute (Menu, Settings, Run the benchmark): the peoples are all in now, and High is what I can least judge from here.
+
+**Weak.** The well in the middle is still everybody's, and so are the lone stone pillars in the streets. The burghers are the dearest to draw.
+
+---
+
 ## C14.6 The Afronauts, whole: everything on the one
 
 **What it is.** Their streets, their square and their beat. The square is a floor of coloured tiles, lit from under at night, with stacks of speakers at its corners and a mirror ball on a bent mast.

@@ -20,11 +20,28 @@ import { coloursOf, stuffOf } from './colour.js';
 import { fixes } from './fixes.js';
 import * as burghers from './burghers.js';
 import * as afronauts from './afronauts.js';
+import * as daykeepers from './daykeepers.js';
 
-const FOLK = { burghers, afronauts };
+const FOLK = { burghers, afronauts, daykeepers };
 const H0 = 3.3; // the height of the ground storey: over the rooms' ceilings (rooms.js)
 // what every skin must answer, and the bones may ask for
-const SKIN = ['wall', 'face', 'door', 'roofing', 'cap', 'dome', 'disc', 'leg', 'finial', 'edge', 'sign', 'window', 'fin', 'lamp'];
+const SKIN = [
+  'wall',
+  'face',
+  'door',
+  'roofing',
+  'cap',
+  'dome',
+  'disc',
+  'leg',
+  'finial',
+  'edge',
+  'sign',
+  'window',
+  'fin',
+  'lamp',
+  'newel',
+];
 const RY = { s: 0, n: Math.PI, e: Math.PI / 2, w: -Math.PI / 2 };
 
 /* The four parts of a town's people as they may be drawn here: a culture without its shapes yet gives way. */
@@ -51,7 +68,7 @@ function start(K, st, r, b) {
     doorX,
     H0,
     front,
-    lite: Q.lite,
+    lite: Q.lite || Q.plainFolk, // the shapes and bands, without the small things on them
     kind: b.kind,
     C: coloursOf(st, r, b),
     L: stuffOf(st.folk),

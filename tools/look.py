@@ -318,7 +318,7 @@ FOLK_VIEWS = {
     'market': (9.5, "look(at(20, 24)[0], at(20, 24)[1], at(14, 13)[0], at(14, 13)[1], 0.22);"),
     # what each people does together, at its hour
     'sweep': (7.2, HABIT.replace('DIST', '5')),
-    'feast': (12.6, HABIT.replace('DIST', '6')),
+    'feast': (12.6, "for (let d = 0; d < 40 && !Rules.peopleIn(S, S.area).some((e) => e.w.doing === 'feast'); d++) S.time += 1440; g.refresh(); g.buildStatic(); g.refresh();" + HABIT.replace('DIST', '8')),
     'groove': (20.3, HABIT.replace('DIST', '9')),
     'gate': (16, "look(at(20, 45)[0], at(20, 45)[1], at(17, 34)[0], at(17, 34)[1], 0.14);"),
     'wall': (10, "look(at(24, 27)[0], at(24, 27)[1], at(30, 36)[0], at(30, 36)[1], 0.14);"),

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { P, raw } from '../kit.js';
 import { loft } from '../shape.js';
-import { slab, starPts } from './cut.js';
+import { bead, hoop, pane, slab, starPts } from './cut.js';
 import { stick } from './stick.js';
 import { mix } from './colour.js';
 
@@ -144,9 +144,9 @@ const skin = {
   window(B, put, x, y, w) {
     // round, in a thick ring of chrome
     const s = w / 2;
-    put(B.K.glass, raw(P.cyl(s, s, 0.05, 18)).rotateX(Math.PI / 2), B.C.light, x, y, 0.03);
+    put(B.K.glass, pane(s, 0.05), B.C.light, x, y, 0.03);
     if (B.lite) return;
-    put(B.K.chrome, new THREE.TorusGeometry(s, 0.085, 6, 18), chrome(B), x, y, 0.06, null, { ink: 0.5 });
+    put(B.K.chrome, hoop(s, 0.085), chrome(B), x, y, 0.06, null, { ink: 0.5 });
   },
   door(B, put, x) {
     // a hatch with round corners, a line of light round it, and a ramp
@@ -156,9 +156,9 @@ const skin = {
       h = 2.35;
     const leaf = (lx, z) => {
       put(K.plain, P.box(w, h, 0.09), C.door, lx, h / 2 + 0.08, z, null, { gloss: 0.6 });
-      put(K.glass, raw(P.cyl(0.27, 0.27, 0.04, 16)).rotateX(Math.PI / 2), C.light, lx, 1.65, z + 0.05);
+      put(K.glass, pane(0.27, 0.04), C.light, lx, 1.65, z + 0.05);
       if (B.lite) return;
-      put(K.chrome, new THREE.TorusGeometry(0.29, 0.05, 6, 16), chrome(B), lx, 1.65, z + 0.06);
+      put(K.chrome, hoop(0.29, 0.05), chrome(B), lx, 1.65, z + 0.06);
       stripes(B).forEach((c, i) => put(K.plain, P.box(w, 0.09, 0.02), c, lx, 0.72 + i * 0.12, z + 0.055, null, flat));
     };
     if (open) leaf(x - w - 0.2, 0.17);
@@ -187,7 +187,7 @@ const skin = {
   cap(B, put, x, y, w, last) {
     put(
       B.K.chrome,
-      raw(P.cyl(0.17, 0.17, w + 0.2, 10))
+      raw(P.cyl(0.17, 0.17, w + 0.2, 8))
         .rotateZ(Math.PI / 2)
         .scale(1, 1, 1.9),
       chrome(B),
@@ -198,6 +198,11 @@ const skin = {
     if (!B.lite) put(B.K.glow, P.box(w, 0.05, 0.05), B.C.light, x, y - 0.13, 0.25, null, flat);
     if (last && x > 0 && !B.lite) put(B.K.plain, slab(starPts(0.55, 5, 0.42), 0.12), B.C.cloth[1], 0, y + 0.72, 0, null, {});
   },
+  newel(B, put, y, s) {
+    put(B.K.chrome, P.cyl(s * 0.4, s * 0.55, s * 1.2, 12), chrome(B), 0, y + s * 0.6, 0);
+    put(B.K.glow, P.ball(s * 0.5, 12, 8), B.C.light, 0, y + s * 1.6, 0, null, flat);
+  },
+  tread: (B) => ({ k: B.K.chrome, c: chrome(B), o: {} }),
   edge(B, o) {
     B.put(B.K.chrome, P.box(o.w + 0.16, 0.22, o.d + 0.16), chrome(B), o.x || 0, o.y, o.z || 0);
     if (!B.lite) B.put(B.K.glow, P.box(o.w + 0.2, 0.06, o.d + 0.2), B.C.light, o.x || 0, o.y - 0.16, o.z || 0, null, flat);
@@ -247,7 +252,7 @@ const skin = {
       });
     }
     const tint = o.spire ? chrome(B) : mix(B.C.cloth[Math.floor((x + 40.5) % 3)], '#ffffff', 0.18);
-    B.put(B.K.chrome, loft(rings, { seg: 22, bottom: true }), tint, x, o.y, z);
+    B.put(B.K.chrome, loft(rings, { seg: B.lite ? 14 : 22, bottom: true }), tint, x, o.y, z);
     B.put(
       B.K.chrome,
       raw(new THREE.CylinderGeometry(1, 1, 0.24, B.lite ? 10 : 26)).scale(rx * 1.05, 1, rz * 1.05),
@@ -296,7 +301,10 @@ const skin = {
       return B.put(B.K.chrome, loft([ring(o.h, 1), ring(o.h * 0.6, 0.86), ring(0, 0.1)], { seg: 14, top: true }), c, x, o.y, z);
     B.put(
       B.K.chrome,
-      loft([ring(o.h * 0.75, 0.5), ring(o.h * 0.55, 0.66), ring(o.h * 0.2, 0.93), ring(o.h * 0.08, 1)], { seg: 30, top: true }),
+      loft([ring(o.h * 0.75, 0.5), ring(o.h * 0.55, 0.66), ring(o.h * 0.2, 0.93), ring(o.h * 0.08, 1)], {
+        seg: B.lite ? 14 : 26,
+        top: true,
+      }),
       c,
       x,
       o.y,
@@ -304,7 +312,7 @@ const skin = {
     );
     B.put(
       B.K.chrome,
-      loft([ring(-o.h * 0.08, 1), ring(-o.h * 0.22, 0.9), ring(-o.h * 0.5, 0.55)], { seg: 30, bottom: true }),
+      loft([ring(-o.h * 0.08, 1), ring(-o.h * 0.22, 0.9), ring(-o.h * 0.5, 0.55)], { seg: B.lite ? 14 : 26, bottom: true }),
       mix(c, B.C.roof, 0.35),
       x,
       o.y,
@@ -326,7 +334,7 @@ const skin = {
       const a = (i / n) * Math.PI * 2;
       B.put(
         B.K.glow,
-        P.ball(o.great ? 0.2 : 0.12, 8, 6),
+        bead(o.great ? 0.2 : 0.12),
         i % 2 ? B.C.light : B.C.cloth[1],
         x + Math.sin(a) * rx,
         o.y,
