@@ -1,6 +1,59 @@
 # Commission 15
 
-The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it. Under way. Pieces, newest first.
+The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it.
+
+## Summary of commission 15
+
+The land is drawn anew, in nine countries you can tell apart. Six peoples live in it instead of three, any two of them may share a town, and you can see how they met. New towns are laid out by
+the people who build them.
+
+| Piece | What you see | Switch | Commit |
+| --- | --- | --- | --- |
+| C15.1 | the land, a first slice: grass, woods, weather that lies on the ground | `land` (look) | `29e7b14` |
+| C15.2 | three more peoples: glass gardens, broken tile, nothing thrown away | `morefolk` (rules, new worlds) | `f506af5` |
+| C15.3 | towns of two peoples: married, conquered, trading, or living in what was left | `mixing` (rules, new worlds) | `dc0e16e` |
+| C15.4 | the other five countries, each its own | `land` | `0fd0fa2` |
+| C15.5 | nobody sinks into the bed (Andrew's pictures) | none | `50d9621` |
+| C15.6 | strange countries that are strange; isles, sea caves and reefs | `land` | `24ccdb3` |
+| C15.7 | rivers run, and fall | `land` | `d949f72` |
+| C15.8 | the salt flats, the high moor and the taiga, their own lands | `land` | `4c6d174` |
+| C15.9 | a well and a gate to each people, drifts against the walls, six more impossible towns | `commons` (look) | `77af668` |
+| C15.10 | towns in rings, crooked lanes or one long street | `townplan` (rules, new worlds) | `635750b` |
+| C15.11 | weighed against v0.26, and mended | none | `5fa700b` |
+
+**Measured**, v0.26 and now, drawn in software here (all of it in C15.11). *High can only be measured on the phone, and there has been no report from it yet.*
+
+| | v0.26 | now |
+| --- | --- | --- |
+| A frame across the land, Low / Medium / High | 134 / 150 / 366 ms | 150 / 170 / 418 ms |
+| A frame in a street, Low / Medium / High | 146 / 182 / 397 ms | 162 / 198 / 433 ms |
+| Memory of the page at its most, two worlds, High | 450 MB | 396 MB |
+| The page | 2.5 MB | 2.8 MB |
+| The bot, 600 worlds, four sets | 283 wins | 294 wins (283 without `townplan`, the same in each set) |
+| Whose town is it? near to, on the skyline | 36 of 36, 12 of 12 (three peoples) | 72 of 72, 22 of 24 (six) |
+| Which two peoples, and how did they meet? | | 12 of 12, 12 of 12 |
+| Which of nine countries is it? | | 25 of 27 |
+
+**Asked for and not reached**: Low was to cost about what it did, and costs a tenth to an eighth more. By the sea Medium is 26% dearer, looking the dearest way; the limit was 25%.
+
+**From Andrew**: five pictures of sleepers sinking into beds and floors (C15.5). No benchmark report yet.
+
+**The three best.** Walking into a wood instead of past one: it is dark, there are things underfoot, and it closes behind you. The finders, who build with pieces of whoever else lives in that
+world, so that a town tells you about people you have not met. And a town living in the grey ruins of another people's, with its washing out.
+
+**Still weak.** *The furniture is everybody's*, still: red carved chairs under a glass dome. A town stands on as wide a square of bare ground as ever, however close its houses. A green and a wet country
+are alike when no pool is in sight. A wood's floor is dark brown nearly everywhere. Rivers under ice do not fall, and falls make no sound.
+
+**What commission 16 should change.**
+1. Furniture asked for from the skin, as walls and wells are now: `chair`, `table`, `bed`, `chest`, `lamp` would do most of it.
+2. The size of a town's ground, so that a hamlet is small: rules, roads and land have to change together.
+3. The sound of water: a fall one can hear before one sees it.
+4. Low, which should get some of its time back: grass and stones are where to look first.
+
+**Pictures** in `docs/look/c15/`, on High: `open-land-then-and-now`, `woods-then-and-now`, `thirty-mixtures` (streets) and `thirty-mixtures-halls`, a sheet for each new people, `how-they-met`,
+`town-plans`, `impossible-towns`.
+
+The pieces, newest first.
 
 ## C15.11 Weighed, and mended
 
