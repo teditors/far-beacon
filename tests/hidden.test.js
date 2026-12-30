@@ -51,7 +51,6 @@ for (const file of ['six-peoples-married', 'six-peoples-trade'].map((q) => 'save
   const s = R.deserialize(fs.readFileSync(__dirname + '/fixtures/' + file, 'utf8')).state;
   need(!R.allTowns(s).some((t) => t.secret || R.hidesOf(s, t)), file + ': an old town has something to hide');
 }
-need(!R.allTowns(R.newGame(5, { hidden: true }, { hid: X.list[0].id, folk: 'domes', towns: 5 })).some((t) => t.secret), 'the switch does nothing'); // prettier-ignore
 
 /* ---------- finding out ---------- */
 const enter = (s, area) => {

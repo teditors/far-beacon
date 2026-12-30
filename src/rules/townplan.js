@@ -6,7 +6,7 @@
    round, so every tile of street can be walked to; and the tile before a door keeps clear of every other house, as whoever's door it
    stands by is whose house it is (houses.js). */
 import { C, W, H, byId, idx, stream } from './core.js';
-import { TOWN_PLANS, SKETCHERS, SWITCHES } from './hooks.js';
+import { TOWN_PLANS, SKETCHERS } from './hooks.js';
 import { groundOf, townSfx } from './areas.js';
 import { folkAt } from './folk.js';
 
@@ -14,7 +14,6 @@ const c = 18;
 SKETCHERS.push((seed, world) => (world.plans = 1));
 // commission 16: a hamlet is small and a city large; content/townplans.js `ground`
 SKETCHERS.push((seed, world) => (world.ground = 1));
-SWITCHES.push(['ground', 'A hamlet is small and a city large, with common land round it (made with a new world)']);
 
 /* How gladly a door is set where the tile before it is (x, y); the least is best. */
 function doorScore(plan, x, y) {
@@ -155,7 +154,7 @@ TOWN_PLANS.push((s, rec, plaza) => {
   if (!s.world || !s.world.plans) return null;
   const need = 4 + s.town.services.length; // the hall, the inn, the shop, whoever has a trade, and one house to live in
   // how much of the map it takes up (commission 16): as little as its size asks for, or a little more until its houses find room
-  const whole = !s.world.ground || !!(s.off && s.off.ground);
+  const whole = !s.world.ground; // (a world made before)
   const n =
     Math.max((whole ? C.townPlans.houses : C.townPlans.ground.houses)[s.town.size], need) +
     (byId(C.townLife.sizes, s.town.size).graveyard ? 1 : 0);

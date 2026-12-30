@@ -12,16 +12,15 @@ import { V } from './ctx.js';
 import { P as PT, kit, perched, raw, warped } from './kit.js';
 import { fine, loft, sculpt, soften, sstep, tube } from './shape.js';
 import { catHead, catTail } from './catkit.js';
-import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { share } from './weld.js';
 import { HAIR_OF, HATS_OF, WEAR, wear } from './folk/wear.js';
 import { smoothNormals } from './outline.js';
 import { store } from './stores.js';
 
-/* Commission 16, life (switch `life`): no two heads alike (bones, below), marks of age, sun and accident, a face that
+/* Commission 16, life (not on Fallback): no two heads alike (bones, below), marks of age, sun and accident, a face that
    shows what somebody feels (FACE, aMood), bodies of more sizes, and a neck under every collar. */
-LOOK_SWITCHES.push(['life', 'People as they are: faces, gestures, talk']);
-const living = () => lookOn('life') && !Q.lite;
+const living = () => !Q.lite;
 const EYE_Y = 1.638, // how high the eyes are, before the head is made larger
   HEAD = 1.09,
   NECK = [0, 1.5, 0]; // where the head turns

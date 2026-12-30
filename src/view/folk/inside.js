@@ -15,14 +15,13 @@ import { second, twos } from './meeting.js';
 import * as THREE from 'three';
 import { R } from '../ctx.js';
 import { P, raw } from '../kit.js';
-import { LOOK_SWITCHES, Q, lookOn } from '../quality.js';
+import { Q } from '../quality.js';
 import { grid } from '../shape.js';
 import { FOLK } from './frame.js';
 import { coloursOf, mix, stuffOf, tone } from './colour.js';
 import { hoop, plate, starPts } from './cut.js';
 import { ROOMS as MORE } from './inside-more.js';
 
-LOOK_SWITCHES.push(['furnish', 'Furniture of each people’s own making']);
 const flat = { edge: 0, ink: 0 };
 const CEIL = 2.9;
 const FLOOR = 0.0912; // (the top of the bare floor is at 0.09)
@@ -70,7 +69,7 @@ const INSIDE = {
       below(k, w, d, cx, cz) {
         const how = Math.round(w * 10 + d * 13) % 3,
           c = '#c49a68';
-        if (great || !how || Q.lite || !lookOn('furnish')) return;
+        if (great || !how || Q.lite) return;
         if (how === 1) herring(k.wood, w, d, cx, cz, [c, tone(c, 0.88), tone(c, 1.08), mix(c, C.frame, 0.22)]);
         else squares(k.cloth, w, d, cx, cz, mix(C.door, c, 0.45), mix('#f2e6cc', c, 0.3));
       },
@@ -299,7 +298,7 @@ function madeBy(skin, C, L) {
   return { skin, F, key: [skin, F.door, F.wall, F.frame, F.wood, F.stone, F.light, cloth.join('.')].join() };
 }
 function ownOf(S, id) {
-  if (Q.plainFolk || !lookOn('furnish')) return null;
+  if (Q.plainFolk) return null;
   const f = isHouse(S, id) && folkOfHouse(S, id);
   return f ? madeBy(f.folk.parts.skin, f.C, f.L) : null;
 }

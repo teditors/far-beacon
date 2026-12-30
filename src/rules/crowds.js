@@ -12,7 +12,6 @@
    Nobody is ever in the way. In a town all this stands where four tiles meet, while those who live there keep to the middles of
    the tiles; and in a house only on seats that nobody of the town will want that evening, or on the floor out of every way. */
 import { C, FLOOR, H, W, idx, on, say } from './core.js';
-import { SWITCHES } from './hooks.js';
 import { areaRec, curTown, groundOf, inTown, mapOf, townById } from './areas.js';
 import { standsIn } from './stands.js';
 import { buildingsOf, houseLayout } from './houses.js';
@@ -21,7 +20,6 @@ import { lonely } from './conditions.js';
 import { clockDay, clockHour, hashOf, nowAt, peopleOf, spotsOf, townFolk, whereIs, yardOf } from './residents.js';
 
 const CROWDS = [];
-SWITCHES.push(['customs', 'How they live: market days, full inns, food, music, festivals, mourning']);
 const TS = 35 / 9; // metres to a tile of the town
 const sizeOf = (t) => (t && t.size) || 'village';
 const X = () => C.crowds;
@@ -181,7 +179,7 @@ let HERD = null;
 /* The herd on the common (commission 16; ground.js): together, by day somewhere out on the grass and another place tomorrow, by night asleep close under the houses;
    never on the ways in, nor where something stands. */
 function herdOf(s, rec, town) {
-  if (!rec.ground || rec.ground > 14 || (s.off && s.off.ground)) return [];
+  if (!rec.ground || rec.ground > 14) return [];
   const t = townById(s, town),
     [kind, most] = X().yard.herds[folkAt(s, t).land] || X().yard.herds.temperate,
     { lo, hi } = groundOf(rec),
@@ -216,7 +214,7 @@ function herdOf(s, rec, town) {
 }
 function animalsIn(s, town) {
   const rec = s.areas[town];
-  if (!rec || rec.kind !== 'town' || (s.off && s.off.customs)) return [];
+  if (!rec || rec.kind !== 'town') return [];
   const storm = s.weather && s.weather.storm,
     key = [s.seed, s.realm || '', town, s.time, storm].join('|');
   if (HERD && HERD.key === key && HERD.areas === s.areas) return HERD.out;
@@ -301,7 +299,7 @@ function crowdIn(s, area) {
   const key = [s.seed, s.realm || '', area, s.time, s.weather && s.weather.storm].join('|');
   if (LAST && LAST.key === key && LAST.areas === s.areas) return LAST.out;
   let out = null;
-  if (s.areas[area] && !(s.off && s.off.customs))
+  if (s.areas[area])
     for (const f of CROWDS) {
       const o = { kind: '', folk: [], stalls: [] };
       if (f(s, area, o)) {
@@ -314,7 +312,7 @@ function crowdIn(s, area) {
 }
 // It is worth a word when one comes on a market day.
 on('did', (s) => {
-  if (s.over || (s.off && s.off.customs) || !inTown(s) || areaRec(s).kind !== 'town') return;
+  if (s.over || !inTown(s) || areaRec(s).kind !== 'town') return;
   const t = curTown(s),
     id = t.id || 'town',
     day = clockDay(s.time);

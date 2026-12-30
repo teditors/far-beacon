@@ -13,7 +13,7 @@ export default {
       street: 'It is one long street, and everybody lives on it, so as to be able to see everybody else.',
       ring: 'The houses stand in a ring with their faces to the well, so that everybody knows who has been for water.',
     },
-    /* How much ground a town takes up (commission 16; rules/ground.js, switch `ground`): half its width in tiles, of the 36 there are, by its size; more houses to
+    /* How much ground a town takes up (commission 16; rules/ground.js): half its width in tiles, of the 36 there are, by its size; more houses to
        a city than it had; and what stands on the common round the smaller ones, by the land: { kind: how often }, one to about `room` tiles of it. */
     ground: {
       half: { hamlet: 9, village: 12, town: 15, city: 18 },

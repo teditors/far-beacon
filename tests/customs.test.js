@@ -84,34 +84,25 @@ const need = (ok, what) => ok || errs.includes(what) || errs.push(what);
             }
           }
       }
-      s.off = Object.assign({}, s.off, { customs: true });
-      need(!R.crowdIn(s, id) && !R.animalsIn(s, id).length, who + ': somebody is there though it is off');
-      delete s.off.customs;
     }
   }
   need(markets > 20 && evenings > 12 && beasts > 100, 'customs: too little life: ' + [markets, evenings, beasts]);
 }
 // Rooms (rules/cosy.js): every corner of every house can still be reached from its door, seats and all; what is there was asked for by a
-// room that had the floor for it; and with the switch off a house is as it was.
+// room that had the floor for it.
 {
   let houses = 0,
     seats = 0;
   for (let seed = 1; seed <= 12; seed++) {
-    const s = R.newGame(seed),
-      off = R.newGame(seed, { customs: true });
-    for (const S of [s, off]) R.setGodMode(S, true), R.jumpTo(S, 'town:town');
+    const s = R.newGame(seed);
+    R.setGodMode(s, true);
+    R.jumpTo(s, 'town:town');
     for (const b of R.buildingsOf(s, 'town')) {
       const L = R.houseLayout(s, 'town', b),
-        plain = R.houseLayout(off, 'town', b),
         W = R.W,
         more = L.things.filter((t) => String(t.id)[0] === 'c'),
         name = seed + ' ' + b.id + ': ';
       houses++;
-      need(!plain.things.some((t) => String(t.id)[0] === 'c'), name + 'furnished with the switch off');
-      need(
-        plain.things.every((t, i) => L.things[i].id === t.id && L.things[i].k === t.k),
-        name + 'what was there before is gone',
-      );
       const doors = new Set(L.open.map(([k]) => k)),
         // (a bench may lie over two tiles)
         shut = new Set(

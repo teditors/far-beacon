@@ -128,7 +128,7 @@ async def main():
                         dts.shift(); dts.sort((a, b) => a - b); g.P.yaw = yaw; return { calls, tris, frame: dts[dts.length >> 1] };
                       };
                       const n = (R.crowdIn(S, S.area) || { folk: [] }).folk.length, on = await run();
-                      S.off = Object.assign({}, S.off, { customs: true }); const off = await run(); delete S.off.customs;
+                      const all = R.CROWDS.splice(0); S.time += 1; const off = await run(); R.CROWDS.push(...all);
                       return { n, on, off };
                     }""", [q, label, folk])
                     print('%-8s %-5s %2d people: frame %6.1f ms, without %6.1f ms (%+.1f%%)  calls %4d, without %4d  triangles %7d, without %7d' % (q, label, r['n'], r['on']['frame'], r['off']['frame'], 100 * (r['on']['frame'] / r['off']['frame'] - 1), r['on']['calls'], r['off']['calls'], r['on']['tris'], r['off']['tris']))

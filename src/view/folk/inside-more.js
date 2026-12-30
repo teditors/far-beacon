@@ -1,7 +1,7 @@
 /* The rooms of the three peoples of commission 15: entries for INSIDE (inside.js says what each part is). */
 import * as THREE from 'three';
 import { P, raw } from '../kit.js';
-import { Q, lookOn } from '../quality.js';
+import { Q } from '../quality.js';
 import { mix, tone } from './colour.js';
 import { grid, sculpt, tube } from '../shape.js';
 
@@ -239,7 +239,7 @@ const ROOMS = {
       },
       below(k, w, d, cx, cz) {
         // (commission 16) no two boards of their floor were the same thing before
-        if (!Q.lite && lookOn('furnish')) {
+        if (!Q.lite) {
           let x = -w / 2 + 0.04,
             i = Math.round(w * 7 + d * 5);
           while (x < w / 2 - 0.1) {

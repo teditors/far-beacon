@@ -404,7 +404,7 @@ TALK_MORE.push({
 on('did', (s, d) => {
   if (d.id !== 'move' || !s.lost || !s.lost.length || s.over) return;
   const q = s.lost.find((k) => k.area === s.area && k.i === here(s));
-  if (q) say(s, companyFill(s, q, q.told && !(s.off && s.off.customs) ? X().lost.kept : X().lost.stone));
+  if (q) say(s, companyFill(s, q, q.told ? X().lost.kept : X().lost.stone));
 });
 NOTES.push((s) =>
   (s.lost || []).map((q) => ({

@@ -19,7 +19,6 @@ import { clockDay, clockHour, feel, hashOf, nowAt, peopleOf } from './residents.
 
 const X = () => C.customs;
 const keyOf = (t) => t.id || 'town';
-const off = (s) => !!(s.off && s.off.customs);
 const DAY = (s) => clockDay(s.time);
 const within = (h, [a, b]) => h >= a && h < b;
 const fill = (t, text, more) =>
@@ -32,7 +31,7 @@ function customsOf(s, t) {
 }
 /* ---------- the days ---------- */
 function feastOf(s, t, day) {
-  if (off(s) || lonely(s, t)) return null;
+  if (lonely(s, t)) return null;
   const every = X().every,
     at = day + Math.floor(hashOf(s.seed, keyOf(t), 'feast') * every * 2);
   return at % every ? null : customsOf(s, t).of.feasts[(at / every) % 2];
@@ -213,7 +212,7 @@ function graveSide(s, town) {
 function burialNow(s, town) {
   const t = townById(s, town),
     F = X().funeral;
-  if (off(s) || !t || lonely(s, t) || (s.weather && s.weather.storm) || !within(clockHour(s.time), F.hours)) return null;
+  if (!t || lonely(s, t) || (s.weather && s.weather.storm) || !within(clockHour(s.time), F.hours)) return null;
   const day = DAY(s);
   if (day % F.every !== Math.floor(hashOf(s.seed, town, 'burial') * F.every) || feastOf(s, t, day)) return null;
   return graveSide(s, town);
@@ -243,7 +242,7 @@ CROWDS.unshift((s, area, out) => {
 const closeTo = (s, g) => Math.max(Math.abs(g.gx - s.player.x), Math.abs(g.gy - s.player.y)) <= 3;
 // what there is here: { kind: 'grave' | 'burial' | 'feast', t, ... }
 function customHere(s) {
-  if (off(s) || s.over || s.combat || !inTown(s) || areaRec(s).kind !== 'town') return null;
+  if (s.over || s.combat || !inTown(s) || areaRec(s).kind !== 'town') return null;
   const t = curTown(s),
     st = siteHere(s),
     g = burialNow(s, keyOf(t));
@@ -367,7 +366,7 @@ ACTIONS.push((s, st, a) => {
 /* Asked to table: whoever is at supper at home and likes you a little asks you to sit down; one supper a day in a town. */
 TALK_MORE.push({
   options(s, p, lv) {
-    if (off(s) || lv < 2) return [];
+    if (lv < 2) return [];
     const t = townById(s, p.town);
     if (!t || t.table === DAY(s) || nowAt(s, p).doing !== 'meal' || areaRec(s).kind !== 'house') return [];
     const { label, go, note } = X().table;
@@ -386,7 +385,7 @@ TALK_MORE.push({
 
 /* ---------- said of it ---------- */
 on('did', (s) => {
-  if (off(s) || s.over || !inTown(s) || areaRec(s).kind !== 'town') return;
+  if (s.over || !inTown(s) || areaRec(s).kind !== 'town') return;
   const t = curTown(s),
     now = feastNow(s, t);
   if (now) {
@@ -411,12 +410,11 @@ function tellOf({ t, n }, die) {
   return '"' + text.replace(/(^|[.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase()) + '"';
 }
 RUMOURS.push((s, out) => {
-  if (off(s)) return;
   const here = inTown(s) ? keyOf(curTown(s)) : null;
   for (const e of soon(s)) if (keyOf(e.t) !== here) out.push(() => (heard(s, e), tellOf(e, srand(s))));
 });
 // whoever sits at a fire in the wilds has come from somewhere: they tell of the soonest, and it is in your notebook
-const nearest = (s) => (off(s) ? null : soon(s).sort((a, b) => a.n.days - b.n.days)[0]);
+const nearest = (s) => soon(s).sort((a, b) => a.n.days - b.n.days)[0];
 STRANGERS.push((s) => {
   const e = nearest(s);
   return e ? tellOf(e, hashOf(s.seed, s.area, DAY(s), 'told')) : null;
@@ -428,7 +426,6 @@ on('did', (s, ev) => {
   if (e) heard(s, e);
 });
 NOTES.push((s) => {
-  if (off(s)) return [];
   const l = Object.entries(s.heardFeasts || {})
     .map(([id, day]) => ({ t: townById(s, id), day }))
     .filter((e) => e.t && e.day >= DAY(s) && feastOf(s, e.t, e.day));

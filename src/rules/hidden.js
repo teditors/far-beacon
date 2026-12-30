@@ -1,4 +1,4 @@
-/* What a town hides (commission 16, switch `hidden`), from content/hidden.js: do not read that file if you would rather find out. Written in the town's record as it is founded
+/* What a town hides (commission 16), from content/hidden.js: do not read that file if you would rather find out. Written in the town's record as it is founded
    (t.secret, an id; new worlds only: world.folk 3, and never in a town that has another story), and so is what the traveller knows of it:
 
      t.hid    { saw: [numbers of the clues noticed], asked (the day anybody was last asked), wrong (the day of a wrong guess), day (found out), way, done (day), shown, ate }
@@ -8,7 +8,7 @@
    A clue is noticed where it is (`at`), one at a time and not all in one day's walk; or by saying to somebody that things are odd. Every clue is true, and shows in the journal.
    With enough of them the traveller may say what they think: one of three guesses is right. What is found out stays so. */
 import { C, byId, on, say, stream } from './core.js';
-import { FOLK_MORE, NOTES, RUMOURS, SETTLERS, SWITCHES, TALK_MORE } from './hooks.js';
+import { FOLK_MORE, NOTES, RUMOURS, SETTLERS, TALK_MORE } from './hooks.js';
 import { allTowns, areaRec, curTown, mapOf, townById } from './areas.js';
 import { among, conditionOf } from './conditions.js';
 import { folkAt } from './folk.js';
@@ -17,7 +17,6 @@ import { gainXp } from './progress.js';
 import { bumpName, feel } from './residents.js';
 import { STANDS, spotFor } from './stands.js';
 
-SWITCHES.push(['hidden', 'What a town hides, about one in twenty: things to notice, and to find out (made with a new world)']);
 const X = () => C.hidden;
 const DAY = (s) => Math.floor((s.time + 360) / 1440);
 const HOUR = (s) => Math.floor(((s.time + 360) % 1440) / 60);
@@ -33,7 +32,7 @@ const fill = (t, text, p) =>
 // whether it may be hidden by these people: some of it is never told of some peoples, nor of a mixture with them
 const may = (c, f) => !(c.never || []).some((id) => Object.values(f.parts).includes(id) || (f.two && f.two.id === id));
 SETTLERS.push((s, t) => {
-  if ((s.world.folk || 1) < 3 || (s.off && s.off.hidden)) return;
+  if ((s.world.folk || 1) < 3) return;
   const want = (s.gen || {}).hid,
     r = stream(s.seed, 'folk:hidden:' + keyOf(t));
   if (want === 'none' || t.odd || t.cond || (!want && r() >= X().chance)) return;
@@ -45,7 +44,7 @@ SETTLERS.push((s, t) => {
   if (c) t.secret = c.id;
 });
 function hidesOf(s, t) {
-  const c = t && t.secret && !(s.off && s.off.hidden) && !conditionOf(s, t) && byId(X().list, t.secret),
+  const c = t && t.secret && !conditionOf(s, t) && byId(X().list, t.secret),
     cul = c && (t === s.town ? s.townCulture : t.culture);
   if (!c || (cul && cul.rare === 'unfallen') || !may(c, folkAt(s, t, true))) return null;
   const h = t.hid || {},

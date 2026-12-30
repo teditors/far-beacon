@@ -502,7 +502,7 @@ you see from the gate?* and *what can they not settle by themselves?*
 Things to know: `conditionOf(s, t)` gives `{ c, way, done, seen }` and `folkAt(s, t)` has `.condition`, `.after`, `.befell`. **`STANDS`** (`rules/stands.js`) is anything solid in a square that is not a house: nobody walks through it, you
 neither. **`EMPTIES`** (`hooks.js`) is a rule for houses that nobody lives in. A town with a story already (impossible, or of two peoples who met) has no condition, nor do the people who never fell.
 
-**What a town hides** works much the same way: `content/hidden.js` (it gives them away), `rules/hidden.js` (`t.secret`, `t.hid`, `hidesOf(s, t)`; switch `hidden`), `HIDE` in `view/folk/hidden.js` for the thing in the square, `tests/hidden.test.js`.
+**What a town hides** works much the same way: `content/hidden.js` (it gives them away), `rules/hidden.js` (`t.secret`, `t.hid`, `hidesOf(s, t)`), `HIDE` in `view/folk/hidden.js` for the thing in the square, `tests/hidden.test.js`.
 A new one needs a clue in the square, the street, the inn and the hall, three that are said, a guess, an answer, and two ways to settle it. Every clue must be true, and none may be the kind of thing any town might show.
 (`rules/secrets.js` is something else and older: old things that are worth more than they look.)
 

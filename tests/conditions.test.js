@@ -35,9 +35,9 @@ for (let i = 1; i <= 110; i++) {
     need(f.condition === 'default' || !(t.odd || t.how), 'seed ' + i * 7 + ': ' + t.name + ' has two stories');
     need(!(t === s.town && t.cond === 'last'), 'seed ' + i * 7 + ': a story that begins among the last three families');
   }
-  const off = R.newGame(i * 7, { conditions: true });
   if (i < 25) {
-    need(!R.allTowns(off).some((t) => t.cond), 'seed ' + i * 7 + ': something has befallen a town with the switch off');
+    const off = R.newGame(i * 7, {}, { cond: 'none' });
+    need(!R.allTowns(off).some((t) => t.cond), 'seed ' + i * 7 + ': something has befallen a town where nothing was to');
     need(R.allTowns(off).map((t) => t.race + t.x + t.y).join() === R.allTowns(s).map((t) => t.race + t.x + t.y).join(), 'seed ' + i * 7 + ': conditions moved a town'); // prettier-ignore
   }
 }

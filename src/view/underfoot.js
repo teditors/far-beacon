@@ -1,7 +1,6 @@
 /* What one walks on (commission 16), for the sound of a step (sound.js) and for what it throws up (motes.js):
    'grass' | 'snow' | 'sand' | 'stone' | 'water' | 'wood' | 'moss' | 'tile' | 'plates' (metal, or something like it). */
 import { R, V } from './ctx.js';
-import { lookOn } from './quality.js';
 
 // how each people paves its streets, and what is on its floors at home
 const PAVED = {
@@ -18,15 +17,13 @@ function underfoot(S, look, x, y) {
   const rec = R.areaRec(S),
     px = x === undefined ? S.player.x : x,
     py = y === undefined ? S.player.y : y,
-    ter = S.terrain[py * R.W + px],
-    own = lookOn('motes') && !(S.off && S.off.folk);
-  if (rec.kind === 'house' && own) {
+    ter = S.terrain[py * R.W + px];
+  if (rec.kind === 'house') {
     const t = R.townById(S, rec.town || (rec.id || '').split(':')[0]);
     return (t && (PAVED[R.folkAt(S, t).parts.skin] || PAVED.burghers)[1]) || 'wood';
   }
   if (look) return look.kit === 'planks' ? 'wood' : look.void && !look.kit ? 'grass' : 'stone';
   if (rec.kind === 'town') {
-    if (!own) return 'stone';
     const G = R.groundOf(rec);
     if (px >= G.lo && px <= G.hi && py >= G.lo && py <= G.hi)
       return (PAVED[R.folkAt(S, R.curTown(S)).parts.skin] || PAVED.burghers)[0];

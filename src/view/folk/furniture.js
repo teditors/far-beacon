@@ -1,4 +1,4 @@
-/* Each people's own furniture (commission 16, look switch `furnish`): asked for as walls and wells are, by the SKIN of the
+/* Each people's own furniture (commission 16): asked for as walls and wells are, by the SKIN of the
    house. What stands where is the rules' affair (rules/interiors.js); this only says what a chair is here.
 
      OWN[skin][kind](T, F)    T: the tools of ../furniture.js. F: { g: 0 poor, 1, 2 rich; n: a number of its own, for those who never make

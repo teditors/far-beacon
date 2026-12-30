@@ -739,9 +739,9 @@ const keep = (key, make) => {
   return g;
 };
 const clothsOf = (pal) => (pal ? pal.cloth.map(num) : [0xc04a3a, 0x3f74a8, 0x3f8a5c, 0xc8963a]);
-/* A grave of the people of town `id`, in place of the plain stone; null where the piece is off. n: a number of its own. */
+/* A grave of the people of town `id`, in place of the plain stone; null where there is no such town. n: a number of its own. */
 function graveMesh(id, n) {
-  const t = !(V.S.off && V.S.off.customs) && R.townById(V.S, id);
+  const t = R.townById(V.S, id);
   return t ? graveOf(R.folkAt(V.S, t), n) : null;
 }
 function graveOf(f, n) {
@@ -760,7 +760,7 @@ function graveOf(f, n) {
 
 /* What is on the table where people sit and eat: their own people's dish of the day, for that house (rules/customs.js dishOf). */
 function supperOn(t, home) {
-  const d = !(V.S.off && V.S.off.customs) && R.dishOf(V.S, t, home),
+  const d = R.dishOf(V.S, t, home),
     draw = d && DISH[d.id];
   if (!draw) return null;
   const pal = R.paletteOf(R.folkAt(V.S, t).palette),

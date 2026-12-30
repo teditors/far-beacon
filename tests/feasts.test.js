@@ -194,10 +194,6 @@ for (const c of F.cultures.map((q) => q.id)) {
   }
 }
 need(suppers >= 5, 'only ' + suppers + ' peoples ask one to supper');
-{
-  const s = R.newGame(7, { customs: true }, {});
-  for (let d = 1; d < 45; d++) at(s, d, 13), need(!R.feastDay(s, s.town, d) && !R.burialNow(s, 'town') && !R.crowdIn(s, 'town'), 'the switch does nothing'); // prettier-ignore
-}
 if (bad.length) {
   console.log('problems with how they live:\n  ' + bad.join('\n  '));
   process.exit(1);

@@ -1,4 +1,4 @@
-/* What has happened to a town's people, from content/conditions.js (commission 16, switch `conditions`). It is written in the town's record as it is
+/* What has happened to a town's people, from content/conditions.js (commission 16). It is written in the town's record as it is
    founded (t.cond, new worlds only: world.folk 3), whatever its people or its race; and so is what the traveller did about it:
 
      t.deed   { way, heard, to (the town something is taken to), got (it was handed over there), day (the day it was done) }
@@ -8,7 +8,7 @@
 
    A condition may leave houses empty (EMPTIES) and keep strangers away (lonely). The elder tells of it and offers the two ways out; both are worth the same. */
 import { C, byId, on, say, stream } from './core.js';
-import { EMPTIES, FOLK_MORE, NOTES, RUMOURS, SETTLERS, SWITCHES, TALK_MORE, TOWN_MAKERS } from './hooks.js';
+import { EMPTIES, FOLK_MORE, NOTES, RUMOURS, SETTLERS, TALK_MORE, TOWN_MAKERS } from './hooks.js';
 import { allTowns, curTown, mapOf, regionId, townArea, townById, townId } from './areas.js';
 import { buildingsOf } from './houses.js';
 import { cultureFits, folkAt, worldFolk } from './folk.js';
@@ -21,10 +21,6 @@ import { bumpName, feel } from './residents.js';
 import { STANDS, spotFor } from './stands.js';
 import { advance } from './systems.js';
 
-SWITCHES.push([
-  'conditions',
-  'What has befallen a people: castaways, exiles, the rich, the last, the waiting (made with a new world)',
-]);
 const X = () => C.conditions;
 const pickOf = (r, a) => a[Math.floor(r() * a.length) % a.length];
 const DAY = (s) => Math.floor((s.time + 360) / 1440);
@@ -32,7 +28,7 @@ const keyOf = (t) => t.id || 'town';
 
 /* ---------- which towns ---------- */
 SETTLERS.push((s, t) => {
-  if ((s.world.folk || 1) < 3 || (s.off && s.off.conditions)) return;
+  if ((s.world.folk || 1) < 3) return;
   const gen = s.gen || {};
   if (gen.cond) return void (gen.cond !== 'none' && befall(t, byId(X().list, gen.cond)));
   if (t.odd || t.how) return;
@@ -67,7 +63,7 @@ const fewer = (s, t) => {
 on('worldBorn', (s) => fewer(s, s.town));
 TOWN_MAKERS.push((s, t) => fewer(s, t));
 function conditionOf(s, t) {
-  const c = t && t.cond && !(s.off && s.off.conditions) && byId(X().list, t.cond),
+  const c = t && t.cond && byId(X().list, t.cond),
     cul = c && (t === s.town ? s.townCulture : t.culture);
   if (!c || (cul && cul.rare === 'unfallen')) return null; // (the people who never fell are nobody else's, and nothing befell them)
   const way = (t.deed && byId(c.deed.ways, t.deed.way)) || null,

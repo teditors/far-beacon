@@ -137,15 +137,7 @@ const kindBonus = { elder: 0.8, inn: 0.3, shop: 0.4, temple: 0.5, mapmaker: 0.4,
    wall: [tile, dx, dy]), entry, exit (the tile outside the door), things, grade, empty, ox, oy (the town tile at the
    house map's corner), side }. Made from the seed, the same every time. */
 function layoutOf(s, rec) {
-  const key =
-    rec.id +
-    '|' +
-    s.seed +
-    '|' +
-    (s.realm || '') +
-    (s.off && s.off.customs ? '|bare' : '') +
-    '|' +
-    EMPTIES.map((e) => e.key(s, rec.town)).join();
+  const key = rec.id + '|' + s.seed + '|' + (s.realm || '') + '|' + EMPTIES.map((e) => e.key(s, rec.town)).join();
   if (LAYOUTS.has(key)) return LAYOUTS.get(key);
   const b = buildingsOf(s, rec.town).find((x) => x.id === rec.id) || rec.b,
     r = stream(s.seed, 'house:' + rec.id),
@@ -370,7 +362,7 @@ function layoutOf(s, rec) {
     }
   }
   // seats by the fire, a second table, mats and benches (cosy.js), on dice of their own
-  if (!empty && kind !== 'temple' && !(s.off && s.off.customs)) {
+  if (!empty && kind !== 'temple') {
     const was = things.length;
     cosy({ terrain, rooms, things, doorways, door, grade, kind, ts: 1.3, r: stream(s.seed, 'cosy:' + rec.id) });
     for (const th of things.slice(was))

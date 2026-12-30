@@ -1,6 +1,9 @@
 # Commission 16
 
-The brief (`COMMISSION.md`): life, and what became of the peoples. On the branch `commission/16`; ready to be tried, and then merged.
+**On merging (v0.28):** Andrew merged all of it. The nine switches (`customs`, `conditions`, `hidden`, `ground` in the rules, `life`, `furnish`, `motes`, `coats`, `marsh` in the look) went, with every check of them. An old save keeps its towns as they were founded, with nothing befallen and
+nothing hidden, as what a world was made with is written in it; its people get their faces, furniture, markets and feasts. The brief itself (`COMMISSION.md`) can be had from the commit `c8b040b`. **Not yet done by anybody**: listening to it, and the naming tests.
+
+The brief (`COMMISSION.md`): life, and what became of the peoples. Finished and merged.
 
 ## Summary of commission 16
 
@@ -10,17 +13,17 @@ To one town in five something has happened, and one in twenty has something it w
 | Piece | What you see | Switch | Commit |
 | --- | --- | --- | --- |
 | C16.1 | Low and the memory given back | none | `8b39d90` |
-| C16.2 | people up close, market day, a full inn, animals of the town | `life` (look), `customs` (rules) | `9a6521a` |
-| C16.3 | whose chair is this: furniture of each people, rooms lived in | `furnish` (look), `customs` | `d141719` |
-| C16.4 | what has befallen them: castaways, exiles, gone rich, the last families, expecting somebody | `conditions` (new worlds) | `451eb1c` |
+| C16.2 | people up close, market day, a full inn, animals of the town | `life` (look), `customs` (rules), merged in v0.28 | `9a6521a` |
+| C16.3 | whose chair is this: furniture of each people, rooms lived in | `furnish` (look), `customs`, merged in v0.28 | `d141719` |
+| C16.4 | what has befallen them: castaways, exiles, gone rich, the last families, expecting somebody | `conditions` (new worlds), merged in v0.28 | `451eb1c` |
 | C16.5 | five more palettes, each a rule | none (new worlds) | `451eb1c` |
-| C16.6 | what a town hides | `hidden` (new worlds) | `451eb1c` |
-| C16.7 | food, music, feasts, mourning | `customs` | `c1a28d7` |
-| C16.8 | a hamlet small and a city large, with a common | `ground` (new worlds) | `e99d5e1` |
-| C16.9 | breath, sparks, dust, splashes; coats, ears and tails; steps by floor | `motes`, `coats` (look) | `e99d5e1` |
-| C16.10 | wet country told from green; wooden floors that differ | `marsh` (look), `furnish` | `e99d5e1` |
-| C16.11 | feasts told of at a fire in the wilds; How to play; the whole Almanac | `customs` | `15e057b` |
-| C16.12 | nobody is anybody's double | `life` | `cf0a4c7` |
+| C16.6 | what a town hides | `hidden` (new worlds), merged in v0.28 | `451eb1c` |
+| C16.7 | food, music, feasts, mourning | `customs`, merged in v0.28 | `c1a28d7` |
+| C16.8 | a hamlet small and a city large, with a common | `ground` (new worlds), merged in v0.28 | `e99d5e1` |
+| C16.9 | breath, sparks, dust, splashes; coats, ears and tails; steps by floor | `motes`, `coats` (look), merged in v0.28 | `e99d5e1` |
+| C16.10 | wet country told from green; wooden floors that differ | `marsh` (look), `furnish`, merged in v0.28 | `e99d5e1` |
+| C16.11 | feasts told of at a fire in the wilds; How to play; the whole Almanac | `customs`, merged in v0.28 | `15e057b` |
+| C16.12 | nobody is anybody's double | `life`, merged in v0.28 | `cf0a4c7` |
 | C16.13 | fewer stops while you walk | none | `5730826` |
 
 **Measured**, drawn in software here, turn about on one machine.
@@ -61,10 +64,6 @@ which somebody at a fire told you of three days before.
 2. Strangers who arrive by the road and leave by it.
 3. Conditions and secrets that touch each other's towns: exiles whose old home you can visit; a caravan between two feasts.
 4. Ears: an hour of Andrew's listening, and then the instruments again.
-
-**A row for the CHANGELOG** when it is merged:
-
-> | v0.28 | Commission 16: what became of them. People have faces, moods and things to do, and nobody is anybody's double; every fourth day is market day and the inn is full after five. Each of the six peoples has its own furniture, food, music, two feasts and a way of burying its dead, and you can join in. To one new town in five something has happened: wrecked, exiled, gone rich, nearly empty, or expecting somebody; and one in twenty has a secret that can be worked out. Hamlets are small and cities large, with a herd on the common. Animals tell you their mood with ears and tail; breath, sparks, dust and splashes; your steps sound like the floor. Wet country looks wet. Low costs what it did in v0.26, and memory no longer grows from world to world |
 
 **Pictures** in `docs/look/c16/`, on High: `people-then-and-now`, `rooms-then-and-now`, `whose-chair`, `conditions`, `palettes`, `feasts`, `animals-moods`, `green-and-wet`.
 

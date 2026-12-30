@@ -11,7 +11,7 @@ import { folkAt } from './folk.js';
 let kept = { map: null, out: [] };
 function commonOf(s, town) {
   const rec = s.areas && s.areas[town];
-  if (!rec || rec.kind !== 'town' || !rec.ground || (s.off && s.off.ground)) return [];
+  if (!rec || rec.kind !== 'town' || !rec.ground) return [];
   const map = mapOf(s, town);
   if (!map || !map.terrain) return [];
   if (kept.map === map.terrain) return kept.out;

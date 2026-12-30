@@ -9,13 +9,11 @@
      (and in a house, dust where the sun comes in: rooms.js leaves the places with the room) */
 import * as THREE from 'three';
 import { P, R, V, toTile } from './ctx.js';
-import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { scene } from './scene.js';
 import { NIGHT } from './houseparts.js';
 import { ACTORS } from './actors.js';
 import { underfoot } from './underfoot.js';
-
-LOOK_SWITCHES.push(['motes', 'Breath, steam, sparks, dust and splashes']);
 
 const PUFF = 0, // breath, steam, dust
   SPARK = 1,
@@ -178,7 +176,7 @@ const cold = (S, rec) => {
 };
 function moteFrame(dt, t, still) {
   const S = V.S,
-    n = still || Q.lite || !lookOn('motes') ? 0 : Q.outline >= 2 ? 240 : 90;
+    n = still || Q.lite ? 0 : Q.outline >= 2 ? 240 : 90;
   now = t;
   if (n !== most) {
     if (mesh) scene.remove(mesh), mesh.geometry.dispose(), mesh.material.dispose();

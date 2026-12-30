@@ -68,11 +68,6 @@ const mean = (k, f) => at[k][f] / at[k].n;
 need(mean('hamlet', 'wide') < 25 && mean('hamlet', 'wide') < mean('village', 'wide') && mean('village', 'wide') < mean('town', 'wide') - 3 && mean('town', 'wide') < mean('city', 'wide') && mean('city', 'wide') === 36, 'the sizes do not differ'); // prettier-ignore
 need(mean('city', 'houses') > 1.9 * mean('hamlet', 'houses'), 'a city has few houses');
 need(walls > 10, 'hardly a wall');
-// switched off, and in a world made before, towns are as they were
-{
-  const s = R.newGame(6, { ground: true });
-  need(!s.areas.town.ground && !R.commonOf(s, 'town').length, 'the switch does nothing');
-}
 if (bad.length) {
   console.log('problems with the ground of towns:\n  ' + bad.join('\n  '));
   process.exit(1);

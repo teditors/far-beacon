@@ -14,7 +14,7 @@ import { kit, linesOn } from './kit.js';
 import { celMat, patch } from './cel.js';
 import { addOutline, outlineMat, outlineOn } from './outline.js';
 import { feline } from './themeflag.js';
-import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { creatureInto, finish } from './creatures.js';
 import { eyeOf, furOf } from './catkit.js';
 import { catCreature } from './catfoes.js';
@@ -24,8 +24,6 @@ import { TOIL, act, carryHeld, holdIn, gait, isPerson, pairUp } from './life.js'
 import { V } from './ctx.js';
 import { store } from './stores.js';
 import { farther } from './coarse.js';
-
-LOOK_SWITCHES.push(['coats', 'Animals: fur, feather and scale, ears and tails that tell']);
 
 /* ---------- the shader ---------- */
 const COMMON = (bend, face) => `
@@ -262,7 +260,7 @@ function actorMat(opts, how, more) {
 /* What an animal wears (commission 16), drawn on it in its own frame, so that it goes with every joint: 'fur', short strokes combed back and down; 'feather' and 'scale',
    rows of rounds that overlap. Ink on the coat's own colour, gone before the strokes would run together. */
 const COAT = { hound: 'fur', fox: 'fur', grazer: 'fur', boar: 'fur', mule: 'fur', dog: 'fur', cat: 'fur', goat: 'fur', housecat: 'fur', bird: 'feather', hen: 'feather', goose: 'feather', serpent: 'scale' }; // prettier-ignore
-const coatFor = (kind) => (Q.outline >= 2 && lookOn('coats') && COAT[kind]) || '';
+const coatFor = (kind) => (Q.outline >= 2 && COAT[kind]) || '';
 const coatOf = (what) => `{
   vec3 an = abs(vCoatN);
   vec2 q = an.x > max(an.y, an.z) ? vec2(vCoat.z + vCoat.y * 0.35, vCoat.y - vCoat.z * 0.2) : an.y > an.z ? vCoat.zx : vec2(vCoat.y, vCoat.x);
@@ -674,7 +672,7 @@ function animateActors(dt, px, pz, still) {
       // what the ears and the tail say; and an ear flicks now and then, whatever they say
       const m = u.aMien.value,
         q = Math.min(1, dt * 4),
-        on = st && lookOn('coats') ? st : NOMOOD,
+        on = st || NOMOOD,
         flick = !still && !on.ears && Math.sin(t * 0.9) > 0.93 ? 0.5 * Math.sin(t * 24) : 0;
       m.x += ((on.ears || 0) + flick - m.x) * q;
       m.y += ((on.lift || 0) * (moving ? 0.5 : 1) - m.y) * q;

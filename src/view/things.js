@@ -13,7 +13,7 @@ import { WIND, kit, kitMat, linesOn } from './kit.js';
 import { patch } from './cel.js';
 import { addOutline } from './outline.js';
 import { share } from './weld.js';
-import { Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { R } from './ctx.js';
 import { dyeOf, ownOf } from './folk/inside.js';
 import { OWN } from './folk/furniture.js';
@@ -302,7 +302,6 @@ function* thingsG(S, id, ts, pos, frame, list) {
     frame,
     ts,
     feline() ? 'cat' + [...taken].join() : '',
-    lookOn('furnish') ? '' : 'plain',
   ].join('|');
   let g = BUILT.get(key);
   if (!g) {

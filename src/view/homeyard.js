@@ -31,7 +31,7 @@ const has = (h, id) => !!h.parts[id];
 /* (commission 16) Whoever lived here lies as the people of the nearest town would have it, for it was they who came: that town's folk, or null.
    Whoever was here before all of them, and has no name, has a small one. */
 function graveStyle(h) {
-  const t = !(V.S.off && V.S.off.customs) && R.townOfHome(V.S, h);
+  const t = R.townOfHome(V.S, h);
   return t ? R.folkAt(V.S, t) : null;
 }
 function homeGraves(h, lift) {
