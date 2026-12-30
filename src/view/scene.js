@@ -1521,16 +1521,17 @@ function drawArea(id, kind, nb, L) {
     }
     drawPeople(dynGroup, id, ts, at, blob, climateOf(R.biomeOf(V.S)), cap, P);
     // and who is about besides (C16): the market, the guests of the inn
+    const own = bodyOf(kind === 'town' ? id : R.areaRec(V.S).town);
     if (living()) {
-      const own = bodyOf(kind === 'town' ? id : R.areaRec(V.S).town),
-        cg = crowdGroup(id, at, ts, own, climateOf(R.biomeOf(V.S)), [FR.x, FR.y, FR.z, V.shift ? V.shift.x + ',' + V.shift.z : ''].join(), P); // prettier-ignore
+      const cg = crowdGroup(id, at, ts, own, climateOf(R.biomeOf(V.S)), [FR.x, FR.y, FR.z, V.shift ? V.shift.x + ',' + V.shift.z : ''].join(), P); // prettier-ignore
       if (cg) dynGroup.add(cg);
-      const sg = kind === 'town' && stallsIn(id, at, ts, own && own.palette);
-      if (sg) dynGroup.add(sg);
-      const ft = kind === 'town' && !nb && feastThings(id, at, ts, own); // a feast in the square
-      if (ft) dynGroup.add(ft);
       if (kind === 'town') drawYard(dynGroup, id, at, ts, P);
     }
+    // (their stalls and tables on every level of graphics: one walks round them on all of them)
+    const sg = kind === 'town' && stallsIn(id, at, ts, own && own.palette);
+    if (sg) dynGroup.add(sg);
+    const ft = kind === 'town' && !nb && feastThings(id, at, ts, own); // a feast in the square
+    if (ft) dynGroup.add(ft);
     const feast = kind === 'town' && !nb && feastOf(V.S, id);
     if (feast) dynGroup.add(feast); // the house whose day it is
     const ice = kind === 'town' && !nb && skaters(V.S, id, bodyOf(id));

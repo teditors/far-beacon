@@ -8,7 +8,7 @@
      customInfo, customUse   the page of a feast, a burial or a grave: what there is to do here (ui.js, section 'custom')
    Where the people stand is crowds.js's: this piece adds a feast and a burial to its CROWDS. */
 import { C, FLOOR, W, idx, on, say, srand } from './core.js';
-import { ACTIONS, HABITS, NOTES, RUMOURS, TALK_MORE } from './hooks.js';
+import { ACTIONS, HABITS, NOTES, RUMOURS, STRANGERS, TALK_MORE } from './hooks.js';
 import { allTowns, areaRec, curTown, inTown, mapOf, townById } from './areas.js';
 import { siteHere } from './map.js';
 import { gainXp } from './progress.js';
@@ -404,19 +404,28 @@ const soon = (s) =>
   allTowns(s)
     .map((t) => ({ t, n: nextFeast(s, t) }))
     .filter((e) => e.n && e.n.days <= X().soon);
+const heard = (s, { t, n }) => ((s.heardFeasts = s.heardFeasts || {})[keyOf(t)] = DAY(s) + n.days);
+function tellOf({ t, n }, die) {
+  const l = [n.c.road].concat(X().road),
+    text = fill(t, l[Math.floor(die * l.length)], { when: X().when[n.days], feast: n.c.name });
+  return '"' + text.replace(/(^|[.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase()) + '"';
+}
 RUMOURS.push((s, out) => {
   if (off(s)) return;
   const here = inTown(s) ? keyOf(curTown(s)) : null;
-  for (const { t, n } of soon(s)) {
-    if (keyOf(t) === here) continue;
-    out.push(() => {
-      (s.heardFeasts = s.heardFeasts || {})[keyOf(t)] = DAY(s) + n.days;
-      const when = X().when[n.days],
-        l = [n.c.road].concat(X().road),
-        text = fill(t, l[Math.floor(srand(s) * l.length)], { when, feast: n.c.name });
-      return '"' + text.replace(/(^|[.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase()) + '"';
-    });
-  }
+  for (const e of soon(s)) if (keyOf(e.t) !== here) out.push(() => (heard(s, e), tellOf(e, srand(s))));
+});
+// whoever sits at a fire in the wilds has come from somewhere: they tell of the soonest, and it is in your notebook
+const nearest = (s) => (off(s) ? null : soon(s).sort((a, b) => a.n.days - b.n.days)[0]);
+STRANGERS.push((s) => {
+  const e = nearest(s);
+  return e ? tellOf(e, hashOf(s.seed, s.area, DAY(s), 'told')) : null;
+});
+on('did', (s, ev) => {
+  const st = ev.id === 'move' && !s.over && siteHere(s);
+  if (!st || st.kind !== 'wayfarer' || st.gone) return;
+  const e = nearest(s);
+  if (e) heard(s, e);
 });
 NOTES.push((s) => {
   if (off(s)) return [];

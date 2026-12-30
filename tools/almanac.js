@@ -2198,6 +2198,67 @@ section('What towns hide (this gives them away)', ['hidden'], () => {
     ]),
   );
 });
+section('What a room gets by its use', ['roomsByUse', 'cosy'], () => {
+  const X = C.roomsByUse,
+    share = (n) => Math.round(n * 100) + '%',
+    where = { side: 'beside it', front: 'before it', on: 'on it', hearth: 'on the floor before it' };
+  line('Rooms are furnished for what they are for, and what belongs together stands together.');
+  line();
+  table(
+    ['A dwelling that is', 'Its rooms, the first by the door'],
+    Object.values(X.plans).map((l, i) => [['poor', 'neither poor nor rich', 'rich'][i], l.join(', ')]),
+  );
+  table(
+    ['Other buildings', 'Their rooms'],
+    Object.entries(X.buildings).map(([k, l]) => [k, l.join(', ')]),
+  );
+  table(
+    ['With', 'Goes'],
+    Object.entries(X.groups).map(([k, l]) => [k, l.map(([id, n, w]) => id + ' ' + where[w] + ' (' + share(n) + ')').join(', ')]),
+  );
+  table(['Small thing', 'Belongs by, in order of liking'], Object.entries(X.near).map(([k, l]) => [k, l.join(', ')])); // prettier-ignore
+  line('On the floor, never on a table: ' + X.floor.join(', ') + '.');
+  line();
+  table(['God of', 'What stands on the altar'], Object.entries(X.icons));
+  line('An empty house has lost ' + share(X.abandoned.gone) + ' of its furniture, and gained: ' + X.abandoned.wall.concat(X.abandoned.small).map(([k]) => k).join(', ') + '.'); // prettier-ignore
+  line();
+  line('Where a floor is left empty a group is set there: one for every ' + C.cosy.each + ' tiles, ' + C.cosy.most + ' at most. How often it is a table with seats, and not a rug with seats round it:'); // prettier-ignore
+  line();
+  table(
+    ['Room', 'A table'],
+    Object.entries(C.cosy.table).map(([k, n]) => [k, share(n)]),
+  );
+});
+section('What else the lost people wrote', ['carvings'], () => {
+  const X = C.carvings;
+  table(
+    ['A guardian may fear', 'It costs', 'As it is written'],
+    X.weak.map((w) => [w.label, w.hint, w.says]),
+  );
+  line('A sealed door has ' + X.doors.shown + ' pictures round it, and opens to the ' + X.doors.press + ' its line names:');
+  line();
+  table(['Sign', 'The picture'], X.doors.ring);
+  table(
+    ['Cut in another world', 'What it says'],
+    Object.entries(X.beyond).map(([k, l]) => [k, l.text]),
+  );
+  table(
+    ['Cut where you come into', 'What it says'],
+    Object.entries(X.places).map(([k, l]) => [k, l.text]),
+  );
+  line('A town that keeps the old lore teaches signs, the most useful first: ' + X.lore.order.join(', ') + '.');
+  line();
+});
+section('The last page', ['book'], () => {
+  const X = C.book,
+    all = (v) => (typeof v === 'string' ? [v] : Object.values(v).flatMap(all));
+  line('When a world is over, or whenever you ask for the page so far, it is told from these, and only from what is true of it.');
+  line();
+  table(
+    ['Of', 'What may be said'],
+    Object.entries(X).map(([k, v]) => [k, all(v).join(' / ')]),
+  );
+});
 section('Themes: Super Feline Mode', ['themes'], () => {
   for (const t of C.themes) {
     const T = (x) => R.themed(x, t.id);

@@ -1723,8 +1723,8 @@ const SKIN = [0xf0c8a4, 0xe0b088, 0xc68d62, 0x9c6843, 0x6e4630, 0xf4d2b4, 0xd29c
   TRIMS = [0xc8a040, 0xe4dac4, 0x9a3a30, 0x3a5a7a, 0x4a6a3e, 0x6a4a78, 0x3a3432];
 /* A person's whole look from what they are: cloth and hat colours as the scene gives them, seed for the rest, and
    what: their part (elder, inn, shop, trader, a service's id, or folk) and climate, which put them in the right clothes; folk:
-   { body, palette }, if their people has clothes of its own (folk/wear.js). */
-function dressOf(cloth, hat, seed, outfit, what, climate, folk) {
+   { body, palette }, if their people has clothes of its own (folk/wear.js); hair: its colour, if it is not left to the seed. */
+function dressOf(cloth, hat, seed, outfit, what, climate, folk, hair) {
   const s = Math.abs(seed | 0),
     r = (k) => ((Math.imul(s + 1, 2654435761) ^ Math.imul(k + 7, 1597334677)) >>> 8) / 16777216,
     pick = (k, list) => list[Math.floor(r(k) * list.length) % list.length],
@@ -1852,6 +1852,7 @@ function dressOf(cloth, hat, seed, outfit, what, climate, folk) {
     ];
   }
   if (folk) wear(L, r, what, folk.body, folk.palette);
+  if (hair) L.hair = hair;
   if (climate === 'cold' && !L.cat && L.wear !== 'afronauts') {
     if (!L.hatKind && what !== 'elder') (L.hatKind = 'fur'), (L.hat = 0x6a4a34);
     if (!L.scarf && r(29) < 0.7) L.scarf = pick(30, [0x9a3a30, 0x3a5a7a, 0xc8a040, 0x5a6a4a]);

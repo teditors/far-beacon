@@ -101,6 +101,17 @@ function bodyOf(town, p) {
   const his = p && b.two && (b.f.how === 'conquest' ? R.holdsWithTwo(b.f, p) : twos(b.f, p.home, p.keeper));
   return his ? b.two : b.one;
 }
+// the one colour of hair of a town where everyone is brother and sister (hidden.js): what the clue says must be so
+function kinHair(town) {
+  const at = 'hair:' + town;
+  bodyOf(town); // (so that what is kept is this world's)
+  if (bodies[at] === undefined) {
+    const t = R.townById(V.S, town),
+      h = t && R.hidesOf(V.S, t);
+    bodies[at] = h && h.c.id === 'kin' ? [0xa04e26, 0xb8863e][V.S.seed % 2] : 0;
+  }
+  return bodies[at];
+}
 // ...and of someone met on the road
 function bodyOnRoad(name) {
   const f = R.folkOfStranger(V.S, name);
@@ -120,6 +131,7 @@ function figure(p, w, climate) {
       what,
       w.pose === 'lie' ? 'bed' : living() && RESTS.includes(w.pose) ? 'rest' : climate,
       bodyOf(p.town, p),
+      kinHair(p.town),
     );
   if (p.age === 'child') m.scale.multiplyScalar(0.6 + (p.seed % 5) * 0.035);
   return m;

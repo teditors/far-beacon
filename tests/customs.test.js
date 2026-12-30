@@ -143,6 +143,26 @@ const need = (ok, what) => ok || errs.includes(what) || errs.push(what);
     return t.k !== 'table' && more.some((o) => o.k === 'table' && o.x === t.x && o.y === t.y);
   }
 }
+// whoever sits at a fire in the wilds tells of the next feast, and it is in the notebook from then on
+{
+  let told = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const s = R.newGame(seed),
+      m = R.mapOf(s, s.area),
+      { x, y } = s.player,
+      [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => R.passable(s, x + a, y + b) && !m.sites[(y + b) * R.W + x + a]) || []; // prettier-ignore
+    if (dx === undefined) continue;
+    m.sites[(y + dy) * R.W + x + dx] = { kind: 'wayfarer', way: 'pilgrim', name: 'Old Ysolt' };
+    R.move(s, dx, dy);
+    const info = R.serviceInfo(s),
+      notes = R.worldNotes(s).filter((n) => n.label === 'Feasts to come');
+    need(info, seed + ': nobody at the fire');
+    const said = info && info.text.join(' ');
+    need(!/undefined|\{/.test(said), seed + ': ' + said);
+    if (notes.length) told++, need(info.text.length > 1, seed + ': in the notebook, and never said');
+  }
+  need(told >= 4, 'only ' + told + ' of 12 wayfarers knew of a feast');
+}
 if (errs.length) {
   console.log('problems with how they live:\n  ' + errs.slice(0, 30).join('\n  '));
   process.exit(1);

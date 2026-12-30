@@ -4,6 +4,21 @@ The brief (`COMMISSION.md`): life, and what became of the peoples. On the branch
 
 The pieces, newest first.
 
+## C16.11 Told on the road, and kept in the book
+
+**What changes in play.**
+
+- **Whoever you meet at a fire in the wilds tells you of the next feast** within six days, in the words of the people who hold it, and it goes into your notebook. Until now only townspeople knew.
+- **Where everyone is brother and sister, everyone's hair is one colour**, straw or copper. The clue always said so; it was not true.
+- **Menu, How to play**: what ears and tails mean, what may have befallen a town, that not everything is told so readily, and feasts, suppers and burials. Super Feline Mode has words of its own for all of it.
+- **On Fallback the stalls, tables and lanterns of a market or a feast are drawn.** One walked into them there without seeing them.
+
+**The Almanac** has every menu in it now: what a room gets by its use, what else the lost people wrote, and the last page, which had been waiting since commissions 8, 11 and 13.
+
+**Where.** `rules/customs.js` (`tellOf`, `STRANGERS`), `view/residents.js` (`kinHair`), `view/ui.js`, `content/felinevoice.js`, `tools/almanac.js`. Tests in `tests/customs.test.js`. **Switch**: with `customs`.
+
+---
+
 ## C16.10 Left from 15: wet country, and floors
 
 **What changes in play.** (All of it look only, so old worlds have it too, on Low and up.)
