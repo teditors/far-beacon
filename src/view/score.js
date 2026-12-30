@@ -28,6 +28,14 @@ const hash = (str) => {
 // The place's entry: its own, or the nearest along its key ('town:city:salt' -> 'town:city' -> 'town').
 function placeOf(X, key) {
   let k = key;
+  // a people's tune: 'folk:<whose>+<whose instrument>:<town>', and 'feast:' the same, to be danced to (commission 16)
+  const own = /^(folk|feast|burial):(\w+)(?:\+(\w+))?/.exec(key),
+    mine = own && X.places['folk:' + own[2]];
+  if (mine) {
+    const by = X.places['folk:' + (own[3] || own[2])] || mine;
+    const day = X[own[1]] || {}; // (what a feast or a burial makes of it)
+    return Object.assign({}, mine, { voice: by.voice }, day, day.kit && mine.kit ? { kit: mine.kit } : {});
+  }
   while (k) {
     if (X.places[k]) return X.places[k];
     k = k.includes(':') ? k.slice(0, k.lastIndexOf(':')) : '';
@@ -65,7 +73,8 @@ const notesIn = (cell) => cell.filter((u) => u > 0).length;
 function themeOf(X, key) {
   const place = placeOf(X, key),
     dance = X.dances[place.dance] || X.dances.drift,
-    r = dice(hash('theme:' + key)),
+    // (a town's one tune, on whichever instrument, and quicker at its feasts, slower at its burials)
+    r = dice(hash('theme:' + key.replace(/^(feast|burial):/, 'folk:').replace(/\+\w+/, ''))),
     pick = (a) => a[Math.floor(r() * a.length)],
     c1 = Math.floor(r() * dance.cells.length),
     c2 = (c1 + 1 + Math.floor(r() * (dance.cells.length - 1))) % dance.cells.length,
@@ -194,7 +203,12 @@ function nextBar(tu) {
       while (n.m > hi) n.m -= 12;
       while (n.m < lo) n.m += 12;
     }
-  return { beats, spb: 60 / dance.tempo, chord: [0, 2, 4].map((o) => deg2m(mode, root, chord + o, -1)), notes };
+  return {
+    beats,
+    spb: 60 / (dance.tempo * (place.faster || 1)),
+    chord: [0, 2, 4].map((o) => deg2m(mode, root, chord + o, -1)),
+    notes,
+  };
 }
 
 /* Short pieces for events, as notes with t and d in seconds: a discovery (a rising figure, trilled), a win (a run up

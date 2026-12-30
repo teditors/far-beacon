@@ -69,15 +69,16 @@ const WARES = [
     }
   },
 ];
-const MADE = store('stalls', 40);
-function stallModel(n, pal, seed) {
-  const key = [n, pal && (pal.key || pal.id), seed, Q.label].join();
-  if (MADE.has(key)) return MADE.get(key);
-  const k = kit(),
-    r = R.randomStream(seed, 'stall:' + n),
-    c = pal ? pal.cloth.map(num) : [0xc04a3a, 0x3f74a8, 0x3f8a5c, 0xc8963a],
+const MADE = store('stalls', 40),
+  TOP = 0.86; // how high the board is
+// the stall without its goods: k, a kit; at: where it stands { x, z, ry } in that kit; c: the cloths
+function trestle(kit, n, c, at) {
+  const o = at || { x: 0, z: 0, ry: 0 },
+    C = Math.cos(o.ry),
+    S = Math.sin(o.ry),
+    k = { add: (g, col, m, opt) => kit.add(g, col, Object.assign({}, m, { x: o.x + (m.x || 0) * C + (m.z || 0) * S, z: o.z - (m.x || 0) * S + (m.z || 0) * C, ry: o.ry + (m.ry || 0) }), opt) }, // prettier-ignore
     wood = 0x9a7446,
-    top = 0.86;
+    top = TOP;
   // the board on its trestles, and a cloth over the front of it
   k.add(P.box(2.4, 0.06, 0.95), 0xa87c4a, { y: top - 0.03 });
   for (const s of [-1, 1])
@@ -95,8 +96,16 @@ function stallModel(n, pal, seed) {
     k.add(P.box(2.48 / strips, 0.03, 1.72), col, { x, y: 2.3, z: 0.05, rx: 0.2 }, { edge: 0 });
     k.add(P.box(2.48 / strips, 0.2, 0.02), col, { x, y: 2.03, z: 0.89 }, { edge: 0 });
   }
+}
+function stallModel(n, pal, seed) {
+  const key = [n, pal && (pal.key || pal.id), seed, Q.label].join();
+  if (MADE.has(key)) return MADE.get(key);
+  const k = kit(),
+    r = R.randomStream(seed, 'stall:' + n),
+    c = pal ? pal.cloth.map(num) : [0xc04a3a, 0x3f74a8, 0x3f8a5c, 0xc8963a];
+  trestle(k, n, c);
   WARES[Math.floor(R.hashOf(seed, n, 'wares') * WARES.length)](
-    { add: (g, col, m, o) => k.add(g, col, Object.assign({}, m, { y: (m.y || 0) + top }), o) },
+    { add: (g, col, m, o) => k.add(g, col, Object.assign({}, m, { y: (m.y || 0) + TOP }), o) },
     r,
     c,
   );
@@ -109,7 +118,7 @@ function stallModel(n, pal, seed) {
 // the stalls of an area now, or null. at: a tile and an offset in metres to a point (scene.js)
 function stallsIn(area, at, ts, pal) {
   const c = R.crowdIn(V.S, area);
-  if (!c || !c.stalls.length) return null;
+  if (!c || c.kind !== 'market') return null; // (a feast sets its own table: folk/customs.js)
   const out = new THREE.Group();
   for (const q of c.stalls) {
     const m = new THREE.Mesh(stallModel(q.n, pal, V.S.seed + q.x * 40 + q.y), kitMat());
@@ -121,4 +130,4 @@ function stallsIn(area, at, ts, pal) {
   }
   return out;
 }
-export { stallsIn };
+export { TOP, stallsIn, trestle };

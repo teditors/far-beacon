@@ -70,6 +70,7 @@ import after from './after.js';
 import stay from './stay.js';
 import crowds from './crowds.js';
 import conditions from './conditions.js';
+import customs from './customs.js';
 import hidden from './hidden.js';
 import feline from './feline.js';
 
@@ -146,6 +147,7 @@ export const CONTENT = Object.assign(
   stay,
   crowds,
   conditions,
+  customs,
   hidden,
   feline,
 );

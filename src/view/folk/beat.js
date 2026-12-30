@@ -22,4 +22,9 @@ function pulse() {
 }
 // seconds until the next beat (or bar) begins
 const until = (n) => (n - (beats() % n)) * SPB;
-export { BAR, SPB, beatOn, beats, calm, pulse, setBeat, until };
+/* The beat of whatever tune is playing, for those who dance to it where there is no beat to the town: sound.js says when its last bar began, counted in this
+   page's clock, how many beats had gone by then, and how long one is. */
+let tune = null;
+const setTune = (at, gone, spb) => (tune = at === null ? null : { at, gone, spb });
+const tuneBeats = () => (tune ? Math.max(0, tune.gone + (performance.now() / 1000 - tune.at) / tune.spb) : null);
+export { setTune, tuneBeats, BAR, SPB, beatOn, beats, calm, pulse, setBeat, until };

@@ -196,7 +196,10 @@ vGlow = bone > 7.5 && bone < 8.5 ? 1.0 : 0.0;`,
   float col = floor(slot);
   if (col > 0.5) vColor.rgb = unpack(col < 1.5 ? iCol.x : col < 2.5 ? iCol.y : col < 3.5 ? iCol.z : iCol.w) * (slot - col) * 2.0;`,
       )
-      .replace('transformed = joint(transformed);', 'transformed = joint(transformed);\n  transformed += crowdAside();');
+      .replace(
+        'transformed = joint(transformed);',
+        'transformed = rotY(joint(transformed), crowdTurn());\n  transformed += crowdAside();',
+      );
   if (!own) return;
   sh.fragmentShader = sh.fragmentShader
     .replace(

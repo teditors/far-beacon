@@ -9,6 +9,7 @@ import { blanketMesh, lay, seatOf } from './rest.js';
 import { curledCat } from './catfoes.js';
 import { FURS } from './catkit.js';
 import { topOf } from './heights.js';
+import { supperOn } from './folk/customs.js';
 import { asThing, geoOf, stuffMat } from './things.js';
 import { kit, kitMat, P } from './kit.js';
 import { Q } from './quality.js';
@@ -225,6 +226,48 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
       track(cg, cg.children[0], { key: 'cat:' + key, speed: 2, roam: ts > 2 ? 1.4 : 0.2, rise: false });
     }
   }
+  if (living()) suppers(group, area, ts, at, list);
   return Math.min(cap, list.length);
+}
+// (commission 16) their dish of the day in the middle of every table that somebody eats at
+function suppers(group, area, ts, at, list) {
+  const eat = list.filter(({ w }) => w.pose === 'eat' && w.on);
+  if (!eat.length) return;
+  const tables = R.thingsLeft(V.S, area).filter((t) => t.k === 'table' || t.k === 'longtable'),
+    set = new Set();
+  for (const { p, w } of eat) {
+    const by = tables
+      .map((t) => ({ t, d: Math.hypot(t.x + t.px - w.on.x - w.on.px, t.y + t.pz - w.on.y - w.on.pz) }))
+      .sort((a, b) => a.d - b.d)[0];
+    if (!by || by.d > 2.2 || set.has(by.t)) continue;
+    set.add(by.t);
+    const m = supperOn(R.townById(V.S, p.town), p.home);
+    if (!m) return;
+    // where there is most room between the jugs and the plates that stand there already; a smaller helping if that is not much
+    const T = by.t,
+      top = topOf(geoOf(V.S, area, T)),
+      high = top.at(0, 0),
+      s = Math.sin(T.ry),
+      c = Math.cos(T.ry),
+      on = R.thingsLeft(V.S, area)
+        .filter((q) => q !== T && q.h > 0.4)
+        .map((q) => [(q.x + q.px - T.x - T.px) * ts, (q.y + q.pz - T.y - T.pz) * ts])
+        .map(([a, b]) => [a * c - b * s, a * s + b * c]);
+    let best = { v: -1, a: 0, b: 0 };
+    for (let a = -1.2; a <= 1.21; a += 0.1)
+      for (let b = -0.4; b <= 0.41; b += 0.1) {
+        if ([-0.17, 0.17].some((e) => Math.abs(top.at(a + e, b) - high) > 0.04 || Math.abs(top.at(a, b + e) - high) > 0.04))
+          continue;
+        const v = Math.min(0.5, ...on.map(([p, q]) => Math.hypot(p - a, q - b) - 0.1)) - Math.hypot(a, b) * 0.05;
+        if (v > best.v) best = { v, a, b };
+      }
+    if (best.v < 0.1) continue;
+    const { a, b } = best,
+      [x, y, z] = at(T.y * R.W + T.x, T.px * ts + a * c + b * s, T.pz * ts - a * s + b * c);
+    m.position.set(x, y + high, z);
+    m.rotation.y = T.ry;
+    m.scale.setScalar(Math.max(0.55, Math.min(1, best.v / 0.27)));
+    group.add(m);
+  }
 }
 export { held, bodyOf, bodyOnRoad, figure, drawPeople };

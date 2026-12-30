@@ -2,6 +2,7 @@
 # land around the player, how many draw calls and triangles a frame takes, and the frame time looking across the land.
 # Usage: python3 tools/bench.py [quality ...]   e.g. python3 tools/bench.py low medium high medium-plain
 # `only` leaves the general part out, for one of the others alone: python3 tools/bench.py low medium herd only
+# `crowd`: a feast in the square and a full inn, with and without the people: python3 tools/bench.py low medium high crowd only
 # (a quality ending in -plain is that quality without the sky, the ground's grain and the weather)
 # Set PAGE=/path/to/another/index.html to measure an older version (up to v0.25 it needs three.min.js, r128, lying beside it).
 # Set CHROME=/path/to/chrome to use a particular browser. Numbers on a software renderer are slow but comparable.
@@ -10,7 +11,7 @@ from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = os.environ.get('PAGE', os.path.join(ROOT, 'dist/index.html'))
 SEEDS = [11, 222, 3333]
-QUALS = [a for a in sys.argv[1:] if not a.startswith('-') and a not in ('places', 'rooms', 'streets', 'herd', 'home', 'only')] or ['default']
+QUALS = [a for a in sys.argv[1:] if not a.startswith('-') and a not in ('places', 'rooms', 'streets', 'herd', 'home', 'crowd', 'only')] or ['default']
 # `places`: also measure the new kinds of place (commission 4), each reached by god mode on Medium:
 # a dungeon level, a floating castle, the open sea, a place under it, and another world
 PLACES = [
@@ -102,6 +103,35 @@ async def main():
                       return { build: Math.round(build), calls, tris, own, ownTris: Math.round(ownTris), things, frame: +(dts.reduce((a, b) => a + b, 0) / dts.length).toFixed(1) };
                     }""", [q, n])
                     print('%-8s %-6s frame: calls %4d  triangles %7d  %6.1f ms | the room: %3d things, %2d draw calls, %6d triangles' % (q, label, r['calls'], r['tris'], r['frame'], r['things'], r['own'], r['ownTris']))
+        # `crowd` (commission 16): a feast in the square and a full inn of an evening, then each with nobody there: what a crowd costs
+        if 'crowd' in sys.argv:
+            for q in QUALS:
+                for label, folk in [('feast', 'afronauts'), ('inn', 'burghers')]:
+                    r = await pg.evaluate("""async ([q, label, folk]) => {
+                      const g = window.__g, R = Rules, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+                      if (q !== 'default') g.setQuality(q); g.newWorld(11, { folk, cond: 'none', hid: 'none' });
+                      document.querySelectorAll('#modal-close').forEach((b) => b.click());
+                      const S = g.S; S.weather.storm = false; S.weather.changeAt = 1e9; R.setGodMode(S, true);
+                      if (label === 'feast') {
+                        R.jumpTo(S, 'town:town'); let d = 1; while (d < 60 && !R.feastDay(S, S.town, d)) d++;
+                        S.time = d * 1440 - 360 + 20.5 * 60;
+                        for (const [x, y] of [[18, 21], [19, 21], [17, 21], [18, 22]]) if (R.passable(S, x, y)) { S.player.x = x; S.player.y = y; break; }
+                      } else {
+                        R.jumpTo(S, R.places(S).find((p) => p.group === 'Houses' && /inn/i.test(p.label)).id);
+                        let best = [-1, 0]; for (let d = 1; d < 12; d++) { S.time = d * 1440 - 360 + 20 * 60; const c = R.crowdIn(S, S.area); if (c && c.folk.length > best[0]) best = [c.folk.length, S.time]; }
+                        S.time = best[1];
+                      }
+                      const run = async () => {
+                        g.buildStatic(); g.refresh(); const yaw = label === 'feast' ? 0 : g.P.yaw; g.P.pitch = -0.05; await wait(600);
+                        const info = g.renderer.info.render, calls = info.calls, tris = info.triangles, dts = []; let last = performance.now(), k = 0;
+                        await new Promise((res) => { const f = (now) => { dts.push(now - last); last = now; g.P.yaw = yaw + 0.3 * Math.sin(k++ * 0.15); if (dts.length < 24) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+                        dts.shift(); dts.sort((a, b) => a - b); g.P.yaw = yaw; return { calls, tris, frame: dts[dts.length >> 1] };
+                      };
+                      const n = (R.crowdIn(S, S.area) || { folk: [] }).folk.length, on = await run();
+                      S.off = Object.assign({}, S.off, { customs: true }); const off = await run(); delete S.off.customs;
+                      return { n, on, off };
+                    }""", [q, label, folk])
+                    print('%-8s %-5s %2d people: frame %6.1f ms, without %6.1f ms (%+.1f%%)  calls %4d, without %4d  triangles %7d, without %7d' % (q, label, r['n'], r['on']['frame'], r['off']['frame'], 100 * (r['on']['frame'] / r['off']['frame'] - 1), r['on']['calls'], r['off']['calls'], r['on']['tris'], r['off']['tris']))
         # `home` (commission 13): a finished home with a full shelf, and somebody who walks with you, in sight; then the same without
         if 'home' in sys.argv:
             for q in QUALS:

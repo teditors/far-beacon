@@ -480,6 +480,10 @@ pairs(
 );
 pairs(LIVE.by.song.text, 'You heard {name} before you saw the Box. The nightlight has not been out once.');
 pairs(k.lost.stone, 'There are pebbles here that you piled yourself. {name}, of {town}.');
+pairs(
+  k.lost.kept,
+  'Some cat from {town} has been here since, and has done for {name} what cats do at home. A few of your own pebbles are still under it, and a biscuit.',
+);
 pairs(k.lost.tell.label, 'Sit with them about {name}');
 exact[k.lost.tell.go] = 'Sit';
 exact[k.lost.tell.note] = 'they have left the tin out for them';

@@ -248,6 +248,9 @@ chance. The rules only say which theme a world wears and turn text into it; the 
   there and what is really cut round it, from a stream of its own; `USE[kind]` is what happens when you talk of it, through
   `TALK_MORE`. Kept: `s.ties[id]`, a few flags each. `MORE_LINES` (script.js) adds a line to a stone that already stands,
   worked out when it is looked at, because a town is made after the marks of its country.
+- **How they live** (`rules/customs.js`, content `content/customs.js`, drawn by `view/folk/customs.js`): nothing about a feast is kept but what you did there. `feastDay(s, t, day)` and `burialNow(s, area)` are rolled from the
+  town and the day, and put their people into the square through `CROWDS`, like a market. The section `custom` of the actions (`customInfo`, `customUse`) is everything one can do: contest, table, procession, music, standing at a grave.
+  The dancers follow the tune: `sound.js` tells `folk/beat.js` when each bar begins.
 - **Crowds** (`rules/crowds.js`, content `content/crowds.js`, drawn by `view/crowd.js`): strangers who are not kept anywhere. `crowdIn(s, area)` gives where they stand, sit and sell, from
   the seed and the day; a kind of gathering is a function in `CROWDS` (market, inn). `animalsIn(s, town)` does the same for hens, cats, dogs and goats. The view draws all strangers as a few instanced bodies whose colours and
   movements are made in the shader (`crowd()` in `view/actors.js`); what they do is one of `DOES` in `view/crowd.js`. A resident who meets a crowd steps round it (`STANDERS` in `view/life.js`).
@@ -464,9 +467,12 @@ you see from a mile away?* If that needs an "and", think again.
 6. **The rooms** (`src/view/folk/inside.js` and `inside-more.js`, an entry in `INSIDE`): walls, floor, windows, doorways. Their furniture goes in `folk/furniture.js`; what is left out is the plain one.
 7. **The impossible town** (`odd` in the content: `parts`, `seen`, `says`; the parts are in `src/view/folk/oddparts.js`, and a new one is only needed if none there will do): what they did about it. *Whoever adds a culture adds its impossible lands*; a test checks.
 8. **The habit** needs a pose in `POSES` (`actors.js`) if it is a new one, named in the habit's `pose`.
-9. **Which worlds have it**: give it a `since` one higher than the last, and let the sketcher in `rules/folk.js` write that number into new worlds (`world.folk`). A world keeps the roll
+9. **How they live** (`src/content/customs.js`, an entry in `of`; the comment at its top says what each field is): three dishes (`DISH`), a tune (`folk:<id>` in `music.js`, on a voice nobody else has), a way of dancing (`STEPS` in
+   `crowd.js`), two feasts with a contest (`CONTEST`) and something to carry (`FLOAT`), and how they bury their dead (`GRAVE`); those shapes are in `src/view/folk/customs.js`. Their children with other peoples follow by themselves. `node tests/feasts.test.js` says
+   what is missing.
+10. **Which worlds have it**: give it a `since` one higher than the last, and let the sketcher in `rules/folk.js` write that number into new worlds (`world.folk`). A world keeps the roll
    it was made with, so nobody's towns change hands in an old save (`tests/fixtures/three-peoples.json` checks).
-10. **Sign it in**: `FOLK` in `frame.js`, `WEAR` in `wear.js`, and, if its children with another people are to be mixed, a pair in `mixes`. In Super Feline Mode their `talk` is said by cats: `src/content/felinefolk.js`.
+11. **Sign it in**: `FOLK` in `frame.js`, `WEAR` in `wear.js`, and, if its children with another people are to be mixed, a pair in `mixes`. In Super Feline Mode their `talk` is said by cats: `src/content/felinefolk.js`.
 11. **Look at it**, small first: `python3 tools/look.py 'folk:<id>,burghers:cold,hot:earth,neon:far,hall,street,person' medium out.jpg`. If you cannot tell people, land and palette apart at the size of a stamp, change the shape and
     not the detail. Then the other palettes, `<id>*burghers` and `burghers*<id>`, `FELINE=1`, the four ways of meeting (`<id>*burghers=conquest`, `=trade`, `=ruins`), the views `room`, `elder` and `inn`, a `!` after a land for the impossible town, and `low` and `fallback`.
 12. **Weigh it**: `python3 tools/townbench.py`. On Low it should cost what the others do. Then `node tools/almanac.js` and `node tools/check.js`.

@@ -693,6 +693,7 @@ function openTown(section) {
   if (section === 'company') return openService(null, '', R.companyInfo, R.companyUse);
   if (section === 'caller') return openService(null, '', R.callerInfo, R.callerUse); // somebody at your door
   if (section === 'want') return openService(null, '', R.wantInfo, R.wantUse); // what a town lacks
+  if (section === 'custom') return openService(null, '', R.customInfo, R.customUse); // a feast, a burial, a grave
   if (section === 'home') return R.homePage(), openService(null, '', R.homeInfo, R.homeUse); // commission 13
   if (!['elder', 'inn', 'shop'].includes(section)) return openService();
   const t = R.curTown(V.S);

@@ -280,7 +280,7 @@ on('did', (s) => {
   const t = curTown(s),
     id = t.id || 'town',
     day = clockDay(s.time);
-  if (t.marketSaid === day || !marketNow(s, id)) return;
+  if (t.marketSaid === day || !marketNow(s, id) || (crowdIn(s, id) || {}).kind !== 'market') return; // (a feast goes before a market)
   t.marketSaid = day;
   say(s, X().market.says[Math.floor(hashOf(s.seed, id, day) * X().market.says.length)]);
 });

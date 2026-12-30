@@ -14,7 +14,7 @@ import { dressOf, faceOf } from './people.js';
 import { celMat, patch } from './cel.js';
 import { linesOn } from './kit.js';
 import { addOutline, outlineMat, outlineOn, smoothNormals } from './outline.js';
-import { beatOn, beats } from './folk/beat.js';
+import { beatOn, beats, tuneBeats } from './folk/beat.js';
 import { blob } from './fx.js';
 import { SEEN, inView } from './plants.js';
 import { feline } from './themeflag.js';
@@ -22,11 +22,14 @@ import { eyeOf, furOf } from './catkit.js';
 import { coarse } from './coarse.js';
 import { STANDERS } from './life.js';
 import { store } from './stores.js';
+import { turnFeast } from './folk/customs.js';
 import { Q } from './quality.js';
 
 const NEAR = 8.5;
 const U = { cTime: { value: 0 }, cBeat: { value: 0 }, cYou: { value: new THREE.Vector3(0, 0, -99) } };
-const DOES = ['stand', 'talk', 'browse', 'sell', 'sit', 'dance', 'cheer', 'mourn'];
+const DOES = ['stand', 'talk', 'browse', 'sell', 'sit', 'dance', 'cheer', 'mourn', 'play', 'walk', 'bear'];
+// how each people dances (content/customs.js, dance), as the shader counts them
+const STEPS = ['groove', 'rows', 'stamp', 'sway', 'turn', 'hop'];
 
 /* ---------- each one's numbers, worked out in the shader ---------- */
 const GLSL = `
@@ -105,16 +108,63 @@ void crowd() {
     gape = max(0.0, sin(t * 13.0) * sin(t * 5.3) + 0.25) * 0.6 * word * (1.0 - drink); smile += 0.4 + word * 0.3;
     aHead = (hh(c + 9.0) - 0.5) * 1.1 * smoothstep(0.0, 0.1, f) * (1.0 - smoothstep(0.9, 1.0, f));
   } else if (act < 5.5) {
-    // dancing: down on the beat, over to one side and the other, the arms up on every eighth
-    float b = cBeat + 0.05, s = sin(b * 1.5708 + 3.14159 * mod(iWith.y, 2.0)), up = max(0.0, 1.0 - abs(mod(b, 8.0) - 0.4) * 0.9);
-    aPhase = b * 3.14159; aSwing = 0.24;
-    gA = vec4(0.45 + 0.35 * s + 1.5 * up, 0.45 - 0.35 * s + 1.5 * up, 0.4, 0.4); gB = vec4(0.3, 0.3, 1.1 - 0.7 * up, 1.1 - 0.7 * up);
-    gC = vec4(0.22 * s, 0.1 * s, 0.03, 0.07 * s); gD.x = -0.12 * s; smile = 1.0; gape = 0.3 * up; aHead = 0.25 * s;
+    // dancing, each people in its own way (STEPS); b counts beats
+    float b = cBeat + 0.05, way = iMe.z, mine = mod(iWith.y, 2.0), s = sin(b * 1.5708 + 3.14159 * mine);
+    smile = 1.0;
+    if (way < 0.5) {
+      // on the one: down on the beat, over to one side and the other, the arms up on every eighth
+      float up = max(0.0, 1.0 - abs(mod(b, 8.0) - 0.4) * 0.9);
+      aPhase = b * 3.14159; aSwing = 0.24;
+      gA = vec4(0.45 + 0.35 * s + 1.5 * up, 0.45 - 0.35 * s + 1.5 * up, 0.4, 0.4); gB = vec4(0.3, 0.3, 1.1 - 0.7 * up, 1.1 - 0.7 * up);
+      gC = vec4(0.22 * s, 0.1 * s, 0.03, 0.07 * s); gD.x = -0.12 * s; gape = 0.3 * up; aHead = 0.25 * s;
+    } else if (way < 1.5) {
+      // very upright, hands on hips, a step to the side and back, and on every eighth a bow
+      float bow = smoothstep(0.0, 0.4, mod(b, 8.0) - 6.4) * (1.0 - smoothstep(0.0, 0.3, mod(b, 8.0) - 7.6)), q = sin(b * 1.5708);
+      aPhase = b * 3.14159; aSwing = 0.13 * (1.0 - bow);
+      gest(vec4(-0.32, -0.32, 1.15, 1.15), vec4(0.8, 0.8, 1.3, 1.3), vec4(0.0, 0.0, -0.05, 0.09 * q), vec2(0.0), 1.0 - bow);
+      gest(vec4(0.1, -0.4, 0.3, 1.2), vec4(0.1, 0.2, 0.2, 0.5), vec4(0.0, 0.0, 0.5, 0.0), vec2(0.0, 0.2), bow);
+    } else if (way < 2.5) {
+      // low, heavy on the ground, arms held out like wings, tipping
+      float q = sin(b * 0.7854 + 3.14159 * mine);
+      aPhase = b * 3.14159; aSwing = 0.4;
+      gA = vec4(0.25, 0.25, 0.0, 0.0); gB = vec4(1.25 + 0.3 * q, 1.25 - 0.3 * q, 0.25, 0.25);
+      gC = vec4(0.3 * q, 0.16 * q, 0.16, 0.03 * q); gD.x = 0.1 * q; aHead = 0.3 * q;
+    } else if (way < 3.5) {
+      // hardly moving their feet: arms up like something growing, leaning all one way and then the other
+      float q = sin(b * 0.39 + iWith.y * 0.35), u = 0.5 + 0.5 * sin(b * 0.196);
+      gA = vec4(1.2 + 1.3 * u, 1.2 + 1.3 * u, 0.1, 0.1); gB = vec4(0.45, 0.45, 0.5 - 0.3 * u, 0.5 - 0.3 * u);
+      gC = vec4(0.12 * q, 0.2 * q, -0.04, 0.05 * q); gD = vec4(0.12 * q, -0.15 * u, 0.0, 0.0); smile = 0.6;
+    } else if (way < 4.5) {
+      // turning, turning, one arm up and one behind (crowdAside turns them about)
+      aPhase = b * 3.14159; aSwing = 0.2;
+      gA = vec4(2.6, -0.5, 0.35, 1.2); gB = vec4(0.3, 0.12, 0.7, 0.4); gC = vec4(0.0, 0.12 * s, -0.08, 0.05 * s); gD.x = -0.1; aHead = 0.35;
+    } else {
+      // a hop on every beat, and a clap on the second and the fourth
+      float clap = max(0.0, 1.0 - abs(mod(b, 2.0) - 1.0) * 3.0);
+      aPhase = b * 3.14159; aSwing = 0.5;
+      gA = vec4(1.0 + 0.3 * clap, 1.0 + 0.3 * clap, 0.2 + 0.75 * clap, 0.2 + 0.75 * clap); gB = vec4(0.45 * (1.0 - clap), 0.45 * (1.0 - clap), 0.9, 0.9);
+      gC = vec4(0.12 * s, 0.05 * s, 0.05, 0.0); gape = 0.35 * clap;
+    }
   } else if (act < 6.5) {
     float b = cTime * 1.3 + iMe.y, up = smoothstep(0.35, 0.75, sin(b)) ;
     idle(hh(floor(b / 6.2832 + 0.25)), 1.0 - up);
     gest(vec4(2.5, 2.5, 0.2, 0.2), vec4(0.35, 0.35, 0.45, 0.45), vec4(0.1 * sin(t * 7.0), 0.0, -0.08, 0.0), vec2(0.0, -0.15), up);
     smile = 0.9; gape = 0.55 * up;
+  } else if (act > 9.5) {
+    // with a pole on the shoulder, one hand up to it
+    aPhase = cTime * 3.6 + iWith.y * 0.6; aSwing = 0.3;
+    gA = vec4(2.2, 0.1, 0.3, 0.3); gB = vec4(0.1, 0.1, 1.4, 0.3); smile = 0.5;
+  } else if (act > 8.5) {
+    // walking in the procession, a wave now and then
+    float wv = step(0.72, hh(floor(t / 4.0))) * smoothstep(0.0, 0.15, fract(t / 4.0)) * (1.0 - smoothstep(0.8, 1.0, fract(t / 4.0)));
+    aPhase = cTime * 3.6 + iMe.y * 9.0; aSwing = 0.34;
+    gest(vec4(0.0, 2.35, 0.0, 0.0), vec4(0.05, 0.5 + 0.28 * sin(t * 9.0), 0.0, 0.5), vec4(0.0), vec2(0.06, 0.0), wv);
+    smile = 0.8; aHead = sin(t * 0.5) * 0.5; gape = 0.25 * max(0.0, sin(t * 3.0));
+  } else if (act > 7.5) {
+    // at an instrument: both hands to it, one after the other, on the beat
+    float b = cBeat + iWith.y, l = max(0.0, cos(b * 3.14159)), q = max(0.0, -cos(b * 3.14159));
+    gA = vec4(0.75 + 0.3 * l, 0.75 + 0.3 * q, 0.35, 0.35); gB = vec4(0.12, 0.12, 0.75, 0.75);
+    gC = vec4(0.06 * sin(b * 1.5708), 0.05 * sin(b * 1.5708), 0.14, 0.03 * sin(b * 1.5708)); gD = vec4(0.06 * sin(b * 1.5708), 0.2 + 0.06 * l, 0.0, 0.0); smile = 0.7;
   } else {
     // quiet: hands together, the head bent
     gest(vec4(0.3, 0.3, 1.15, 1.15), vec4(0.0, 0.0, 0.75, 0.75), vec4(0.0, 0.0, 0.04, 0.0), vec2(0.0, 0.28 + 0.03 * sin(t * 0.5)), 1.0);
@@ -134,11 +184,13 @@ void crowd() {
   vMood = vec4(smile, gape, brow, 0.0);
 }
 vec3 unpack(float v) { vec3 c = vec3(floor(v / 65536.0), floor(mod(v, 65536.0) / 256.0), mod(v, 256.0)) / 255.0; return c * c; }
+// those who dance turning go right round, in four beats, every other one the other way
+float crowdTurn() { return iMe.x > 4.5 && iMe.x < 5.5 && iMe.z > 3.5 && iMe.z < 4.5 ? cBeat * 1.5708 * (mod(iWith.y, 2.0) < 0.5 ? 1.0 : -1.0) : 0.0; }
 // down onto a seat, a bob on the beat, and out of your way; in the figure's own frame
 vec3 crowdAside() {
   vec3 o = vec3(0.0);
   if (iMe.x > 3.5 && iMe.x < 4.5) { o.y = iMe.z / instanceMatrix[1].y - 0.82; return o; }
-  if (iMe.x > 4.5 && iMe.x < 5.5) o.y -= 0.07 * abs(cos(cBeat * 3.14159));
+  if (iMe.x > 4.5 && iMe.x < 5.5) o.y += iMe.z > 4.5 ? 0.1 * abs(sin(cBeat * 3.14159)) : iMe.z > 2.5 && iMe.z < 3.5 ? 0.0 : (iMe.z > 1.5 && iMe.z < 2.5 ? -0.11 : -0.07) * abs(cos(cBeat * 3.14159));
   o.y += sin((cTime + iMe.y * 61.0) * 1.8) * 0.006;
   vec2 d = instanceMatrix[3].xz - cYou.xy;
   float l = length(d);
@@ -273,12 +325,13 @@ class Crowd {
       const b = blob(0.5),
         stand = list.filter((q) => q.act !== 'sit');
       this.shade = new THREE.InstancedMesh(b.geometry, b.material, stand.length);
-      stand.forEach((q, i) => this.shade.setMatrixAt(i, M.makeTranslation(q.X, q.Y + 0.05, q.Z)));
+      stand.forEach((q, i) => this.shade.setMatrixAt((q.shade = i), M.makeTranslation(q.X, q.Y + 0.05, q.Z)));
       this.shade.renderOrder = 1;
       this.shade.frustumCulled = false;
       this.shade.userData.blob = true;
       this.group.add(this.shade);
     }
+    this.walks = list.some((q) => q.a !== undefined);
     this.middle = new THREE.Vector3();
     for (const q of list) this.middle.add(T.set(q.X, q.Y, q.Z));
     this.middle.divideScalar(list.length);
@@ -347,6 +400,15 @@ function crowdGroup(area, at, ts, body, climate, frame, now) {
     const [X, Y, Zz] = at(q.y * R.W + q.x, q.px * ts, q.pz * ts);
     return Object.assign({}, q, { X, Y, Z: Zz });
   });
+  if (c.kind === 'feast') {
+    const [X0, , Z0] = at(18 * R.W + 18, 0, 0);
+    for (const q of list) {
+      if (q.act === 'dance') q.h = Math.max(0, STEPS.indexOf(c.steps));
+      if (q.act !== 'walk' && q.act !== 'bear') continue;
+      // round the well: from here on they are moved along (moveCrowds)
+      Object.assign(q, { ox: X0, oz: Z0, a: q.ry - Math.PI / 2, r: q.h, h: 0 });
+    }
+  }
   mates(list);
   const n = new Crowd(list, area, body, climate);
   n.key = key;
@@ -359,14 +421,31 @@ function moveCrowds(dt, px, pz, still) {
   if (!HERE.size) return;
   clock += still ? 0 : dt;
   U.cTime.value = clock % 3600;
-  U.cBeat.value = still ? 0 : beatOn() ? beats() % 4096 : (clock * 1.75) % 4096;
+  U.cBeat.value = still ? 0 : beatOn() ? beats() % 4096 : (tuneBeats() === null ? clock * 1.6 : tuneBeats()) % 4096;
   U.cYou.value.set(px, pz, 0);
   for (const c of HERE.values()) {
-    if (!c.group.parent || (Math.abs(clock - c.looked) < 0.3 && c.eye === SEEN.n)) continue;
+    if (!c.group.parent) continue;
+    if (c.walks) march(c, px, pz);
+    if (Math.abs(clock - c.looked) < 0.3 && c.eye === SEEN.n) continue;
     c.eye = SEEN.n;
     c.looked = clock;
-    c.sort(px, pz);
+    if (!c.walks) c.sort(px, pz);
   }
+}
+// the procession: a step on, everybody and what they carry (0.8 metres a second)
+const RING = 6.6;
+function march(c, px, pz) {
+  const on = (U.cTime.value * 0.8) / RING;
+  for (const q of c.list) {
+    if (q.a === undefined) continue;
+    q.X = q.ox + Math.sin(q.a + on) * q.r;
+    q.Z = q.oz + Math.cos(q.a + on) * q.r;
+    q.ry = q.a + on + Math.PI / 2;
+    if (q.shade !== undefined) c.shade.setMatrixAt(q.shade, M.makeTranslation(q.X, q.Y + 0.05, q.Z));
+  }
+  if (c.shade) c.shade.instanceMatrix.needsUpdate = true;
+  turnFeast(on);
+  c.sort(px, pz);
 }
 // where they stand, for those who would step round them (life.js)
 function* crowded() {

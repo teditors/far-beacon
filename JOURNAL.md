@@ -4,6 +4,35 @@ The brief (`COMMISSION.md`): life, and what became of the peoples. On the branch
 
 The pieces, newest first.
 
+## C16.7 How they live
+
+**What it is.** Food, music, feasts and mourning, for all six peoples, made up for them and nobody else's. Eighteen dishes, six instruments with a tune and a dance each, twelve feasts, and six ways of burying the dead. Where two peoples have married, it
+is shared out: one parent's tune on the other's instrument, one's feast with the other's cooking.
+
+**What changes in play.**
+
+- **Feasts.** Each town has two, turn about, one every twenty days on days of its own. You hear of them on the road up to six days before, and the journal keeps the date. On the day there are lights and people from all around, a contest before noon that you
+  may enter, a long table, a procession round the well in the afternoon, and dancing after dark. A contest won is worth 25 coins and lost is worth the telling; it is the same everywhere.
+- **Supper.** People who know you a little ask you to sit down, once a day in a town: warmth, water, a little rest, and what they are having. It stands on the table, too, whatever they are having.
+- **Music.** Each people's own, in its own town, also for the Burghers, who had none. At a feast it is quicker and has feet in it, and the dancers keep to it.
+- **The dead.** Every people's graves are its own: a scrubbed stone, a small stair, a gold disc, a bell of glass, a wave of tile, a post with the best thing they ever found. Now and then there is a burial, and one may stand with them. Travellers of yours who
+  lie at your home lie as the nearest town would have it, and a companion who died on the road does too, once you have told their people.
+- **What one hears.** Talk in the street by the hour, more on a market day and most at a feast; the inn through its wall of an evening; a river from further off, and one that comes down between hills further still.
+
+**Numbers.** 108 towns followed through both feasts at eight hours: between 14 and 44 people, nobody in a wall, before a door or in one another, and the way round the well clear.
+
+**Where.** `content/customs.js`, `rules/customs.js`, `view/folk/customs.js`, `view/crowd.js` (dances, procession), `view/score.js` and `view/sound.js`; `content/felinecustoms.js` (cats have twelve other feasts, among them the Pushing Off of the Plates).
+Tests: `tests/feasts.test.js`.
+
+**Switch**: `customs` (the same as for markets and guests, C16.2).
+
+**Choices.** Feasts are counted from the town's own first day, so old worlds have them too. A feast that falls on a market day takes its place. Two feasts of the Daykeepers were changed while they were being made, because they came too near to ceremonies
+that people really hold.
+
+**Verdict.** The processions, and the companion's grave. I have measured the music but not heard it: whether the instruments please the ear is for Andrew to say.
+
+---
+
 ## C16.6 They are such nice people
 
 (What they hide is not told here. It is at the end of this entry, under a heading that says so.)

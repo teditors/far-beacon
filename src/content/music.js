@@ -9,7 +9,7 @@
               tonic and fifth, 'none'
    places: what plays where. The key is the place (see `placeKey` in score.js), the value:
      dance    from dances           mode     from modes            root     the key note (MIDI; 60 is middle C)
-     voice    'harpsichord', 'lute', 'bell', 'organ', 'pipe' or 'wah'
+     voice    'harpsichord', 'lute', 'bell', 'organ', 'pipe' or 'wah'; the peoples' own (C16): 'reed', 'log', 'glass', 'harp', 'pan'
      kit      a set of drums (sound.js KITS); onBeat: its bars begin on the town's own beat (view/folk/beat.js)
      inner    a second voice in thirds and sixths under the tune (counterpoint)
      pad, drone, drums   the old score's washes and drums under it
@@ -166,6 +166,8 @@ export default {
         ],
         bass: 'long',
       },
+      // the burghers' rows (C16): in four, square as a tiled floor, every step where one expects it
+      rows: { beats: 4, sub: 2, tempo: 108, cells: [[2, 2, 2, 2], [2, 1, 1, 2, 2], [1, 1, 2, 1, 1, 2], [2, 2, 4], [3, 1, 2, 2]], bass: 'beat' }, // prettier-ignore
       // the dome people's breath (C15): long notes in and long notes out, with room left after each
       breath: { beats: 4, sub: 1, tempo: 46, cells: [[3, -1], [2, 2], [4], [1, 3], [-1, 3], [2, -2]], bass: 'none' }, // prettier-ignore
       // the curve-builders' round (C15): in six, never landing twice in the same place, each turn begun again before it is done
@@ -186,6 +188,9 @@ export default {
         bass: 'beat',
       },
     },
+    // what a feast does to a people's tune
+    feast: { kit: 'feet', faster: 1.15, density: 1, pad: false },
+    burial: { kit: null, faster: 0.6, density: 0.6, ornament: 0, onBeat: false, drone: true }, // ...and a burial
     places: {
       // towns: the harpsichord's home, a dance for each size, and their own for the strange ones
       town: { dance: 'gavotte', mode: 'ionian', root: 64, voice: 'harpsichord', inner: true, ornament: 0.35 },
@@ -196,11 +201,13 @@ export default {
       'town:unfallen': { dance: 'sarabande', mode: 'dorian', root: 62, voice: 'harpsichord', inner: true, ornament: 0.5 },
       'town:pilgrims': { dance: 'chorale', mode: 'aeolian', root: 60, voice: 'organ', inner: true, ornament: 0 },
       // peoples with a music of their own (C14): each town of theirs has its own tune
+      // (voice is each people's own instrument: a mixed people plays one parent's tune on the other's; a feast is the same tune, quicker and with feet in it)
+      'folk:burghers': { dance: 'rows', mode: 'ionian', root: 67, voice: 'reed', inner: true, ornament: 0.2 },
       'folk:afronauts': { dance: 'strut', mode: 'dorian', root: 64, voice: 'wah', kit: 'strut', onBeat: true, ornament: 0 },
-      'folk:daykeepers': { dance: 'count', mode: 'minpenta', root: 62, voice: 'pipe', kit: 'logs', drone: true, ornament: 0.15 },
-      'folk:curves': { dance: 'round', mode: 'mixolydian', root: 67, voice: 'lute', ornament: 0.35 },
-      'folk:finders': { dance: 'scrap', mode: 'mixolydian', root: 60, voice: 'lute', kit: 'logs', ornament: 0.25 },
-      'folk:domes': { dance: 'breath', mode: 'lydian', root: 65, voice: 'pipe', drone: true, ornament: 0 },
+      'folk:daykeepers': { dance: 'count', mode: 'minpenta', root: 62, voice: 'log', kit: 'logs', drone: true, ornament: 0.1 },
+      'folk:curves': { dance: 'round', mode: 'mixolydian', root: 67, voice: 'harp', ornament: 0.35 },
+      'folk:finders': { dance: 'scrap', mode: 'mixolydian', root: 60, voice: 'pan', kit: 'logs', ornament: 0.15 },
+      'folk:domes': { dance: 'breath', mode: 'lydian', root: 65, voice: 'glass', drone: true, ornament: 0 },
       // inside buildings (the interiors piece)
       'in:hall': { dance: 'march', mode: 'ionian', root: 62, voice: 'harpsichord', inner: true, ornament: 0.4 },
       'in:temple': { dance: 'chorale', mode: 'dorian', root: 57, voice: 'organ', inner: true, ornament: 0 },

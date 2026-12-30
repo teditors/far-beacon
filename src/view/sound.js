@@ -9,7 +9,7 @@
    Sound starts only after the player's first tap or key (phones demand it), stops when the page is hidden, and is one
    look switch ('sound') with music and effects volumes and a mute in Menu, Settings. It costs a few oscillators and
    filtered noise at any one time. */
-import { BAR, SPB, beatOn, until } from './folk/beat.js';
+import { BAR, SPB, beatOn, setTune, until } from './folk/beat.js';
 import { P, R, V } from './ctx.js';
 import { SET, saveSettings } from './quality.js';
 import { eventPiece, makeTune, nextBar } from './score.js';
@@ -191,13 +191,26 @@ function slap(t, m, vel, dur, out) {
 /* Sets of drums, by the bar: [beat, what, how loud]. what: a pitch for a skin, 'snap', 'hat' or 'log'. */
 const KITS = {
   strut: [[0, 62, 0.42], [1.75, 62, 0.16], [2.5, 62, 0.26], [1, 'snap', 0.1], [3, 'snap', 0.1], ...[0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((b) => [b, 'hat', b % 1 ? 0.03 : 0.018]), [3.75, 'hat', 0.02]], // prettier-ignore
+  feet: [
+    [0, 74, 0.2],
+    [1, 'clap', 0.09],
+    [2, 82, 0.13],
+    [3, 'clap', 0.09],
+    [4, 78, 0.12],
+    [5, 'clap', 0.08],
+  ], // stamping and clapping (C16)
   logs: [[0, 96, 0.2], [1.5, 'log', 0.13], [2.5, 'log', 0.08], [3, 128, 0.1], [3.5, 'log', 0.06]], // prettier-ignore
 };
-function kitBar(name, t, spb, out) {
+function kitBar(name, t, spb, out, beats) {
   for (const [b, what, v] of KITS[name]) {
+    if (b >= beats) continue;
     const at = t + b * spb;
     if (typeof what === 'number') drum(at, v, out, what);
     else if (what === 'snap') noiseHit(at, v, 1900, 0.13, out, 'bandpass', 0.7), drum(at, v * 0.6, out, 210);
+    else if (what === 'clap')
+      for (const d of [0, 0.012, 0.027])
+        noiseHit(at + d + Math.random() * 0.008, v * 0.6, 1300 + d * 9000, 0.07, out, 'bandpass', 1.4);
+    // (several pairs of hands)
     else if (what === 'hat') noiseHit(at, v, 8200, 0.045, out, 'highpass');
     else drum(at, v, out, 260), noiseHit(at, v * 0.2, 1100, 0.05, out, 'bandpass', 6);
   }
@@ -259,6 +272,80 @@ function harpsichord(t, m, vel, dur, out) {
   o.start(t);
   o.stop(t + Math.min(dur + 0.25, ring * 5));
 }
+/* The peoples' own instruments (commission 16; content/customs.js says what they are): each some waves of its own, one envelope. */
+function hitOn(t, m, vel, out, parts, ring, hit) {
+  for (const [mul, k, r] of parts) {
+    const o = A.createOscillator(),
+      g = A.createGain();
+    o.frequency.value = mtof(m) * mul;
+    env(g, t, 0.003, vel * k, ring * r);
+    o.connect(g).connect(out);
+    o.start(t);
+    o.stop(t + ring * r + 0.1);
+  }
+  if (hit) noiseHit(t, vel * hit[0], hit[1], 0.03, out, 'bandpass', 2);
+}
+const OWN = {
+  // a hollow log
+  log: (t, m, v, d, out) => hitOn(t, m, v * 1.25, out, [[1, 1, 1], [3.9, 0.22, 0.3], [2.02, 0.12, 0.5]], 0.42, [0.5, 900]), // prettier-ignore
+  // a pan, a pipe, half a gate
+  pan: (t, m, v, d, out) => hitOn(t, m, v * 0.85, out, [[1, 1, 1], [2.41, 0.42, 0.7], [3.93, 0.26, 0.45], [6.1, 0.12, 0.25]], 0.75, [0.35, 3200]), // prettier-ignore
+  // gut strings on something crooked: two that do not quite agree
+  harp: (t, m, v, d, out) => (pluck(t, m, v * 0.75, out), pluck(t + 0.016, m + 0.07, v * 0.4, out), hitOn(t, m + 12, v * 0.16, out, [[1, 1, 1]], 0.5)), // prettier-ignore
+  // a wet finger on a glass: one cannot say when it began
+  glass(t, m, vel, dur, out) {
+    const g = A.createGain(),
+      n = Math.max(0.6, dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vel * 0.75, t + Math.min(0.35, n * 0.4));
+    g.gain.setTargetAtTime(0.0001, t + n * 0.8, 0.35);
+    for (const [mul, k] of [
+      [1, 0.8],
+      [1.003, 0.5],
+      [2.0, 0.09],
+      [3.01, 0.03],
+    ]) {
+      // prettier-ignore
+      const o = A.createOscillator(),
+        w = A.createGain();
+      o.frequency.value = mtof(m) * mul;
+      w.gain.value = k;
+      o.connect(w).connect(g);
+      o.start(t);
+      o.stop(t + n + 1.6);
+    }
+    g.connect(out);
+  },
+  // small reeds in a box, blown by a bellows that somebody turns
+  reed(t, m, vel, dur, out) {
+    const f = A.createBiquadFilter(),
+      g = A.createGain(),
+      n = Math.max(0.08, dur * 0.88);
+    f.type = 'lowpass';
+    f.frequency.value = Math.min(5200, mtof(m) * 5);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vel * 0.42, t + 0.025);
+    g.gain.setValueAtTime(vel * 0.42, t + n);
+    g.gain.linearRampToValueAtTime(0.0001, t + n + 0.05);
+    for (const [type, mul, det, k] of [
+      ['square', 1, 0, 0.5],
+      ['triangle', 1, 5, 0.8],
+      ['triangle', 2, -4, 0.35],
+    ]) {
+      // prettier-ignore
+      const o = A.createOscillator(),
+        w = A.createGain();
+      o.type = type;
+      o.frequency.value = mtof(m) * mul;
+      o.detune.value = det;
+      w.gain.value = k;
+      o.connect(w).connect(f);
+      o.start(t);
+      o.stop(t + n + 0.1);
+    }
+    f.connect(g).connect(out);
+  },
+};
 // the organ of a temple or a crypt: two soft pipes, an octave apart, slow to speak
 function organ(t, m, vel, dur, out) {
   const g = A.createGain();
@@ -313,6 +400,7 @@ function playNote(n, t, dur, out) {
       else if (voice === 'lute') pluck(tt, m, v, out);
       else if (voice === 'organ') organ(tt, m, v * 0.8, d, out);
       else if (voice === 'pipe') pipe(tt, m, v, d, out);
+      else if (OWN[voice]) OWN[voice](tt, m, v, d, out);
       else if (voice === 'wah') wah(tt, m, v, d, out);
       else if (voice === 'slap') slap(tt, m, v, d, out);
       else if (voice === 'pad') pad(tt, m, v * 0.4, Math.max(1, d), out, 'sine');
@@ -354,8 +442,18 @@ function placeKey() {
   if (rec.kind === 'town') {
     const t = R.curTown(S),
       cul = t === S.town ? S.townCulture : t && t.culture,
-      folk = t && !(cul && cul.rare) && R.folkAt(S, t).parts.habits;
-    if (folk && R.C.music.places['folk:' + folk]) return 'folk:' + folk + ':' + (t.id || 'town');
+      parts = t && !(cul && cul.rare) && R.folkAt(S, t).parts,
+      by = parts && parts.skin !== parts.habits ? '+' + parts.skin : '',
+      crowd = parts && R.crowdIn(S, S.area);
+    if (crowd && crowd.kind === 'burial') return 'burial:' + parts.habits + by;
+    if (parts)
+      return (
+        (crowd && crowd.kind === 'feast' && crowd.part !== 'morning' ? 'feast:' : 'folk:') +
+        parts.habits +
+        by +
+        ':' +
+        (t.id || 'town')
+      );
     return 'town:' + ((cul && cul.rare) || (t && t.size) || 'town');
   }
   if (R.aloft && R.aloft(S)) return 'sky';
@@ -413,7 +511,9 @@ function music(now) {
       if (b && b.voices.pad) catVoice(b.voices.pad, t, bar.chord[0], 0.05, len * 1.9, out);
       else for (const m of bar.chord) pad(t, m, 0.024, len * 1.9, out, 'triangle');
     }
-    if (pl.kit) kitBar(pl.kit, t, bar.spb, out);
+    if (pl.kit) kitBar(pl.kit, t, bar.spb, out, bar.beats);
+    M.beats = (M.beats || 0) + bar.beats;
+    setTune(performance.now() / 1000 + (M.next - A.currentTime), M.beats - bar.beats, bar.spb);
     if (pl.drums)
       for (let i = 0; i < bar.beats; i++)
         if (i !== 3 || Math.random() < 0.5) drum(t + i * bar.spb, i === 0 ? 0.3 : 0.18, out, i === 0 ? 90 : 120);
@@ -478,31 +578,85 @@ function makeAmbience() {
   AMB.rain = loopNoise('highpass', 2500, 0.5);
   AMB.water = loopNoise('bandpass', 1100, 1.2);
   AMB.bustle = loopNoise('bandpass', 380, 1.5);
+  AMB.rush = loopNoise('lowpass', 620, 0.4); // C16: water coming down between hills
   AMB.fire = loopNoise('lowpass', 420, 0.8); // C12: grass burning, and a river over its banks
 }
 const level = (n, v, k) => n.g.gain.setTargetAtTime(v, A.currentTime, k || 0.6);
-// is there running water near the traveller (a river tile or a spring within a couple of tiles)?
+/* Water near the traveller: { near (0 to 1), rush (0 to 1: how much of it comes down a slope, which is heard from much further than a slow river) }. */
+const FAR = 7;
+let heardAt = { key: '' };
 function waterNear(S) {
-  if (R.levelLook(S)) return 0;
-  const { x, y } = S.player;
-  let best = 0;
-  for (let dy = -2; dy <= 2; dy++)
-    for (let dx = -2; dx <= 2; dx++) {
+  if (R.levelLook(S)) return { near: 0, rush: 0 };
+  const { x, y } = S.player,
+    key = [S.seed, S.area, x, y].join();
+  if (heardAt.key === key) return heardAt;
+  let near = 0,
+    rush = 0;
+  for (let dy = -FAR; dy <= FAR; dy++)
+    for (let dx = -FAR; dx <= FAR; dx++) {
       const xx = x + dx,
-        yy = y + dy;
-      if (xx < 0 || yy < 0 || xx >= R.W || yy >= R.H) continue;
+        yy = y + dy,
+        d = Math.hypot(dx, dy);
+      if (d > FAR || xx < 1 || yy < 1 || xx >= R.W - 1 || yy >= R.H - 1) continue;
       const i = yy * R.W + xx,
-        st = S.sites[i];
-      if (S.terrain[i] === 4 || (st && (st.kind === 'spring' || st.kind === 'pool' || st.kind === 'well')))
-        best = Math.max(best, 1 - Math.hypot(dx, dy) / 3);
+        st = S.sites[i],
+        river = S.terrain[i] === 4;
+      if (river || (st && (st.kind === 'spring' || st.kind === 'pool' || st.kind === 'well')))
+        near = Math.max(near, d <= 2.9 ? 1 - d / 3 : river ? 0.12 * (1 - d / FAR) : 0);
+      // between hills it runs
+      if (river && R.areaRec(S).kind !== 'town') {
+        const steep = [1, -1, R.W, -R.W].filter((k) => S.terrain[i + k] === 2).length;
+        if (steep) rush = Math.max(rush, Math.min(1, 0.45 + steep * 0.3) * (1 - d / (FAR + 0.5)) ** 1.4);
+      }
     }
-  return best;
+  return (heardAt = { key, near, rush });
+}
+/* People talking, further off than one can make out: short vowels at the pitches of voices, how many a second by how many are about. pan: through a wall there is
+   only the low half of it. */
+const TALKS = { next: 0, laugh: 0 };
+function murmur(now, much, dull) {
+  if (much < 0.02 || now < TALKS.next) return;
+  TALKS.next = now + (0.05 + Math.random() * 0.24) / Math.sqrt(much);
+  const v = (0.008 + Math.random() * 0.012) * Math.min(1.6, 0.5 + much),
+    f = dull
+      ? 170 + Math.random() * 160
+      : [280, 340, 430, 520, 660][Math.floor(Math.random() * 5)] * (0.9 + Math.random() * 0.25);
+  noiseHit(now, v * (dull ? 2.2 : 1), f, 0.07 + Math.random() * 0.12, sfxBus, 'bandpass', 7);
+  if (!dull) noiseHit(now, v * 0.35, f * 3.1, 0.06, sfxBus, 'bandpass', 5);
+  if (much > 0.9 && now > TALKS.laugh) {
+    // somebody laughs
+    TALKS.laugh = now + 5 + Math.random() * 14;
+    const p = 230 + Math.random() * 190;
+    for (let i = 0; i < 4 + Math.random() * 3; i++) glide(now + i * 0.14, p * (1.12 - i * 0.05), p * (0.92 - i * 0.05), 0.09, 0.012 * (dull ? 0.6 : 1), 'triangle'); // prettier-ignore
+  }
+}
+// how lively the street is: by the hour, and by what day it is
+function lively(S) {
+  const h = R.clockHour(S.time),
+    c = R.crowdIn(S, S.area),
+    day = Math.max(0, Math.min(1, (h - 5.5) / 2, (22.5 - h) / 3)) * 0.42;
+  if (c && c.kind === 'burial') return 0.03;
+  return day + (c ? Math.min(1.5, c.folk.length / 22) : 0);
+}
+// an inn of an evening, through its wall: { much, near } or null
+function innBy(S) {
+  const h = R.clockHour(S.time);
+  if (h < 17 || h >= 23.2 || !R.interiorsOn(S, S.area)) return null;
+  let best = 0;
+  for (const b of R.buildingsOf(S, S.area))
+    if (b.kind === 'inn') {
+      const dx = Math.max(b.x0 - S.player.x, 0, S.player.x - b.x1),
+        dy = Math.max(b.y0 - S.player.y, 0, S.player.y - b.y1);
+      best = Math.max(best, 1 - Math.hypot(dx, dy) / 5);
+    }
+  return best > 0 ? best : null;
 }
 let gust = 0,
   lastWalk = 0,
   nextCall = 0,
   nextClink = 0,
-  nextCrackle = 0;
+  nextCrackle = 0,
+  nextThump = 0;
 const seen = { hp: null, chp: null, combat: false };
 function world(now, dt) {
   const S = V.S,
@@ -530,10 +684,24 @@ function world(now, dt) {
   }
   sfxDull.frequency.setTargetAtTime(!under && R.fogNow(S) ? 900 : 20000, now, 1.5);
   level(AMB.rain, wet ? (rec.kind === 'town' ? 0.05 : 0.08) : 0, 1.2);
-  level(AMB.water, waterNear(S) * 0.06, 0.8);
-  level(AMB.bustle, rec.kind === 'town' ? 0.045 + 0.02 * Math.sin(now * 0.5) : 0, 1);
+  const flow = under ? { near: 0, rush: 0 } : waterNear(S);
+  level(AMB.water, flow.near * 0.06 + flow.rush * 0.05, 0.8);
+  AMB.water.f.frequency.setTargetAtTime(1100 - 380 * flow.rush, now, 0.8);
+  level(AMB.rush, flow.rush * 0.11, 1);
+  const out = rec.kind === 'town' ? lively(S) : 0;
+  level(AMB.bustle, out ? (0.014 + 0.03 * Math.min(1.4, out)) * (1 + 0.35 * Math.sin(now * 0.5)) : 0, 1);
+  murmur(now, out, false);
+  if (rec.kind === 'house') {
+    const c = R.crowdIn(S, S.area);
+    if (c) murmur(now, Math.min(1.6, c.folk.length / 6), false);
+  } else if (rec.kind === 'town') {
+    // the inn, through its wall: talk, and somebody's foot
+    const inn = innBy(S);
+    if (inn) murmur(now, inn * 1.3, true);
+    if (inn && now > nextThump) (nextThump = now + 0.58), drum(now + 0.02, 0.05 * inn * inn, sfxBus, 70);
+  }
   // the town: now and then a hammer, a cart, a voice-like murmur
-  if (rec.kind === 'town' && now > nextClink) {
+  if (rec.kind === 'town' && now > nextClink && out > 0.2) {
     const wait = 1.5 + Math.random() * 4;
     nextClink = beatOn() ? now + until(1) + SPB * Math.round(wait / SPB) - 0.02 : now + wait; // (hammers on the beat, where there is one)
     if (Math.random() < 0.5) noiseHit(now, 0.05, 2400 + Math.random() * 1200, 0.12, sfxBus, 'bandpass', 8);

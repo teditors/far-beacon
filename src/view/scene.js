@@ -41,6 +41,7 @@ import { drawYard } from './yard.js';
 import { stallsIn } from './market.js';
 import { living } from './people.js';
 import { feastOf } from './folk/feast.js';
+import { feastThings, graveMesh } from './folk/customs.js';
 import { skaters } from './folk/skate.js';
 import { LONG, SHADE, SIZE, HIGH, looksOf, matePlace, meetingPlace, printsMesh } from './beasts.js';
 import { perilsMesh, whoIsHere } from './perils.js';
@@ -425,7 +426,7 @@ function interiorSite(st, ts, inTown, k) {
   } else if ((st.kind === 'well' || st.kind === 'gate') && inTown && ownCommons(V.S, V.townId)) {
     // (made with the town: folk/commons.js)
   } else if (st.kind === 'well') g.add(oldWell());
-  else if (st.kind === 'grave') g.add(part('grave'));
+  else if (st.kind === 'grave') g.add((inTown && graveMesh(V.townId, +k || 0)) || part('grave'));
   else if ((st.kind === 'exit' || st.kind === 'gate') && inTown) g.add(part('gate', { ts }));
   else if (st.kind === 'exit' || st.kind === 'stairsUp') {
     g.add(part('up', { roofed }));
@@ -1526,6 +1527,8 @@ function drawArea(id, kind, nb, L) {
       if (cg) dynGroup.add(cg);
       const sg = kind === 'town' && stallsIn(id, at, ts, own && own.palette);
       if (sg) dynGroup.add(sg);
+      const ft = kind === 'town' && !nb && feastThings(id, at, ts, own); // a feast in the square
+      if (ft) dynGroup.add(ft);
       if (kind === 'town') drawYard(dynGroup, id, at, ts, P);
     }
     const feast = kind === 'town' && !nb && feastOf(V.S, id);

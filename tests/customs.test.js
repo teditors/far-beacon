@@ -37,9 +37,10 @@ const need = (ok, what) => ok || errs.includes(what) || errs.push(what);
                 }
             };
           if (c) {
-            if (h === 13) had++;
+            // (a feast or a burial is a crowd too, on its own day: tests/feasts.test.js. All that follows holds for them as well)
+            if (h === 13 && R.isMarket(s, id)) had++;
             markets++;
-            need(h >= 9 && h < 16 && R.isMarket(s, id), who + ': a market at ' + h);
+            need(c.kind !== 'market' || (h >= 9 && h < 16 && R.isMarket(s, id)), who + ': a market at ' + h);
             for (const q of c.folk) {
               clear(q, 0.3, 'a stranger');
               const X = (q.x + 0.5 + q.px) * TS,

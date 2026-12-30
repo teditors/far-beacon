@@ -239,6 +239,8 @@ export default {
     },
     lost: {
       stone: 'There are stones here that you piled yourself. {name}, of {town}.',
+      // (C16) once those at home know of it, they come and do it as it is done there
+      kept: 'Somebody from {town} has been here since, and has done for {name} what is done at home. A few of your own stones are still under it.',
       tell: { label: 'Tell them about {name}', go: 'Tell', note: 'they do not know yet' },
       told: '"I knew it when I saw you come in alone." Then nobody says anything. Then: "Thank you for coming yourself. Some would not have."',
       note: '{name} of {town} died on day {day}, on the road with you.',

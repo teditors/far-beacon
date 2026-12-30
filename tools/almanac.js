@@ -2053,7 +2053,7 @@ section('The peoples of the towns', ['folk'], () => {
     ['Culture', 'Land', 'What you find'],
     F.cultures.flatMap((c) => Object.keys(c.odd).map((l) => [c.ours, l, c.odd[l].seen])),
   );
-    const P = C.townPlans;
+  const P = C.townPlans;
   line(
     'In worlds made since commission 15 a town is laid out by the people who gave it its shapes, a hamlet with ' +
       P.houses.hamlet +
@@ -2111,6 +2111,43 @@ section('What has befallen a people', ['conditions'], () => {
     ['Condition'].concat(C.folk.cultures.map((c) => c.ours)),
     X.list.map((c) => [c.name].concat(C.folk.cultures.map((q) => c.by[q.id]))),
   );
+});
+section('How they live', ['customs'], () => {
+  const X = C.customs,
+    of = C.folk.cultures.map((c) => [c, X.of[c.id]]);
+  return [
+    'Every people has its own table, its own music and way of dancing, two feasts a year (turn about, one every ' +
+      X.every +
+      ' days, in every town on days of its own) and its own way with its dead (switch `customs`). Where two peoples live as one, the feasts, the tune and the graves come from the one whose habits they are, ' +
+      'the food and the instrument from the other. A feast is heard of on the road up to ' +
+      X.soon +
+      ' days before. All feasts are worth the same.',
+    '',
+    table(
+      ['People', 'On the table', 'They play', 'They dance'],
+      of.map(([c, q]) => [c.ours, q.food.map((f) => f.name).join(', '), q.played, q.dance]),
+    ),
+    '',
+    table(
+      ['People', 'Feast', 'What one may try', 'The procession'],
+      of.flatMap(([c, q]) => q.feasts.map((f) => [c.ours, f.name, f.contest.label, f.walk.label])),
+    ),
+    '',
+    'On a feast day: the contest from ' +
+      X.hours.contest.join(' to ') +
+      ', the long table from ' +
+      X.hours.table.join(' to ') +
+      ', the procession from ' +
+      X.hours.walk.join(' to ') +
+      ', dancing from ' +
+      X.hours.dance.join(' to ') +
+      '.',
+    '',
+    table(
+      ['People', 'Their dead'],
+      of.map(([c, q]) => [c.ours, q.dead.line]),
+    ),
+  ];
 });
 section('What towns hide (this gives them away)', ['hidden'], () => {
   const X = C.hidden;

@@ -229,6 +229,16 @@ for (const p of palettes) {
   put(p.name, NAMES[p.id]);
   p.says.forEach((l, i) => put(l, SAID[p.id][i]));
 }
-const words = { letter: 'scratched note', painted: 'paw-printed', dance: 'wiggle', hiding: 'under the sofa' };
+const words = {
+  letter: 'scratched note',
+  painted: 'paw-printed',
+  dance: 'wiggle',
+  hiding: 'under the sofa',
+  eel: 'sardine',
+  ship: 'bathtub',
+  lizard: 'gecko',
+  stew: 'gravy',
+  coiled: 'curled up',
+};
 export { putter };
 export default { exact, lines, phrases, words };
