@@ -31,8 +31,10 @@ function folkThing(T, i, x, z, ry) {
 const wallBlock = (T, x, z, ry) => Object.assign(start(T.K, T.st, T.r, { cx: x, cz: z, w: T.ts, d: T.ts, ry }), { C: T.C }); // one colour, all round
 // a plain slab over the whole town, or over the square (whose middle is that of the middle tile, half a tile from the town's)
 function pave(T, size, y, col, kit, uv) {
-  const o = size < T.W * T.ts ? T.at(T.c) : 0;
-  T.K[kit || 'cobble'].add(P.box(size, 0.1, size), col, { x: o, y, z: o }, { uv: uv || 3, jitter: 0.03 });
+  const square = size < T.W * T.ts,
+    o = square ? T.at(T.c) : 0,
+    e = square ? 0.06 : 0; // (into the ground of the yards round it, not flush with that)
+  T.K[kit || 'cobble'].add(P.box(size + e, 0.1, size + e), col, { x: o, y, z: o }, { uv: uv || 3, jitter: 0.03 });
 }
 // One of the old stones round the square of a town that keeps the old lore: found, not made; the people's sign is cut in it.
 function loreStone(T, x, z, ry, i) {

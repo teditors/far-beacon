@@ -417,6 +417,12 @@ async def main():
             assert w_ not in hud, 'Super Feline Mode: %r still on the screen: %r' % (w_, hud[:400])
         await pg.keyboard.down('w'); await pg.wait_for_timeout(1200); await pg.keyboard.up('w')
         await shot('16-feline-walk')
+        # every room of the town with its cats: nothing may stand at no height at all (a cat once lay in the gap between two boards)
+        lost = await pg.evaluate('''async () => { const g = window.__g, S = g.S, at = S.area, bad = [], had = !!S.godMode; Rules.setGodMode(S, true);
+          for (const h of Rules.places(S).filter((p) => p.group === 'Houses').slice(0, 6)) { Rules.jumpTo(S, h.id); g.refresh(); g.buildStatic(); await new Promise((r) => setTimeout(r, 200));
+            g.scene.traverse((o) => { const a = o.isMesh && o.geometry.attributes.position; if (a && a.array.some((v) => !Number.isFinite(v))) bad.push(h.id); }); }
+          Rules.jumpTo(S, 'region:' + at); Rules.setGodMode(S, had); g.refresh(); g.buildStatic(); return bad; }''')
+        assert not lost, 'Super Feline Mode: models with no place in %r' % lost
         pov = await pg.evaluate("()=>{const c=document.getElementById('catpov');return !!c&&getComputedStyle(c).display!=='none'&&!!c.querySelector('.paw')}")
         assert pov, 'no cat\'s-eye view (the paw) in the mode: %r' % pov
         await pg.click('#btn-menu'); await pg.wait_for_timeout(200)

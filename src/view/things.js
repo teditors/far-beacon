@@ -214,9 +214,10 @@ function catOn(list, t, geo, x, y, z, taken) {
   if (taken && taken.has(t.id)) return; // somebody is in it
   if (!geo.boundingBox) geo.computeBoundingBox();
   const b = geo.boundingBox,
-    top = topOf(geo).at(0, 0), // where it is to lie, not the headboard's height
+    map = topOf(geo),
+    top = Math.max(...[-0.12, 0, 0.12].flatMap((u) => [-0.12, 0, 0.12].map((v) => map.at(u, v)))), // where it is to lie, not the headboard's height
     wide = Math.min(b.max.x - b.min.x, b.max.z - b.min.z);
-  if (top > 1.3 || wide < 0.42 || /chair|stool|pew|throne|coffin|anvil/.test(t.k)) return;
+  if (!Number.isFinite(top) || top > 1.3 || wide < 0.42 || /chair|stool|pew|throne|coffin|anvil/.test(t.k)) return;
   const h = Math.abs((t.x * 73856093) ^ (t.y * 19349663) ^ (String(t.k).length * 83492791) ^ Math.round((t.px || 0) * 1000)),
     bed = /bed|cot|cradle/.test(t.k);
   if ((h % 100) / 100 > (bed ? 0.9 : 0.35)) return;

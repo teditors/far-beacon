@@ -143,7 +143,7 @@ const town = {
       [size, 3.1 * ts],
     ])
       K.plain.add(P.box(w, 0.1, d), tone(dirt, 0.94), { x: w < d ? o : 0, y: w > d ? 0.07 : 0.075, z: w < d ? 0 : o }, flat);
-    pave(T, 13 * ts + 0.06, 0.09, tone(dirt, 0.94), 'plain');
+    pave(T, 13 * ts, 0.09, tone(dirt, 0.94), 'plain');
     // what was to hand: flags, doors laid flat, lids; close, but no two the same
     const step = lite ? 2.7 : 1.62,
       half = 1.42 * ts,
@@ -222,7 +222,7 @@ const town = {
         { along: true, edge: 0 },
       );
     }
-    B.put(K.wood, P.box(ts + 0.02, 0.13, 0.86), board(B), 0, 2.2, 0, null, soft);
+    B.put(K.wood, P.box(ts + 0.02, 0.13, 0.9), board(B), 0, 2.2, 0, null, soft);
   },
   gate(T, B, tw) {
     const { K, L } = T,

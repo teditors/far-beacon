@@ -379,7 +379,10 @@ const skin = {
       if (q % 3 === 0 && roomy) {
         // a window as another people makes them
         const O = from(B, seed + i);
-        put(K.wood, P.box(1.5, h * 0.66, 0.07), O.C.wall, x, y + h * 0.54, 0.02, null, { uv: 1.2, edge: 0 });
+        put(K.wood, P.box(1.5, h * 0.66, 0.07), O.C.wall, x, y + h * 0.54, 0.02 + 0.007 * ((seed + i) % 3), null, {
+          uv: 1.2,
+          edge: 0,
+        }); // (no two boards on a wall in one plane)
         O.skin.window(
           O,
           (k, g, c, a, b, e, t, o) => put(k, g, c, a, b, (e || 0) + 0.055, t, o),
@@ -402,7 +405,7 @@ const skin = {
           put,
           x,
           y + (m.ground ? 0.35 : 0.12),
-          0.05,
+          0.05 + 0.006 * ((seed + i) % 4),
           Math.min(1.02, bay * 0.84),
           h * 0.72 + 0.14 * Math.sin(i * 3),
           seed + i,

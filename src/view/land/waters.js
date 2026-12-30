@@ -46,7 +46,7 @@ ${RINGS}`,
 float ice = smoothstep(0.02, 0.3, vWa.z), calm = 1.0 - ice, tm = wTime * (1.0 + 0.5 * lGale);
 vec2 p = vWp;
 // ripples: the macro picture read three times over as it drifts, each finer; what is too fine for this distance is left out
-float px = max(length(dFdx(p)), length(dFdy(p)));
+float px = max(length(dFdx(p)), length(dFdy(p))), f3 = 1.0 - smoothstep(0.03, 0.14, px);
 ${
   hi
     ? `// a river's go with its current: two pictures carried down it by turns, each let go of while the other is seen
@@ -54,9 +54,10 @@ float ph = fract(wTime * 0.21), pk = abs(ph * 2.0 - 1.0);
 vec2 go = vRun.xy * 4.76 * (1.0 + 0.3 * lGale), pa = p - go * ph, pb = p - go * fract(ph + 0.5);`
     : ''
 }
-vec4 r1 = texture2D(gM, p / 47.0 + tm * vec2(0.0035, 0.002)), r2 = texture2D(gM, p.yx / 19.0 + tm * vec2(-0.0075, 0.006)), r3 = ${hi ? 'mix(texture2D(gM, pa / 6.7 + tm * vec2(0.021, -0.017) * 0.6 + r2.rg * 0.12), texture2D(gM, pb / 6.7 + 0.37 + tm * vec2(0.021, -0.017) * 0.6 + r2.rg * 0.12), pk)' : 'texture2D(gM, p / 6.7 + tm * vec2(0.021, -0.017) + r2.rg * 0.12)'};
+vec4 r1 = texture2D(gM, p / 47.0 + tm * vec2(0.0035, 0.002)), r2 = texture2D(gM, p.yx / 19.0 + tm * vec2(-0.0075, 0.006)); // (the finest only where it can be seen: open water fills the picture)
+vec4 r3 = r2; if (f3 > 0.0) r3 = ${hi ? 'mix(texture2D(gM, pa / 6.7 + tm * vec2(0.021, -0.017) * 0.6 + r2.rg * 0.12), texture2D(gM, pb / 6.7 + 0.37 + tm * vec2(0.021, -0.017) * 0.6 + r2.rg * 0.12), pk)' : 'texture2D(gM, p / 6.7 + tm * vec2(0.021, -0.017) + r2.rg * 0.12)'};
 ${hi ? 'r3 = (r3 - 0.5) * (1.0 + 1.4 * pk * (1.0 - pk)) + 0.5; // (two pictures laid over each other are paler than one)' : ''}
-float f2 = 1.0 - smoothstep(0.12, 0.5, px), f3 = 1.0 - smoothstep(0.03, 0.14, px);
+float f2 = 1.0 - smoothstep(0.12, 0.5, px);
 float rip = ((r1.g - 0.5) * 0.55 + (r2.a - 0.5) * 0.75 * f2 + (r3.g - 0.5) * 0.85 * f3) * calm * (1.0 + 0.6 * lGale);
 // the depths: the bed shows through at the edge, and closes over
 float in_ = max(vSh, 0.0) + rip * 1.1;
@@ -96,14 +97,16 @@ if (ice > 0.02) {
   mir *= 1.0 - ice * cutS(0.2, dr);
 }
 // the shore: a thin broken line of foam, and on wide water a second one washing in; white caps in a gale
+float foam = 0.0, quick = length(vRun.xy) + vRun.z;
+if (vSh < 3.2) {
 float sh0 = vSh + (r2.g - 0.5) * 0.5 + (r3.g - 0.5) * 0.35 * f3 + 0.07 * sin(tm * 0.8 + p.x * 0.3 + p.y * 0.2);
-float foam = (1.0 - cutS(0.16, sh0)) * calm * (0.55 + 0.45 * cutS(0.46, r3.a));
+foam = (1.0 - cutS(0.16, sh0)) * calm * (0.55 + 0.45 * cutS(0.46, r3.a));
 float wash = 1.5 + 0.7 * sin(tm * 0.6 + p.x * 0.09 + p.y * 0.07);
 foam = max(foam, (1.0 - cutS(0.11, abs(sh0 - wash) + 0.16 * r3.a)) * smoothstep(0.1, 0.5, vWa.y) * f2 * calm);
-foam = max(foam, cutS(0.235 - 0.03 * lGale, rip) * step(0.25, vWa.y) * lGale * f2 * 0.8);
+}
+if (lGale > 0.01) foam = max(foam, cutS(0.235 - 0.03 * lGale, rip) * step(0.25, vWa.y) * lGale * f2 * 0.8);
 // white where it hurries, and under a fall
-float quick = length(vRun.xy);
-foam = max(foam, cutS(0.71 - 0.13 * quick - 0.3 * vRun.z - 0.35 * smoothstep(0.6, 1.0, vRun.z), r3.a * 0.6 + r3.g * 0.4) * smoothstep(0.55, 0.9, quick + vRun.z) * calm * max(f3, 0.6 * vRun.z));
+if (quick > 0.5) foam = max(foam, cutS(0.71 - 0.13 * length(vRun.xy) - 0.3 * vRun.z - 0.35 * smoothstep(0.6, 1.0, vRun.z), r3.a * 0.6 + r3.g * 0.4) * smoothstep(0.55, 0.9, quick) * calm * max(f3, 0.6 * vRun.z));
 diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.8, 0.86, 0.9), vec3(1.25, 1.28, 1.3), smoothstep(0.2, 0.7, vRun.z)), foam * 0.85);
 diffuseColor.a = max(diffuseColor.a, foam * 0.9);
 mir *= 1.0 - foam;

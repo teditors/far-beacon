@@ -86,16 +86,18 @@ function* landPictures(T, ask) {
     return t;
   };
   // is there anything to grow between these places? (a patch of bare snow or sand is not drawn at all)
-  const grows = (x0, z0, x1, z1) => {
+  // (blooms: or any flower)
+  const some = (map, at, x0, z0, x1, z1) => {
     const to = (v) => clamp((v + half) / cell, 0, n - 1),
       i1 = Math.ceil(to(x1)),
       j1 = Math.ceil(to(z1));
     for (let j = Math.floor(to(z0)); j <= j1; j++)
-      for (let i = Math.floor(to(x0)); i <= i1; i++) if (grow[(j * n + i) * 4 + 3] > 4) return true;
+      for (let i = Math.floor(to(x0)); i <= i1; i++) if (map[(j * n + i) * 4 + at] > 4) return true;
     return false;
   };
   return {
-    grows,
+    grows: (...box) => some(grow, 3, ...box),
+    blooms: (...box) => some(sort, 2, ...box) && some(grow, 3, ...box),
     lie: tex(lie, THREE.FloatType, THREE.NearestFilter),
     grow: tex(grow, THREE.UnsignedByteType, THREE.LinearFilter),
     sort: tex(sort, THREE.UnsignedByteType, THREE.LinearFilter),
@@ -345,20 +347,23 @@ const FLOWER = `
   float deep = smoothstep(0.34, 0.68, mac.g * 0.7 + mac.a * 0.3);
   float keep = step(d2, drift * step(0.02, sort.z) * smoothstep(0.1, 0.4, grow.a)) * step(1.2, lie.w) * (1.0 - trod.r);
   keep *= smoothstep(0.0, 1.0, (mix(RING1a, RING1b, d1) - away) / 3.0);
+  vec3 at = vec3(foot.x, -9999.0, foot.y), bc = vec3(0.0);
+  if (keep > 0.01) { // (what does not grow is not worked out)
   float gust = gustAt(foot), sc = keep * (0.8 + 0.4 * d1) * mix(0.75, 1.25, deep);
   float an = d2 * 6.283, ca = cos(an), sa = sin(an);
   vec3 loc = position * sc; float up = position.y;
   loc.xz = mat2(ca, sa, -sa, ca) * loc.xz * (1.0 + 0.5 * smoothstep(8.0, 30.0, away));
   vec2 off = foot - tMe.xz; float od = length(off);
   vec2 lean = vec2(0.925, 0.38) * (0.1 + gust * (0.12 + 0.14 * windStrength)) + off / max(od, 0.05) * 0.9 * smoothstep(1.15, 0.25, od) + vec2(sin(windTime * 2.3 + d1 * 30.0), cos(windTime * 1.9 + d2 * 30.0)) * 0.03 * windStrength;
-  vec3 at = vec3(foot.x, lie.x - 0.02, foot.y) + loc; at.xz += lean * up * up * sc * 1.4; at.y -= dot(lean, lean) * up * sc * 0.5;
+  at = vec3(foot.x, lie.x - 0.02, foot.y) + loc; at.xz += lean * up * up * sc * 1.4; at.y -= dot(lean, lean) * up * sc * 0.5;
   // which colour: one to a drift
   float pick = h11(floor(m1 * 3.0) + kind * 5.0 + floor(textureLod(tMac, foot / 520.0, 0.0).b * 6.0));
   vec3 pet = kind < 0.5 ? (pick < 0.45 ? vec3(0.95, 0.94, 0.9) : pick < 0.8 ? vec3(0.96, 0.8, 0.25) : vec3(0.92, 0.66, 0.78))
     : kind < 1.5 ? (pick < 0.4 ? vec3(0.5, 0.42, 0.82) : pick < 0.75 ? vec3(0.78, 0.42, 0.68) : vec3(0.38, 0.5, 0.86))
     : kind < 2.5 ? vec3(0.93, 0.93, 0.86) : (pick < 0.7 ? vec3(0.86, 0.25, 0.18) : vec3(0.95, 0.55, 0.2));
-  vec3 bc = bl.x < 0.5 ? grow.rgb * bl.y : bl.x < 1.5 ? pet * bl.y : (kind < 2.5 ? vec3(0.86, 0.6, 0.16) : vec3(0.18, 0.13, 0.16));
-  bc *= 1.0 - 0.12 * lWet;`;
+  bc = bl.x < 0.5 ? grow.rgb * bl.y : bl.x < 1.5 ? pet * bl.y : (kind < 2.5 ? vec3(0.86, 0.6, 0.16) : vec3(0.18, 0.13, 0.16));
+  bc *= 1.0 - 0.12 * lWet;
+  }`;
 const f1 = (v) => v.toFixed(2);
 const MATS = {};
 function turfMat(name, body, defs) {
@@ -458,6 +463,7 @@ function* makeTurf(group, T, macro, ask) {
       from: 0,
       to: b,
       most,
+      what: 'blooms',
     });
   }
   for (const q of sets) {
@@ -509,7 +515,7 @@ function* makeTurf(group, T, macro, ask) {
               dz = (j + 0.5) * L - z,
               d = Math.hypot(dx, dz);
             if (d > far || d < near || n >= q.most || !inView(dx, dz, L * 0.71 - 8)) continue;
-            if (!pics.grows(i * L, j * L, (i + 1) * L, (j + 1) * L)) continue;
+            if (!pics[q.what || 'grows'](i * L, j * L, (i + 1) * L, (j + 1) * L)) continue;
             const o = n * 16;
             M.fill(0, o, o + 16);
             M[o] = M[o + 5] = M[o + 10] = M[o + 15] = 1;

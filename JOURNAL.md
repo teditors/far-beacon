@@ -2,6 +2,33 @@
 
 The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it. Under way. Pieces, newest first.
 
+## C15.11 Weighed, and mended
+
+**Weighed against v0.26** with `tools/bench.py`, both twice, turn about, drawn in software (milliseconds a frame):
+
+| | v0.26 | now | |
+| --- | --- | --- | --- |
+| Low, across the land | 131, 136 | 148, 153 | 12% more |
+| Medium, across the land | 147, 153 | 165, 175 | 13% more |
+| High, across the land | 355, 377 | 414, 422 | 14% more |
+| Medium, a street | 173, 191 | 194, 203 | 9% more |
+| High, a street | 382, 411 | 422, 444 | 9% more |
+| Medium, by the sea | 178, 184 | 225, 233 | 26% more |
+| Medium, another world | 128, 130 | 155, 160 | 22% more |
+| Building the land, Medium | 800, 894 | 986, 1068 | 21% more |
+
+- **By the sea** was over the brief's 25%. The finest ripples and the foam are now left out where nobody could see them, and flowers that do not grow somewhere are no longer worked out (grass never was).
+  The benchmark, which turns a little way from north, the dearest way to look, still says about 26%; looking all four ways it is about 15% (175 and 202 ms).
+- **The wood that was 31% too dear in C15.1** is 1 to 3% dearer now. A wet country's wood is a third dearer than in v0.26, because there is a wood now; it costs what other woods do.
+- **One frame in Low** costs an eighth more, not "about as now". Low draws the new land too, thinly.
+
+**Mended.**
+- *Super Feline Mode*: since C15.5 many a cat asleep indoors could not be seen: it lay at no height at all, in the gap between two boards of its bed. The browser test now looks into six rooms for it.
+- *Flicker*: the edge of the square lay in one plane with the lawns round it in three peoples' towns, and doors on the finders' walls with each other. `tools/fighting.py` no longer lists what is
+  buried in a wall or under a roof, so what it lists can be seen: the burghers' long list was nearly all of that kind.
+
+**Looked at**: Super Feline Mode on all six peoples, in the street, at the well, at the gate and indoors: ears, tails, clothes and cats sit where they should.
+
 ## C15.10 The plan of a town
 
 **What it is.** Every town was the same cross of four very wide streets with ten houses scattered along it. **Now the people who build a town also lay
