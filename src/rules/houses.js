@@ -82,7 +82,8 @@ function buildingsOf(s, townId) {
       }
     }
     // whose is it: a service's door beside it
-    let kind = null,
+    const work = (rec.works || []).find((q) => q[1] === b.x0 && q[2] === b.y0); // (works.js)
+    let kind = work ? 'work' : null,
       site = null;
     for (let y = b.y0 - 1; y <= b.y1 + 1 && !kind; y++)
       for (let x = b.x0 - 1; x <= b.x1 + 1 && !kind; x++) {
@@ -106,7 +107,7 @@ function buildingsOf(s, townId) {
       door = { side, x: dx, y: dy, ox: dx + sd[3], oy: dy + sd[4] };
     } else {
       let best = Infinity;
-      for (const [side, x, y, dx, dy] of sides) {
+      for (const [side, x, y, dx, dy] of work ? sides.slice(0, 1) : sides) {
         const ox = x + dx,
           oy = y + dy;
         if (ox < 1 || oy < 1 || ox > W - 2 || oy > H - 2 || T[idx(ox, oy)] === WALL || map.sites[idx(ox, oy)]) continue;
@@ -119,6 +120,7 @@ function buildingsOf(s, townId) {
     b.door = door;
     b.id = 'h:' + townId + ':' + b.x0 + '_' + b.y0;
     if (rec.great && b.kind === 'elder' && hallOf(rec.great)) b.great = rec.great; // (commission 17: storeys.js)
+    if (work && hallOf(work[0])) b.great = work[0];
     out.push(b);
   }
   BUILT.set(T, out);
@@ -152,7 +154,7 @@ function layoutOf(s, rec) {
     '|' +
     (s.realm || '') +
     '|' +
-    ((s.gen && s.gen.folk) || '') + // (the same seed, asked for with another people in it)
+    ((s.gen && s.gen.folk + (s.gen.work || '')) || '') + // (the same seed, asked for with another people in it)
     ((s.world && s.world.folk) || 1) +
     '|' +
     (storeysOn(s) ? '' : 'flat|') +

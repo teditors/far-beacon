@@ -33,7 +33,8 @@ import {
 } from './houseparts.js';
 import { PROPS, flag, lamp } from './props.js';
 import { pulse } from './folk/beat.js';
-import { drawn, folkBuilding, folkLamp } from './folk/frame.js';
+import { drawn, folkBuilding, folkLamp, start } from './folk/frame.js';
+import { turningOf } from './folk/halls/turning.js';
 import { hallFor } from './folk/halls/index.js';
 import { stainMat, vaultMat } from './folk/halls/light.js';
 import { commonArch, commonBank, commonWell } from './folk/commons.js';
@@ -1045,7 +1046,7 @@ function* townGroupG(S, townId, map, ts) {
         w: (b.x1 - b.x0 + 1) * ts - 0.5,
         d: (b.y1 - b.y0 + 1) * ts - 0.5,
         kind: ['elder', 'inn', 'shop'].includes(rb.kind) ? rb.kind : null,
-        sign: rb.kind,
+        sign: rb.kind === 'work' ? 'house' : rb.kind,
         home: rb.id,
         dark: !R.livedAt(S, townId || 'town', rb.id),
         door: rb.door.side,
@@ -1061,6 +1062,16 @@ function* townGroupG(S, townId, map, ts) {
         yield* inPieces(() => folkBuilding(own, st, diceOfHall(S, rb.id), house));
         for (const k of ['lamps', 'smoke', 'signs', 'clocks']) own[k] = [];
         yield* finish(own, st, its);
+        // (what turns on it: sails)
+        if (house.turning && house.turning.length) {
+          const turns = yield* turningOf(house.turning, 'town|' + rb.id, function* (make, to) {
+            const k = kits(st);
+            make(start(k, st, diceOfHall(S, rb.id), { cx: 0, cz: 0, w: house.w, d: house.d, door: 's', kind: 'elder' }));
+            yield* finish(k, st, to);
+          });
+          turns.position.set(cx, 0, cz);
+          its.add(turns);
+        }
         its.userData.great = rb.id;
         group.add(its);
         continue;

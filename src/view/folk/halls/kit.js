@@ -13,7 +13,7 @@ const T = TOWN_TS / 3,
   EDGE = 6; // (rules/storeys.js)
 const soft = { edge: 0 };
 function measures(floors) {
-  const P0 = R.C.halls[floors[0].great],
+  const P0 = R.hallOf(floors[0].great),
     w = P0.size[0] * 3,
     d = P0.size[1] * 3;
   return {

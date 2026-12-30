@@ -160,6 +160,8 @@ function lifeTown(s, rec) {
   // the elder's hall on the north street, then the inn, the shop and the services nearest the square
   const north = lots.some((l) => l.hall) ? lots.findIndex((l) => l.hall) : lots.findIndex((l) => l.arm === 'N');
   const order = [lots.splice(north >= 0 ? north : 0, 1)[0], ...lots.splice(0)];
+  // (what else that people builds: works.js)
+  for (let i = order.length - 1; i >= 0; i--) if (order[i].work) build(order.splice(i, 1)[0], null);
   const queue = [
     { kind: 'elder' },
     { kind: 'inn' },
@@ -186,7 +188,9 @@ function lifeTown(s, rec) {
   }
   // houses in the rest, sparse in a hamlet, packed in a city
   const fill = { hamlet: 0.35, village: 0.55, town: 0.8, city: 1 }[size.id];
-  for (; li < order.length; li++) if (order[li].sure || r() < fill) build(order[li], null);
+  let homes = 0;
+  for (; li < order.length; li++)
+    if (order[li].sure || r() < fill || (!homes && li === order.length - 1)) build(order[li], null), homes++; // (somebody only lives there)
   sites[idx(c, c)] = { kind: 'well', seen: true };
   // townsfolk standing about in the streets
   for (let n = 0, tries = 0; n < size.folk && tries < 300; tries++) {

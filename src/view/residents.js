@@ -164,7 +164,7 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
   for (const { p, w, x, y, z } of list.slice(0, cap)) {
     const g = new THREE.Group(),
       m = figure(p, w, climate),
-      key = 'p:' + p.town + ':' + p.id,
+      key = 'p:' + p.town + ':' + p.id + (y > 4 ? ':up' : ''), // (up on a roof they have come out of a door there, not up the wall)
       // the same work as the hands of that trade do it (life.js)
       trade = p.keeper || (p.job && p.job.id),
       pose = !living()

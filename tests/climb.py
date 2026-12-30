@@ -6,11 +6,12 @@ from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WALK = """([who]) => {
   const g = window.__g, R = Rules, T = 35 / 27, H = 18 * T;
-  g.newWorld(11, { folk: who, how: '', land: 'temperate', palette: 'earth' });
+  const own = R.C.works[who]; // (one of the other kinds of building: content/works)
+  g.newWorld(11, { folk: own ? own.of : who, work: own ? who : '', how: '', land: 'temperate', palette: 'earth' });
   const S = g.S;
   document.querySelectorAll('#modal-close').forEach((b) => b.click());
   R.setGodMode(S, true); R.jumpTo(S, 'town:town'); R.setGodMode(S, false); S.creatures.length = 0;
-  const b = R.buildingsOf(S, S.area).find((b) => b.great);
+  const b = R.buildingsOf(S, S.area).find((b) => b.great === who);
   if (!b) return { none: S.area };
   S.player.x = b.door.ox; S.player.y = b.door.oy; g.refresh();
   R.move(S, b.door.x - b.door.ox, b.door.y - b.door.oy); g.refresh();
@@ -68,7 +69,7 @@ async def main():
         three = asyncio.Semaphore(3)
         async def halls():
             pg = await b.new_page(); await pg.goto('file://' + os.path.join(ROOT, 'dist/index.html')); await pg.wait_for_timeout(500)
-            l = await pg.evaluate('()=>Object.keys(Rules.C.halls)'); await pg.close(); return l
+            l = await pg.evaluate('()=>Object.keys(Rules.C.halls).concat(Object.keys(Rules.C.works))'); await pg.close(); return l
         async def one(w):
           async with three:
             pg = await b.new_page(viewport={'width': 120, 'height': 160})

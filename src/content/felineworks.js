@@ -1,5 +1,6 @@
 /* What there is to climb and to look at, in Super Feline Mode (commission 17; the originals: halls.js and what came with it). Merged into feline.js.
    Cats like high places. Each entry: the text as it is, the text as a cat has it. */
+import shops from './felineworkshops.js';
 const exact = {
   // the curve-builders' cathedral
   'the cathedral that is not finished': 'the scratching post that is not finished',
@@ -116,6 +117,7 @@ const exact = {
   'You are looked at, and let be.': 'A slow blink, and you are let be.',
   'Nothing here is afraid of you.': 'Nobody here hisses.',
 };
+Object.assign(exact, shops);
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 for (const k of Object.keys(exact)) if (cap(k) !== k) exact[cap(k)] = cap(exact[k]);
 // (names of places stand in the middle of other lines too)

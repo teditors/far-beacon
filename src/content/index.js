@@ -73,6 +73,7 @@ import conditions from './conditions.js';
 import customs from './customs.js';
 import hidden from './hidden.js';
 import halls from './halls.js';
+import works from './works/index.js';
 import wander from './wander.js';
 import feline from './feline.js';
 
@@ -152,6 +153,7 @@ export const CONTENT = Object.assign(
   customs,
   hidden,
   halls,
+  works,
   wander,
   feline,
 );

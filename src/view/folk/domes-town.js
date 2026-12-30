@@ -75,6 +75,7 @@ const town = {
     // six-sided stones, close together, a few of them left out for something to grow
     const hex = (x, z, r, y, i) => {
       const out = (i * 7919) % 17;
+      if (!out && !lite && !T.open(Math.round((x - at(0)) / ts), Math.round((z - at(0)) / ts))) return; // (not under a building)
       if (!out && !lite) return void K.plain.add(tuft(r * 1.2, 0.16, r * 1.2), leaves(T.B, i), { x, y: 0.12, z }, flat);
       K.plain.add(
         raw(P.cyl(r, r, 0.04, 6)),

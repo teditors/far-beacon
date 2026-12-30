@@ -2,6 +2,44 @@
 
 The brief (`COMMISSION.md`): go inside, and look up. Newest first.
 
+## C17.4 Twenty-four more things to build
+
+**What it is.** Each people builds four more kinds of house because it is that people, each with an inside worth going into and somebody in it doing something.
+
+- **The burghers**: a windmill whose sails and stones turn, with a walk round it; a crane worked by somebody walking uphill in a wheel; a print shop with a hundred sheets drying; a court of twelve doors, twelve benches and twelve cushions.
+- **The daykeepers**: a ball court with steps to sit on; a round house of the sky with the days cut in its wall; a house of steam; a house of one long folded book that goes all the way round the room.
+- **The dome people**: a house of seeds, all drawers, with a cold room beneath; a water house; a house of butterflies; a round kitchen with one place more than there are people.
+- **The Afronauts**: a songhouse; a barber's, with forty heads of hair; a house of home, where it is dark and then the stars of the other place come out; a workshop of loud things, where the building itself is strung.
+- **The people of the curve**: a house of hanging strings over a mirror, and in the mirror stands a cathedral; a glassworks, hot on one side and coloured on the other; a bath with a fish as large as a boat at the bottom; a market under leaning columns, with a long bench of broken plates on its roof.
+- **The finders**: a museum of what nobody knows the use of (one will know most of it); a theatre in an upturned boat; a house that lends, with the shape of each thing painted behind its nail; and twelve bathtubs, no two from the same people.
+
+**What it changes in play.** Nothing but where one can go. A village has one or two, a town two or three, a city four and more, a hamlet perhaps one. Cities have one or two houses fewer for it. A town of two peoples builds some of either's, each whole.
+
+**How.** `content/works/` is written just as `content/halls.js` is, and everything that reads the one reads the other. `rules/works.js` says which a town has, and writes it in the town's record as it is founded. The drawing kit for them is `view/folk/works/kit.js`.
+A pool, a mirror or a way down to a cellar is drawn under the ground by a part called `deep` (`folk/halls/room.js`): it is drawn first, with a hole over it that has a depth but no colour, so that the town's ground does not cover it. `gen.work` puts one kind in every town, to look at it: `python3 tools/look.py`, views `windmill!11` (from the street at eleven) and `windmill@1;4;5;0;0;11`.
+
+**Choices.** The mirror is not a mirror: a true one would draw the room twice. What stands in it is built upside down beneath the floor, which nobody would do who had a choice, and is how it was really done: hung upside down, and looked at in a glass.
+
+**Switch** `works` (new worlds). Old saves keep their towns.
+
+## C17.3 Every people's great building
+
+**What it is.** The other five have the inside that their outside promises, each quite another thing to climb.
+
+- **The daykeepers**: under the pyramid a low hall of twenty painted days, and within it, as the real ones have, an older and smaller temple with its colours still on. One comes out at the top between two bright houses beside a fire that is never let go out.
+- **The burghers**: a town hall of six floors, all of it in order. A scale one could weigh a cow in, a council hall under a ceiling of painted squares, a gallery for the pipers, an attic with last year's giants and the dragon, the clock from behind (the hands go round the wrong way), and the bell.
+- **The dome people**: a wood under glass, as light as out of doors, with the real sky and town round about it. Up a stair round the tallest tree to hanging bridges between the crowns, to the top of the leaves, and out through the glass on to the bubble.
+- **The Afronauts**: they never moved out of the ship. One walks in *under* it, between its legs; the ramp is down. A round hall with a floor lit from below and a ball of mirrors, a ring to look down from, a bridge with all the stars hung in the middle of the room, and the deck between the fins.
+- **The finders**: a heap about a ship's mast, with a stair of old doors. At the bottom everything is sorted, by colour, once round the rainbow. Over that one table goes all the way round. Then a room whose corners are the best corners of four other peoples' houses; an upturned boat; and at the top a nest woven of oars and ladders, the highest place there is to stand.
+
+**What it changes in play.** Nothing but where one can go. Townsfolk use all of it: they weigh and wind the clock, garden, dance, sort, sit down to table together, and look out from the top.
+
+**New for a plan** (`content/halls.js`): `glass` (under a roof one sees the sky through), `under` (beneath it but out of doors), broad stairs, steps, turning things (`folk/halls/turning.js`), and a seat that somebody's task is done in is nobody else's.
+
+**Found on the way.** The upturned boats on finders' houses had been drawn inside out since commission 15, which is why they were black. The people who never fell have no such building: they build in a stone of their own. A second world of the same seed with other people in it was given the first one's rooms; no longer.
+
+**Switch** `storeys`, as below. **Commit** `afe9d58`.
+
 ## C17.2 Wandering
 
 **What it is.** A second way to play, offered beside the first when a world is made ("A journey" or "Wandering"), and in Settings for a world already begun, for good. Nothing harms and nothing hurries: no thirst, cold, wounds, illness, fights, bad ground, no one
@@ -13,7 +51,7 @@ The goal is still in the Notebook.
 
 **How.** `wandering(s)` and `spared(s)` in `core.js`; everything that would do harm asks one of them where it begins, and systems that only harm say `harm: true`. `rules/wander.js`, words in `content/wander.js`. `tests/wander.test.js` sends sixty wanderers about at random.
 
-**Switch** `wander` (rules). State `s.wander`; old saves have none and are journeys.
+**Switch** `wander` (rules). State `s.wander`; old saves have none and are journeys. **Commit** `afe9d58`.
 
 ## C17.1 A thin slice: the cathedral one can climb
 
@@ -31,7 +69,7 @@ and steps alike: from a tile one may step to the next, on whatever floor, if the
 **Choices.** A sheet for each floor, rather than one map with a height in it, because two floors lie over each other. Walls of the inside and outside are drawn apart, with the building's outside put away while one is in it, so neither pays for the other. In a town of two peoples where the old ones left ruins, the hall is the old broken one, as before.
 There is no separate `insides` switch: what is drawn and what is walked on are one plan, and showing one without the other would put people in walls.
 
-**Switch** `storeys` (rules). **Old saves** keep every town and every ground floor tile for tile (fixtures of v0.28).
+**Switch** `storeys` (rules). **Old saves** keep every town and every ground floor tile for tile (fixtures of v0.28). **Commit** `afe9d58`.
 
 # Commission 16
 

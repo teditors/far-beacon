@@ -23,6 +23,7 @@ export default {
       how: '', // for a*b, how the two met: '' a marriage, or conquest, trade, ruins (content/mixing.js)
       cond: '', // what has befallen every one of them, by id (content/conditions.js); 'none' for nothing
       hid: '', // what every one of them hides (content/hidden.js, which gives them away); not offered on the screen
+      work: '', // one kind of building in every town (content/works); not offered on the screen
       palette: '', // their colours, by id
       land: '', // one climate for the whole world
       odd: -1, // the chance of an impossible town; -1 for the usual

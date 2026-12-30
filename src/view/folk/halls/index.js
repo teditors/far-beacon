@@ -10,6 +10,7 @@ import * as curves from './curves.js';
 import * as daykeepers from './daykeepers.js';
 import * as domes from './domes.js';
 import * as finders from './finders.js';
+import { WORKS } from '../works/index.js';
 const HALLS = { afronauts, burghers, curves, daykeepers, domes, finders };
-const hallFor = (id) => HALLS[id] || null;
+const hallFor = (id) => HALLS[id] || WORKS[id] || null; // (works: more kinds of building)
 export { HALLS, hallFor };

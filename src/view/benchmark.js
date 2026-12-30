@@ -132,7 +132,7 @@ const fullInn = (hour) => () => {
 const great = (hour, roof) => () => {
   if (!jump('Towns')) return null;
   const S = V.S,
-    b = R.buildingsOf(S, S.area).find((q) => q.great);
+    b = R.buildingsOf(S, S.area).find((q) => q.great && q.kind === 'elder');
   if (!b) return null;
   S.time = at(hour);
   S.player.x = b.door.ox;

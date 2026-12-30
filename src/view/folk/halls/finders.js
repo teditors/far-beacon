@@ -37,10 +37,11 @@ const windowsOf = (n, half, i0, gap) =>
 function walls(B, o) {
   const { K } = B,
     q = o.half,
-    S = [[[-q, q], [q, q]], [[q, q], [q, -q]], [[q, -q], [-q, -q]], [[-q, -q], [-q, q]]]; // prettier-ignore
+    qz = o.deep || q, // (how far to the front and the back, if it is not square)
+    S = [[[-q, qz], [q, qz]], [[q, qz], [q, -qz]], [[q, -qz], [-q, -qz]], [[-q, -qz], [-q, qz]]]; // prettier-ignore
   S.forEach(([a, b], i) => {
     if (o.inside) [a, b] = [b, a];
-    const list = o.lights[i].map((w) => Object.assign({}, w, { u: q + (o.inside ? -w.c : w.c), y: o.y0 + w.y }));
+    const list = o.lights[i].map((w) => Object.assign({}, w, { u: (i % 2 ? qz : q) + (o.inside ? -w.c : w.c), y: o.y0 + w.y }));
     if (o.gate && i === 0) list.push({ u: q, y: o.y0, w: 1.2, h: 2.3, as: 'round', i: 2 });
     const c = o.inside ? tone(mix(bright(B, i + o.k), '#f4e6c8', 0.68), 0.98) : mix(bright(B, i + o.k), board(B), 0.5),
       put = wallOf(B, K.patch, c, a, b, o.y0, o.y1, list, { t: o.inside ? 0.28 : 0.14, opt: { uv: 2.2 } });
@@ -760,4 +761,4 @@ function nest(B, G) {
   hang(B, 1.9, y + 1.9, 1.9, y + 2.4, bright(B, 2));
   stick(B, K.wood, wood, 0, y + 2.42, 0, 2.1, y + 2.42, 2.1, 0.08);
 }
-export { outside, shaft, within };
+export { hang, outside, shaft, thing, umbrella, walls, within };

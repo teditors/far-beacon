@@ -2323,6 +2323,33 @@ section('Themes: Super Feline Mode', ['themes'], () => {
 
 /* ---------------- writing it out ---------------- */
 
+/* What one can go into and climb (commission 17): each building with its floors, and who is in it */
+const climbs = (list) => {
+  for (const [id, H] of list) {
+    line('**' + H.name + '** (`' + id + '`' + (H.of ? ', ' + H.of : '') + (H.near ? ', by the ' + H.near : '') + '). ' + H.says);
+    line();
+    for (const f of H.floors)
+      line('- ' + (f.y > 0 ? '+' : '') + f.y + ' m: ' + f.name + (f.sky ? ', under the open sky' : f.glass ? ', under glass' : f.under ? ', out of doors' : '') + (f.says && f.says !== H.says ? '. ' + f.says : ''));
+    for (const t of H.tasks || [])
+      line('- ' + t.n + ' at most, ' + t.hours.map((h) => h.join(' to ')).join(' and ') + ': ' + t.word);
+    line();
+  }
+};
+section('Great buildings', ['halls'], () => {
+  line('One to a people, in its towns but not its hamlets, north of the square. Each can be climbed to the top.');
+  line();
+  climbs(Object.entries(C.halls));
+});
+section('Other kinds of building', ['works'], () => {
+  line('What a people builds because it is that people. A village has one or two of its four, a town two or three, a city four and more, a hamlet perhaps one; a town of two peoples has some of either\'s.');
+  line();
+  climbs(Object.entries(C.works));
+});
+section('Wandering', ['wander'], () => {
+  for (const c of Object.values(C.wander.choice)) line('- **' + c.name + '**: ' + c.text);
+  line();
+});
+
 function render() {
   out.length = 0;
   covered.clear();

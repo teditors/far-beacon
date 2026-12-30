@@ -182,7 +182,11 @@ function made(K, st, r, b, more) {
   if (more) more(B);
   const bones = FOLK[st.folk.parts.bones].bones,
     build = () =>
-      b.great ? hallFor(b.great).outside(B, measures(b.floors)) : b.kind === 'elder' ? bones.great(B) : bones.house(B);
+      b.great
+        ? hallFor(b.great).outside(B, Object.assign(measures(b.floors), { turning: (b.turning = []) }))
+        : b.kind === 'elder'
+          ? bones.great(B)
+          : bones.house(B);
   let top;
   if (oddHas(st.folk, 'sinking') && b.kind !== 'elder') {
     // sinking: everything over the ground storey leans, each house its own way

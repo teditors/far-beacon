@@ -721,5 +721,5 @@ function door(B, put, x, y, z, w, h, i) {
   put(K.plain, raw(new THREE.PlaneGeometry(w * 0.7, h * 0.26)), dark, x, y + h * 0.25, z + 0.055, null, flat);
   put(K.plain, P.ball(0.05, 6, 4), '#e0b04a', x + w * (i % 2 ? 0.4 : -0.4), y + h * 0.46, z + 0.08, null, flat);
 }
-export { board, bones, bright, chair, chairs, door, flags, from, relic, rust, skin };
+export { board, boat, bones, bright, chair, chairs, door, flags, from, relic, rust, skin };
 export { town } from './finders-town.js';

@@ -496,7 +496,11 @@ function frame() {
   setOutline(lk, window.innerHeight);
   lightOutdoors(h, day, dusk, !!storm, sight, lk);
   if (R.underRoof(V.S)) dayInside(sun.position, day, !!storm), lightRoom(day);
-  if (V.S && R.areaRec(V.S).kind === 'house') turnAll(R.houseBase(V.S.area), performance.now() / 1000);
+  if (V.S && ['house', 'town'].includes(R.areaRec(V.S).kind)) {
+    const dayHour = R.clock(V.S).hour + R.clock(V.S).min / 60;
+    turnAll('town', performance.now() / 1000, dayHour); // (sails)
+    if (V.S.area !== V.townId) turnAll(R.houseBase(V.S.area), performance.now() / 1000, dayHour);
+  }
   setCel(lk ? lk.ink : null, sun.position);
   // the sun shines the same way from wherever the player is, so its shadows follow them
   aimSun(true);

@@ -29,7 +29,7 @@ const DIRS = [
   [0, -1],
 ];
 const storeysOn = (s) => !(s.off && s.off.storeys);
-const hallOf = (id) => (C.halls && C.halls[id]) || null;
+const hallOf = (id) => (C.halls && C.halls[id]) || (C.works && C.works[id]) || null; // (works.js: more kinds of building, made in just the same way)
 const baseOf = (id) => String(id).split('@')[0];
 const sheetId = (id, n) => (n ? baseOf(id) + '@' + n : baseOf(id));
 
@@ -336,10 +336,13 @@ const hash = (...a) => {
   h = Math.imul(h ^ (h >>> 15), 2246822519);
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 };
-const greatIn = (s, town) => (storeysOn(s) && interiorsOn(s, town) ? buildingsOf(s, town).find((b) => b.great) : null);
+const greatIn = (s, town) => (storeysOn(s) && interiorsOn(s, town) ? buildingsOf(s, town).filter((b) => b.great) : []);
 const taskOf = (s, town, what) => {
-  const b = greatIn(s, town);
-  return b && (hallOf(b.great).tasks || []).find((t) => t.what === what);
+  for (const b of greatIn(s, town)) {
+    const t = (hallOf(b.great).tasks || []).find((q) => q.what === what);
+    if (t) return { t, b };
+  }
+  return null;
 };
 /* Whose turn it is for a task today: so many of those who may, another few each day; no keeper leaves their door for it */
 function turns(s, town, p, d, t) {
@@ -352,22 +355,28 @@ function turns(s, town, p, d, t) {
   return i < Math.min(t.n, t.at.length) ? i : -1;
 }
 const PEOPLE = { of: () => [] }; // (residents.js, which reads this file's floors, says who there is)
-HABITS.push({
+// (first of all: a feast or a custom, asked after it, comes before any task)
+HABITS.unshift({
   plan(s, town, p, d) {
-    const b = greatIn(s, town);
-    if (!b) return null;
+    const all = greatIn(s, town);
+    if (!all.length) return null;
     const out = [];
-    for (const t of hallOf(b.great).tasks || [])
-      if (turns(s, town, p, d, t) >= 0) for (const [a, z] of t.hours) out.push([a + 0.3 * hash(p.seed, d), z, t.what]);
-    return out;
+    for (const b of all)
+      for (const t of hallOf(b.great).tasks || [])
+        if (turns(s, town, p, d, t) >= 0)
+          for (const [a, z] of t.hours) {
+            const from = a + 0.3 * hash(p.seed, d);
+            if (!out.some((o) => from < o[1] && z > o[0])) out.push([from, z, t.what]); // (nobody is in two places)
+          }
+    return out.sort((a, b) => a[0] - b[0]);
   },
   word: (what) => {
-    for (const id in C.halls || {}) for (const t of C.halls[id].tasks || []) if (t.what === what) return t.word;
+    for (const from of [C.halls || {}, C.works || {}])
+      for (const id in from) for (const t of from[id].tasks || []) if (t.what === what) return t.word;
     return null;
   },
   where(s, town, p, what, d) {
-    const t = taskOf(s, town, what),
-      b = t && greatIn(s, town),
+    const { t, b } = taskOf(s, town, what) || {},
       i = t ? turns(s, town, p, d, t) : -1;
     if (i < 0) return null;
     const [n, x, y, turn, pose, h] = t.at[i],

@@ -46,16 +46,18 @@ if (!part || part === 'old') {
 }
 
 /* ---------- the plans of the great buildings ---------- */
-const world = (folk, seed) => R.newGame(seed, {}, { folk });
+const world = (of, seed) => R.newGame(seed, {}, R.C.works[of] ? { folk: R.C.works[of].of, work: of } : { folk: of });
 const greats = [];
-for (const of of Object.keys(R.C.halls))
-  for (let seed = 1, n = 0; seed < 30 && n < 2; seed++) {
+// (and the other kinds of building of content/works, which are made in the same way)
+const only = process.argv[3];
+for (const of of Object.keys(R.C.halls).concat(Object.keys(R.C.works)).filter((id) => !only || id === only || (R.C.works[id] || {}).of === only))
+  for (let seed = 1, n = R.C.halls[of] ? 0 : 1; seed < 30 && n < 2; seed++) {
     const s = world(of, seed);
     for (const t of R.allTowns(s)) {
       const id = t.id || 'town',
         rec = s.areas[id];
       if (n >= 2 || !rec || rec.kind !== 'town' || !R.mapOf(s, id)) continue;
-      const b = R.buildingsOf(s, id).find((x) => x.great);
+      const b = R.buildingsOf(s, id).find((x) => x.great === of);
       if (b) greats.push({ of, seed, s, id, b, floors: R.floorsOf(s, id, b) }), n++;
     }
   }
@@ -66,10 +68,10 @@ if (!part || part === 'halls')
     const r = R.floorsReached(floors);
     seen[of] = r.seen;
     if (r.lost.length) fail(of, 'has', r.lost.length, 'tiles nobody can get to:', JSON.stringify(r.lost.slice(0, 5)));
-    if (!Object.values(floors).some((L) => L.sky)) fail(of, 'has no roof to stand on');
+    if (R.C.halls[of] && !Object.values(floors).some((L) => L.sky)) fail(of, 'has no roof to stand on');
     // the way to the door is open, and the square lies before it
     const T = R.mapOf(s, id).terrain;
-    for (const dy of [0, 1, 2]) if (T[(b.door.oy + dy) * W + b.door.ox] === WALL) fail(of, 'has something before its door');
+    for (const dy of R.C.halls[of] ? [0, 1, 2] : [0, 1]) if (T[(b.door.oy + dy) * W + b.door.ox] === WALL) fail(of, 'has something before its door');
   }
 
 /* ---------- walking there: a real traveller, at random, with the rules ---------- */
@@ -129,7 +131,7 @@ if (!part || part === 'walk')
     s.player.stamina = 100;
     R.move(s, 0, 1);
     if (s.area !== id) fail(of, 'does not let go:', s.area);
-    if (been.size < 2) fail(of, 'was never climbed in', steps, 'steps');
+    if (been.size < Math.min(2, Object.keys(floors).length)) fail(of, 'was never climbed in', steps, 'steps');
   }
 
 /* ---------- the people who never fell ---------- */

@@ -312,7 +312,7 @@ HABIT = "const l = Rules.peopleIn(S, S.area).filter((e) => ['sweep', 'feast', 'g
 # a building of the town, from inside
 HOUSEIN = "{ const b = Rules.buildingsOf(S, S.area).find((x) => %s); if (!b) return false; S.player.x = b.door.ox; S.player.y = b.door.oy; Rules.move(S, b.door.x - b.door.ox, b.door.y - b.door.oy); g.refresh(); g.buildStatic(); g.refresh(); " + ROOMCAM.replace('ROOM', '-1') + '}'
 # in the great building: stand(floor, x, y of its plan (content/halls.js), which way: 0 toward the door, how far up)
-GREATIN = """{ const E = Rules.buildingsOf(S, S.area).find((b) => b.great); if (!E) return false; S.player.x = E.door.ox; S.player.y = E.door.oy; g.refresh();
+GREATIN = """{ const E = Rules.buildingsOf(S, S.area).find((b) => b.great && ('WORK' ? b.great === 'WORK' : b.kind === 'elder')); if (!E) return false; S.player.x = E.door.ox; S.player.y = E.door.oy; g.refresh();
     Rules.move(S, E.door.x - E.door.ox, E.door.y - E.door.oy); g.refresh();
     const stand = (n, x, y, way, up) => { S.player.x = Math.floor(x + 0.5) + 6; S.player.y = Math.floor(y + 0.5) + 6; if (n) Rules.climb(S, n); g.refresh(); const T = 35 / 27;
       g.P.x = (x + 6.5 - 18) * T; g.P.z = (y + 6.5 - 18) * T; g.P.yaw = way + Math.PI; g.P.pitch = up; };
@@ -388,14 +388,17 @@ async def folk():
                 await pg.evaluate("(q) => { const g = window.__g; g.autoQuality(false); g.setQuality(q); }", QUAL)
                 for j, v in enumerate(views):
                     # (@floor;x;y;way;up;hour: anywhere in the great building, way in half turns: 0 toward the door, 1 away from it)
-                    if v[0] == '@': q = [float(a) for a in v[1:].split(';')]; hour, js = q[5], GREATIN % ('stand(%d, %g, %g, Math.PI * %g, %g)' % tuple(q[:5]))
+                    # (windmill@floor;...: the same in one of the other kinds of building, content/works; windmill!hour: that building from the street)
+                    work = v.split('@')[0].split('!')[0] if '@' in v or '!' in v else ''
+                    if '@' in v: q = [float(a) for a in v.split('@')[1].split(';')]; hour, js = q[5], GREATIN.replace('WORK', work) % ('stand(%d, %g, %g, Math.PI * %g, %g)' % tuple(q[:5]))
+                    elif '!' in v: hour, js = float(v.split('!')[1] or 11), "front(Rules.buildingsOf(S, 'town').find((b) => b.great === '%s'), 19, 0.45, 0.16);" % work
                     else: hour, js = FOLK_VIEWS[v]
                     ok = await pg.evaluate("""async ([seed, set, js]) => { const g = window.__g, wait = (ms) => new Promise((r) => setTimeout(r, ms));
                       g.newWorld(seed, set); document.querySelectorAll('#modal-close').forEach((b) => b.click()); const S = g.S; Rules.setTheme(S, FELINE ? 'feline' : null); g.refresh(); for (const c of document.querySelectorAll('#catsplash')) c.remove();
                       S.weather.storm = false; S.weather.changeAt = 1e9; Rules.setGodMode(S, true); S.creatures.forEach((c) => (c.cool = 999));
                       const r = await (new Function('g', 'S', 'wait', 'return (async () => {' + js + '})()'))(g, S, wait); document.getElementById('modal').hidden = true;
                       for (const e of document.body.children) if (!e.querySelector('canvas') && e.tagName !== 'CANVAS') e.style.cssText = 'visibility:hidden;opacity:0'; return r !== false; }""".replace('FELINE', 'true' if os.environ.get('FELINE') else 'false'),
-                      [seed, dict({'folk': row[0].split('=')[0], 'how': (row[0] + '=').split('=')[1], 'land': row[1].strip('!'), 'palette': row[2]}, **dict({'odd': 1} if '!' in row[1] else {}, **({'cond': os.environ['COND']} if os.environ.get('COND') else {}))), IN_TOWN % (hour, js)])
+                      [seed, dict({'folk': row[0].split('=')[0], 'how': (row[0] + '=').split('=')[1], 'land': row[1].strip('!'), 'palette': row[2], 'work': work}, **dict({'odd': 1} if '!' in row[1] else {}, **({'cond': os.environ['COND']} if os.environ.get('COND') else {}))), IN_TOWN % (hour, js)])
                     if not ok: print('  skipped', row, v); continue
                     im = Image.open(io.BytesIO(await pg.screenshot(type='png'))).convert('RGB')
                     if os.environ.get('LABELS', '1') == '1' and not j: ImageDraw.Draw(im).text((6, 5), ' '.join(row), fill=(255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0))
