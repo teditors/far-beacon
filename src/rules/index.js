@@ -205,7 +205,7 @@ import { bestMarket, buyGood, market, sellGood, sellMat, townMakes } from './tra
 import { jumpMap, jumpTo, places, rescue, setGodMode } from './godmode.js';
 import { genOf, parseSet, settings } from './worldset.js';
 import { takeThing, thingKind, thingsIn, thingsInReach, thingsLeft } from './things.js'; // commission 7
-import { HOUSE_SCALE, buildingsOf, doorAt, houseLayout, houseOf, interiorsOn } from './houses.js';
+import { HOUSE_SCALE, buildingsOf, doorAt, houseLayout, houseOf, interiorsOn, outOfWalls, strayed } from './houses.js';
 import './theft.js';
 import { secretOf } from './secrets.js';
 import { steadAll } from './steads.js'; // last: hamlets become towns once every other town has its place
@@ -429,6 +429,8 @@ const api = {
   HOUSE_SCALE,
   buildingsOf,
   doorAt,
+  strayed,
+  outOfWalls,
   houseLayout,
   houseOf,
   interiorsOn,

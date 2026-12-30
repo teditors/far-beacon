@@ -12,6 +12,50 @@ const findSeed = (fn, from = 1) => {
   return null;
 };
 
+// ---------- god mode walks out of a house through any of its walls, and is in the street there (C15.12: Andrew met the end of the
+// house's own little map as a wall no one could see); and nobody is left inside a wall when it is put off ----------
+{
+  let walls = 0;
+  for (const seed of [27042, 11, 12]) {
+    const s = R.newGame(seed);
+    R.setGodMode(s, true);
+    for (const b of R.buildingsOf(s, 'town'))
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        // prettier-ignore
+        R.jumpTo(s, 'town:town');
+        s.player.x = b.door.ox;
+        s.player.y = b.door.oy;
+        R.move(s, b.door.x - b.door.ox, b.door.y - b.door.oy);
+        need(s.area === b.id, seed + ': did not get into ' + b.id);
+        for (let i = 0; i < 30 && s.area === b.id; i++) need(R.move(s, dx, dy), seed + ': stopped by nothing in ' + b.id);
+        const p = s.player,
+          off = Math.max(b.x0 - p.x, p.x - b.x1, b.y0 - p.y, p.y - b.y1);
+        need(s.area === 'town' && off === 1, seed + ': came out of a wall of ' + b.id + ' at ' + [s.area, p.x, p.y]);
+        walls++;
+      }
+    // a save from before, far outside the walls and still "in" the house: any step, or none, brings the traveller out
+    const b = R.buildingsOf(s, 'town')[0];
+    s.player.x = b.door.ox;
+    s.player.y = b.door.oy;
+    R.move(s, b.door.x - b.door.ox, b.door.y - b.door.oy);
+    s.player.x = s.player.y = 0;
+    const old = R.deserialize(R.serialize(s)).state;
+    need(R.strayed(old) && R.move(old, 0, 0) && old.area === 'town' && !R.strayed(old), seed + ': an old save stays shut out');
+    // mortal again inside a wall
+    R.jumpTo(s, 'town:town');
+    s.player.x = b.x0 + 1;
+    s.player.y = b.y0 + 1;
+    R.setGodMode(s, false);
+    need(R.passable(s, s.player.x, s.player.y), seed + ': left inside a wall when god mode went off');
+  }
+  need(walls > 60, 'only ' + walls + ' walls walked out through');
+}
+
 // Pieces merged for good have no switch: one an old save (or a caller) had turned off is on again; the only
 // switch left is Super Feline Mode's.
 {
@@ -1401,7 +1445,7 @@ async function lookChecks() {
         c.id + ' does not say once what it thinks of the ' + l + ' land',
       );
   }
-  
+
   // (a town whose region has no room moves to the next one, where it may not be strange any more: then other people live in it)
   const strangeIn = (seed, set) => {
     const s = R.newGame(seed, null, set);
@@ -1478,7 +1522,8 @@ async function lookChecks() {
     const off = R.newGame(52000 + i, { townplan: true });
     need(!off.world.plans && Object.values(off.areas).every((a) => !a.plan), 'town plans: laid out with the piece off');
   }
-  for (const k of ['cross', ...Object.keys(P.seen)]) need(plans[k] > 5, 'town plans: ' + (plans[k] || 0) + ' towns laid out as ' + k);
+  for (const k of ['cross', ...Object.keys(P.seen)])
+    need(plans[k] > 5, 'town plans: ' + (plans[k] || 0) + ' towns laid out as ' + k);
 }
 async function scoreChecks() {
   // the beat the Afronauts' lamps swell to (commission 14): the music's own tempo, and never a flash
@@ -1806,7 +1851,8 @@ async function commonsChecks() {
         need(PARTS[id], 'impossible towns: ' + who + ' wants "' + id + '", which nobody has made');
         need(oddHas({ odd: c.odd[l] }, id), 'impossible towns: ' + who + ' cannot tell that it has ' + id);
         if (ask) need(ask[1][o[ask[0]]], 'impossible towns: ' + who + ': no ' + id + ' of ' + o[ask[0]]);
-        if (PARTS[id] && PARTS[id].canals) need(c.id === 'daykeepers', 'impossible towns: ' + who + ' has no canals for its ' + id);
+        if (PARTS[id] && PARTS[id].canals)
+          need(c.id === 'daykeepers', 'impossible towns: ' + who + ' has no canals for its ' + id);
       }
     }
   }

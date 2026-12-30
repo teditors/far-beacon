@@ -486,7 +486,7 @@ function enterTown(s, ox, oy, at) {
     id = townId(t);
   let p = townEntry(s, s.player.x, s.player.y, ox, oy, t);
   if (at && (at.x === p.x || at.y === p.y) && at.x >= 0 && at.y >= 0 && at.x < W && at.y < H) p = { x: at.x, y: at.y };
-  if (mapOf(s, id).terrain[idx(p.x, p.y)] === WALL) {
+  if (mapOf(s, id).terrain[idx(p.x, p.y)] === WALL && !s.godMode) {
     say(s, 'The wall of ' + t.name + '. ' + (t.walled ? 'Its gates are where the streets meet the wall.' : ''));
     return false;
   }

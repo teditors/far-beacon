@@ -10,7 +10,7 @@
    layout and its things are made from the seed when wanted (layoutOf), and a house is forgotten when you leave it,
    unless you put something down there. What a room holds follows from the building, its trade, the town's culture,
    size and climate, the year, and its wealth; now and then a house stands empty, its things old and free to take. */
-import { C, W, H, WALL, FLOOR, byId, idx, say, stream } from './core.js';
+import { C, W, H, WALL, FLOOR, VOID, byId, idx, say, stream } from './core.js';
 import { GENERATORS, enterArea, leaveArea, mapOf, townById, areaRec } from './areas.js';
 import { MOVES, NOTES, PLACES } from './hooks.js';
 import { THING_MAKERS, mergeSpec, thingKind } from './things.js';
@@ -434,12 +434,47 @@ MOVES.push((s, nx, ny) => {
   const rec = areaRec(s);
   if (rec.kind === 'house') {
     if (idx(nx, ny) === layoutOf(s, rec).exit) return leaveHouse(s);
+    if (outOfHouse(s, nx, ny)) return comeOut(s, nx, ny);
     return undefined;
   }
   if (rec.kind !== 'town' || nx < 0 || ny < 0 || nx >= W || ny >= H) return undefined;
   const b = buildingAtDoor(s, nx, ny);
   return b ? enterHouse(s, b) : undefined;
 });
+/* Out through a wall (god mode): the house's own map ends a few steps from it, so past its walls the traveller is in the
+   town again, on the town's tile at that very place. */
+function outOfHouse(s, x, y) {
+  const rec = areaRec(s);
+  return rec.kind === 'house' && !(layoutOf(s, rec).cells[idx(x, y)] >= 0);
+}
+function comeOut(s, x, y) {
+  const L = layoutOf(s, areaRec(s));
+  leaveHouse(s);
+  s.player.x = L.ox + Math.floor(x / HS);
+  s.player.y = L.oy + Math.floor(y / HS);
+  s.lastGround = s.terrain[idx(s.player.x, s.player.y)];
+  return true;
+}
+// Standing where the walls of the house are behind them: the next step, or none at all (move by 0, 0), brings them out.
+const strayed = (s) => outOfHouse(s, s.player.x, s.player.y);
+/* Made mortal again inside a wall, where no step can be taken: onto the nearest tile one can stand on. */
+function outOfWalls(s) {
+  if (strayed(s)) comeOut(s, s.player.x, s.player.y);
+  const { x, y } = s.player,
+    solid = (i, j) => s.terrain[idx(i, j)] === WALL;
+  if (s.godMode || !solid(x, y)) return false;
+  let best = null;
+  for (let j = 0; j < H; j++)
+    for (let i = 0; i < W; i++) {
+      const d = Math.hypot(i - x, j - y);
+      if (!solid(i, j) && s.terrain[idx(i, j)] !== VOID && (!best || d < best.d)) best = { d, i, j };
+    }
+  if (!best) return false;
+  s.player.x = best.i;
+  s.player.y = best.j;
+  s.lastGround = s.terrain[idx(best.i, best.j)];
+  return true;
+}
 // Is (x, y) a way in or out that the view should let the traveller walk into (a door is a wall to everything else)?
 function doorAt(s, x, y) {
   const rec = areaRec(s);
@@ -485,4 +520,4 @@ PLACES.push((s, out) => {
   }
 });
 
-export { buildingsOf, doorAt, houseOf, houseLayout, layoutOf, HS as HOUSE_SCALE, interiorsOn };
+export { buildingsOf, doorAt, strayed, outOfWalls, houseOf, houseLayout, layoutOf, HS as HOUSE_SCALE, interiorsOn };

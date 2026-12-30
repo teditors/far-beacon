@@ -55,6 +55,18 @@ are alike when no pool is in sight. A wood's floor is dark brown nearly everywhe
 
 The pieces, newest first.
 
+## C15.12 Out of a house through its wall, and you are in the street
+
+**Andrew's report**: "Exploring a town on God mode, I hit a point where I was unable to go forward, like there was an invisible wall" (seed 27042, Pelbuling, with a picture; the panel says "Wall", and offers the stablehand's mule out in the street).
+
+**What it was.** In god mode one can walk through the wall of a house as well as through its door. Only the door put the traveller back in the town. Through a wall they were still "in the stable" as the rules saw it, on the stable's own small map, which
+ends two or three steps from its walls: there they stopped, with nothing to be seen. Made again here to the very picture. It is as old as houses one can walk into (commission 7), and only god mode could meet it.
+
+**What was done.** Past the walls of a house the traveller is in the town, on the town's tile at that place, and the view goes on without a jump. A save made while stuck comes free at the next step. Two of the same family: putting god mode off
+while inside a wall set nobody free (now: onto the nearest floor), and a town's outer wall let a god out but not in. The test walks out through all four walls of every house of three towns.
+
+---
+
 ## C15.11 Weighed, and mended
 
 **Weighed against v0.26** with `tools/bench.py`, both twice, turn about, drawn in software (milliseconds a frame):

@@ -22,6 +22,7 @@ import { SOURCES } from './stats.js';
 import { SYSTEMS } from './systems.js';
 import { C, byId } from './core.js';
 import { enterTown } from './quest.js';
+import { outOfWalls } from './houses.js';
 
 const GOD_MODS = [
   { stat: 'quiet', op: 'add', value: 1 },
@@ -56,6 +57,7 @@ function setGodMode(s, on) {
   if (on) s.cheated = true;
   if (s.combat && on) s.combat = null; // unseen, the fight simply ends
   if (on) s.moment = null;
+  else if (s.player) outOfWalls(s);
   say(
     s,
     on ? 'God mode: nothing can see you, hurt you or stop you.' : 'God mode is off. You are mortal again.',

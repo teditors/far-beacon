@@ -266,6 +266,7 @@ function tick(dt, now) {
       standable = R.passable(V.S, tx0, tz0) || R.doorAt(V.S, tx0, tz0),
       far = Math.abs(tx0 - V.S.player.x) > 1 || Math.abs(tz0 - V.S.player.y) > 1;
     if (!standable || far) {
+      if (!standable) R.outOfWalls(V.S); // (the rules have you in a wall too: god mode was put off in one)
       console.warn('unwedged: view at tile', tx0, tz0, 'rules at', V.S.player.x, V.S.player.y, 'in', V.S.area);
       P.x = tileX(V.S.player.x);
       P.z = tileX(V.S.player.y);
@@ -299,7 +300,7 @@ function tick(dt, now) {
       const t = townTile(x, z);
       return !!(t && tm && tm.terrain[t.y * R.W + t.x] === R.WALL);
     };
-  if (tm && wall(nx, nz)) {
+  if (tm && !V.S.godMode && wall(nx, nz)) {
     if (!wall(nx, P.z)) nz = P.z;
     else if (!wall(P.x, nz)) nx = P.x;
     else return;
@@ -314,7 +315,7 @@ function tick(dt, now) {
   enterAt = townTile(nx, nz);
   const tx = tileOf(nx),
     tz = tileOf(nz);
-  if (tx !== V.S.player.x || tz !== V.S.player.y) {
+  if (tx !== V.S.player.x || tz !== V.S.player.y || R.strayed(V.S)) {
     if (now < V.blockedUntil) return;
     const before = V.S.log.length,
       wasArea = V.S.area,
