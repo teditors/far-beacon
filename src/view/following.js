@@ -14,6 +14,7 @@ import { homesAt } from './homestead.js';
 import { nearSpots } from './neighbours.js';
 import { cartParts } from './homeyard.js';
 import { figure } from './residents.js';
+import { graveMesh } from './folk/customs.js';
 import { feline } from './themeflag.js';
 import { Q } from './quality.js';
 
@@ -223,14 +224,18 @@ function drawStones(group) {
     if (q.area !== S.area || !V.base) continue;
     const x = ((q.i % R.W) + 0.5) * TS - HALF + 4,
       z = (Math.floor(q.i / R.W) + 0.5) * TS - HALF - 5,
-      m = keep('cairn', (k) => {
-        for (let i = 0; i < 17; i++) {
-          const a = i * 2.4,
-            r = i < 11 ? 0.55 + (i % 3) * 0.16 : 0.24;
-          k.add(S3.blob(0.3), i % 2 ? '#8e8a82' : '#a09a8e', { x: Math.cos(a) * r, y: i < 11 ? 0.1 : 0.42, z: Math.sin(a) * r * 1.7, sx: 1.1, sy: 0.75, sz: 1, ry: i }); // prettier-ignore
-        }
-        k.add(S3.box(0.5, 1.5, 0.16), '#7e7a72', { y: 0.6, z: -1.25, rx: -0.06 });
-      });
+      // (commission 16) once their own people know, it is a grave as they make them
+      own = q.told && graveMesh(q.town, 0),
+      m =
+        own ||
+        keep('cairn', (k) => {
+          for (let i = 0; i < 17; i++) {
+            const a = i * 2.4,
+              r = i < 11 ? 0.55 + (i % 3) * 0.16 : 0.24;
+            k.add(S3.blob(0.3), i % 2 ? '#8e8a82' : '#a09a8e', { x: Math.cos(a) * r, y: i < 11 ? 0.1 : 0.42, z: Math.sin(a) * r * 1.7, sx: 1.1, sy: 0.75, sz: 1, ry: i }); // prettier-ignore
+          }
+          k.add(S3.box(0.5, 1.5, 0.16), '#7e7a72', { y: 0.6, z: -1.25, rx: -0.06 });
+        });
     m.position.set(x - FR.x, V.base.height(x, z) - FR.y, z - FR.z);
     group.add(m);
   }

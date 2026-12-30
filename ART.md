@@ -67,6 +67,10 @@ Layers, in order (each names only what it changes, and pulls by `k`):
 | weather | every storm grey, then rain, snow, dust, hail, ash or star-fall |
 | hour | dusk gold with a rose horizon and violet zenith; night deep blue |
 
+**What people make has palettes of its own** (commissions 14 and 16): nine for towns (`content/folk.js`, `content/palettes.js`), each with a rule that can be worked out by walking about: the colours of the
+ground hereabouts, everything dyed with one plant, two that never touch, deeper toward the square. The same few colours come back on roofs, doors, cloth and lanterns, so that a town looks painted by one hand;
+what has happened to a town bends them all at once.
+
 **Making a palette.** Pick the mood in two words. Choose the horizon first (it is also the fog: everything far turns
 to it), then a zenith of the same family but deeper (avoid a blue zenith over a yellow horizon without a pale band:
 the sky shader adds one), a sun warmer than the horizon, and a shade cooler than it (a complementary nudge: gold light,
@@ -99,6 +103,24 @@ land in it.
 - **Two peoples in one town is a story, not a blend.** It shows how they met: two kinds of house side by side, a smooth new wall round old houses, shutters and
   signs of another make, or people living in what somebody else left.
 - **Every people is a little too fond of one thing**, and that is where the joke is: in what they do, never in how they are drawn.
+- **What has happened to a town shows from the gate** (commission 16): one or two large signs (a tail fin over the roofs, a hall gilded to half its height, one street swept), and small ones for whoever walks
+  in. It bends the colours and what stands about, and leaves the bones alone: one still knows whose town it is. No town is a joke at the cost of those who live there.
+- **A chair says whose room it is.** Each people makes a chair in its own way: turned legs and a heart cut in the back; laid in courses like their stairs; a white shell on one foot; a thin white
+  frame with something growing under it; grown rather than joined; a ladder, a barrel and a door. Table, bed, chest and lamp follow the chair. (`view/folk/furniture.js`)
+
+## People and animals up close
+
+- **A face is read in the order brows, mouth, eyes.** Bones differ first (how broad, how long, the nose, the chin), then skin and hair, then clothes. Nobody may look like anybody who lives or has lived.
+- **Nobody stands still, and nobody stands like the next one.** Weight on one leg, a shift, a look. A movement has a beginning and an end: what is lifted has weight, and the foot that stands does not slide.
+- **People doing something look at it, and at each other**; you are looked at when you come near, and then they go on.
+- **An animal's mood is in its ears and its tail**, before its teeth: pricked and forward, noticed; flat with the tail up, a warning; flat with the tail under, fear; pricked with the tail going, curious.
+- **A coat is a few strokes** of its own colour made darker, laid the way it grows. Never a fringe, never a texture.
+- **Far off, fewer triangles and the same outline.** A crowd is one movement for each thing people do, started at different moments.
+
+## What flies about
+
+- Breath, steam, dust, sparks, drops: **drawn shapes with an edge and two tones** (`view/motes.js`). They grow, tear and are gone, and never fade like a blur. Few of them, always from a cause one can see.
+- Nothing flashes more than three times a second. Under reduced motion nothing flies.
 
 ## The land
 

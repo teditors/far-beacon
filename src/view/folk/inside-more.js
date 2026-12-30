@@ -1,6 +1,7 @@
 /* The rooms of the three peoples of commission 15: entries for INSIDE (inside.js says what each part is). */
 import * as THREE from 'three';
 import { P, raw } from '../kit.js';
+import { Q, lookOn } from '../quality.js';
 import { mix, tone } from './colour.js';
 import { grid, sculpt, tube } from '../shape.js';
 
@@ -237,6 +238,23 @@ const ROOMS = {
           }
       },
       below(k, w, d, cx, cz) {
+        // (commission 16) no two boards of their floor were the same thing before
+        if (!Q.lite && lookOn('furnish')) {
+          let x = -w / 2 + 0.04,
+            i = Math.round(w * 7 + d * 5);
+          while (x < w / 2 - 0.1) {
+            const q = Math.min(w / 2 - x - 0.02, 0.17 + ((i * 7) % 5) * 0.05);
+            let z = -d / 2 + 0.04;
+            while (z < d / 2 - 0.1) {
+              const l = Math.min(d / 2 - z - 0.02, 0.9 + ((i * 11) % 7) * 0.28),
+                c = (i * 13) % 4 ? tone(wood, 0.84 + ((i * 3) % 6) * 0.06) : mix(cloth(i), wood, 0.62);
+              k.wood.add(raw(new THREE.PlaneGeometry(q - 0.012, l - 0.012)).rotateX(-Math.PI / 2), c, { x: cx + x + q / 2, y: 0.0912, z: cz + z + l / 2 }, { uv: 0.8, edge: 0, ink: 0 }); // prettier-ignore
+              z += l;
+              i++;
+            }
+            x += q;
+          }
+        }
         // three rugs, each lying a little over the last
         const a = Math.min(3.2, w * 0.7),
           b = Math.min(2.4, d * 0.6);

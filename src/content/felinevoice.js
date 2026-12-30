@@ -583,6 +583,14 @@ export default {
       'Each litter has a few breeds in it, and each builds its colonies its own way: you will soon know whose colony it is from its ears, long before you reach it. In some colonies two breeds share the boxes: it shows, and everybody has an opinion about whose sofa it was. Each has its own outfits (undignified), its own rooms, and one thing it cares for more than is quite reasonable, which is the correct amount. Ask them about their ways, and when they are at it, wander in and sit down in the middle. What you know of them is in your Notebook, under your paw.',
     ],
     [
+      'Now and then something has happened to a town.*',
+      'Now and then something has happened to a colony, and you can smell it from the road: it fell off something high, or it is far from its own sofa, or it has come into fish, or there is almost nobody left to sit on. The boss cat will tell you about it, and may have something to ask. Not everything that has happened to a colony is told so readily. If something in one does not add up, stare at it. Go away. Come back and stare at it at another hour.',
+    ],
+    [
+      'Every town has its market day, and its feasts.*',
+      'Every colony has its day of dangling things for sale, and two big dinners of its own, turn about; cats on the road will tell you where the next one is. There is a contest anyone may enter (you will say you did not want to win), and zoomies after dark. Cats who can stand you may ask you to dinner. They say goodbye to their own as well, each breed in its own way, and nobody minds if you sit with them.',
+    ],
+    [
       'The ground matters\\..*',
       'The carpet matters. Each patch has its own cat trees, dripping taps and odd ground: some hide you, some give kibble or catnip, some are quick and some are wet (unacceptable). The line under the meters says what is under your paws.',
     ],

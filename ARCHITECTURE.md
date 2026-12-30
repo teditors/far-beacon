@@ -248,6 +248,18 @@ chance. The rules only say which theme a world wears and turn text into it; the 
   there and what is really cut round it, from a stream of its own; `USE[kind]` is what happens when you talk of it, through
   `TALK_MORE`. Kept: `s.ties[id]`, a few flags each. `MORE_LINES` (script.js) adds a line to a stone that already stands,
   worked out when it is looked at, because a town is made after the marks of its country.
+- **What flies about** (`view/motes.js`): breath, steam, dust, sparks, drops, rings, specks in the sun: one instanced mesh, a ring of places. `send(kind, x, y, z, vx, vy, vz, { life, size, c })` puts one in the air;
+  `steams(mesh, y)` makes a thing steam while it is in the scene. `view/underfoot.js` says what is walked on, for this and for the sound of a step: a new people adds its paving and its floor to `PAVED`.
+- **An animal's coat and mien** (`view/actors.js`): `COAT` says fur, feather or scale for each kind of model. A part added to a model with `bend: { pivot, w: () => -1 }` is an ear; `ears` and `lift` in a stance (beasts.js) move ears and tail.
+- **The ground of a town** (`rules/townplan.js`, `rules/ground.js`, content `townPlans.ground`, drawn by `view/folk/common.js`): a town's map always fills the same block of land, but the town takes up only as much of it as its size asks
+  for. `rec.ground` is half its width in tiles and `groundOf(rec)` gives its first and last tile; everything that used to mean the edge of the map (the wall, the paving, the lamps) asks that. Outside it lies the common, with
+  things to walk round (`commonOf`, through `STANDS`) and a herd (`herdOf` in crowds.js). A town without a `ground` (older worlds) fills its map.
+- **How they live** (`rules/customs.js`, content `content/customs.js`, drawn by `view/folk/customs.js`): nothing about a feast is kept but what you did there. `feastDay(s, t, day)` and `burialNow(s, area)` are rolled from the
+  town and the day, and put their people into the square through `CROWDS`, like a market. The section `custom` of the actions (`customInfo`, `customUse`) is everything one can do: contest, table, procession, music, standing at a grave.
+  The dancers follow the tune: `sound.js` tells `folk/beat.js` when each bar begins.
+- **Crowds** (`rules/crowds.js`, content `content/crowds.js`, drawn by `view/crowd.js`): strangers who are not kept anywhere. `crowdIn(s, area)` gives where they stand, sit and sell, from
+  the seed and the day; a kind of gathering is a function in `CROWDS` (market, inn). `animalsIn(s, town)` does the same for hens, cats, dogs and goats. The view draws all strangers as a few instanced bodies whose colours and
+  movements are made in the shader (`crowd()` in `view/actors.js`); what they do is one of `DOES` in `view/crowd.js`. A resident who meets a crowd steps round it (`STANDERS` in `view/life.js`).
 - **People at home** (`rules/residents.js`, content `content/residents.js`, drawn by `view/residents.js`): `peopleOf(s,
   town)` is who lives there, `whereIs(s, person, time)` where they are and in what pose. Both are functions of the seed
   and the time: nothing runs while you are away. `peopleIn(s, area)` is what the view draws. `doorNow` and `knock` are
@@ -412,6 +424,8 @@ the race, so it can be asked of any save.
   `commons.js`: the well, the arch over a gate, and what the land lays on them and against the wall.
   `oddparts.js`: what an impossible town can be made of (`PARTS`); its story in the content lists the parts, `odd.js` puts them in the streets, and whoever builds the thing itself asks `oddHas(folk, id)` (`oddlook.js`); `skate.js`: the gardeners on the ice.
 - `cats.js`: Super Feline Mode's ears (`crown`) and roof cats (`perch`); the bones say where, and it does nothing otherwise.
+- `furniture.js`: their furniture, `OWN[skin][kind](T, F)` with the tools of `view/furniture.js`, on y = 0 and facing z; `RUG` and `LAMP`. `ownOf` in `inside.js` says whose a house's is, `things.js` asks for it, and a kind they do
+  not have falls back to the plain model. How a room is arranged beyond its walls is `rules/cosy.js`. **Things in a house stand on `BOARDS`** (`view/rooms.js`), 9 cm over the house's own frame.
 - `inside.js`: rooms, for `view/rooms.js`: `INSIDE[skin]` gives walls, floor, windows, doorways; `dyeOf` the colour of the cloth in them. `wear.js`: clothes, hats, hair.
 - One people's files: `<id>.js` (bones and skin of the houses), `<id>-town.js` (the streets, the square, the things standing about, the wall and gate), `wear-<id>.js` (clothes and hair; the
   first two are in `wear.js`). Shared shapes: `cut.js`, `gable.js`, `flight.js` (stairs), `glyph.js` (the twenty day signs), `stick.js`, `street.js`. What moves or changes with the day is made apart from
@@ -456,15 +470,41 @@ you see from a mile away?* If that needs an "and", think again.
 4. **The street** (`src/view/folk/<id>-town.js`, `town`): `paving`, `square`, `things`, `wall`, `gate`; and in `commons.js` a `WELL` and an `ARCH`; and how they lay out a town in `src/content/townplans.js`. Keep clear of doors and of the middle of the streets: `T.free(x, y)` knows.
 5. **The clothes** (`src/view/folk/wear-<id>.js`): `dress` rolls who wears what, `on` builds it; hats and hair of their own go in `HATS_OF` and `HAIR_OF` in `wear.js`. Men, women, old, young, and the keepers of
    doors. Cats wear them too: what goes on the head goes through `warped(perched, ...)`.
-6. **The rooms** (`src/view/folk/inside.js` and `inside-more.js`, an entry in `INSIDE`): walls, floor, windows, doorways.
+6. **The rooms** (`src/view/folk/inside.js` and `inside-more.js`, an entry in `INSIDE`): walls, floor, windows, doorways. Their furniture goes in `folk/furniture.js`; what is left out is the plain one.
 7. **The impossible town** (`odd` in the content: `parts`, `seen`, `says`; the parts are in `src/view/folk/oddparts.js`, and a new one is only needed if none there will do): what they did about it. *Whoever adds a culture adds its impossible lands*; a test checks.
 8. **The habit** needs a pose in `POSES` (`actors.js`) if it is a new one, named in the habit's `pose`.
-9. **Which worlds have it**: give it a `since` one higher than the last, and let the sketcher in `rules/folk.js` write that number into new worlds (`world.folk`). A world keeps the roll
+9. **How they live** (`src/content/customs.js`, an entry in `of`; the comment at its top says what each field is): three dishes (`DISH`), a tune (`folk:<id>` in `music.js`, on a voice nobody else has), a way of dancing (`STEPS` in
+   `crowd.js`), two feasts with a contest (`CONTEST`) and something to carry (`FLOAT`), and how they bury their dead (`GRAVE`); those shapes are in `src/view/folk/customs.js`. Their children with other peoples follow by themselves. `node tests/feasts.test.js` says
+   what is missing.
+10. **Which worlds have it**: give it a `since` one higher than the last, and let the sketcher in `rules/folk.js` write that number into new worlds (`world.folk`). A world keeps the roll
    it was made with, so nobody's towns change hands in an old save (`tests/fixtures/three-peoples.json` checks).
-10. **Sign it in**: `FOLK` in `frame.js`, `WEAR` in `wear.js`, and, if its children with another people are to be mixed, a pair in `mixes`. In Super Feline Mode their `talk` is said by cats: `src/content/felinefolk.js`.
+11. **Sign it in**: `FOLK` in `frame.js`, `WEAR` in `wear.js`, and, if its children with another people are to be mixed, a pair in `mixes`. In Super Feline Mode their `talk` is said by cats: `src/content/felinefolk.js`.
 11. **Look at it**, small first: `python3 tools/look.py 'folk:<id>,burghers:cold,hot:earth,neon:far,hall,street,person' medium out.jpg`. If you cannot tell people, land and palette apart at the size of a stamp, change the shape and
     not the detail. Then the other palettes, `<id>*burghers` and `burghers*<id>`, `FELINE=1`, the four ways of meeting (`<id>*burghers=conquest`, `=trade`, `=ruins`), the views `room`, `elder` and `inn`, a `!` after a land for the impossible town, and `low` and `fallback`.
 12. **Weigh it**: `python3 tools/townbench.py`. On Low it should cost what the others do. Then `node tools/almanac.js` and `node tools/check.js`.
+
+- **Palettes** (`content/folk.js`, `content/palettes.js`, commission 16): each a rule. One that has `kinds` is written with its kind, `dye~red`; `R.paletteOf(id)` (`rules/palettes.js`) is the whole of it, so never look one up in the
+  list. A rule that is more than a choice from lists (`deep`, `apart`, `fresh`) is a function in `view/folk/colour.js`. A new one needs `since`: the next roll of peoples.
+
+### How to add a condition
+
+A condition is what has happened to a people. It must work on every culture and on every marriage of two, so it is made of what they all have: walls, roofs, doors, a square. Say in one sentence *what do
+you see from the gate?* and *what can they not settle by themselves?*
+
+1. **The words** (an entry in `list` in `src/content/conditions.js`; the comment at its top says what each field is): what is `seen`; one line `by` each culture, which only they would say; four that anybody may
+   `say`; a `rumour`; and the `deed`, with two `ways` out of it that are equally good. A way may take hours and materials, or send the traveller to another town with something to carry and perhaps back.
+   The rules (`rules/conditions.js`) do the rest: which towns, the talk with the elder, what is carried, the reward, the note in the journal, what they say afterwards.
+2. **The look** (`src/view/folk/<id>.js`, entered in `COND` in `folk/conditions.js`, whose top comment lists the hooks): `bend` their colours, `building` round what their own people would build, `town` for the
+   streets, `centre` for the thing in the square, in three states: before, and after each of the ways. Take colours from `B.C` and `B.L`, and shared shapes from `folk/bits.js`. The ground storey stays as it was.
+3. **Run** `node tests/conditions.test.js`: it walks both ways of it on nine peoples and follows the townsfolk round the thing in the square. Then `node tools/almanac.js`, and look at it on three peoples at least
+   (Menu, new world, *What has befallen them*).
+
+Things to know: `conditionOf(s, t)` gives `{ c, way, done, seen }` and `folkAt(s, t)` has `.condition`, `.after`, `.befell`. **`STANDS`** (`rules/stands.js`) is anything solid in a square that is not a house: nobody walks through it, you
+neither. **`EMPTIES`** (`hooks.js`) is a rule for houses that nobody lives in. A town with a story already (impossible, or of two peoples who met) has no condition, nor do the people who never fell.
+
+**What a town hides** works much the same way: `content/hidden.js` (it gives them away), `rules/hidden.js` (`t.secret`, `t.hid`, `hidesOf(s, t)`; switch `hidden`), `HIDE` in `view/folk/hidden.js` for the thing in the square, `tests/hidden.test.js`.
+A new one needs a clue in the square, the street, the inn and the hall, three that are said, a guess, an answer, and two ways to settle it. Every clue must be true, and none may be the kind of thing any town might show.
+(`rules/secrets.js` is something else and older: old things that are worth more than they look.)
 
 ## The look (commission 6)
 

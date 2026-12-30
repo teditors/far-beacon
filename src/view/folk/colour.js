@@ -59,14 +59,21 @@ function across(list, t) {
 }
 function coloursOf(st, r, b) {
   // the colours of the ground are those of this ground, except for a people that takes no notice of where it is
-  const base = R.byId(R.C.folk.palettes, st.folk.palette),
+  const base = R.paletteOf(st.folk.palette),
     p =
       base.lands && !R.byId(R.C.folk.cultures, st.folk.parts.skin).apart
         ? Object.assign({}, base, base.lands[st.folk.land])
         : base,
     west = st.span ? b.cx / st.span + 0.5 : r(),
     great = b.kind === 'elder';
-  return worn(st.folk, {
+  if (p.apart) return bent(st.folk, apart(p, r));
+  if (p.deep)
+    return bent(
+      st.folk,
+      deeper(p, r, st.span && b.cz !== undefined ? (Math.hypot(b.cx, b.cz) - 20) / Math.max(18, st.span / 2 - 32) : west),
+    );
+  if (p.fresh) return bent(st.folk, fresh(p, r));
+  return bent(st.folk, {
     id: p.id,
     wall: p.across ? across(p.across, west) : pick(r, p.wall),
     roof: pick(r, p.roof),
@@ -86,7 +93,77 @@ function coloursOf(st, r, b) {
         : [p.cloth[0], p.cloth[1], p.cloth[2]],
   });
 }
+/* Three rules that a list of colours does not say (content/palettes.js) */
+// two colours, and something white between them wherever they would meet: beams, sills and the edge of the roof
+function apart(p, r) {
+  const [a, b] = r() < 0.5 ? p.apart : [p.apart[1], p.apart[0]],
+    white = p.between;
+  return {
+    id: p.id,
+    wall: a,
+    roof: tone(a, 0.62),
+    frame: white,
+    trim: white,
+    door: b,
+    shutter: b,
+    another: () => a,
+    cloth: p.cloth,
+    light: p.light,
+    metal: p.metal,
+    glow: null,
+    flowers: [white, b, white],
+  };
+}
+// deeper and deeper toward the square; d: 0 at the square, 1 at the edge of town
+function deeper(p, r, d) {
+  const wall = across(p.deep, d);
+  return {
+    id: p.id,
+    wall,
+    roof: mix(wall, p.frame, 0.72),
+    frame: mix(p.frame, wall, 0.2),
+    trim: p.trim,
+    door: pick(r, p.door),
+    shutter: pick(r, p.door),
+    another: () => across(p.deep, Math.max(0, d + (r() - 0.5) * 0.16)),
+    cloth: p.cloth,
+    light: p.light,
+    metal: p.metal || '#d0a040',
+    glow: null,
+    flowers: [p.trim, p.door[0], p.cloth[1]],
+  };
+}
+// nobody has painted for years, but for one house in five this year, and one more that has got as far as the door
+function fresh(p, r) {
+  const n = r(),
+    new_ = pick(r, p.fresh),
+    whole = n < 0.22,
+    white = '#fffaee';
+  return {
+    id: p.id,
+    wall: whole ? new_ : pick(r, p.wall),
+    roof: whole ? tone(new_, 0.5) : pick(r, p.roof),
+    frame: whole ? tone(new_, 0.42) : p.frame,
+    trim: whole ? white : p.trim,
+    door: whole ? white : n < 0.45 ? new_ : pick(r, p.door),
+    shutter: whole ? white : pick(r, p.door),
+    another: () => (whole ? new_ : pick(r, p.wall)),
+    cloth: p.cloth,
+    light: p.light,
+    metal: p.metal,
+    glow: null,
+    flowers: whole ? [white, new_, white] : ['#b8b49a', '#c8c0a4', '#a8a890'],
+  };
+}
 // What a hundred years of weather make of a house nobody paints (a town in a ruin: meeting.js)
+// ...and what has befallen them does to their colours (conditions.js puts a `bend` of its own here)
+const BEND = {};
+function bent(folk, C) {
+  C = worn(folk, C);
+  const f = BEND[folk.condition];
+  if (f) f(C, folk);
+  return C;
+}
 function worn(folk, C) {
   if (!folk.faded) return C;
   const old = (c, t) => mix(c, stuffOf(folk).stone, t);
@@ -95,4 +172,4 @@ function worn(folk, C) {
   C.glow = null;
   return C;
 }
-export { STUFF, coloursOf, mix, pick, stuffOf, tone };
+export { BEND, STUFF, coloursOf, mix, pick, stuffOf, tone };

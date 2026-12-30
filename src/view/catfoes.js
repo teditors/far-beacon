@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { P, kit, raw } from './kit.js';
 import { CATWILD, COAT } from './catwild.js';
 import { hull, loft, sculpt, tube } from './shape.js';
+import { store } from './stores.js';
 
 const PI = Math.PI,
   dk = (hex, k) => new THREE.Color(hex).multiplyScalar(k).getHex(),
@@ -723,7 +724,7 @@ function houseCat(k, fur) {
 }
 /* A cat curled asleep (for Super Feline Mode's rooms: on beds, tables, chests and rugs; view/things.js), about 0.5 m
    long, its chin on its paws and its tail round it. Kept by fur; a plain kit model, so it merges with the furniture. */
-const CURLED = new Map();
+const CURLED = store('sleeping cats', 24);
 function curledCat(fur) {
   if (CURLED.has(fur)) return CURLED.get(fur);
   const k = kit(),

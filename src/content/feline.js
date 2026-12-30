@@ -22,6 +22,9 @@ import perils from './felineperils.js';
 import home from './felinehome.js';
 import stay from './felinestay.js';
 import folk from './felinefolk.js';
+import conditions from './felineconditions.js';
+import hidden from './felinehidden.js';
+import customs from './felinecustoms.js';
 
 export default {
   themes: [
@@ -36,6 +39,9 @@ export default {
         perils.lines,
         home.lines,
         stay.lines,
+        conditions.lines,
+        hidden.lines,
+        customs.lines,
         voice.lines,
       ), // whole lines in a cat's own words (felinevoice.js)
       quips: voice.quips, // the cat's inner monologue, shown by the view
@@ -49,7 +55,20 @@ export default {
       flourishes: ['Mrrp.', 'Purr.', '(meow)', 'Mew!', '*tail flick*', 'Prrrt?', '*slow blink*', 'Nya.'],
       // the sound bank: which voice each instrument of the score becomes, the foes' calls, and sounds for events
       sounds: {
-        voices: { harpsichord: 'meow', lute: 'meow', pipe: 'meow', bass: 'mrrow', organ: 'trill', pad: 'purr', drone: 'purr' },
+        voices: {
+          harpsichord: 'meow',
+          lute: 'meow',
+          pipe: 'meow',
+          reed: 'mrrow',
+          log: 'meow',
+          harp: 'meow',
+          glass: 'trill',
+          pan: 'mrrow',
+          bass: 'mrrow',
+          organ: 'trill',
+          pad: 'purr',
+          drone: 'purr',
+        },
         calls: {
           hound: 'woof',
           brute: 'vacuum',
@@ -89,6 +108,9 @@ export default {
         ...home.exact,
         ...stay.exact,
         ...folk.exact,
+        ...conditions.exact,
+        ...hidden.exact,
+        ...customs.exact,
         'Far Beacon': 'Far Red Dot',
         // meetings with creatures (C12): the buttons, what the foe shows, its moods, and what it leaves
         'Back away slowly': 'Leave backwards, as if it was your idea',
@@ -245,6 +267,9 @@ export default {
       },
 
       phrases: {
+        ...conditions.phrases,
+        ...hidden.phrases,
+        ...customs.phrases,
         ...game.phrases,
         ...home.phrases,
         'far beacon': 'Far Red Dot',
@@ -382,6 +407,7 @@ export default {
       },
 
       words: {
+        ...conditions.words,
         ...home.words,
         ...game.words,
         // the people of the towns, by trade (C11)

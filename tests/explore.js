@@ -81,6 +81,12 @@ for (let w = 0; w < 12; w++) {
           }
           continue;
         }
+        if (act.id === 'townAsk' && act.section === 'custom') {
+          // a feast, a burial, a grave, music (commission 16)
+          const opts = R.customInfo(s).options;
+          if (opts.length) R.customUse(s, opts[Math.floor(rnd() * opts.length)].id); // (or only something to read)
+          continue;
+        }
         if (act.id === 'townAsk' && act.section === 'company') {
           const opts = R.companyInfo(s).options;
           s.player.coin = 500;

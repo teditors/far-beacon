@@ -72,6 +72,8 @@ import {
   inTownBlock,
   TOWN_GATE,
   TOWN_R,
+  groundOf,
+  onEdge,
   campHere,
   wrap,
   mapOf,
@@ -138,6 +140,7 @@ import './farfinds.js';
 import { serviceInfo, useService } from './townlife.js';
 import { amends, answerCaught, eyesOn, eyesWord } from './crime.js';
 import {
+  clockDay,
   clockHour,
   doorNow,
   kinWord,
@@ -182,7 +185,15 @@ import {
   tellOf,
   worldFolk,
 } from './folk.js';
+import { paletteOf, palettesOf } from './palettes.js';
+import { stream as randomStream } from './core.js';
+import { hashOf } from './residents.js';
+import { CROWDS, animalsIn, crowdIn, isMarket, marketOn } from './crowds.js'; // who is about besides those who live here
 import { holdsWithTwo, pairOf } from './meeting.js'; // towns of two peoples: after folk.js, which settles them
+import { standsIn } from './stands.js';
+import { commonOf } from './ground.js'; // the common land round a small town
+import { hiddenAt, hidesOf } from './hidden.js'; // what a town hides
+import { conditionOf, deedsNow, livedAt, placeOf } from './conditions.js'; // what has befallen a town's people
 import './kin.js'; // after the sky and the sea: the kin come with them
 import { nearestUnknown } from './wayfarers.js';
 import './deepen.js';
@@ -293,7 +304,8 @@ import { folkOf } from './companions.js'; // being hurt, lost, owed, and living 
 import { muleOf, petNow, rideOf, waterMule } from './mule.js';
 import { landsOf, landsSeen, lastPage } from './book.js'; // reasons to stay: the last page of a world,
 import { aims, canStay, followAim, stayOn, stoneAt } from './after.js'; // life after the ending,
-import { callerInfo, callerOf, callerUse, rollCaller, sendCaller, woeOf } from './callers.js'; // who comes to the door,
+import { burialNow, customInfo, customUse, customsOf, dishOf, feastNow, feastOf, nextFeast } from './customs.js'; // food, music, feasts, burials
+import { callerInfo, callerOf, callerUse, rollCaller, sendCaller, townOfHome, woeOf } from './callers.js'; // who comes to the door,
 import { wantInfo, wantOf, wantUse } from './living.js'; // and what the towns lack
 
 const api = {
@@ -511,6 +523,7 @@ const api = {
   answerCaught,
   eyesOn,
   eyesWord,
+  clockDay,
   clockHour,
   doorNow,
   kinWord,
@@ -637,6 +650,16 @@ const api = {
   raceFolk,
   tellOf,
   worldFolk,
+  conditionOf,
+  deedsNow,
+  paletteOf,
+  palettesOf,
+  placeOf,
+  hiddenAt,
+  hidesOf,
+  livedAt,
+  standsIn,
+  commonOf,
   mapOf,
   ensureAround,
   ensureRegion,
@@ -648,6 +671,8 @@ const api = {
   inTownBlock,
   TOWN_GATE,
   TOWN_R,
+  groundOf,
+  onEdge,
   leaveTown,
   campHere,
   regionId,
@@ -704,6 +729,15 @@ const api = {
   callerInfo,
   callerOf,
   callerUse,
+  burialNow,
+  customInfo,
+  customUse,
+  customsOf,
+  dishOf,
+  townOfHome,
+  feastNow,
+  feastDay: feastOf,
+  nextFeast,
   rollCaller,
   sendCaller,
   woeOf,
@@ -740,6 +774,13 @@ const api = {
   homeUse,
   lightSeen,
   SWITCHES,
+  CROWDS,
+  animalsIn,
+  randomStream,
+  hashOf,
+  crowdIn,
+  isMarket,
+  marketOn,
 };
 const ACTIONS = [
   'move',
@@ -823,6 +864,7 @@ const ACTIONS = [
   'companyUse',
   'waterMule',
   'callerUse',
+  'customUse',
   'wantUse',
 ];
 for (const k of ACTIONS) {

@@ -8,12 +8,20 @@
    1 short, 2 full, 3 long; hatKind: straw, cap, hood, wrap, helm, beret, fur; build: broad, slim or plain; and bits:
    cloak, scarf, satchel, pack, staff, hammer, quill... Which people wear what: dressOf. */
 import * as THREE from 'three';
+import { V } from './ctx.js';
 import { P as PT, kit, perched, raw, warped } from './kit.js';
 import { fine, loft, sculpt, soften, sstep, tube } from './shape.js';
 import { catHead, catTail } from './catkit.js';
-import { Q } from './quality.js';
+import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
+import { share } from './weld.js';
 import { HAIR_OF, HATS_OF, WEAR, wear } from './folk/wear.js';
+import { smoothNormals } from './outline.js';
+import { store } from './stores.js';
 
+/* Commission 16, life (switch `life`): no two heads alike (bones, below), marks of age, sun and accident, a face that
+   shows what somebody feels (FACE, aMood), bodies of more sizes, and a neck under every collar. */
+LOOK_SWITCHES.push(['life', 'People as they are: faces, gestures, talk']);
+const living = () => lookOn('life') && !Q.lite;
 const EYE_Y = 1.638, // how high the eyes are, before the head is made larger
   HEAD = 1.09,
   NECK = [0, 1.5, 0]; // where the head turns
@@ -71,6 +79,7 @@ function headGeo(L) {
         ],
     seg = fine(lite ? 18 : 26),
     big = L.nose || 1,
+    N = L.bones || { hook: 0, cheek: 1, brow: 1, chin: 1, tip: 1 },
     wide = L.jaw || 1,
     pos = [],
     idx = [];
@@ -83,13 +92,13 @@ function headGeo(L) {
         const x = p[0],
           // the nose: a ridge from between the eyes, fullest at its tip, tucked in sharply below
           ridge = y > 0.014 ? 0 : y > -0.032 ? Math.pow((0.014 - y) / 0.046, 1.25) : sstep(-0.047, -0.034, y);
-        p[2] += ridge * 0.0235 * big * gauss(x, 0.0055 + 0.0055 * ridge);
-        p[2] += 0.004 * gauss(x, 0.007) * gauss(y - 0.012, 0.012); // the bridge
+        p[2] += ridge * 0.0235 * big * gauss(x, (0.0055 + 0.0055 * ridge) * N.tip);
+        p[2] += (0.004 + 0.006 * N.hook) * gauss(x, 0.007) * gauss(y - 0.012 + 0.016 * N.hook, 0.012); // the bridge, high on some
         p[2] -= 0.0065 * (gauss(x - 0.031, 0.013) + gauss(x + 0.031, 0.013)) * gauss(y - 0.0, 0.0095); // the sockets
-        p[2] += 0.0032 * gauss(y - 0.021, 0.007) * gauss(Math.abs(x) - 0.03, 0.02); // the brow
-        p[2] += 0.0028 * (gauss(x - 0.042, 0.014) + gauss(x + 0.042, 0.014)) * gauss(y + 0.03, 0.014); // the cheeks
+        p[2] += 0.0032 * N.brow * gauss(y - 0.021, 0.007) * gauss(Math.abs(x) - 0.03, 0.02); // the brow
+        p[2] += 0.0028 * N.cheek * (gauss(x - 0.042, 0.014) + gauss(x + 0.042, 0.014)) * gauss(y + 0.03, 0.014); // the cheeks
         p[2] += 0.0035 * gauss(x, 0.014) * gauss(y + 0.066, 0.008); // the lips
-        p[2] += 0.004 * gauss(x, 0.014) * gauss(y + 0.098, 0.01); // the chin
+        p[2] += 0.004 * N.chin * gauss(x, 0.014) * gauss(y + 0.098, 0.01); // the chin
       }
       pos.push(...p);
     }
@@ -1185,7 +1194,8 @@ function torso(k, L, B) {
       { seg: 10, top: true, bottom: true },
     ),
     0x6a4a2e,
-    { x: -waist * 0.82, z: 0.085, ry: -0.75 },
+    // on the belt, a quarter round: as far out as the belly under it, and its own thickness more
+    { x: -(waist + 0.026) * 0.72, z: (0.106 * (B.belly || 1) + 0.026) * 0.72, ry: -0.8 },
     o,
   );
 }
@@ -1474,16 +1484,19 @@ function extras(k, L, B) {
   }
 }
 
-const MODELS = new Map();
+const MODELS = store('people', 160);
 const kept = (g) => ((g.dispose = () => {}), (g.kept = true), g);
 const BUILDS = {
   plain: { w: 1, sh: 0.168 },
   broad: { w: 1.12, sh: 0.186 },
   slim: { w: 0.9, sh: 0.153 },
   stout: { w: 1.1, sh: 0.172, belly: 1.22 },
+  heavy: { w: 1.24, sh: 0.184, belly: 1.5 },
+  lanky: { w: 0.8, sh: 0.15 },
+  burly: { w: 1.24, sh: 0.2, belly: 1.12 },
 };
 function personModel(L) {
-  const key = JSON.stringify(L) + Q.label;
+  const key = JSON.stringify(Object.assign({}, L, { marks: 0 })) + Q.label; // (marks are drawn, not built)
   let g = MODELS.get(key);
   if (g) return g;
   const k = kit(),
@@ -1512,6 +1525,22 @@ function personModel(L) {
     {},
     { bone: 0, edge: 0 },
   );
+  // where it goes into the shoulders, so that an open collar has somebody in it
+  if (living())
+    k.add(
+      loft(
+        [
+          { y: 1.535, rx: 0.045 * B.w, rz: 0.047, z: -0.006 },
+          { y: 1.5, rx: 0.058 * B.w, rz: 0.058, z: -0.008 },
+          { y: 1.478, rx: 0.07, rz: 0.064, z: -0.01 },
+          { y: 1.452, rx: 0.084, rz: 0.066, z: -0.013 },
+        ],
+        { seg: 14 },
+      ),
+      dk(L.skin, 0.94),
+      {},
+      { bone: 0, edge: 0, ink: 0 },
+    );
   if (L.cat) {
     catHead(k, L.cat.fur, L.abed ? null : L.cat.eye, NECK, EYE_Y + 0.005);
     if (!L.abed) catTail(k, L.cat.fur, 0.98); // (in bed it is under the blanket)
@@ -1547,7 +1576,15 @@ function personModel(L) {
     b = g.attributes.bone;
   for (let i = 0; i < p.count; i++)
     if (b.getX(i) === 5 || b.getX(i) === 13 || b.getX(i) === 8)
-      p.setXYZ(i, p.getX(i) * HEAD, NECK[1] + (p.getY(i) - NECK[1]) * HEAD, p.getZ(i) * HEAD);
+      if (L.bones) {
+        const dy = p.getY(i) - EYE_Y;
+        p.setXYZ(
+          i,
+          p.getX(i) * HEAD * L.bones.w,
+          NECK[1] + (EYE_Y + dy * (dy < 0 ? L.bones.lo : L.bones.hi) - NECK[1]) * HEAD,
+          p.getZ(i) * HEAD,
+        );
+      } else p.setXYZ(i, p.getX(i) * HEAD, NECK[1] + (p.getY(i) - NECK[1]) * HEAD, p.getZ(i) * HEAD);
   // on platform soles (L.lift) the legs are as much shorter as the foot is higher, so the face stays where it is drawn
   if (L.lift) {
     const f = 1 - L.lift / 0.95,
@@ -1558,12 +1595,8 @@ function personModel(L) {
         if (kn) kn.setY(i, L.lift + kn.getY(i) * f);
       }
   }
-  // forget the oldest when there are very many
-  if (MODELS.size > 160) {
-    const [k0, old] = MODELS.entries().next().value;
-    MODELS.delete(k0);
-    THREE.BufferGeometry.prototype.dispose.call(old);
-  }
+  if (Q.outline) smoothNormals(g); // (its line is worked out from single triangles, so before they share)
+  share(g);
   MODELS.set(key, g);
   return g;
 }
@@ -1577,14 +1610,36 @@ if (vFace.z > 0.0) {
   vec2 f = vFace.xy;
   float px = fwidth(f.x) + 1e-4;
   float side = f.x < 0.0 ? -1.0 : 1.0;
-  vec2 e = vec2(abs(f.x) - 0.312, f.y - 0.004); // from the middle of an eye, outward
+  float smile = aMood.x, gape = aMood.y;
+  vec2 e = vec2(abs(f.x) - 0.312 - aSet.x, f.y - 0.004) / aSet.y; // from the middle of an eye, outward
   vec3 skinC = diffuseColor.rgb;
   // cheeks and the tip of the nose a little warmer; stubble along the jaw
   float blush = (1.0 - cutS(0.17, length((f - vec2(0.4 * side, -0.28)) * vec2(0.8, 1.15)))) * 0.5;
   diffuseColor.rgb = mix(diffuseColor.rgb, skinC * vec3(1.06, 0.84, 0.8), blush * aCheek.x);
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(skinC, aHairC, 0.35), aCheek.y * cutS(0.0, min(-0.44 - f.y + 0.35 * max(0.0, abs(f.x) - 0.3), length(vec2(f.x * 0.55, f.y + 0.66)) - 0.12)));
+  // years, in soft hollows and never a line: under the eyes, and from the nose to the corners of the mouth
+  float years = aMarks.x;
+  if (years > 0.01) {
+    float bag = 1.0 - cutS(0.1, length((e - vec2(-0.02, -0.13)) * vec2(0.62, 1.5)));
+    float fold = 1.0 - cutS(0.052, abs(abs(f.x) - 0.2 - 0.34 * (-0.36 - f.y)) + 2.0 * max(0.0, abs(f.y + 0.5) - 0.15));
+    diffuseColor.rgb = mix(diffuseColor.rgb, skinC * vec3(0.84, 0.74, 0.72), years * (0.5 * bag + 0.6 * fold));
+  }
+  // freckles over the nose and cheeks
+  if (aMarks.y > 0.01) {
+    vec2 q = f * vec2(13.0, 13.0) + vec2(0.0, 3.0), c = floor(q), d = fract(q) - 0.5;
+    float h = fract(sin(dot(c, vec2(12.9, 78.2)) + aMarks.w) * 4375.5), h2 = fract(h * 57.3);
+    d -= (vec2(h2, fract(h * 91.7)) - 0.5) * 0.5;
+    float there = step(h, 0.55 * aMarks.y) * (1.0 - smoothstep(0.35, 0.62, length((vec2(abs(f.x), f.y) - vec2(0.24, -0.2)) * vec2(0.8, 1.5))));
+    diffuseColor.rgb = mix(diffuseColor.rgb, skinC * vec3(0.78, 0.58, 0.46), there * 0.75 * (1.0 - cutS(0.12 + 0.12 * h2, length(d))) * (1.0 - smoothstep(0.02, 0.06, px)));
+  }
+  // an old scar: short, pale, on one cheek or through one brow
+  if (abs(aMarks.z) > 0.01) {
+    vec2 q = vec2(f.x * sign(aMarks.z), f.y) - (abs(aMarks.z) > 1.5 ? vec2(0.36, 0.17) : vec2(0.45, -0.38));
+    float along = dot(q, vec2(0.42, 0.907)), over = dot(q, vec2(0.907, -0.42)) + along * along * 0.6;
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(skinC, vec3(0.95, 0.72, 0.68), 0.55), 0.85 * cutS(0.0, min(0.018 * (1.0 - abs(along) / 0.17) - abs(over), 0.17 - abs(along))));
+  }
   // the lids: how open, and the almond of the eye between them
-  float open = (1.0 - aBlink) * aLook.x;
+  float open = (1.0 - aBlink) * aLook.x * (1.0 - 0.3 * max(0.0, smile) + 0.22 * aMood.z - 0.15 * aMood.w);
   float w = 0.158, t = clamp(e.x / w, -1.0, 1.0);
   float up = (0.088 * open + 0.004) * (1.0 - pow(abs(t + 0.12), 2.4)) + t * 0.012 * aLook.z;
   float lo = -0.056 * (0.35 + 0.65 * open) * (1.0 - t * t) + t * 0.012 * aLook.z;
@@ -1593,7 +1648,7 @@ if (vFace.z > 0.0) {
   float lidS = min(up + 0.05 - e.y, min(e.y - up, w * 1.05 - abs(e.x + 0.01)));
   diffuseColor.rgb = mix(diffuseColor.rgb, skinC * vec3(0.8, 0.68, 0.66), cutS(0.0, lidS) * 0.55);
   vec3 white = vec3(0.93, 0.92, 0.89);
-  vec2 g = vec2(f.x - 0.312 * side - aGaze.x, f.y - 0.012 - aGaze.y);
+  vec2 g = vec2(f.x - (0.312 + aSet.x) * side - aGaze.x, f.y - 0.012 - aGaze.y) / aSet.y;
   float r = length(g);
   vec3 eye = mix(white, aIris * 0.8, 1.0 - cutS(0.074, r));
   eye = mix(eye, aIris * 1.45, (1.0 - cutS(0.06, r)) * cutS(0.0, -g.y - 0.012));
@@ -1609,14 +1664,14 @@ if (vFace.z > 0.0) {
   diffuseColor.rgb = mix(diffuseColor.rgb, skinC * vec3(0.62, 0.48, 0.46), 0.6 * cutS(0.0, min(0.007 - abs(e.y - lo + 0.004), 0.1 - abs(e.x - 0.03))) * step(0.3, open));
   // the brows
   float bt = clamp((e.x + 0.17) / 0.37, 0.0, 1.0);
-  float by = 0.166 + 0.05 * sin(bt * 2.3) + aLook.z * (bt - 0.35) * 0.1 + aLook.w;
+  float by = 0.166 + 0.05 * sin(bt * 2.3) + aLook.z * (bt - 0.35) * 0.1 + aLook.w + 0.045 * aMood.z - aMood.w * (0.05 - 0.09 * bt);
   float bw = max(0.03 * aCheek.z * (1.0 - 0.72 * bt * bt), px * 0.5);
   diffuseColor.rgb = mix(diffuseColor.rgb, aHairC * 0.8, 0.92 * cutS(0.0, min(bw - abs(e.y - by), min(e.x + 0.18, 0.2 - e.x))));
   // under the nose, two nostrils
   float ns = length((vec2(abs(f.x) - 0.062, f.y + 0.412 + abs(f.x) * 0.2)) * vec2(1.0, 1.9));
   diffuseColor.rgb = mix(diffuseColor.rgb, skinC * vec3(0.55, 0.4, 0.38), 0.85 * (1.0 - cutS(0.027, ns)));
   // the mouth: the line between the lips, the upper lip in shade, the lower lip lighter
-  float m = f.x / 0.215, my = -0.655 + aLook.y * (m * m - 0.35) * 0.075 - 0.012 * cos(m * 5.0) * (1.0 - aCheek.w);
+  float m = f.x / ((0.215 + 0.045 * smile - 0.05 * gape) * aSet.z), my = -0.655 + aSet.w + clamp(aLook.y + smile * 1.5, -1.6, 2.6) * (m * m - 0.35) * 0.075 - 0.012 * cos(m * 5.0) * (1.0 - aCheek.w);
   float inM = 1.0 - abs(m);
   vec3 lip = mix(skinC * vec3(0.84, 0.6, 0.57), vec3(0.72, 0.28, 0.27), aCheek.w * 0.45);
   float upl = min(0.05 * (1.0 - m * m) + 0.012 * abs(m) - (f.y - my), f.y - my);
@@ -1625,25 +1680,43 @@ if (vFace.z > 0.0) {
   diffuseColor.rgb = mix(diffuseColor.rgb, lip * 1.06, (0.4 + 0.45 * aCheek.w) * cutS(0.0, min(lol, inM)));
   float ml = max(0.0115 * (1.0 - 0.6 * abs(m)), px * 0.5);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.13, 0.12), 0.9 * cutS(0.0, min(ml - abs(f.y - my), inM * 0.215)));
+  // open, to speak or to laugh: the dark of the mouth, the upper teeth
+  if (gape > 0.02) {
+    float hole = min(my + 0.012 - f.y, f.y - (my - 0.15 * gape * sqrt(max(0.0, 1.0 - m * m))));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.09, 0.09), cutS(0.0, min(hole, inM * 0.2)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.91, 0.86), cutS(0.0, min(min(hole, 0.045 - (my - f.y)), (0.72 - abs(m)) * 0.2)) * step(0.35, gape));
+  }
 }
 #endif`;
 // what the face's drawing is told, for each person: see FACE. All vary a little by seed.
 function faceOf(L, r) {
   const col = (h) => new THREE.Color(h);
+  const d = L.bones ? r.own : r;
   const IRIS = [0x4a2e1a, 0x6a4424, 0x3a5a6e, 0x5a6a3a, 0x7a5a2a, 0x4a4a5a];
   return {
     aBlink: { value: 0 },
+    // what they feel, set as they live (life.js): smiling, mouth open, brows up, brows drawn together
+    aMood: { value: new THREE.Vector4(0, 0, 0, 0) },
+    // the shape of this head, so that the features sit where its bones are: how wide, how long below the eyes and above
+    aShape: { value: L.bones ? new THREE.Vector3(L.bones.w, L.bones.lo, L.bones.hi) : new THREE.Vector3(1, 1, 1) },
+    // how far apart the eyes, how large; how wide the mouth, how high it stands
+    aSet: { value: L.bones ? new THREE.Vector4((d(60) - 0.5) * 0.1, 0.8 + d(61) * 0.4 + (L.bones.cheek === 1.5 ? 0.12 : 0), 0.76 + d(62) * 0.54, (d(63) - 0.5) * 0.1) : new THREE.Vector4(0, 1, 1, 0) }, // prettier-ignore
+    aMarks: { value: new THREE.Vector4(...(L.marks || [0, 0, 0, 0])) }, // years, freckles, a scar and where, which freckles
     aGaze: { value: new THREE.Vector2() },
     aIris: { value: col(L.eyes || IRIS[Math.floor(r(21) * (L.skin < 0xa08000 ? 2 : 6))]) },
     aHairC: { value: col(L.hair).lerp(col(0x2a1c16), 0.3) },
     // how open the eyes, the mouth's curve, the brows' slant (and the eyes'), how high the brows
-    aLook: { value: new THREE.Vector4(0.86 + r(22) * 0.26, -0.2 + r(23) * 1.5, (r(24) - 0.5) * 1.1, r(25) * 0.028) },
+    aLook: {
+      value: L.bones
+        ? new THREE.Vector4(0.74 + d(22) * 0.42, -0.45 + d(23) * 1.65, (d(24) - 0.5) * 1.15, d(25) * 0.036)
+        : new THREE.Vector4(0.86 + r(22) * 0.26, -0.2 + r(23) * 1.5, (r(24) - 0.5) * 1.1, r(25) * 0.028),
+    },
     // how rosy, how stubbly, how heavy the brows, how full the lips
     aCheek: {
       value: new THREE.Vector4(
         0.35 + r(26) * 0.65,
         L.stubble ? 0.6 : 0,
-        L.bust ? 0.62 : 0.85 + r(27) * 0.45,
+        L.bones ? (L.bust ? 0.45 + d(27) * 0.55 : 0.7 + d(27) * 0.95) : L.bust ? 0.62 : 0.85 + r(27) * 0.45,
         L.bust ? 0.55 + r(28) * 0.45 : r(28) * 0.2,
       ),
     },
@@ -1656,13 +1729,24 @@ const SKIN = [0xf0c8a4, 0xe0b088, 0xc68d62, 0x9c6843, 0x6e4630, 0xf4d2b4, 0xd29c
   TRIMS = [0xc8a040, 0xe4dac4, 0x9a3a30, 0x3a5a7a, 0x4a6a3e, 0x6a4a78, 0x3a3432];
 /* A person's whole look from what they are: cloth and hat colours as the scene gives them, seed for the rest, and
    what: their part (elder, inn, shop, trader, a service's id, or folk) and climate, which put them in the right clothes; folk:
-   { body, palette }, if their people has clothes of its own (folk/wear.js). */
-function dressOf(cloth, hat, seed, outfit, what, climate, folk) {
+   { body, palette }, if their people has clothes of its own (folk/wear.js); hair: its colour, if it is not left to the seed. */
+function dressOf(cloth, hat, seed, outfit, what, climate, folk, hair) {
+  /* The dice of a person: a number for each question k. The old ones (first) all hang together, so that in a town of thirty a dozen were the doubles of
+     somebody else, face, hair, coat and all. New worlds have proper ones, and so have the bones of everybody; in a world from before
+     commission 16 the people one knows keep their colours and their clothes. */
   const s = Math.abs(seed | 0),
-    r = (k) => ((Math.imul(s + 1, 2654435761) ^ Math.imul(k + 7, 1597334677)) >>> 8) / 16777216,
+    mul = (k) => Math.imul(s + 1, 2654435761) ^ Math.imul(k + 7, 1597334677),
+    die = (k) => {
+      let h = mul(k);
+      h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+      h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+      return ((h ^ (h >>> 16)) >>> 8) / 16777216;
+    },
+    r = V.S && V.S.world && V.S.world.folk >= 3 ? (k) => die(k) : (k) => (mul(k) >>> 8) / 16777216,
     pick = (k, list) => list[Math.floor(r(k) * list.length) % list.length],
     bust = r(1) < 0.5,
     old = r(2) < 0.2;
+  r.own = die;
   const L = {
     cloth,
     trim: pick(3, TRIMS),
@@ -1755,7 +1839,40 @@ function dressOf(cloth, hat, seed, outfit, what, climate, folk) {
   }[what];
   if (L.skin < 0xa08000 && !old) L.hair = pick(5, [0x2a1e1a, 0x1c1a20, 0x3a261c]); // dark skin, dark hair, mostly
   if (set) Object.assign(L, set);
+  if (living()) {
+    // bones of their own; the numbers are rounded so that a model may serve again
+    const q = (k, a, b, n = 6) => Math.round((a + (b - a) * (Math.floor(r(k) * n) / (n - 1))) * 1000) / 1000,
+      young = what === 'child',
+      aged = old || what === 'old' || what === 'elder';
+    L.bones = young
+      ? { w: q(40, 1.02, 1.09, 3), lo: q(41, 0.82, 0.9, 3), hi: 1.03, hook: -0.4, cheek: 1.5, brow: 0.2, chin: 0.5, tip: 1.05 }
+      : {
+          w: q(40, 0.85, 1.15),
+          lo: q(41, bust ? 0.82 : 0.87, bust ? 1.16 : 1.26),
+          hi: q(42, 0.9, 1.14, 5),
+          hook: q(43, -0.6, aged ? 1.7 : 1.3),
+          cheek: q(44, -1.6, 4),
+          brow: q(45, bust ? 0 : 0.5, bust ? 1.6 : 3),
+          chin: q(46, -0.6, bust ? 2.4 : 4),
+          tip: q(47, 0.75, 1.75),
+        };
+    L.nose = young ? 0.62 : q(48, 0.55, aged ? 1.95 : 1.8, 7);
+    if (!young) L.jaw = q(39, bust ? 0.86 : 0.9, bust ? 1.05 : 1.17, 5); // from a point to a square
+    if (!set || !set.build) {
+      if (!young)
+        L.build = ((l) => l[Math.floor(die(49) * l.length)])(bust ? ['plain', 'slim', 'slim', 'stout', 'heavy', 'lanky'] : ['plain', 'plain', 'broad', 'burly', 'slim', 'lanky', 'stout', 'heavy']); // prettier-ignore
+    }
+    L.marks = [
+      aged ? 0.75 + 0.25 * die(50) : young ? 0 : Math.max(0, die(50) - 0.45) * 0.9,
+      L.skin >= 0xc00000 && die(51) < (young ? 0.45 : 0.24) ? 0.5 + die(52) * 0.5 : 0,
+      !young && die(53) < (what === 'trainer' || what === 'foe' ? 0.5 : 0.08)
+        ? (die(54) < 0.5 ? -1 : 1) * (die(55) < 0.4 ? 2 : 1)
+        : 0,
+      Math.floor(die(56) * 60),
+    ];
+  }
   if (folk) wear(L, r, what, folk.body, folk.palette);
+  if (hair) L.hair = hair;
   if (climate === 'cold' && !L.cat && L.wear !== 'afronauts') {
     if (!L.hatKind && what !== 'elder') (L.hatKind = 'fur'), (L.hat = 0x6a4a34);
     if (!L.scarf && r(29) < 0.7) L.scarf = pick(30, [0x9a3a30, 0x3a5a7a, 0xc8a040, 0x5a6a4a]);
@@ -1768,11 +1885,15 @@ function dressOf(cloth, hat, seed, outfit, what, climate, folk) {
     L.glasses = undefined;
     L.abed = 1;
   }
+  // sitting down to eat, or among friends: the tools of the trade stay at work
+  if (climate === 'rest') for (const k of TOOLS) L[k] = 0;
   if (L.hatKind && L.hairdo === 'bun') L.hairdo = 'braid';
   return { look: L, r };
 }
+const TOOLS = ['hammer', 'fork', 'scales', 'broom', 'tankard', 'map', 'staff', 'starstaff', 'scrolls', 'grip'];
 // what nobody takes to bed: a new thing to carry or wear on the back is named here
 const IN_BED_NO =
   'hatKind cloak pack scrolls staff satchel sword broom starstaff hammer fork scales tankard map scarf wide grip'.split(' ');
 const FACE_AT = [NECK[1] + (EYE_Y - NECK[1]) * HEAD, 0.012 * HEAD, 10 / HEAD]; // the face's middle: y, z, and its scale
-export { personModel, dressOf, faceOf, FACE, FACE_AT, SKIN, HAIR };
+const shoulderOf = (L) => (BUILDS[L.build] || BUILDS.plain).sh;
+export { living, shoulderOf, personModel, dressOf, faceOf, FACE, FACE_AT, SKIN, HAIR };

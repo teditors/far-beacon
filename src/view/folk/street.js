@@ -17,6 +17,7 @@ import { mix } from './colour.js';
 
 const townOf = (st) => st.folk && FOLK[st.folk.parts.bones].town;
 /* T: the town while its streets are made: K, st, r, C, L, B (a B of no building, for the skin), ts, c, W, at(tile) -> metres,
+   lo and hi: the first and the last tile of its ground (groundOf in rules/areas.js), and span, how wide that is in metres;
    open(x, y): no wall and nobody's place; free(x, y): and no door opens there; stand(x, z, ry) -> put */
 function streets(K, st, r, o) {
   const B = start(K, st, r, { cx: 0, cz: 0, w: 1, d: 1 });
@@ -31,7 +32,7 @@ function folkThing(T, i, x, z, ry) {
 const wallBlock = (T, x, z, ry) => Object.assign(start(T.K, T.st, T.r, { cx: x, cz: z, w: T.ts, d: T.ts, ry }), { C: T.C }); // one colour, all round
 // a plain slab over the whole town, or over the square (whose middle is that of the middle tile, half a tile from the town's)
 function pave(T, size, y, col, kit, uv) {
-  const square = size < T.W * T.ts,
+  const square = size < T.span,
     o = square ? T.at(T.c) : 0,
     e = square ? 0.06 : 0; // (into the ground of the yards round it, not flush with that)
   T.K[kit || 'cobble'].add(P.box(size + e, 0.1, size + e), col, { x: o, y, z: o }, { uv: uv || 3, jitter: 0.03 });

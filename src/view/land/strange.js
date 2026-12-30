@@ -12,6 +12,7 @@ import { asThing } from '../things.js';
 import { Q } from '../quality.js';
 import { WONDERS } from './wonders.js';
 import './farwonders.js';
+import { store } from '../stores.js';
 
 const HERE = {
   // a country's rare trait
@@ -50,16 +51,17 @@ const HERE = {
   'the Ashen Reach': [['hand', 0.024, 0.8, 1.9], ['fumarole', 0.051, 0.7, 1.3]],
 }; // prettier-ignore
 
-const MODELS = {};
+const MODELS = store('strange', 120);
 function wonderModel(name, c, d) {
   const key = name + (WONDERS[name].own ? ':' + c.leaf + ':' + c.stone : '') + ':' + d;
-  if (MODELS[key]) return MODELS[key];
+  if (MODELS.has(key)) return MODELS.get(key);
   const k = kit();
   WONDERS[name].make(tools(k), c, d);
   const g = asThing(k.build());
   g.dispose = () => {}; // (kept from land to land)
   g.userData.wonder = name;
-  return (MODELS[key] = g);
+  MODELS.set(key, g);
+  return g;
 }
 // what makes this country strange: the traits it has, nearest to the bone first
 function traitsOf(S, id, b) {

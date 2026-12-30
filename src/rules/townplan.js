@@ -6,12 +6,15 @@
    round, so every tile of street can be walked to; and the tile before a door keeps clear of every other house, as whoever's door it
    stands by is whose house it is (houses.js). */
 import { C, W, H, byId, idx, stream } from './core.js';
-import { TOWN_PLANS, SKETCHERS } from './hooks.js';
-import { townSfx } from './areas.js';
+import { TOWN_PLANS, SKETCHERS, SWITCHES } from './hooks.js';
+import { groundOf, townSfx } from './areas.js';
 import { folkAt } from './folk.js';
 
 const c = 18;
 SKETCHERS.push((seed, world) => (world.plans = 1));
+// commission 16: a hamlet is small and a city large; content/townplans.js `ground`
+SKETCHERS.push((seed, world) => (world.ground = 1));
+SWITCHES.push(['ground', 'A hamlet is small and a city large, with common land round it (made with a new world)']);
 
 /* How gladly a door is set where the tile before it is (x, y); the least is best. */
 function doorScore(plan, x, y) {
@@ -27,11 +30,8 @@ function planFor(s, t, r) {
   return Object.keys(leans).find((k) => (x -= leans[k]) < 0) || 'cross';
 }
 
-/* The ground, and lots taken from it; way: how far the main streets reach to each side of their middle. */ function ground(
-  plan,
-  plaza,
-  way,
-) {
+/* The ground, from tile lo to tile hi, and lots taken from it; way: how far the main streets reach to each side of their middle. */
+function ground(plan, plaza, way, lo, hi) {
   const used = new Uint8Array(W * H), // a house stands here
     kept = new Uint8Array(W * H), // ...and here none may: before somebody's door
     lots = [];
@@ -43,7 +43,7 @@ function planFor(s, t, r) {
   function take(x0, y0, w, h) {
     const x1 = x0 + w - 1,
       y1 = y0 + h - 1;
-    if (x0 < 2 || y0 < 2 || x1 > W - 3 || y1 > H - 3) return false;
+    if (x0 < lo + 2 || y0 < lo + 2 || x1 > hi - 2 || y1 > hi - 2) return false;
     if (!each(x0, y0, x1, y1, (x, y) => Math.abs(x - c) > way && Math.abs(y - c) > way && Math.max(Math.abs(x - c), Math.abs(y - c)) > plaza && !kept[idx(x, y)])) return false; // prettier-ignore
     if (!each(x0 - 1, y0 - 1, x1 + 1, y1 + 1, (x, y) => !used[idx(x, y)])) return false;
     const mx = Math.floor((x0 + x1) / 2),
@@ -83,18 +83,32 @@ function planFor(s, t, r) {
   };
   // ...and whether it would stand right on a main street
   const on = (x0, y0, w, h) => [x0 - c, c - x0 - w + 1, y0 - c, c - y0 - h + 1].includes(way + 1);
-  return { lots, take, near, on, way };
+  return { lots, take, near, on, way, lo, hi, plaza };
 }
 const PLANS = {
+  // four streets out of the square, with houses along both sides of each (since commission 16 drawn here too; before, the plain layout of townlife.js)
+  cross(G, r, n) {
+    for (let q = G.plaza + 1; q < 16 && G.lots.length < n; q++)
+      for (const [ax, ay] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) // prettier-ignore
+        for (const side of [-1, 1]) {
+          if (G.lots.length >= n) return;
+          const len = 3 + Math.floor(r() * G.wide),
+            deep = 3 + Math.floor(r() * 2),
+            out = (ax || ay) > 0 ? c + q : c - q - len + 1,
+            by = side > 0 ? c + G.way + 1 : c - G.way - deep;
+          if (ax) G.take(out, by, len, deep);
+          else G.take(by, out, deep, len);
+        }
+  },
   // houses wherever there is room, from the square outwards, the closer to others and to the street the better
   lanes(G, r, n) {
     while (G.lots.length < n) {
       const at = [];
       for (let i = 0; i < 160; i++) {
-        const w = 3 + Math.floor(r() * 3),
-          h = 3 + Math.floor(r() * 3),
-          x = 2 + Math.floor(r() * (W - 3 - w)),
-          y = 2 + Math.floor(r() * (H - 3 - h));
+        const w = 3 + Math.floor(r() * G.wide),
+          h = 3 + Math.floor(r() * G.wide),
+          x = G.lo + 2 + Math.floor(r() * (G.hi - G.lo - 2 - w)),
+          y = G.lo + 2 + Math.floor(r() * (G.hi - G.lo - 2 - h));
         at.push([
           x,
           y,
@@ -111,8 +125,8 @@ const PLANS = {
   street(G, r, n) {
     for (const [e, side] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) // prettier-ignore
       for (let q = 2; q < 16 && G.lots.length < n; ) {
-        const len = 3 + Math.floor(r() * 3),
-          deep = 3 + Math.floor(r() * 3);
+        const len = 3 + Math.floor(r() * G.wide),
+          deep = 3 + Math.floor(r() * G.wide);
         q += G.take(side > 0 ? c + G.way + 1 : c - G.way - deep, e > 0 ? c + q : c - q - len + 1, deep, len) ? len + 1 : 1;
       }
     PLANS.lanes(G, r, n);
@@ -131,7 +145,7 @@ const PLANS = {
           G.take(sx > 0 ? c + x : c - x - u + 1, sy > 0 ? c + y : c - y - v + 1, u, v);
         }
     };
-    const deep = () => some(3, 4);
+    const deep = () => some(3, G.wide < 3 ? 3 : 4);
     round(q, G.way + 6, deep, deep, true); // (no wider, or the houses of one side would touch those of the next)
     round(q + 7, q + 7, deep, deep);
     round(q, 13, deep, () => 3, true);
@@ -140,17 +154,32 @@ const PLANS = {
 TOWN_PLANS.push((s, rec, plaza) => {
   if (!s.world || !s.world.plans) return null;
   const need = 4 + s.town.services.length; // the hall, the inn, the shop, whoever has a trade, and one house to live in
-  const n = Math.max(C.townPlans.houses[s.town.size], need) + (byId(C.townLife.sizes, s.town.size).graveyard ? 1 : 0);
+  // how much of the map it takes up (commission 16): as little as its size asks for, or a little more until its houses find room
+  const whole = !s.world.ground || !!(s.off && s.off.ground);
+  const n =
+    Math.max((whole ? C.townPlans.houses : C.townPlans.ground.houses)[s.town.size], need) +
+    (byId(C.townLife.sizes, s.town.size).graveyard ? 1 : 0);
 
   const r = stream(s.seed, 'townplan' + townSfx(s)),
     plan = planFor(s, s.town, r);
-  if (!PLANS[plan]) return null;
+  if (!PLANS[plan] || (plan === 'cross' && whole)) return null;
   // a square that a few houses can stand about: no smaller than people need for a dance, no larger than they can fill
   const f = folkAt(s, s.town),
-    wide = [f.parts.bones, f.two && f.two.id].some((id) => C.townPlans.wide.includes(id)),
-    G = ground(plan, plan === 'street' ? 3 : Math.min(plaza, plan === 'lanes' ? 4 : 5), wide ? 2 : 1);
-  PLANS[plan](G, r, n);
-  if (!G.lots.some((l) => l.arm === 'N') || G.lots.length < need) return null;
+    wide = [f.parts.bones, f.two && f.two.id].some((id) => C.townPlans.wide.includes(id));
+  let G = null;
+  for (
+    let half = whole ? 18 : C.townPlans.ground.half[s.town.size];
+    half < (whole ? 18.1 : 19) && !(G && G.lots.length >= n);
+    half += 0.25
+  ) {
+    if (whole) delete rec.ground;
+    else rec.ground = Math.floor(half); // (four tries at each)
+    const { lo, hi } = groundOf(rec);
+    G = ground(plan, plan === 'street' ? 3 : Math.min(plaza, plan === 'lanes' ? 4 : 5), wide ? 2 : 1, lo, hi);
+    G.wide = whole ? 3 : C.townPlans.ground.wide[s.town.size]; // how many sizes of house
+    PLANS[plan](G, r, n);
+  }
+  if (!G.lots.some((l) => l.arm === 'N') || G.lots.length < need) return void delete rec.ground;
   rec.plan = plan;
   return G.lots;
 });

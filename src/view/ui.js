@@ -39,6 +39,7 @@ import { SUNS } from './shadows.js';
 import { FOLLOWING } from './following.js';
 import { keepPage, pageBody, pages } from './page.js';
 import { setCatSongs, songsNote, loadList } from './catsongs.js';
+import { storesNow } from './stores.js';
 
 /* ---------- HUD and panels ---------- */
 function meter(id, v, max, txt) {
@@ -692,6 +693,7 @@ function openTown(section) {
   if (section === 'company') return openService(null, '', R.companyInfo, R.companyUse);
   if (section === 'caller') return openService(null, '', R.callerInfo, R.callerUse); // somebody at your door
   if (section === 'want') return openService(null, '', R.wantInfo, R.wantUse); // what a town lacks
+  if (section === 'custom') return openService(null, '', R.customInfo, R.customUse); // a feast, a burial, a grave
   if (section === 'home') return R.homePage(), openService(null, '', R.homeInfo, R.homeUse); // commission 13
   if (!['elder', 'inn', 'shop'].includes(section)) return openService();
   const t = R.curTown(V.S);
@@ -1421,6 +1423,15 @@ function openNewWorld() {
         ],
         cur('how'),
       ),
+      choose(
+        'cond',
+        'What has befallen them',
+        [
+          ['', 'Rolled'],
+          ['none', 'Nothing'],
+        ].concat(R.C.conditions.list.map((c) => [c.id, c.name])),
+        cur('cond'),
+      ),
       choose('palette', 'Their colours', [['', 'Rolled']].concat(R.C.folk.palettes.map((p) => [p.id, p.name])), cur('palette')),
       choose('land', 'The land', lands, cur('land')),
       choose('odd', 'A town where it ought not to be', M.odd, cur('odd')),
@@ -1440,8 +1451,7 @@ function openNewWorld() {
           for (const k in fields) {
             const f = fields[k];
             if (f.multiple) set[k] = [...f.options].filter((o) => o.selected).map((o) => o.value);
-            else if (k === 'size' || k === 'trouble') set[k] = f.value;
-            else set[k] = parseFloat(f.value);
+            else set[k] = f.value !== '' && !isNaN(f.value) ? parseFloat(f.value) : f.value; // (a number, or the id of something)
           }
           set.feline = felineIn.checked;
           lastSet = set;
@@ -1486,7 +1496,7 @@ function openMenu() {
       text: 'Your goal is on the top panel, with a direction when you know one. It begins with finding the town, whose smoke you can see from far off. Phone: left thumb walks, right thumb looks. Computer: W A S D to walk, drag the view or use Q and E to turn.',
     }),
     el('p', {
-      text: "Time only passes when you walk or act, so stop whenever you want to think. Creatures are rare and usually visible before they reach you; a fight is turn by turn, and fleeing is often the right call. A creature's eyes tell its temper: red hunts you, orange guards its ground, yellow keeps to itself. Water drains as you travel. Cold drains warmth at night and in storms. Stamina keeps you alive when either runs out.",
+      text: "Time only passes when you walk or act, so stop whenever you want to think. Creatures are rare and usually visible before they reach you; a fight is turn by turn, and fleeing is often the right call. A creature's eyes tell its temper: red hunts you, orange guards its ground, yellow keeps to itself. So do its ears and its tail: laid flat is a warning, a tail tucked under is fear, and ears up with the tail going is only curiosity. Water drains as you travel. Cold drains warmth at night and in storms. Stamina keeps you alive when either runs out.",
     }),
     el('p', {
       text: 'Creatures have days of their own: they sleep, graze or hunt, and go to water. Their prints on the ground show where they went and how long ago, and the wind in the top panel carries your smell away from you or to them. When you meet one, the large words say what it is about to do. Pick an answer: if it works, that does not happen. Backing away, food, fire, noise, a tree or a stream can end a meeting as well as a blow can, and teach you as much. No two kinds mind the same things, and every class has a way of its own: yours is under Traveller, further down.',
@@ -1529,6 +1539,12 @@ function openMenu() {
     }),
     el('p', {
       text: 'Each world has a few peoples in it, and each builds its towns its own way: you will soon know whose town it is from its roofs, long before you reach it, and from how it is laid out once you are in it. In some towns two of them have met: what you see tells you how, and everybody has an opinion. Each has its own clothes, its own rooms, and one thing it cares for more than is quite reasonable. Ask them about their ways, and when they are at it, join in. The land has its say too: look at what they put against the snow, the sun and the wind. What you know of them is in your Notebook.',
+    }),
+    el('p', {
+      text: 'Now and then something has happened to a town, and it shows from the road: it was wrecked there, or is far from home, or has come into money, or has almost nobody left. The elder will tell you about it, and may have something to ask. Not everything that has happened to a town is told so readily. If something in one does not add up, look again, and at another hour.',
+    }),
+    el('p', {
+      text: 'Every town has its market day, and two feasts of its own, turn about; people on the road will tell you where the next one is. There is a contest anyone may enter, and dancing after dark. People who like you may ask you to supper. They bury their dead too, each in their own way, and nobody minds if you stand with them.',
     }),
     el('p', {
       text: 'Townspeople keep hours. Shops shut in the evening; the inn never does, and you can knock for the elder or the healer. Walk up to anyone awake to talk. Come back, or bring something they like, and they will know you: some can tell you a sign or two, and a friend will find you a bed. What stands in their houses is theirs: the button says who is looking.',
@@ -1831,9 +1847,15 @@ function openMenu() {
     // the benchmark (commission 14, benchmark.js)
     el('p', {
       cls: 'note',
-      text: 'The benchmark flies through eight fixed scenes at the level chosen above, in about a minute, and gives a report to copy. Your game waits, untouched. The long run goes on for ten minutes more, to see how a warm phone does.',
+      text:
+        'The benchmark flies through thirteen fixed scenes at the level chosen above (now ' +
+        Q.label +
+        '), in a minute or two, and gives a report to copy. Your game waits, untouched. The long run goes on for ten minutes more, to see how a warm phone does.',
     }),
-    el('div', { cls: 'row' }, [btn('Run the benchmark', () => benchmark(false)), btn('Long run', () => benchmark(true))]),
+    el('div', { cls: 'row' }, [
+      btn('Run the benchmark on ' + Q.label, () => benchmark(false)),
+      btn('Long run', () => benchmark(true)),
+    ]),
     // Super Feline Mode for this world (commission 9): words, faces, foes and sounds; the rules are untouched
     (() => {
       const cb = el('input', { type: 'checkbox', id: 'feline' });
@@ -2166,6 +2188,7 @@ window.__g = {
   input,
   scene,
   renderer,
+  stores: storesNow, // what is kept of the models made, and how much (tools/memory.py)
   buildStatic: () => buildStatic(true), // every place at once, for the tools
   turned: treesNear, // what is sorted anew when one turns
   settle,

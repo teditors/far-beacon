@@ -1,3 +1,445 @@
+# Commission 16
+
+The brief (`COMMISSION.md`): life, and what became of the peoples. On the branch `commission/16`; ready to be tried, and then merged.
+
+## Summary of commission 16
+
+The towns are lived in. People have faces, moods and things to do, and stand together; every fourth day is market day, and the inn is full after five. Each people has its own furniture, food, music, feasts and way with its dead.
+To one town in five something has happened, and one in twenty has something it would rather not mention.
+
+| Piece | What you see | Switch | Commit |
+| --- | --- | --- | --- |
+| C16.1 | Low and the memory given back | none | `8b39d90` |
+| C16.2 | people up close, market day, a full inn, animals of the town | `life` (look), `customs` (rules) | `9a6521a` |
+| C16.3 | whose chair is this: furniture of each people, rooms lived in | `furnish` (look), `customs` | `d141719` |
+| C16.4 | what has befallen them: castaways, exiles, gone rich, the last families, expecting somebody | `conditions` (new worlds) | `451eb1c` |
+| C16.5 | five more palettes, each a rule | none (new worlds) | `451eb1c` |
+| C16.6 | what a town hides | `hidden` (new worlds) | `451eb1c` |
+| C16.7 | food, music, feasts, mourning | `customs` | `c1a28d7` |
+| C16.8 | a hamlet small and a city large, with a common | `ground` (new worlds) | `e99d5e1` |
+| C16.9 | breath, sparks, dust, splashes; coats, ears and tails; steps by floor | `motes`, `coats` (look) | `e99d5e1` |
+| C16.10 | wet country told from green; wooden floors that differ | `marsh` (look), `furnish` | `e99d5e1` |
+| C16.11 | feasts told of at a fire in the wilds; How to play; the whole Almanac | `customs` | `15e057b` |
+| C16.12 | nobody is anybody's double | `life` | `cf0a4c7` |
+| C16.13 | fewer stops while you walk | none | `5730826` |
+
+**Measured**, drawn in software here, turn about on one machine.
+
+| | v0.26 | v0.27 | now |
+| --- | --- | --- | --- |
+| Medium, the land / a street | | 137 / 162 ms | 127 / 160 ms |
+| Low, the land / a street | 115 / 138 ms | | 117 / 136 ms |
+| Fallback, the land / a street | | 28 / 38 ms | 29 / 38 ms |
+| Medium, what the people add to a feast / a full inn | | | 7 / 13% |
+| High, the same | | | 0 / 27% |
+| Memory, High: first world, its town / third world, its town | | 377 / 592 MB | 326 / 329 MB |
+| The page | 2.5 MB | 2.8 MB | 3.1 MB |
+| The bot, 600 worlds, four sets | | 278 wins | 269 wins |
+| Doubles in a town of thirty | | 12 | 0 |
+
+The bot by set, v0.27 and now: 69 and 70, 74 and 72, 70 and 71, 65 and 56. That is 46.3 and 44.8 in a hundred, a point and a half less, nearly all of it in the last set. Three sets of four say nothing has changed; I have not looked for
+a cause in the fourth.
+
+`tests/snapshot.json` has not changed: what is new is rolled beside what was there. Saves of v0.25, v0.26 and v0.27 load, and keep their towns, their peoples and their four palettes.
+
+**From Andrew**: two benchmarks on his phone. The first, on Medium, showed stops in the town on foot and in the full inn, whose cause was found (C16.13). The second, on High, holds every limit: 16.7 ms in the middle everywhere, at most 2% of frames over 34, the dearest `flat` 30.1, and
+the first picture after 3.6 s (4.6 before).
+
+**The three best.** The castaways: a town hall up a tree, and nobody in a hurry to be rescued. The furniture, by which you know whose house you are in from any one thing in it. And a feast come upon after dark, with its lanterns over the square,
+which somebody at a fire told you of three days before.
+
+**Still weak.**
+- The naming tests (whose chair, which condition, which mood) have not been held by anybody who has not seen the game. I made the pictures, so my own eyes do not count; `docs/look/c16/` has what is needed.
+- I have measured the music and the sounds, and not heard them.
+- A stranger in the crowd is simply there when the clock moves on, or gone.
+- Nobody carries a table through a door, or quarrels out loud. What stands on the shelves is still everybody's.
+- The town of the last families is quiet rather than sad.
+- The beacon's light is as it was, and there are no spells in the game to draw.
+
+**What I would do next.**
+1. The end of the game: the beacon, and what the land looks like when it is lit. It is the one great moment that has never had a piece of its own.
+2. Strangers who arrive by the road and leave by it.
+3. Conditions and secrets that touch each other's towns: exiles whose old home you can visit; a caravan between two feasts.
+4. Ears: an hour of Andrew's listening, and then the instruments again.
+
+**A row for the CHANGELOG** when it is merged:
+
+> | v0.28 | Commission 16: what became of them. People have faces, moods and things to do, and nobody is anybody's double; every fourth day is market day and the inn is full after five. Each of the six peoples has its own furniture, food, music, two feasts and a way of burying its dead, and you can join in. To one new town in five something has happened: wrecked, exiled, gone rich, nearly empty, or expecting somebody; and one in twenty has a secret that can be worked out. Hamlets are small and cities large, with a herd on the common. Animals tell you their mood with ears and tail; breath, sparks, dust and splashes; your steps sound like the floor. Wet country looks wet. Low costs what it did in v0.26, and memory no longer grows from world to world |
+
+**Pictures** in `docs/look/c16/`, on High: `people-then-and-now`, `rooms-then-and-now`, `whose-chair`, `conditions`, `palettes`, `feasts`, `animals-moods`, `green-and-wet`.
+
+## The whole game, as it is now
+
+*Commissions 14 to 16 were one thing in three parts, so here is a page on the whole.*
+
+**What it is.** You walk, in the first person, through a country that has never existed before, looking for what was lost and carrying it to where it belongs. Water is what you think about first. The land is worked out from a number: two to seven lands
+across, nine kinds of country, about seven towns, a great trouble and some smaller ones, and a vanished people whose 36 signs can really be read. When you die the world stays, and somebody else sets out in it and finds what you left.
+It plays without a hurry: time passes when you do something. It fits in one page of three megabytes that asks for nothing from anywhere.
+
+**A new player's first hour.**
+- *Five minutes*: choose somebody to be. A field, a wind, smoke on the horizon. A meter that says water.
+- *Fifteen*: the first animal. It has seen you, and its ears say what it thinks of it. You find out that backing away is an answer.
+- *Twenty-five*: a town, known by its roofs before one is in it. Somebody tells you what is wrong with the land; somebody else will not stop talking about clocks. With luck it is market day.
+- *Forty*: night, a fire, a sign over a spring that you have now seen twice, and a guess at what it means.
+- *Sixty*: too little water and one hill too many; or a cellar with a stair in it. Most first travellers do not come back. The second one starts with the first one's map, and that is when it takes hold.
+
+**What holds it together.** Everything is a story one may leave alone. The peoples are each a little too fond of one thing. Trouble can be seen coming, and there is more than one way out. What one learns stays learned.
+
+**Where it is still thin.**
+- *The ending.* The relic is carried home, the beacon is lit, there is a page to read; the land itself hardly notices.
+- *The first ten minutes* explain by a page of text under Menu, and not by what happens. That page has grown long (twenty paragraphs, two more in this commission).
+- *Below ground* there is less than above: levels have looks, but nobody lives in them, and the peoples have not been down there.
+- *The sea and the other worlds* are rare, and had their last care in commission 4 and 10.
+- *Fights* that do come to blows are plainer than the meetings before them.
+- *Numbers*: hides, trade goods, relics, coin. There is more to carry than there are reasons to choose.
+- *What it is like to hear.* All sound was made without ears.
+
+The pieces, newest first.
+
+## C16.13 Fewer stops while you walk
+
+**What it is.** Andrew's report (Pixel 11 Pro XL, **Medium**, every copy of the game starts there; the build called itself C16.7, a label nobody had changed since). The middle is 16.7 ms everywhere, and twelve of the thirteen scenes have no more than 5% of frames
+over 34. *Town, on foot* has 7%, and *A full inn* 5% with a worst of 83.
+
+| Scene | middle | 95% | worst | >34 | cost | ours | flat | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 25.0 | 58 | 2% | 18.1 | 4.7 | 9.6 | 150 | 434k |
+| Forest, morning | 16.7 | 25.0 | 83 | 1% | 18.2 | 5.9 | 9.4 | 180 | 455k |
+| Evening, far sight | 16.7 | 33.3 | 67 | 3% | 17.2 | 5.6 | 8.1 | 156 | 339k |
+| Storm | 16.7 | 24.9 | 58 | 1% | 17.3 | 6.2 | 7.8 | 119 | 385k |
+| Green land, day | 16.7 | 33.2 | 50 | 1% | 24.2 | 6.8 | 11.8 | 239 | 724k |
+| Green wood, rain | 16.7 | 33.4 | 50 | 2% | 23.5 | 6.6 | 10.9 | 188 | 635k |
+| Town, day | 16.7 | 33.4 | 67 | 4% | 20.3 | 7.1 | 10.0 | 329 | 786k |
+| Town, night | 16.7 | 33.4 | 58 | 3% | 22.5 | 7.9 | 10.1 | 338 | 795k |
+| Town, on foot | 16.7 | 41.7 | 83 | 7% | 21.1 | 6.6 | 10.5 | 327 | 835k |
+| A room | 16.7 | 25.1 | 50 | 1% | 14.7 | 5.3 | 7.1 | 166 | 329k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 8.5 | 1.5 | 4.4 | 37 | 106k |
+| A feast in the square | 16.7 | 25.0 | 42 | 2% | 24.4 | 7.7 | 11.7 | 529 | 1.40M |
+| A full inn | 16.7 | 41.6 | 83 | 5% | 18.2 | 4.5 | 8.3 | 127 | 483k |
+
+First picture 3.3 s. First scene again 21.5 (was 18.1). 387 models, 81 textures, heap 670 MB.
+
+**What it was.** Not the crowd. For some seconds after you arrive anywhere the game goes on building the towns and ruins of the land around, a little in every frame; but the least it could do at a time was a whole house, which is 30 to 70 ms. It did so in v0.27 as well.
+
+**What changes in play.** The picture stands still less often in the first seconds after arriving. What is far off comes into sight a little later.
+
+- Houses, squares and what stands in them are laid part by part (`inPieces` in `view/kit.js`); a ruin is built in steps, and its stone painted in one of its own. Fourteen towns of all six peoples are the same to the last byte as before.
+- A finished town was looked through twice for corners it could share, for nothing. Once now. Each frame gives 5 ms to building, not 10.
+- Measured here on Medium: steps of over 16 ms in the inn's world 40 before, 11 now; in the street's 21 and 6. The slowest twentieth of frames while turning in the inn, our own work: 40 ms before, 25 now.
+- The benchmark's button says which level it will measure, and its report takes the piece's name from this journal.
+
+**Left**: a barrow and a beast's den are still built in one go (30 to 45 ms, once each). **Switch**: none, as nothing looks different.
+
+**Confirmed on High** (Andrew's second report, the same phone, C16.13). `Flat before` and `>34 before` are from the last report of v0.27.
+
+| Scene | middle | 95% | worst | >34 | >34 before | cost | ours | flat | flat before | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 16.8 | 25 | 0% | 6% | 34.3 | 6.7 | 22.7 | 24.4 | 354 | 1.60M |
+| Forest, morning | 16.7 | 16.8 | 25 | 0% | 3% | 36.5 | 8.1 | 22.3 | 20.5 | 420 | 1.48M |
+| Evening, far sight | 16.7 | 16.8 | 25 | 0% | 0% | 34.5 | 7.2 | 19.2 | 19.1 | 367 | 1.26M |
+| Storm | 16.7 | 16.8 | 25 | 0% | 0% | 31.6 | 6.9 | 17.3 | 17.3 | 344 | 1.09M |
+| Green land, day | 16.7 | 16.8 | 25 | 0% | 4% | 42.1 | 6.3 | 26.9 | 26.7 | 393 | 2.48M |
+| Green wood, rain | 16.7 | 25.0 | 50 | 0% | 0% | 42.2 | 7.4 | 30.1 | 30.0 | 319 | 2.15M |
+| Town, day | 16.7 | 16.8 | 33 | 0% | 5% | 35.5 | 7.6 | 21.1 | 21.3 | 522 | 2.40M |
+| Town, night | 16.7 | 16.8 | 33 | 0% | 0% | 37.7 | 8.2 | 26.7 | 27.2 | 513 | 2.34M |
+| Town, on foot | 16.7 | 25.1 | 67 | 2% | 2% | 35.3 | 8.4 | 22.1 | 22.6 | 474 | 2.29M |
+| A room | 16.7 | 16.8 | 33 | 0% | 0% | 28.0 | 5.2 | 13.6 | 13.6 | 164 | 551k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 0% | 21.0 | 1.9 | 8.2 | 8.3 | 65 | 226k |
+| A feast in the square | 16.7 | 16.8 | 42 | 0% | new | 40.5 | 9.2 | 26.3 | new | 531 | 2.40M |
+| A full inn | 16.7 | 16.8 | 33 | 0% | new | 31.2 | 5.9 | 16.9 | new | 134 | 767k |
+
+Mean cost 34.6. First picture 3.6 s. First scene again 35.2 (was 34.3). 548 models, 344 textures, heap 497 MB. Green wood (30.0 flat out), saved by leaving out: trees and plants 12.8, half the points 5.3, grass 3.5, air 3.1. Town by day (22.1): trees and plants 4.3, air 3.7,
+half the points 2.7.
+
+**What it says.** Everything the brief asks of the phone holds: 16.7 ms in the middle everywhere, no more than 2% of frames over 34, no freezes, and nothing `flat` above about 30. Drawing costs what it did, within a millisecond, but for the forest morning, which is 1.8 dearer (and still far from the
+limit). The slow frames went: the open land and the town by day had 6 and 5 in a hundred. A feast with all its people is cheaper than the green wood, in which it is still the trees. It is one run, and one differs from the next.
+
+---
+
+## C16.12 Nobody's double
+
+**What it is.** In a town of thirty people, twelve were the doubles of somebody else: the same face, skin, hair, coat and all. It had been so since the people of v0.21, and nobody had counted. A person's look
+is worked out by asking their number many questions, and the way it was asked made all the answers hang together. Now each question has an answer of its own: no doubles.
+
+**What changes in play.**
+
+- **New worlds**: everyone is somebody. A white beard under a fur hat, a hooked nose, a square jaw, one who frowns and one who is pleased.
+- **Older worlds**: the people you know keep their colours, hair and clothes, and get faces of their own.
+- Faces differ more than in C16.2: how broad and how long, the jaw from pointed to square, hollow cheeks or full ones, eyes nearer or further apart, heavy brows, wide mouths and small ones, and not everybody smiles.
+- **A mistake put right**: a child's straw bed on the floor could lie where the parents stand to warm their hands.
+
+**Where.** `dressOf` and `faceOf` in `view/people.js` (`die`), `spotsOf` in `rules/residents.js`. `tests/rest.test.js` counts doubles in twenty towns. **Switch**: with `life`.
+
+**Verdict.** Three lines of arithmetic did more for the faces than all the modelling. Look at `docs/look/c16/people-then-and-now.jpg`.
+
+---
+
+## C16.11 Told on the road, and kept in the book
+
+**What changes in play.**
+
+- **Whoever you meet at a fire in the wilds tells you of the next feast** within six days, in the words of the people who hold it, and it goes into your notebook. Until now only townspeople knew.
+- **Where everyone is brother and sister, everyone's hair is one colour**, straw or copper. The clue always said so; it was not true.
+- **Menu, How to play**: what ears and tails mean, what may have befallen a town, that not everything is told so readily, and feasts, suppers and burials. Super Feline Mode has words of its own for all of it.
+- **On Fallback the stalls, tables and lanterns of a market or a feast are drawn.** One walked into them there without seeing them.
+
+**The Almanac** has every menu in it now: what a room gets by its use, what else the lost people wrote, and the last page, which had been waiting since commissions 8, 11 and 13.
+
+**Where.** `rules/customs.js` (`tellOf`, `STRANGERS`), `view/residents.js` (`kinHair`), `view/ui.js`, `content/felinevoice.js`, `tools/almanac.js`. Tests in `tests/customs.test.js`. **Switch**: with `customs`.
+
+---
+
+## C16.10 Left from 15: wet country, and floors
+
+**What changes in play.** (All of it look only, so old worlds have it too, on Low and up.)
+
+- **A wet country is not a green one with pools any more.** Dark green in the hollows, russet with sedge on the rises; tufts of cotton grass and brown rushes; irises, loosestrife and marsh marigolds where a green
+  country has poppies. You can tell which you are in with your back to the water.
+- **Wooden floors differ.** Among the burghers: boards, a herringbone, or squares painted on and worn off again. Among the finders no two boards were the same thing before.
+
+**Where.** `view/land/country.js` (`marshy`, `SEDGE`), `view/land/turf.js` (`bog`: carried with "under trees" in one channel, so nothing more is read from the land's pictures), `view/folk/inside.js` (`herring`, `squares`), `inside-more.js`.
+
+**Switches** (look): `marsh`; the floors go with `furnish`.
+
+**Verdict.** The two countries were the oldest complaint on the list and took forty lines. The high moor, which is a country of its own, is as it was.
+
+---
+
+## C16.9 Breath, sparks, dust, and what an animal thinks of you
+
+**What changes in play.**
+
+- **In the cold you see breath**: theirs, the dogs', and your own under your eyes. An animal that means it blows, whatever the weather.
+- **Sparks fly when the hammer meets the anvil.** The broom moves dust, the spade earth. A dish on the table steams. Feet throw up snow and sand, and splash in water, with a ring on it. Dust turns in the sun that
+  falls through a window. All drawn shapes with an edge and two tones; they tear or shrink away, nothing is a blur.
+- **Your steps sound like what you walk on**: cobbles, the daykeepers' slabs, the afronauts' plates, the domes' moss, the curve-builders' tile, the finders' boards; and indoors each people's own floor.
+- **Animals have coats**: strokes of fur combed back, feathers, scales, in ink on their own colour.
+- **Their ears and tails talk.** Pricked and forward: it has noticed you. Laid flat, tail up: it is warning you. Flat, and the tail tucked under: it is afraid. Pricked, with the tail high and going: it is only curious.
+  An ear flicks now and then for no reason.
+- The smith does not bring his hammer to supper, nor the innkeeper a tankard to bed.
+
+**Cost.** All that flies is one mesh of 240 cards (90 on Low, none on Fallback). Whoever sends one up writes it once and the shader does the rest; with nothing in the air it is not drawn. The coats are a few lines in the
+shader of the animal itself, on Medium and High.
+
+**Where.** `view/motes.js`, `view/underfoot.js`, `view/actors.js` (`COAT`, `aMien`), `view/beasts.js` (`ears`, `lift`, `snort` in STANCE). To see the moods of a creature side by side: `tools/film.py` with `"mood"`.
+
+**Switches** (look): `motes`, `coats`. With reduced motion nothing flies.
+
+**Choices.** There are no spells in this game to draw, so there are none here. The beacon keeps its beam.
+
+**A mistake put right.** A town built in another people's ruins did not know its new size, and its paving came out as nothing at all. The benchmark's own test found it.
+
+**Verdict.** The ears do more than the fur.
+
+---
+
+## C16.8 A hamlet is small and a city large
+
+**What it is.** Every town used to fill the same square of a hundred and forty metres, wall and all, so that a hamlet was a city with gaps in it. Now each takes up as much ground as its size asks for, and the land comes up to the last house.
+
+**What changes in play.**
+
+- A hamlet is about 90 metres across with eight small houses, a village 105, a town 125 with thirteen, and a city all of 140 with seventeen. If there is a wall, it goes round the houses.
+- You come to a small town over its common, by a track with grass between the ruts, past haystacks, hives and fruit trees; in other lands firs and firewood, reeds, palms and jars, dead trees.
+- A herd grazes out there, in another place each day, and lies close under the houses at night: sheep, geese where it is wet, goats where it is hot. One sheep in seven is black.
+
+**Numbers.** 90 worlds: mean width 23, 27, 32 and 36 tiles. The test walks to every door and every free tile of every town and finds a way. Nobody lives, stands or strolls out on the common except the herd.
+
+**Where.** `content/townplans.js` (`ground`), `rules/townplan.js`, `rules/ground.js`, `view/folk/common.js`, `view/yard.js` (sheep, geese). `tests/ground.test.js`.
+
+**Switch**: `ground` (new worlds only: `world.ground`). Older worlds keep the towns they have.
+
+**Choices.** The block of land a town stands on stays as large as it was, because the roads, the borders and the way in from the open land all count on it; only what is inside it changed. A town on the old cross plan is now laid out by the same rules as the others.
+
+**Verdict.** Coming up the track to a walled hamlet is one of the best views in the game. A town and a city still look much alike in size: the block is the limit.
+
+---
+
+## C16.7 How they live
+
+**What it is.** Food, music, feasts and mourning, for all six peoples, made up for them and nobody else's. Eighteen dishes, six instruments with a tune and a dance each, twelve feasts, and six ways of burying the dead. Where two peoples have married, it
+is shared out: one parent's tune on the other's instrument, one's feast with the other's cooking.
+
+**What changes in play.**
+
+- **Feasts.** Each town has two, turn about, one every twenty days on days of its own. You hear of them on the road up to six days before, and the journal keeps the date. On the day there are lights and people from all around, a contest before noon that you
+  may enter, a long table, a procession round the well in the afternoon, and dancing after dark. A contest won is worth 25 coins and lost is worth the telling; it is the same everywhere.
+- **Supper.** People who know you a little ask you to sit down, once a day in a town: warmth, water, a little rest, and what they are having. It stands on the table, too, whatever they are having.
+- **Music.** Each people's own, in its own town, also for the Burghers, who had none. At a feast it is quicker and has feet in it, and the dancers keep to it.
+- **The dead.** Every people's graves are its own: a scrubbed stone, a small stair, a gold disc, a bell of glass, a wave of tile, a post with the best thing they ever found. Now and then there is a burial, and one may stand with them. Travellers of yours who
+  lie at your home lie as the nearest town would have it, and a companion who died on the road does too, once you have told their people.
+- **What one hears.** Talk in the street by the hour, more on a market day and most at a feast; the inn through its wall of an evening; a river from further off, and one that comes down between hills further still.
+
+**Numbers.** 108 towns followed through both feasts at eight hours: between 14 and 44 people, nobody in a wall, before a door or in one another, and the way round the well clear.
+
+**Where.** `content/customs.js`, `rules/customs.js`, `view/folk/customs.js`, `view/crowd.js` (dances, procession), `view/score.js` and `view/sound.js`; `content/felinecustoms.js` (cats have twelve other feasts, among them the Pushing Off of the Plates).
+Tests: `tests/feasts.test.js`.
+
+**Switch**: `customs` (the same as for markets and guests, C16.2).
+
+**Choices.** Feasts are counted from the town's own first day, so old worlds have them too. A feast that falls on a market day takes its place. Two feasts of the Daykeepers were changed while they were being made, because they came too near to ceremonies
+that people really hold.
+
+**Verdict.** The processions, and the companion's grave. I have measured the music but not heard it: whether the instruments please the ear is for Andrew to say.
+
+---
+
+## C16.6 They are such nice people
+
+(What they hide is not told here. It is at the end of this entry, under a heading that says so.)
+
+**What it is.** About one town in twenty hides something, and nobody says it. It shows in small wrong things: in the square, in the street, at the inn, in the hall, and in how people answer when you say that something is a little odd. There are eight
+different secrets. Most are harmless.
+
+**What changes in play.**
+
+- Nothing tells you that a town has a secret. You notice something odd, and the journal keeps it. Never more than two things a day, so it pays to come back.
+- With three, you may say to anybody what you think they are hiding. There are three guesses, one of them right, and one a day.
+- Found out, it is yours to settle: two ways, worth the same, and what you chose stands in the square from the next day. Other towns have a rumour about it before, and gossip afterwards.
+- A town with no secret never shows a clue.
+
+**Numbers.** 51 of 1115 towns. The test finds out and settles every one of them on all the peoples that may have it, checks that each can be worked out by looking alone, and that nobody can come to harm without having been warned, or die of it at all.
+
+**Where.** `content/hidden.js`, `rules/hidden.js`, `view/folk/hidden.js`, `content/felinehidden.js` (cats have secrets too, and they are other ones), `tests/hidden.test.js`.
+
+**Switch**: `hidden`.
+
+**Choices.** The grim one is never given to the Daykeepers or the Afronauts, nor to anyone married to them; never to the town you begin in; no children in it, and nobody dies.
+
+**Verdict.** The best thing in the commission so far, I think, and the cheapest.
+
+### SPOILERS: what they hide
+
+They eat their guests (they can be talked into beans); they are all one woman's children; none can read; the elder has been dead for years and they take turns; the well is dry and they carry water at night; they hide a tax collector in a crate marked
+turnips; none of them is from there; they worship you, and are embarrassed. In Super Feline Mode they eat your *dinner*, there is a dog in the box, and you are taken for the one with the tin opener.
+
+---
+
+## C16.5 Colours that follow a rule
+
+**What it is.** Five more palettes, and each one is a rule you can work out by walking about. **One plant**: everything dyed with it, once, twice or ten times over (blue, red, yellow or violet, the same in all the towns of that people).
+**The hour of founding**: first light, noon, late afternoon or midnight, and each town has its own. **Two that never touch**: always something white between. **Deeper inward**: nearly white at the edge of town, and darker with each house toward
+the square. **Painted this year**: all faded to dust, except one house in five, and a few doors.
+
+**What changes in play.** What one is told on coming in says the rule, and people have a word to say about it. In a town that grows deeper inward the colours tell you the way to the square. What has befallen a town bends its palette further: gilt for the
+rich, bleached for castaways, dusty where the last families live.
+
+**Where.** `content/palettes.js`, `rules/palettes.js`, `coloursOf` in `view/folk/colour.js`. New worlds only (`world.folk` 3); an old one keeps the four it could have. Tests in `tests/conditions.test.js`.
+
+**Switch**: none; choose one on the new world screen (*Their colours*).
+
+**Verdict.** Two that never touch is the best of them, on stepped gables above all. Weak: gardeners under glass show little of any palette.
+
+---
+
+## C16.4 What has befallen them
+
+**What it is.** Something has happened to the people of about one town in five. Five things can: they were **shipwrecked** here and have made themselves comfortable, with hulls for roofs and the hall up a tree; they are **in exile**, build as
+one builds at home, and have painted the horizon of home on canvas round the town; they have **suddenly grown rich**, and nothing they ordered is finished; they are **the last three families** in a town built for a hundred; or they
+are **expecting somebody**, with the carpet out and a chair that nobody may sit in, and have been for years. Every one works on all six peoples and on any two of them married.
+
+**What changes in play.**
+
+- You see it from the gate, everyone in town talks about it in the manner of their own people, and other towns tell of it.
+- The elder has a question they cannot settle alone: finish the boat, or turn it over and eat under it? There are always two answers and they are worth the same. Some take an afternoon's work, some a walk to another town and back.
+- What you chose stands in the square from the next day or the day after, and they speak of it. In the last families' town, one of the ways brings people back.
+- **A mistake put right**: on the new world screen, choosing a people, a land or a palette did nothing. It does now, and there is a new choice, *What has befallen them*.
+
+**Numbers.** Of 787 towns in 110 worlds nothing had befallen 80%; castaways 44, exiles 37, expecting 29, rich 28, last families 18. The test does every deed on nine peoples and follows the townsfolk round what stands in the square, for twenty
+days on three of them. Drawn in software, a town costs what it did, within about a tenth on Medium: ordinary 160 ms, castaway 164, expecting 168, rich 176.
+
+**Worlds made before** have none of it: this belongs to `world.folk` 3. Saves of v0.26 and v0.27 are tested for having the same peoples as they had.
+
+**Where.** `content/conditions.js`, `rules/conditions.js`, `rules/stands.js` (solid things in a square), `view/folk/conditions.js` and a file for each; "How to add a condition" in ARCHITECTURE.md. `tests/conditions.test.js`.
+
+**Switch**: `conditions`.
+
+**Choices.** What an exile's town is drawn as standing in is the land they came from, so its gardens are of there. The carpet and the canvas are never in a doorway or on a road out. The people who never fell have none.
+
+**Verdict.** The castaways and the painted horizon are the best of it. Weak: the last families' town is quiet more than it is sad, and wants sound.
+
+---
+
+## C16.3 Whose chair is this? Rooms people live in
+
+**What it is.** Every people makes its own furniture: chair, stool, bench, table, bed, chest, counter, shelf, hearth and rug, and a lamp that hangs over the table. Hearts are cut in the boards of one, another sits in shells on one leg, a third has
+never bought a chair in its life and has made it of a barrel. The rooms are lived in: seats drawn up to the fire on a rug, a second table where the floor was empty, a mat by the bed, a bench along a bare wall.
+
+**What changes in play.**
+
+- You can tell whose house you are in from any one thing in it. In a town of two peoples the furniture is that of whoever lives there. What is old and broken looks as it did.
+- More seats, so more places to sit down in an inn. Things to take are where they were.
+- **A mistake put right**: everything indoors, people too, stood nine centimetres in the floor, and rugs lay under it and were never seen.
+
+**How a room stays passable.** A new seat or table is put down only if the whole house could still be walked with all of them standing there as walls, and never within a step of a doorway. In 251 houses of 24 towns no corner is cut off; about 28% of the
+floor has something on it. The test does the same over twelve worlds.
+
+**What it costs.** Two inns drawn in software, v0.27 and now: Medium 106 and 115 ms; Low 90 and 92, v0.26 95.
+
+**Where.** `view/folk/furniture.js` (`OWN[skin][kind]`, `RUG`, `LAMP`), `ownOf` in `view/folk/inside.js`, `rules/cosy.js` with its numbers in `content/crowds.js`. `tests/rest.test.js` lies down in all their beds and holds every piece to the size the
+rules expect; `tests/customs.test.js` has the rooms.
+
+**Switches**: `furnish` (look: the furniture), `customs` (rules: how rooms are arranged). Fallback keeps the plain furniture.
+
+**Choices.** The new things in a room have dice of their own and are worked out as the house is, so nothing in an old world moves and nothing is saved. Beds keep their height, since people climb into them.
+
+**Verdict.** The curve-builders' chairs are the best of it. Weak: the pots, barrels and books on the shelves are still everybody's.
+
+---
+
+## C16.2 People up close, market day, and a full inn
+
+**What it is.** People you can look in the face. They have a nose, a chin, eyebrows and a build of their own, lines or freckles or a beard, and a mood that shows in the brow. They breathe, look about them, scratch, fold their arms,
+nod while the other talks. They walk with their whole body, and at the anvil or the broom the body does the work. Every fourth day is market day.
+
+**What changes in play.**
+
+- **Market**, every fourth day from nine to four, in the square: ten strangers in a hamlet, forty in a city, sellers behind trestles with six kinds of wares, people browsing and standing in twos and threes. The log says so
+  once when you are there.
+- **The inn** fills after five, with guests on seats nobody of the town wants that evening, and a few standing with a cup.
+- **Animals of the town**: hens, a cat, a dog by its door, a goat, by the habits of the people, each with a mood in ears and tail.
+- People step round a crowd, and round you.
+
+**How a crowd is cheap.** Strangers are not people in the rules: `crowdIn(s, area)` says where they stand and what they do, from the seed and the day, and nothing is saved. They are drawn as copies of three to eight bodies, dressed and coloured
+one by one in the shader, and moved there too. Beyond 8 m a body with a tenth of the corners takes over; a resident does the same beyond 11 m. What is out of the picture is not sent.
+Drawn in software on High, a market with forty strangers takes 5% longer than without them and a full inn 28%.
+
+**Where.** `view/people.js` (faces, builds), `view/life.js` (gestures, moods, turning to one another), `view/actors.js`, `view/crowd.js`, `view/market.js`, `view/yard.js`, `view/coarse.js`; `rules/crowds.js` and `content/crowds.js`; `tests/customs.test.js` follows
+twenty days of markets, inns and yards. `python3 tools/film.py` makes a strip of pictures of people moving.
+
+**Switches**: `life` (look: the people), `customs` (rules: markets, guests, animals). Low draws people as it did.
+
+**Choices.** A stranger cannot be spoken to: they are the crowd, and the people of the town are who you know. A guest never takes a chair a resident means to sit on. Animals do nothing in the rules yet.
+
+**Verdict.** The best of it is standing at the edge of a market and seeing that people talk with one another and not at you. Weak: a stranger who comes when the clock moves on is simply there.
+
+---
+
+## C16.1 Given back: Low, and the memory
+
+**What it is.** No new thing to see. Whoever begins many worlds without closing the page no longer fills the phone, and Low costs what it did in v0.26.
+
+**What was kept, and why.** Every maker of models keeps what it has made, which is right, and nothing was ever let go, which is not: colours, peoples and places differ from world to world, so each world added its own.
+By the fourth world 15 000 models were alive and 900 of them in use. Now there is one kind of store for them all (`view/stores.js`): it holds so many, what was used longest ago goes first, and a new world empties them.
+In the rules the same for the heights of old worlds and the natures of old great ones.
+
+| `tools/memory.py`, High, heap and buffers after tidying up | v0.27 | now |
+| --- | --- | --- |
+| First world, its land / its town | 149 / 377 MB | 126 / 351 MB |
+| Second world, its land / its town | 410 / 455 MB | 200 / 297 MB |
+| Third world, its land / its town | 489 / 592 MB | 221 / 353 MB |
+
+What is left over the first world is one place's worth, not one more for each. The land still keeps more in the third world than in the first, as a store may hold what it has room for.
+
+**Low.** Drawn in software, the open land in two worlds: v0.26 108 ms, v0.27 117, now 103. In the street 135, 133, 134, which is within what two runs differ by. It comes from a third fewer stones, a fifth fewer trees in a wood, and
+single boughs to 120 m (was 170); grass reaches 26 m (was 32). Side by side one sees it if one counts.
+
+**Tools.** `python3 tools/memory.py high 4 who` walks through four worlds, has the browser tidy up, and says what is left and which store holds it.
+
+**Switch**: none.
+
+---
+
 # Commission 15
 
 **On merging (v0.27):** Andrew merged all of it. The five switches (`morefolk`, `mixing`, `townplan` in new worlds, `land`, `commons` in the look) went, with every check of them. An old save keeps

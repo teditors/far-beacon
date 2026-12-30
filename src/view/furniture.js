@@ -1728,6 +1728,13 @@ const BROKEN = {
 };
 export {
   tools,
+  books,
+  corners,
+  cover,
+  pillow,
+  top,
+  turned,
+  upright,
   SKIN,
   MODELS,
   BROKEN,

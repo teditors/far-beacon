@@ -19,6 +19,7 @@ import { Q } from '../quality.js';
 import { coloursOf, stuffOf } from './colour.js';
 import { fixes } from './fixes.js';
 import { oddHas } from './oddlook.js';
+import { befallen } from './conditions.js';
 import { buildMet } from './meeting.js';
 import * as burghers from './burghers.js';
 import * as afronauts from './afronauts.js';
@@ -191,7 +192,7 @@ function made(K, st, r, b, more) {
         if (up > 0) (p[i] += up * dx), (p[i + 2] += up * dz);
       }
     }, build);
-  } else top = build();
+  } else top = befallen(B, build); // (what has happened to them: conditions.js)
   const [x, z] = B.at(B.doorX, B.d / 2);
   b.doorAt = { x, z, ry: B.front };
   fixes(B, top);

@@ -180,7 +180,7 @@ const PARTS = {
       // the marks of the brooms, all one way
       if (Q.lite) return;
       const near = 6.7 * ts,
-        far = (W * ts) / 2;
+        far = T.span / 2;
       for (const s of [-1, 1])
         for (const t of [-1, 1])
           for (let x = 2.5 * ts; x < far - 1; x += 0.8) {
@@ -195,7 +195,7 @@ const PARTS = {
     town(T) {
       const { K, at, c, ts, W } = T;
       const o = at(c) - 1.56 * ts;
-      for (let q = 7.6; q < W / 2 - 1; q += 1.9)
+      for (let q = 7.6; q < T.span / ts / 2 - 1; q += 1.9)
         for (const e of [-1, 1])
           for (const turned of [false, true]) {
             const a = at(c) + e * q * ts,
@@ -215,7 +215,7 @@ const PARTS = {
       const p = at(c) + 1.56 * ts;
       for (const e of [-1, 1])
         for (const turned of [false, true]) {
-          const len = (W / 2 - 7.4) * ts,
+          const len = T.span / 2 - 7.4 * ts,
             put = T.stand(turned ? e * (7 * ts + len / 2) : p, turned ? p : e * (7 * ts + len / 2), turned ? Math.PI / 2 : 0);
           for (let i = 0; i < 9; i++) {
             const g = P.box(0.025, 0.012, len / 5);

@@ -16,7 +16,7 @@ import { fieldsGroup } from './fields.js';
 import { hamletGroup, wildWell, townGroupG, hasCommons, ownCommons, styleOf } from './buildings.js';
 import { facing, levelGroup, levelPart, usePools } from './levels.js';
 import { dk } from './furniture.js';
-import { ruinGroup } from './ruins.js';
+import { ruinG } from './ruins.js';
 import { stonesGroup } from './script.js';
 import * as FX from './fx.js';
 import { LANDMARKS } from './landmarks.js';
@@ -36,7 +36,12 @@ import { blob, fire, pillar, water } from './fx.js';
 import { PROPS, tent } from './props.js';
 import { addOutline } from './outline.js';
 import { bodyOnRoad, bodyOf, drawPeople } from './residents.js';
+import { crowdGroup } from './crowd.js';
+import { drawYard } from './yard.js';
+import { stallsIn } from './market.js';
+import { living } from './people.js';
 import { feastOf } from './folk/feast.js';
+import { feastThings, graveMesh } from './folk/customs.js';
 import { skaters } from './folk/skate.js';
 import { LONG, SHADE, SIZE, HIGH, looksOf, matePlace, meetingPlace, printsMesh } from './beasts.js';
 import { perilsMesh, whoIsHere } from './perils.js';
@@ -57,8 +62,9 @@ import { nearSpots } from './neighbours.js';
 import { homeGroup, homeLight, homesAt } from './homestead.js';
 import { drawMate } from './company.js';
 import { drawFollowing } from './following.js';
-import { HOUSE_TS, houseG, houseGroup, houseOrigin, houseReady } from './rooms.js';
+import { BOARDS, HOUSE_TS, houseG, houseGroup, houseOrigin, houseReady } from './rooms.js';
 import { NEXT, sendAhead } from './ahead.js';
+import { store } from './stores.js';
 
 /* ---------- scene ---------- */
 const renderer = makeRenderer($('c'), Q.aa);
@@ -129,7 +135,7 @@ const dispose = (g) => {
   if (!g) return;
   scene.remove(g);
   g.traverse((o) => {
-    if (o.isInstancedMesh && o.dispose) o.dispose(); // its own instance buffers
+    if (o.isInstancedMesh && o.dispose && !o.userData.crowd) o.dispose(); // its own instance buffers
     if (o.geometry) o.geometry.dispose();
     if (o.material) {
       if (o.material.map) o.material.map.dispose();
@@ -175,18 +181,23 @@ const BUILD = {
       return hasCommons(styleOf(S, null, at.biome)) ? g : g.add(oldWell());
     });
   },
-  ruin(s, site, at) {
-    // built as its people built, then aged (ruins.js); of cardboard in Super Feline Mode (C9)
-    return cachedModel('ruin' + s.seed + ':' + at.seed, () =>
-      feline() ? cardboard(ruinGroup(s, at.seed), at.seed) : ruinGroup(s, at.seed),
-    );
+  // built as its people built, then aged (ruins.js); of cardboard in Super Feline Mode (C9)
+  *ruin(s, site, at) {
+    const key = 'ruin' + s.seed + ':' + at.seed;
+    let made = null;
+    if (!MODELS.has(modelKey(key))) {
+      made = yield* ruinG(s, at.seed);
+      if (feline()) made = cardboard(made, at.seed);
+      yield;
+    }
+    return cachedModel(key, () => made);
   },
 };
 /* Built models of places (towns, ruins, hamlets) kept between builds: after a border is crossed most of the same places
    are still in view, so they are reused rather than built again. A model's geometry and materials are shared by every
    copy and survive dispose(); the oldest are let go when there are too many. The key holds whatever the model is made
    from (the world's seed, the site, the quality and the theme). */
-const MODELS = new Map();
+const MODELS = store('places'); // (thin, below, says how much)
 const HEAVY = 75; // megabytes of them that are kept besides those in view (a town is about twenty-five)
 function weightOf(m) {
   const seen = new Set();
@@ -271,7 +282,18 @@ function folkKey(id) {
     f = t && R.folkAt(V.S, t);
   return f
     ? ':' +
-        [f.parts.bones, f.parts.skin, f.palette, f.land, f.tiles || 0, f.how || '', f.two ? f.two.id + f.two.palette : ''].join()
+        [
+          f.parts.bones,
+          f.parts.skin,
+          f.palette,
+          f.land,
+          f.tiles || 0,
+          f.how || '',
+          f.two ? f.two.id + f.two.palette : '',
+          f.condition,
+          f.after || '',
+          f.hides || '',
+        ].join()
     : '';
 }
 function* townG(map, id, ts) {
@@ -409,7 +431,7 @@ function interiorSite(st, ts, inTown, k) {
   } else if ((st.kind === 'well' || st.kind === 'gate') && inTown && ownCommons(V.S, V.townId)) {
     // (made with the town: folk/commons.js)
   } else if (st.kind === 'well') g.add(oldWell());
-  else if (st.kind === 'grave') g.add(part('grave'));
+  else if (st.kind === 'grave') g.add((inTown && graveMesh(V.townId, +k || 0)) || part('grave'));
   else if ((st.kind === 'exit' || st.kind === 'gate') && inTown) g.add(part('gate', { ts }));
   else if (st.kind === 'exit' || st.kind === 'stairsUp') {
     g.add(part('up', { roofed }));
@@ -589,7 +611,7 @@ function buildStaticSoon(rx, rz) {
 // Spend up to `budget` milliseconds on the land being built; swap it in when it is done.
 function stepBuild(budget) {
   openRoom();
-  if (!pending && late) return buildLate(budget * 2), true;
+  if (!pending && late) return buildLate(budget), true;
   if (!pending) return false;
   const t0 = performance.now();
   let r;
@@ -1149,10 +1171,12 @@ function* buildLand(S, timed) {
       return g;
     }
     if (!BUILD[st.kind]) return null; // a kind of place with no model yet is still on the map
-    const g = BUILD[st.kind](S, st, {
-      biome: land.biomes[land.biome[(site.y + MARGIN) * EW + site.x + MARGIN]],
-      seed: S.seed ^ Math.imul(site.k + 1, 2654435761) ^ (land.cx * 977 + land.cy * 131),
-    });
+    const built = BUILD[st.kind](S, st, {
+        biome: land.biomes[land.biome[(site.y + MARGIN) * EW + site.x + MARGIN]],
+        seed: S.seed ^ Math.imul(site.k + 1, 2654435761) ^ (land.cx * 977 + land.cy * 131),
+      }),
+      g = built.next ? yield* built : built; // (a ruin is built in steps)
+    yield;
     g.position.set(x, T.height(x, z), z);
     if (st.kind !== 'beacon') g.rotation.y = (site.k % 7) * 0.9;
     g.traverse((o) => o.isMesh && !o.isInstancedMesh && !Object.hasOwn(o.geometry, 'dispose') && share(o.geometry)); // (not what is kept and drawn elsewhere)
@@ -1327,7 +1351,7 @@ function drawHouses(walking) {
       if (h)
         V.fires.push({
           x: (t.x + 0.5 + (t.px || 0)) * HOUSE_TS - hh + V.townAt.x + o.x - FR.x + Math.sin(t.ry || 0) * 0.55,
-          y: h + V.townAt.y + 0.08 - FR.y,
+          y: h + V.townAt.y + 0.08 + BOARDS - FR.y,
           z: (t.y + 0.5 + (t.pz || 0)) * HOUSE_TS - hh + V.townAt.z + o.z - FR.z + Math.cos(t.ry || 0) * 0.55,
         });
     }
@@ -1405,7 +1429,7 @@ function roomThings(id, L) {
     HOUSE_TS,
     (t) => [
       (t.x + 0.5 + t.px) * HOUSE_TS - hh + V.townAt.x + o.x - FR.x,
-      V.townAt.y + 0.08 - FR.y,
+      V.townAt.y + 0.08 + BOARDS - FR.y,
       (t.y + 0.5 + t.pz) * HOUSE_TS - hh + V.townAt.z + o.z - FR.z,
     ],
     [FR.x, FR.y, FR.z].join(),
@@ -1446,7 +1470,7 @@ function drawArea(id, kind, nb, L) {
       const o = houseOrigin(L);
       x += V.townAt.x + o.x;
       z += V.townAt.z + o.z;
-      y = V.townAt.y + 0.08;
+      y = V.townAt.y + 0.08 + BOARDS;
     } else if (kind === 'region') y = Math.max(V.base.height(x, z), V.base.deck ? V.base.deck(x, z) : -Infinity);
     return [x - FR.x, y - FR.y, z - FR.z];
   };
@@ -1455,7 +1479,9 @@ function drawArea(id, kind, nb, L) {
   const land = V.base && V.terrain === V.base ? V.base : {},
     wade = R.biomeOf(V.S).river.wet ? 0.5 : 0.03,
     footing = indoor
-      ? ground
+      ? kind === 'house'
+        ? (x, z) => ground(x, z) + 0.08 + BOARDS
+        : ground
       : (x, z) =>
           Math.max(ground(x, z), land.waterAt ? land.waterAt(x, z) - wade : -Infinity, land.deck ? land.deck(x, z) : -Infinity);
   if (!indoor && !nb)
@@ -1498,8 +1524,21 @@ function drawArea(id, kind, nb, L) {
     if (kind === 'town') {
       cap = 3;
       for (const k in map.sites) if (map.sites[k].kind === 'folk' || R.byId(R.C.townLife.services, map.sites[k].kind)) cap++;
+      if (living()) cap = Q.outline ? 24 : 12; // (far ones are drawn from few triangles)
     }
     drawPeople(dynGroup, id, ts, at, blob, climateOf(R.biomeOf(V.S)), cap, P);
+    // and who is about besides (C16): the market, the guests of the inn
+    const own = bodyOf(kind === 'town' ? id : R.areaRec(V.S).town);
+    if (living()) {
+      const cg = crowdGroup(id, at, ts, own, climateOf(R.biomeOf(V.S)), [FR.x, FR.y, FR.z, V.shift ? V.shift.x + ',' + V.shift.z : ''].join(), P); // prettier-ignore
+      if (cg) dynGroup.add(cg);
+      if (kind === 'town') drawYard(dynGroup, id, at, ts, P);
+    }
+    // (their stalls and tables on every level of graphics: one walks round them on all of them)
+    const sg = kind === 'town' && stallsIn(id, at, ts, own && own.palette);
+    if (sg) dynGroup.add(sg);
+    const ft = kind === 'town' && !nb && feastThings(id, at, ts, own); // a feast in the square
+    if (ft) dynGroup.add(ft);
     const feast = kind === 'town' && !nb && feastOf(V.S, id);
     if (feast) dynGroup.add(feast); // the house whose day it is
     const ice = kind === 'town' && !nb && skaters(V.S, id, bodyOf(id));

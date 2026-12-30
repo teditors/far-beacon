@@ -1,6 +1,7 @@
 /* The people of the towns, drawn where their day has them (commission 11, rules/residents.js): asleep in their beds, at
    the table, by the fire, at the forge, walking to the well with a bucket, on watch with a lamp. Each is an actor
    (actors.js) with a pose. Only so many are drawn at once, the nearest first: no more than the town ever had. */
+import { steams } from './motes.js';
 import { twos } from './folk/meeting.js';
 import * as THREE from 'three';
 import { R, V } from './ctx.js';
@@ -9,45 +10,78 @@ import { blanketMesh, lay, seatOf } from './rest.js';
 import { curledCat } from './catfoes.js';
 import { FURS } from './catkit.js';
 import { topOf } from './heights.js';
+import { supperOn } from './folk/customs.js';
 import { asThing, geoOf, stuffMat } from './things.js';
 import { kit, kitMat, P } from './kit.js';
 import { Q } from './quality.js';
 import { feline } from './themeflag.js';
+import { living } from './people.js';
 
 const CLOTH = [0x6a6a5a, 0x7a5a3a, 0x4a5a7a, 0x8a6a4a, 0x5a6a4a, 0x8a4a3a, 0x6a5a7a, 0xa08a60];
 const KEEP = { elder: [0x8a2c2c, 0x5a1c1c, 'robe'], inn: [0x7a5a2e, 0, 'apron'], shop: [0x2f5f8f, 0, 'coat'] };
 // what is carried, as one small model each
 const HELD = {};
+// each modelled round the hand that holds it; [how it hangs: upright, and leaning so]
+const HOLDS = {
+  carry: [1, 0, 0],
+  lamp: [1, 0, 0],
+  sweep: [1, 0.35, 0.12],
+  dig: [1, 0.28, 0],
+  feast: [0],
+  hammer: [0],
+};
 function held(what) {
   if (!HELD[what]) {
-    const k = kit();
+    const k = kit(),
+      wood = { skin: undefined };
     if (what === 'carry') {
-      k.add(P.cyl(0.13, 0.1, 0.24, 8), 0x8a6a44, { y: 0.12 });
-      k.add(P.cyl(0.115, 0.115, 0.02, 8), 0x5a8aa8, { y: 0.225 });
-      k.add(P.box(0.015, 0.2, 0.015), 0x4a4038, { x: 0.1, y: 0.32, rz: 0.4 });
-      k.add(P.box(0.015, 0.2, 0.015), 0x4a4038, { x: -0.1, y: 0.32, rz: -0.4 });
+      k.add(P.cyl(0.13, 0.1, 0.24, 10), 0x8a6a44, { y: -0.34 });
+      for (const y of [-0.27, -0.41])
+        k.add(P.cyl(0.128 + (y + 0.27) * 0.12, 0.128 + (y + 0.27) * 0.12, 0.022, 10), 0x4a4440, { y });
+      k.add(P.cyl(0.115, 0.115, 0.02, 10), 0x5a8aa8, { y: -0.235 });
+      for (const s of [-1, 1]) k.add(P.box(0.012, 0.25, 0.012), 0x4a4038, { x: s * 0.063, y: -0.115, rz: s * 0.52 });
+      k.add(P.cyl(0.013, 0.013, 0.09, 6), 0x9a7a4a, { rx: Math.PI / 2 });
     } else if (what === 'sweep') {
-      k.add(P.cyl(0.02, 0.02, 1.5, 6), 0xb08a54, { y: 0.8 });
-      k.add(P.cone(0.13, 0.4, 7), 0xd8b060, { y: 0.17 });
-      k.add(P.cyl(0.05, 0.06, 0.06, 7), 0x8a3a2a, { y: 0.36 });
+      k.add(P.cyl(0.016, 0.018, 1.35, 6), 0xb08a54, { y: -0.2 }, wood);
+      for (let i = 0; i < 9; i++)
+        k.add(P.cone(0.035, 0.36, 5), i % 2 ? 0xd8b060 : 0xc09848, { x: Math.sin(i * 2.4) * 0.05, y: -0.93, z: Math.cos(i * 2.4) * 0.05, rx: -Math.cos(i * 2.4) * 0.16, rz: Math.sin(i * 2.4) * 0.16 }); // prettier-ignore
+      k.add(P.cyl(0.045, 0.06, 0.07, 8), 0x8a3a2a, { y: -0.79 });
+    } else if (what === 'dig') {
+      k.add(P.cyl(0.017, 0.017, 1.1, 6), 0xb08a54, { y: -0.18 }, wood);
+      k.add(P.box(0.15, 0.022, 0.03), 0x9a7a4a, { y: 0.37 });
+      k.add(P.box(0.18, 0.26, 0.016), 0x8a9098, { y: -0.82 }, { gloss: 0.5 });
+      k.add(P.cone(0.09, 0.08, 4), 0x8a9098, { y: -0.98, rx: Math.PI, sz: 0.1 }, { gloss: 0.5 });
+    } else if (what === 'hammer') {
+      k.add(P.cyl(0.013, 0.015, 0.34, 6), 0x9a7044, { z: 0.1, rx: Math.PI / 2 }, wood);
+      k.add(P.box(0.055, 0.13, 0.055), 0x6a7078, { z: 0.265 }, { gloss: 0.6 });
+      k.add(P.box(0.062, 0.02, 0.062), 0x80888f, { y: -0.06, z: 0.265 }, { gloss: 0.8 });
     } else if (what === 'feast') {
       // a flat cake with a bite out of it
-      k.add(P.cyl(0.12, 0.12, 0.03, 10), 0xe0b060, {});
-      k.add(P.blob(0.05), 0xc04a3a, { x: 0.03, y: 0.03 });
+      k.add(P.cyl(0.1, 0.1, 0.028, 10), 0xe0b060, { z: 0.06 });
+      k.add(P.blob(0.045), 0xc04a3a, { x: 0.02, y: 0.03, z: 0.07 });
     } else {
-      k.add(P.box(0.13, 0.03, 0.13), 0x3a3430, { y: 0 });
-      k.add(P.box(0.1, 0.17, 0.1), 0xffd890, { y: 0.1 });
-      k.add(P.box(0.13, 0.04, 0.13), 0x3a3430, { y: 0.2 });
+      // a lamp by its ring
+      k.add(P.box(0.13, 0.03, 0.13), 0x3a3430, { y: -0.31 });
+      k.add(P.box(0.1, 0.17, 0.1), 0xffd890, { y: -0.21 });
+      k.add(P.box(0.13, 0.04, 0.13), 0x3a3430, { y: -0.11 });
+      k.add(P.box(0.012, 0.1, 0.012), 0x3a3430, { y: -0.05 });
     }
     HELD[what] = k.build();
     HELD[what].dispose = () => {};
     HELD[what].kept = true;
   }
-  const m = new THREE.Mesh(HELD[what], kitMat());
-  if (what === 'carry') m.position.set(-0.3, 0.42, 0.06);
-  else if (what === 'sweep') m.position.set(0.06, 0.02, 0.5), (m.rotation.x = 0.3);
-  else if (what === 'feast') m.position.set(-0.12, 1.2, 0.36);
-  else m.position.set(-0.27, 0.92, 0.42);
+  const m = new THREE.Mesh(HELD[what], kitMat()),
+    [up, rx, rz] = HOLDS[what];
+  m.rotation.set(rx || 0, 0, rz || 0);
+  m.userData.up = up;
+  if (!living()) {
+    // (life switched off: held out stiffly, as before)
+    m.position.set(
+      -0.27,
+      { carry: 0.84, sweep: 1.02, feast: 1.2 }[what] || 1.13,
+      { carry: 0.06, sweep: 0.3, feast: 0.36 }[what] || 0.42,
+    );
+  }
   return m;
 }
 /* How the people of a town dress, for personActor (commission 14): null where they have no culture of their own to show.
@@ -59,7 +93,7 @@ function bodyOf(town, p) {
   if (bodies[town] === undefined) {
     const t = R.townById(V.S, town),
       f = t && R.folkAt(V.S, t);
-    bodies[town] = f && { f, one: { body: f.parts.body, palette: R.byId(R.C.folk.palettes, f.palette) }, two: f.two && { body: f.two.id, palette: R.byId(R.C.folk.palettes, f.two.palette) } }; // prettier-ignore
+    bodies[town] = f && { f, one: { body: f.parts.body, palette: R.paletteOf(f.palette) }, two: f.two && { body: f.two.id, palette: R.paletteOf(f.two.palette) } }; // prettier-ignore
   }
   const b = bodies[town];
   if (!b) return null;
@@ -67,11 +101,23 @@ function bodyOf(town, p) {
   const his = p && b.two && (b.f.how === 'conquest' ? R.holdsWithTwo(b.f, p) : twos(b.f, p.home, p.keeper));
   return his ? b.two : b.one;
 }
+// the one colour of hair of a town where everyone is brother and sister (hidden.js): what the clue says must be so
+function kinHair(town) {
+  const at = 'hair:' + town;
+  bodyOf(town); // (so that what is kept is this world's)
+  if (bodies[at] === undefined) {
+    const t = R.townById(V.S, town),
+      h = t && R.hidesOf(V.S, t);
+    bodies[at] = h && h.c.id === 'kin' ? [0xa04e26, 0xb8863e][V.S.seed % 2] : 0;
+  }
+  return bodies[at];
+}
 // ...and of someone met on the road
 function bodyOnRoad(name) {
   const f = R.folkOfStranger(V.S, name);
-  return f ? { body: f.id, palette: R.byId(R.C.folk.palettes, f.palette) } : null;
+  return f ? { body: f.id, palette: R.paletteOf(f.palette) } : null;
 }
+const RESTS = ['eat', 'sit', 'groove', 'feast', 'breathe', 'warm'];
 function figure(p, w, climate) {
   const kp = KEEP[p.keeper],
     sv = p.keeper && !kp && R.byId(R.C.townLife.services, p.keeper),
@@ -83,8 +129,9 @@ function figure(p, w, climate) {
       p.seed % 99991,
       kp ? kp[2] : null,
       what,
-      w.pose === 'lie' ? 'bed' : climate,
+      w.pose === 'lie' ? 'bed' : living() && RESTS.includes(w.pose) ? 'rest' : climate,
       bodyOf(p.town, p),
+      kinHair(p.town),
     );
   if (p.age === 'child') m.scale.multiplyScalar(0.6 + (p.seed % 5) * 0.035);
   return m;
@@ -118,10 +165,25 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
     const g = new THREE.Group(),
       m = figure(p, w, climate),
       key = 'p:' + p.town + ':' + p.id,
+      // the same work as the hands of that trade do it (life.js)
+      trade = p.keeper || (p.job && p.job.id),
+      pose = !living()
+        ? w.pose
+        : w.pose === 'sweep'
+          ? 'brush'
+          : w.pose === 'work'
+            ? { smith: 'hammer', mason: 'hammer', washer: 'wash', gravedigger: 'dig' }[trade] || 'make'
+            : w.pose,
+      thing = ['carry', 'lamp', 'sweep', 'feast'].includes(w.pose)
+        ? w.pose
+        : ['hammer', 'dig'].includes(pose) && trade !== 'smith'
+          ? pose
+          : null,
+      hand = thing && held(thing),
       still = ['lie', 'sit', 'eat', 'work', 'warm', 'groove', 'feast', 'breathe', 'tile', 'rummage'].includes(w.pose);
     g.add(m);
     if (w.pose !== 'lie' && w.pose !== 'sit' && w.pose !== 'eat') g.add(blob(0.5));
-    if (['carry', 'lamp', 'sweep', 'feast'].includes(w.pose)) m.add(held(w.pose));
+    if (hand) m.add(hand);
     g.position.set(x, y, z);
     g.rotation.y = w.ry;
     group.add(g);
@@ -163,7 +225,9 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
       speed: (p.age === 'child' && w.doing === 'play') || (w.walking && ts > 2) ? 2.4 : 1.5,
       roam: w.walking || still ? 0 : w.pose === 'play' ? ts * 0.42 : ts > 2 ? ts * 0.14 : 0,
       rise: false,
-      pose: w.pose,
+      pose,
+      craft: trade,
+      held: living() && hand,
       high,
       laid,
       over,
@@ -177,6 +241,48 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
       track(cg, cg.children[0], { key: 'cat:' + key, speed: 2, roam: ts > 2 ? 1.4 : 0.2, rise: false });
     }
   }
+  if (living()) suppers(group, area, ts, at, list);
   return Math.min(cap, list.length);
 }
-export { bodyOf, bodyOnRoad, figure, drawPeople };
+// (commission 16) their dish of the day in the middle of every table that somebody eats at
+function suppers(group, area, ts, at, list) {
+  const eat = list.filter(({ w }) => w.pose === 'eat' && w.on);
+  if (!eat.length) return;
+  const tables = R.thingsLeft(V.S, area).filter((t) => t.k === 'table' || t.k === 'longtable'),
+    set = new Set();
+  for (const { p, w } of eat) {
+    const by = tables
+      .map((t) => ({ t, d: Math.hypot(t.x + t.px - w.on.x - w.on.px, t.y + t.pz - w.on.y - w.on.pz) }))
+      .sort((a, b) => a.d - b.d)[0];
+    if (!by || by.d > 2.2 || set.has(by.t)) continue;
+    set.add(by.t);
+    const m = supperOn(R.townById(V.S, p.town), p.home);
+    if (!m) return;
+    // where there is most room between the jugs and the plates that stand there already; a smaller helping if that is not much
+    const T = by.t,
+      top = topOf(geoOf(V.S, area, T)),
+      high = top.at(0, 0),
+      s = Math.sin(T.ry),
+      c = Math.cos(T.ry),
+      on = R.thingsLeft(V.S, area)
+        .filter((q) => q !== T && q.h > 0.4)
+        .map((q) => [(q.x + q.px - T.x - T.px) * ts, (q.y + q.pz - T.y - T.pz) * ts])
+        .map(([a, b]) => [a * c - b * s, a * s + b * c]);
+    let best = { v: -1, a: 0, b: 0 };
+    for (let a = -1.2; a <= 1.21; a += 0.1)
+      for (let b = -0.4; b <= 0.41; b += 0.1) {
+        if ([-0.17, 0.17].some((e) => Math.abs(top.at(a + e, b) - high) > 0.04 || Math.abs(top.at(a, b + e) - high) > 0.04))
+          continue;
+        const v = Math.min(0.5, ...on.map(([p, q]) => Math.hypot(p - a, q - b) - 0.1)) - Math.hypot(a, b) * 0.05;
+        if (v > best.v) best = { v, a, b };
+      }
+    if (best.v < 0.1) continue;
+    const { a, b } = best,
+      [x, y, z] = at(T.y * R.W + T.x, T.px * ts + a * c + b * s, T.pz * ts - a * s + b * c);
+    m.position.set(x, y + high, z);
+    m.rotation.y = T.ry;
+    m.scale.setScalar(Math.max(0.55, Math.min(1, best.v / 0.27)));
+    group.add(steams(m, 0.12));
+  }
+}
+export { held, bodyOf, bodyOnRoad, figure, drawPeople };

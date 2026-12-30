@@ -19,6 +19,7 @@ import { rnd } from './paint.js';
 import { Q } from './quality.js';
 import { addOutline } from './outline.js';
 import { MUSIC_KEYS } from './sound.js';
+import { store } from './stores.js';
 
 // each kind of room has its own tune (content/music.js): a hall's march, a temple's chorale, a rich house's minuet
 const TUNES = { elder: 'hall', temple: 'temple', inn: 'inn', shop: 'shop', smith: 'smithy', mapmaker: 'library' };
@@ -33,7 +34,8 @@ const HT = TOWN_TS / 3, // metres a house tile
   HH = (R.W * HT) / 2,
   TH = (R.W * TOWN_TS) / 2,
   INSET = 0.45, // the walls' faces stand this far inside the building's block
-  CEIL = 2.9;
+  CEIL = 2.9,
+  BOARDS = 0.09; // how high the floor lies in the house's own frame: what stands in a house stands on it (over the town's ground, which goes on under it)
 // where the middle of a house's grid lies, in the town's frame (metres from the town's middle)
 const houseOrigin = (L) => ({ x: (L.ox + R.W / 6) * TOWN_TS - TH, z: (L.oy + R.W / 6) * TOWN_TS - TH });
 const tileC = (i) => (i + 0.5) * HT - HH;
@@ -119,7 +121,7 @@ const TALL = {
   stove: 0.45,
 };
 const CURTAINS = ['#b0483c', '#4a6e96', '#c89a3c', '#5f8a52', '#8a4a6a'];
-const BUILT = new Map();
+const BUILT = store('rooms', 12);
 /* A house's room, as a group in the house's own frame (its grid's middle at the origin). */
 const keyOf = (S, id, own) => [id, S.seed, Q.label, own ? JSON.stringify(own) : ''].join('|');
 const houseReady = (S, id, L) => BUILT.has(keyOf(S, id, insideOf(S, id, L)));
@@ -139,6 +141,7 @@ function* houseG(S, id, L) {
     glow = kit(),
     ks = { wood, cloth, pane, glow },
     sunny = [],
+    sunSpots = [], // (motes.js)
     dice = rnd((S.seed ^ (id.length * 7919) ^ (L.ox * 131 + L.oy * 17)) >>> 0),
     curtain =
       L.empty || L.grade === 0 || L.kind === 'temple' || L.kind === 'smith' || (own && !own.curtain)
@@ -255,6 +258,11 @@ function* houseG(S, id, L) {
     }
     // on the sunny side, its light on the floor: each of the four panes, as far in as the sun carries it
     if ((horiz ? SUN.z * s : SUN.x * s) <= 0) return;
+    sunSpots.push(
+      horiz
+        ? [q, WY, at + s * 0.15, q + SUN.x * WY, at + s * 0.1 + SUN.z * WY]
+        : [at + s * 0.15, WY, q, at + s * 0.1 + SUN.x * WY, q + SUN.z * WY],
+    );
     const cell = (x, z) => cells[Math.floor((z + HH) / HT) * W + Math.floor((x + HH) / HT)],
       land = (u, y) => (horiz ? [q + u + SUN.x * y, at + s * 0.1 + SUN.z * y] : [at + s * 0.1 + SUN.x * y, q + u + SUN.z * y]),
       home = horiz ? cell(q, at + s * 0.4) : cell(at + s * 0.4, q);
@@ -414,6 +422,7 @@ function* houseG(S, id, L) {
   yield;
   add(glow, new THREE.MeshBasicMaterial({ vertexColors: true }));
   yield;
+  g.userData.sunSpots = sunSpots;
   if (sunny.length) {
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.Float32BufferAttribute(sunny, 3));
@@ -422,11 +431,6 @@ function* houseG(S, id, L) {
   }
   g.userData.room = id;
   BUILT.set(key, g);
-  if (BUILT.size > 12) {
-    const [k0, old] = BUILT.entries().next().value;
-    BUILT.delete(k0);
-    old.traverse((o) => o.geometry && THREE.BufferGeometry.prototype.dispose.call(o.geometry));
-  }
   return g;
 }
-export { houseG, houseGroup, houseOrigin, houseReady, HT as HOUSE_TS, INSET as HOUSE_INSET };
+export { BOARDS, houseG, houseGroup, houseOrigin, houseReady, HT as HOUSE_TS, INSET as HOUSE_INSET };

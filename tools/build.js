@@ -25,6 +25,11 @@ function buildRules() {
 function versionLabel() {
   return 'v' + require(path.join(ROOT, 'package.json')).version.replace(/\.0$/, '');
 }
+// The piece the benchmark's report names (C16.12): the newest one in the journal, so that nobody has to remember to change it.
+function pieceLabel() {
+  const m = fs.readFileSync(path.join(ROOT, 'JOURNAL.md'), 'utf8').match(/^## (C\d+\.\d+)/m);
+  return m ? m[1] : '';
+}
 // Three.js (0.188) and the game in one file, made small: node tools/build.js --plain leaves the code readable.
 function buildPage(plain) {
   const out = esbuild.buildSync({
@@ -35,6 +40,7 @@ function buildPage(plain) {
     legalComments: 'eof', // (three.js asks for its licence to be kept)
     target: 'es2020',
     banner: { js: '"use strict";' },
+    define: { __MARK__: JSON.stringify(pieceLabel()) },
     write: false,
     logLevel: 'error',
   });

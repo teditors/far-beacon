@@ -14,12 +14,18 @@ import { kit, linesOn } from './kit.js';
 import { celMat, patch } from './cel.js';
 import { addOutline, outlineMat, outlineOn } from './outline.js';
 import { feline } from './themeflag.js';
-import { Q } from './quality.js';
+import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
 import { creatureInto, finish } from './creatures.js';
 import { eyeOf, furOf } from './catkit.js';
 import { catCreature } from './catfoes.js';
 import { restOf } from './heights.js';
-import { FACE, FACE_AT, dressOf, faceOf, personModel } from './people.js';
+import { FACE, FACE_AT, dressOf, faceOf, living, personModel, shoulderOf } from './people.js';
+import { TOIL, act, carryHeld, holdIn, gait, isPerson, pairUp } from './life.js';
+import { V } from './ctx.js';
+import { store } from './stores.js';
+import { farther } from './coarse.js';
+
+LOOK_SWITCHES.push(['coats', 'Animals: fur, feather and scale, ears and tails that tell']);
 
 /* ---------- the shader ---------- */
 const COMMON = (bend, face) => `
@@ -33,9 +39,17 @@ uniform float aArm;
 uniform float aTail;
 uniform float aNod;  // the head and neck bent down, to graze (C12)
 uniform vec2 aWing; // how far open wings are, and their beat (C12)
-uniform vec4 aPose; // sitting, the left arm and the right raised, both bent (C11: people at home)
+${
+  face
+    ? `uniform vec4 aOut;   // the arms opened sideways, left and right; the forearms turned in, left and right (C16: life.js)
+uniform vec4 aBody;  // the trunk turned, leant aside, stooped; the weight on one leg
+uniform vec4 aBend;  // each elbow bent more; the head put aside
+uniform vec4 aCloth; // which way hems and cloaks trail, how much they stir, the time
+`
+    : 'uniform vec3 aMien; // an animal: its ears laid back (-) or pricked (+), its tail up or down, its ears spread (C16)\n'
+}uniform vec4 aPose; // sitting, the left arm and the right raised, both bent (C11: people at home)
 varying float vGlow;
-${face ? 'varying vec3 vFace;' : ''}
+${face === 2 ? 'varying vec3 vFace; uniform vec3 aShape;' : ''}
 vec3 rotX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
 vec3 rotY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
 vec3 rotZ(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); }
@@ -58,6 +72,34 @@ vec2 seat(vec3 p) {
   if (aPose.x < 0.01 || bone > 2.5) return vec2(0.0);
   return vec2(-1.5 * smoothstep(0.96, 0.84, p.y), 1.5 * smoothstep(0.55, 0.43, p.y)) * aPose.x;
 }
+${
+  face
+    ? `// how much a point goes with the shoulders: arms and head wholly, the trunk from the waist up
+float upper(float y) { return bone > 2.5 ? 1.0 : bone > 0.5 ? 0.0 : smoothstep(0.96, 1.3, y); }
+vec3 trunk(vec3 p) {
+  float k = upper(position.y);
+  if (k > 0.0) {
+    p -= vec3(0.0, 1.0, 0.0);
+    if (aBody.z != 0.0) p = rotX(p, aBody.z * k);
+    if (aBody.y != 0.0) p = rotZ(p, aBody.y * k);
+    if (aBody.x != 0.0) p = rotY(p, aBody.x * k);
+    p += vec3(0.0, 1.0, 0.0);
+  }
+  p.x += aBody.w * smoothstep(0.05, 0.95, position.y) * (1.0 - 0.35 * k);
+  return p;
+}
+// what hangs from the waist (and a cloak, from the shoulders) goes out with the leg under it, trails, and stirs
+vec3 hang(vec3 p) {
+  float h = max(clamp((1.0 - p.y) / 0.9, 0.0, 1.0), clamp((1.36 - p.y) / 1.2, 0.0, 1.0) * smoothstep(-0.12, -0.17, p.z));
+  if (h <= 0.0) return p;
+  float w = h * h;
+  p.z += sin(aPhase) * aSwing * 0.5 * h * clamp(p.x * 9.0, -1.0, 1.0) * step(p.y, 1.0);
+  p.xz += aCloth.xy * w;
+  p.xz += vec2(sin(aCloth.w * 1.7 + p.y * 5.0 + p.z * 8.0), sin(aCloth.w * 2.1 + p.y * 6.0 + p.x * 9.0)) * aCloth.z * w;
+  return p;
+}`
+    : ''
+}
 vec3 joint(vec3 p) {
   vec2 st = seat(p);
   if (st.x < 0.0) {
@@ -65,8 +107,26 @@ vec3 joint(vec3 p) {
     return rotX(p - vec3(0.0, 0.9, 0.0), st.x) + vec3(0.0, 0.9, 0.0);
   }
   vec2 a = swingOf(bone);
+  ${
+    face
+      ? `bool lArm = bone > 2.5 && bone < 3.5, rArm = bone > 3.5 && bone < 4.5;
+  if (lArm) a.y -= aBend.x;
+  if (rArm) a.y -= aBend.y;
+  if (bone < 0.5) p = hang(p);`
+      : ''
+  }
   ${bend ? 'if (knee.w > 0.0) p = rotX(p - knee.xyz, a.y * knee.w) + knee.xyz;' : ''}
+  ${
+    face
+      ? `if (knee.w > 0.0) {
+    if (lArm) p = rotY(p - knee.xyz, aOut.z * knee.w) + knee.xyz;
+    if (rArm) p = rotY(p - knee.xyz, -aOut.w * knee.w) + knee.xyz;
+  }`
+      : ''
+  }
+  ${bend && !face ? 'if (knee.w < -0.5) p = rotZ(rotX(p - knee.xyz, aMien.x), -sign(knee.x) * aMien.z) + knee.xyz;' : ''}
   p -= pivot;
+  ${face ? '' : 'if (bone > 5.5 && bone < 6.5 && aMien.y != 0.0) p = rotX(p, aMien.y);'}
   if (bone > 6.5 && bone < 7.5) p.x += sin(aPhase * 0.8 + pivot.z * 1.3) * (0.1 + aSwing * 0.4) * pivot.y;
   if (a.x != 0.0) p = rotX(p, a.x);
   if (aNod != 0.0 && ((bone > 4.5 && bone < 5.5) || (bone > 7.5 && bone < 8.5) || bone > 12.5)) p = rotX(p, aNod);
@@ -78,7 +138,14 @@ vec3 joint(vec3 p) {
   }
   float y = yawOf(bone);
   if (y != 0.0) p = rotY(p, y);
-  return p + pivot;
+  ${
+    face
+      ? `if (lArm) p = rotZ(p, -aOut.x);
+  if (rArm) p = rotZ(p, aOut.y);
+  if (aBend.z != 0.0 && (abs(bone - 5.0) < 0.5 || bone > 7.5)) p = rotZ(p, aBend.z);
+  return trunk(p + pivot);`
+      : 'return p + pivot;'
+  }
 }
 vec3 jointN(vec3 n) {
   if (aPose.x > 0.01 && bone < 2.5) {
@@ -86,11 +153,19 @@ vec3 jointN(vec3 n) {
     return rotX(n, st.x + st.y);
   }
   vec2 a = swingOf(bone);
-  float x = a.x${bend ? ' + a.y * knee.w' : ''};
+  float x = a.x${bend ? ' + a.y * max(knee.w, 0.0)' : ''};
   if (x != 0.0) n = rotX(n, x);
   if (aNod != 0.0 && ((bone > 4.5 && bone < 5.5) || bone > 12.5)) n = rotX(n, aNod);
   float y = yawOf(bone);
   if (y != 0.0) n = rotY(n, y);
+  ${
+    face
+      ? `if (bone > 2.5 && bone < 3.5) n = rotZ(${bend ? 'rotY(n, aOut.z * knee.w)' : 'n'}, -aOut.x);
+  if (bone > 3.5 && bone < 4.5) n = rotZ(${bend ? 'rotY(n, -aOut.w * knee.w)' : 'n'}, aOut.y);
+  float k = upper(position.y);
+  if (k > 0.0) n = rotY(rotX(n, aBody.z * k), aBody.x * k);`
+      : ''
+  }
   return n;
 }
 `;
@@ -98,25 +173,48 @@ vec3 jointN(vec3 n) {
 // how: { bend: its limbs bend at a knee, face: it has a drawn face (people.js) }
 function joints(sh, u, how, own) {
   Object.assign(sh.uniforms, u);
+  let common =
+    COMMON(how.bend, how.person ? (own && how.face ? 2 : 1) : 0) + (own && how.coat ? 'varying vec3 vCoat, vCoatN;\n' : '');
+  // a crowd (crowd.js) has no numbers of its own for each: they are worked out here, from who it is and the time
+  if (how.crowd) common = common.replace(/uniform (float|vec2|vec4) (a[A-Z]\w*);/g, '$1 $2;') + how.crowd;
+  if (how.crowd) sh.vertexShader = sh.vertexShader.replace('void main() {', 'void main() {\n  crowd();');
   sh.vertexShader = sh.vertexShader
-    .replace('#include <common>', '#include <common>\n#define OUTLINE_JOINTS\n' + COMMON(how.bend, own && how.face))
+    .replace('#include <common>', '#include <common>\n#define OUTLINE_JOINTS\n' + common)
     .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = jointN(objectNormal);')
     .replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
-${own && how.face ? `vFace = bone > 12.5 ? vec3(transformed.x, transformed.y - ${FACE_AT[0].toFixed(4)}, transformed.z - ${FACE_AT[1].toFixed(4)}) * ${FACE_AT[2].toFixed(3)} : vec3(0.0, 0.0, -9.0);` : ''}
+${
+  own && how.face
+    ? `vFace = bone > 12.5 ? vec3(transformed.x, transformed.y - ${FACE_AT[0].toFixed(4)}, transformed.z - ${FACE_AT[1].toFixed(4)}) * ${FACE_AT[2].toFixed(3)} : vec3(0.0, 0.0, -9.0);
+vFace.xy /= vec2(aShape.x, vFace.y < 0.0 ? aShape.y : aShape.z);`
+    : ''
+}
+${own && how.coat ? 'vCoat = position; vCoatN = normal;' : ''}
 transformed = joint(transformed);
 vGlow = bone > 7.5 && bone < 8.5 ? 1.0 : 0.0;`,
     );
+  if (how.crowd)
+    sh.vertexShader = sh.vertexShader
+      .replace(
+        '#include <color_vertex>',
+        `#include <color_vertex>
+  float col = floor(slot);
+  if (col > 0.5) vColor.rgb = unpack(col < 1.5 ? iCol.x : col < 2.5 ? iCol.y : col < 3.5 ? iCol.z : iCol.w) * (slot - col) * 2.0;`,
+      )
+      .replace(
+        'transformed = joint(transformed);',
+        'transformed = rotY(joint(transformed), crowdTurn());\n  transformed += crowdAside();',
+      );
   if (!own) return;
   sh.fragmentShader = sh.fragmentShader
     .replace(
       '#include <common>',
       `#include <common>
 varying float vGlow;
-${how.face ? '#define FACE\nvarying vec3 vFace; uniform float aBlink; uniform vec2 aGaze; uniform vec3 aIris; uniform vec3 aHairC; uniform vec4 aLook; uniform vec4 aCheek;' : ''}`,
+${how.coat ? 'varying vec3 vCoat, vCoatN;\n' : ''}${how.face ? '#define FACE\nvarying vec3 vFace;' + (how.crowd ? 'varying vec4 vMood; varying float vBlink;\n#define aMood vMood\n#define aBlink vBlink\n' : 'uniform vec4 aMood; uniform float aBlink;') + ' uniform vec2 aGaze; uniform vec3 aIris; uniform vec3 aHairC; uniform vec4 aLook; uniform vec4 aCheek; uniform vec4 aMarks; uniform vec4 aSet;' : ''}`,
     )
-    .replace('#include <color_fragment>', '#include <color_fragment>\n' + (how.face ? FACE : ''))
+    .replace('#include <color_fragment>', '#include <color_fragment>\n' + (how.face ? FACE : how.coat ? coatOf(how.coat) : ''))
     .replace(
       '#include <fog_fragment>',
       'gl_FragColor.rgb = mix(gl_FragColor.rgb, vColor.rgb, vGlow);\ncelShine = vGlow;\n#include <fog_fragment>',
@@ -130,12 +228,17 @@ function outlineActor(mesh) {
     mesh,
     1,
     70,
-    outlineMat(70, (sh) => joints(sh, u, how, false), 'actor' + (how.bend ? 'b' : ''), how.face ? 0.0055 : 0.011),
+    outlineMat(
+      70,
+      (sh) => joints(sh, u, how, false),
+      'actor' + (how.bend ? 'b' : '') + (how.person ? 'p' : ''),
+      how.person ? 0.0055 : 0.011,
+    ),
   );
 }
 function actorMat(opts, how, more) {
   how = how || {};
-  const m = celMat(opts, { rim: true, actor: true, edge: linesOn() ? (how.face ? 0.004 : 0.01) : 0 }),
+  const m = celMat(opts, { rim: true, actor: true, edge: linesOn() ? (how.person ? 0.004 : 0.01) : 0 }),
     u = {
       aPhase: { value: 0 },
       aSwing: { value: 0 },
@@ -146,41 +249,78 @@ function actorMat(opts, how, more) {
       aWing: { value: new THREE.Vector2() },
       aPose: { value: new THREE.Vector4() },
     };
+  if (!how.person) u.aMien = { value: new THREE.Vector3() };
+  if (how.person) for (const n of ['aOut', 'aBody', 'aBend', 'aCloth']) u[n] = { value: new THREE.Vector4(0, 0, 0, 0) }; // (three's own fourth number is 1)
   Object.assign(u, more || {});
   m.userData.u = u;
   m.userData.how = how;
-  return patch(m, 'actor' + (how.bend ? 'b' : '') + (how.face ? 'f' : ''), (sh) => joints(sh, u, how, true));
+  return patch(m, 'actor' + (how.bend ? 'b' : '') + (how.person ? 'p' : '') + (how.face ? 'f' : '') + (how.coat || ''), (sh) =>
+    joints(sh, u, how, true),
+  );
 }
 
+/* What an animal wears (commission 16), drawn on it in its own frame, so that it goes with every joint: 'fur', short strokes combed back and down; 'feather' and 'scale',
+   rows of rounds that overlap. Ink on the coat's own colour, gone before the strokes would run together. */
+const COAT = { hound: 'fur', fox: 'fur', grazer: 'fur', boar: 'fur', mule: 'fur', dog: 'fur', cat: 'fur', goat: 'fur', housecat: 'fur', bird: 'feather', hen: 'feather', goose: 'feather', serpent: 'scale' }; // prettier-ignore
+const coatFor = (kind) => (Q.outline >= 2 && lookOn('coats') && COAT[kind]) || '';
+const coatOf = (what) => `{
+  vec3 an = abs(vCoatN);
+  vec2 q = an.x > max(an.y, an.z) ? vec2(vCoat.z + vCoat.y * 0.35, vCoat.y - vCoat.z * 0.2) : an.y > an.z ? vCoat.zx : vec2(vCoat.y, vCoat.x);
+${
+  what === 'fur'
+    ? `  q *= vec2(8.5, 30.0);
+  float row = floor(q.y); q.x += fract(sin(row * 91.7) * 4375.5) * 5.0;
+  vec2 f = fract(q);
+  float h = fract(sin(dot(vec2(floor(q.x), row), vec2(127.1, 311.7))) * 43758.5), l = f.x / (0.45 + 0.5 * h), w = fwidth(q.y);
+  float ink = step(h, 0.55) * step(l, 1.0) * (1.0 - smoothstep(-w, w, abs(f.y - 0.5 + 0.22 * l * l) - 0.24 * l * (1.35 - l)));
+  diffuseColor.rgb *= 1.0 - 0.3 * ink * (1.0 - smoothstep(0.22, 0.5, w));`
+    : `  q *= ${what === 'scale' ? 'vec2(17.0, 17.0)' : 'vec2(15.0, 19.0)'};
+  float row = floor(q.x), w = fwidth(q.x) + fwidth(q.y);
+  vec2 f = vec2(fract(q.x), fract(q.y + 0.5 * mod(row, 2.0)) - 0.5);
+  float d = length(vec2(f.x, f.y * 1.5)), ink = 1.0 - smoothstep(0.0, w, abs(d - 0.74) - 0.05);
+  diffuseColor.rgb *= 1.0 - ${what === 'scale' ? '0.34' : '0.24'} * ink * (1.0 - smoothstep(0.25, 0.7, w));`
+}
+}`;
+
 /* ---------- models ---------- */
-const MODELS = {};
+const MODELS = store('creatures', 90);
 const kept = (g) => ((g.dispose = () => {}), (g.kept = true), g);
 /* The creatures' models (creatures.js), one for each form, colour, eyes and cut. The eyes carry the temper's colour, so
    they are made per colour too. */
 function creatureModel(form, color, eye, cut, cat) {
   const key = ['c', form, cat ? '' : color, eye, cut, cat ? 'cat' : '', Q.label].join();
-  if (MODELS[key]) return MODELS[key];
+  if (MODELS.has(key)) return MODELS.get(key);
   const k = kit();
   if (cat)
     catCreature(k, form, eye, cut); // C9: what a cat fears (catfoes.js)
   else creatureInto(k, form, color, eye, cut);
-  return (MODELS[key] = kept(finish(k.build())));
+  const g = kept(finish(k.build()));
+  MODELS.set(key, g);
+  return g;
 }
 
 /* ---------- actors in the scene ---------- */
 // A person, for the view: the colours of their clothes and hat, a seed for all else about them, the outfit if their
 // trade has one, what they are (people.js dressOf) and the climate they dress for.
-function personActor(cloth, hat, seed, outfit, what, climate, folk) {
+function personActor(cloth, hat, seed, outfit, what, climate, folk, hair) {
   const s = Math.abs(seed | 0),
-    { look, r } = dressOf(cloth, hat, s, outfit, what, climate, folk);
+    { look, r } = dressOf(cloth, hat, s, outfit, what, climate, folk, hair);
   if (feline()) look.cat = { fur: furOf(s), eye: eyeOf(s) };
   const mesh = new THREE.Mesh(
     personModel(look),
-    actorMat(null, { bend: true, face: !look.cat }, look.cat ? null : faceOf(look, r)),
+    actorMat(null, { bend: true, person: true, face: !look.cat }, look.cat ? null : faceOf(look, r)),
   );
-  const tall = (look.bust ? 0.94 : 1) * (0.96 + r(40) * 0.09);
+  const tall = living() ? (look.bust ? 0.95 : 1) * (0.93 + r(57) * 0.14) : (look.bust ? 0.94 : 1) * (0.96 + r(40) * 0.09);
   mesh.scale.set(tall * 1.03, tall, tall * 1.03);
-  mesh.userData.actor = { kind: 'person', seed: s };
+  mesh.userData.actor = {
+    kind: 'person',
+    seed: s,
+    age: what === 'child' ? 'child' : what === 'old' || what === 'elder' ? 'old' : 'grown',
+    bust: look.bust,
+    full: look.grip ? 1 : 0, // something in the right hand already
+    sh: shoulderOf(look),
+    cloak: look.cloak ? 1 : 0,
+  };
   outlineActor(mesh);
   return mesh;
 }
@@ -199,9 +339,17 @@ function creatureActor(form, color, eye, rare, seed, cut) {
   }
   const mesh = new THREE.Mesh(
     creatureModel(form, color, eye, n % 4, cat),
-    actorMat(null, { bend: !cat && !['wight', 'serpent', 'bird', 'hill'].includes(form) }),
+    actorMat(null, { bend: !cat && !['wight', 'serpent', 'bird', 'hill'].includes(form), coat: cat ? '' : coatFor(form) }),
   );
   mesh.userData.actor = { kind: form };
+  outlineActor(mesh);
+  return mesh;
+}
+
+// Any other animal, from a model of its own (yard.js). bend: its limbs bend at a knee.
+function animalActor(geo, kind, bend) {
+  const mesh = new THREE.Mesh(geo, actorMat(null, { bend: !!bend, coat: coatFor(kind) }));
+  mesh.userData.actor = { kind };
   outlineActor(mesh);
   return mesh;
 }
@@ -217,6 +365,12 @@ const POSES = {
   lamp: { v: [0, 0, 0.55, 0.9], walk: 1 },
   play: { v: [0, 0.5, 0.5, 0.3], move: ['y', 0.6, 5], walk: 1 },
   sweep: { v: [0, 0.75, 0.75, 0.45], move: ['z', 0.35, 3] },
+  // the same work with weight in it (life.js)
+  hammer: { v: [0, 0, 0, 0], toil: TOIL.hammer },
+  brush: { v: [0, 0, 0, 0], toil: TOIL.sweep },
+  wash: { v: [0, 0, 0, 0], toil: TOIL.wash },
+  dig: { v: [0, 0, 0, 0], toil: TOIL.dig },
+  make: { v: [0, 0, 0, 0], toil: TOIL.make },
   feast: { v: [0, 0.35, 0.35, 0.95], move: ['z', 0.4, 1.4] },
   groove: { v: [0, 0.5, 0.5, 0.5], beat: 1 },
   rummage: { v: [0, 0.6, 0.7, 0.75], move: ['z', 0.45, 2.6] },
@@ -224,6 +378,7 @@ const POSES = {
   breathe: { v: [0, 0.22, 0.22, 0.25], move: ['z', 0.12, 0.8] }, // hands a little open, in and out
   lie: { v: [0, 0.1, 0.1, 0.06], lie: 1 }, // (rest.js counts with the same)
 };
+const NOMOOD = {};
 const NOPOSE = { v: [0, 0, 0, 0] };
 /* Where each tracked actor was last drawn, so a rebuild of the scene can walk it on from there. key: a creature's id,
    or for townsfolk (who have no lasting id) 'folk:<area>' with the nearest one taken.
@@ -282,6 +437,8 @@ function track(g, mesh, o) {
       base: o.speed || 3,
       fight: !!o.fight,
       stance: o.stance || null, // how a living creature stands (view/beasts.js)
+      craft: o.craft || '', // what they are, if it shows in how the work flies about (motes.js)
+      busy: !!o.busy, // it has its own affairs (grazing), and does not turn to look at you
       watch: !!o.watch, // it keeps its eyes on you, and stays put
       leap: o.leap ? { t: 0, kind: o.leap, reach: o.reach || 5 } : null, // it has just come at you
       pose: POSES[o.pose] || null,
@@ -312,6 +469,8 @@ function track(g, mesh, o) {
   }
   g.rotation.y = a.yaw;
   mesh.userData.key = a.key; // for the tests: who this is
+  if (o.held) holdIn(a, o.held, o.held.userData.up);
+  a.n = live.length;
   live.push(a);
   return a;
 }
@@ -362,6 +521,17 @@ const angDiff = (a, b) => {
   return d;
 };
 // Every frame: walk each actor toward where it is going, swing its limbs, turn its head; px, pz: the traveller.
+// further off than FAR a person is drawn from a sixth of the triangles (coarse.js)
+const FAR = 11;
+let frames = 0;
+function lessOf(a, d) {
+  const m = a.mesh,
+    full = m.userData.full || (m.userData.full = m.geometry),
+    want = !a.laid && d > FAR - (m.geometry === full ? 0 : 1.5) ? farther(full) : full;
+  if (m.geometry === want) return;
+  m.geometry = want;
+  for (const o of m.children) if (o.userData.outline) o.geometry = want;
+}
 function animateActors(dt, px, pz, still) {
   clock += dt;
   for (let i = dying.length - 1; i >= 0; i--) {
@@ -375,12 +545,17 @@ function animateActors(dt, px, pz, still) {
     }
   }
   if (!live.length) return;
+  const alive = living();
+  frames++;
+  if (alive && !still) pairUp(live, clock);
   for (const [, l] of LAST) l.claimed = false;
   const keep = new Map();
   for (const a of live) {
     const g = a.g;
     // idling: now and then wander to a new spot near where the rules have it, unhurried
-    if (a.roam && !still) {
+    const one = alive && isPerson(a);
+    if (one && !((frames + a.n) % 16)) lessOf(a, Math.hypot(px - g.position.x, pz - g.position.z));
+    if (a.roam && !still && !(one && a.mate)) {
       const atGoal = Math.hypot(a.to.x - g.position.x, a.to.z - g.position.z) < 0.1;
       if (atGoal && (a.rest -= dt) <= 0) {
         const ang = Math.random() * Math.PI * 2,
@@ -395,21 +570,30 @@ function animateActors(dt, px, pz, still) {
       d = Math.hypot(dx, dz);
     let moving = false;
     if (d > 0.08 && !still) {
-      const step = Math.min(d, a.speed * dt);
+      const way = Math.atan2(dx, dz),
+        // (life) one turns before one sets off
+        step = Math.min(d, a.speed * dt * (one ? Math.max(0.12, Math.min(1, 1.25 * Math.cos(angDiff(a.yaw, way))) || 0.12) : 1));
       g.position.x += (dx / d) * step;
       g.position.z += (dz / d) * step;
       if (a.ground) g.position.y = a.ground(g.position.x, g.position.z);
       else g.position.y += (a.to.y - g.position.y) * Math.min(1, (step / d) * 1.5);
       moving = true;
-      a.yaw += angDiff(a.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 6);
+      a.yaw += angDiff(a.yaw, way) * Math.min(1, dt * (one ? 7.5 : 6));
+    } else if (one && a.mate && !still) {
+      if (d > 0) g.position.copy(a.to);
+      if (a.ground && d > 0) g.position.y = a.ground(g.position.x, g.position.z);
+      a.yaw +=
+        angDiff(a.yaw, Math.atan2(a.mate.g.position.x - g.position.x, a.mate.g.position.z - g.position.z)) * Math.min(1, dt * 4);
     } else {
       if (d > 0) g.position.copy(a.to);
       if (a.ground && d > 0) g.position.y = a.ground(g.position.x, g.position.z);
       if (!a.roam || a.fight || a.watch || Math.hypot(px - g.position.x, pz - g.position.z) < 12)
-        a.yaw += angDiff(a.yaw, a.roam ? Math.atan2(px - g.position.x, pz - g.position.z) : a.face) * Math.min(1, dt * 3);
+        a.yaw +=
+          angDiff(a.yaw, a.roam && !a.busy ? Math.atan2(px - g.position.x, pz - g.position.z) : a.face) * Math.min(1, dt * 3);
       a.speed = Math.max(a.base * 0.4, a.speed * 0.98);
     }
     g.rotation.y = a.yaw;
+    a.going = moving && d > 0.6;
     const pace = Math.min(1.6, a.speed / a.base);
     const st = a.stance;
     a.swing += ((moving ? 0.45 + 0.25 * pace : a.fight ? 0.18 : st ? (st.pace || 0) * 0.6 : 0) - a.swing) * Math.min(1, dt * 6);
@@ -420,13 +604,23 @@ function animateActors(dt, px, pz, still) {
     if (beat && moving) a.phase = beats() * Math.PI * (a.speed > 2 ? 2 : 1);
     const u = a.u,
       t = clock + a.seed;
+    let step = null; // their own way of walking (life.js)
+    if (one) {
+      if (moving && !beat) a.phase += dt * Math.min(a.speed, a.base * 1.8) * 2.4 * (gait(a).quick - 1);
+      step = act(a, dt, t, { moving, still, near: Math.hypot(px - g.position.x, pz - g.position.z), beat: dance, live, px, pz, storm: V.S && V.S.weather && V.S.weather.storm && V.S.area !== 'house', company: 1 }); // prettier-ignore
+    }
     u.aPhase.value = a.phase;
-    u.aSwing.value = still ? 0 : a.swing;
+    u.aSwing.value = still ? 0 : a.swing * (step && moving ? step.swing : 1);
     // the head: watching the traveller when near, else glancing about now and then
     const tx = px - g.position.x,
       tz = pz - g.position.z,
-      near = Math.hypot(tx, tz) < 18,
-      look = near ? Math.max(-1, Math.min(1, angDiff(a.yaw, Math.atan2(tx, tz)))) : Math.sin(t * 0.37) * Math.sin(t * 0.21) * 0.8;
+      near = Math.hypot(tx, tz) < (one ? (a.mate ? 3 : 8) : 18) && !(one && Math.sin(t * 0.43) * Math.sin(t * 0.19) > 0.3), // (nobody stares without a break)
+      look =
+        one && a.mate && !near
+          ? Math.sin(t * 0.5) * Math.max(0, Math.sin(t * 0.31)) * 0.5
+          : near
+            ? Math.max(-1, Math.min(1, angDiff(a.yaw, Math.atan2(tx, tz))))
+            : Math.sin(t * 0.37) * Math.sin(t * 0.21) * 0.8;
     u.aHead.value += (look - u.aHead.value) * Math.min(1, dt * 4);
     if (u.aBlink) {
       // a blink every few seconds, and now and then two; the eyes go a little ahead of the head
@@ -439,9 +633,11 @@ function animateActors(dt, px, pz, still) {
     // settled into its pose once it is there; upright on the way (C11)
     const po = a.pose && (!moving || a.pose.walk) ? a.pose : NOPOSE,
       pv = u.aPose.value;
-    if (!st && (a.pose || pv.x + pv.y + pv.z + pv.w > 0.001)) {
+    const arms = one && a.life && a.life.arms;
+    if (!st && (a.pose || arms || pv.x + pv.y + pv.z + pv.w > 0.001)) {
       const q = Math.min(1, dt * 5);
       if (!a.posed) pv.set(po.v[0], po.v[1], po.v[2], po.v[3]);
+      if (arms) (pv.y -= a.armL || 0), (pv.z -= a.armR || 0); // (its share of the last frame out, and this one's in)
       a.posed = 1;
       const wave =
         po.move && !still
@@ -451,6 +647,7 @@ function animateActors(dt, px, pz, still) {
       pv.y += (po.v[1] + (po.move && po.move[0] === 'y' ? wave : 0) - pv.y) * q;
       pv.z += (po.v[2] + (po.move ? wave : 0) - pv.z) * q;
       pv.w += (po.v[3] - pv.w) * q;
+      if (arms) (pv.y += a.armL = arms[0]), (pv.z += a.armR = arms[1]);
       if (po.lie) {
         u.aHead.value = 0.25;
         if (u.aBlink) u.aBlink.value = 1;
@@ -458,7 +655,7 @@ function animateActors(dt, px, pz, still) {
     }
     u.aTail.value = Math.sin(t * (st && st.tail && !moving ? st.tail : a.fight || moving ? 9 : 4)) * 0.35;
     // breath when standing; a bob in the stride when walking; a crouch and lunge in a fight; a flinch when hurt
-    let bob = moving ? Math.abs(Math.sin(a.phase)) * 0.07 : Math.sin(t * 1.8) * 0.012;
+    let bob = moving ? Math.abs(Math.sin(a.phase)) * 0.07 * (step ? step.bob * 0.7 : 1) : Math.sin(t * 1.8) * 0.012;
     if (a.mesh.userData.actor.kind === 'wight') bob += 0.25 + Math.sin(t * 1.3) * 0.12;
     if (a.rise > 0) {
       a.rise = Math.max(0, a.rise - dt * 1.5);
@@ -473,6 +670,16 @@ function animateActors(dt, px, pz, still) {
       lean += l * 0.25;
       u.aArm.value = 0.6 + l * 1.2;
     } else if (!st || moving) u.aArm.value += (0 - u.aArm.value) * Math.min(1, dt * 4);
+    if (u.aMien) {
+      // what the ears and the tail say; and an ear flicks now and then, whatever they say
+      const m = u.aMien.value,
+        q = Math.min(1, dt * 4),
+        on = st && lookOn('coats') ? st : NOMOOD,
+        flick = !still && !on.ears && Math.sin(t * 0.9) > 0.93 ? 0.5 * Math.sin(t * 24) : 0;
+      m.x += ((on.ears || 0) + flick - m.x) * q;
+      m.y += ((on.lift || 0) * (moving ? 0.5 : 1) - m.y) * q;
+      m.z += ((on.ears || 0) < -0.4 ? 0.45 - m.z : -m.z) * q;
+    }
     // a head down in the grass; wings, and how high they carry it (C12)
     if (st) {
       const q = Math.min(1, dt * 2.5),
@@ -522,6 +729,7 @@ function animateActors(dt, px, pz, still) {
       fwd -= a.hurt * 0.5;
     }
     if (a.pose && a.pose.lie && !moving) {
+      if (one) for (const k of ['aOut', 'aBody', 'aBend', 'aCloth']) u[k].value.set(0, 0, 0, 0);
       // on its back, its head to the headboard
       const l = a.laid;
       a.mesh.position.set(0, (l ? l.y : a.high - 0.06) + Math.sin(t * 1.1) * 0.004, l ? l.z : 0.84 * a.mesh.scale.y);
@@ -554,6 +762,14 @@ function animateActors(dt, px, pz, still) {
       a.mesh.scale.y = a.flat;
     }
     a.mesh.position.set(sway, bob, fwd);
+    if (one && a.life) {
+      // put aside a little for whoever passes: in the frame of the land, not of the figure
+      const s = Math.sin(a.yaw),
+        c = Math.cos(a.yaw),
+        { ax, az } = a.life;
+      a.mesh.position.x += ax * c - az * s;
+      a.mesh.position.z += ax * s + az * c;
+    }
     a.mesh.rotation.z = tilt;
     if (a.lies && !a.fight) {
       const l = a.lies,
@@ -570,15 +786,18 @@ function animateActors(dt, px, pz, still) {
       a.mesh.rotation.z = l.r + tilt;
     }
     a.mesh.rotation.x = lean;
+    if (a.held) carryHeld(a);
     if (a.key) keep.set(a.key, { pos: g.position.clone(), yaw: a.yaw, phase: a.phase, air: a.air });
   }
   for (const [k, v] of keep) LAST.set(k, v);
   if (LAST.size > 300) for (const k of [...LAST.keys()].slice(0, LAST.size - 300)) LAST.delete(k);
 }
 export {
+  joints,
   SHIFTS,
   personActor,
   creatureActor,
+  animalActor,
   track,
   animateActors,
   clearActors,

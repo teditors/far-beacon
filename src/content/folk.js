@@ -25,8 +25,9 @@
      bones, skin, body, habits   the four parts, which a mixed people takes whole from one parent or the other: the names of
                the modules in view/folk/ and of the entries in `habits` below
    mixes: the pairs of cultures whose children (hybrid races) have a mixed culture; other pairs follow one parent
-   palettes: each a rule, not a list: see view/folk/colour.js for what the fields do */
+   palettes: each a rule, not a list: see view/folk/colour.js for what the fields do; more of them in palettes.js */
 import more from './morefolk.js';
+import morePalettes from './palettes.js';
 
 export default {
   folk: {
@@ -41,7 +42,6 @@ export default {
       ashen: { name: 'the ash country' },
       steppe: { name: 'the grass country' },
     },
-    conditions: [{ id: 'default', w: 1 }], // what has happened to them; nothing, by far the commonest (more in commission 16)
     cultures: [
       {
         id: 'burghers',
@@ -328,6 +328,6 @@ export default {
         light: '#4af0e0',
         glows: ['#ff4fb0', '#12e0c8', '#f8e04a', '#8a6aff'], // lines of light along the edges, one colour a house
       },
-    ],
+    ].concat(morePalettes),
   },
 };

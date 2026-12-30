@@ -36,6 +36,9 @@ const FOLK_MORE = [];
 // TOWN_PLANS: functions (s, rec, plaza) that may lay out a town in place of the usual cross of streets, giving its lots
 // ({ cells, door, dist, arm }, as townlife.js makes them; sure: one that is always built on), or null.
 const TOWN_PLANS = [];
+/* EMPTIES: { key(s, town), of(s, town, b) }: whether the house b of a town stands empty (true or false, or undefined to leave it to the dice); key changes
+   whenever the answers do (conditions.js). */
+const EMPTIES = [];
 // WEIGHTS: functions (s) giving more weight the traveller carries (materials, trade goods).
 const WEIGHTS = [];
 // RUMOURS: functions (s, out) that may push rumours onto the list a townsperson picks from; each is a function () giving
@@ -130,6 +133,7 @@ export {
   GUIDES,
   SIGHTS,
   TALK_MORE,
+  EMPTIES,
   HABITS,
   STEPPERS,
   MEETINGS,

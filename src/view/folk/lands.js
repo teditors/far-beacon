@@ -9,6 +9,7 @@ import { P, raw } from '../kit.js';
 import { Q } from '../quality.js';
 import { grid, sculpt } from '../shape.js';
 import { mix } from './colour.js';
+import { befallenTown } from './conditions.js';
 import { oddTown } from './odd.js';
 
 const flat = { edge: 0, ink: 0 };
@@ -28,8 +29,8 @@ function yards(T, col, kit, uv) {
   for (const s of [-1, 1])
     for (const t of [-1, 1]) {
       const m = at(c), // the middle of the streets
-        e = (W * ts) / 2 - s * m, // and from there to the town's edge, on this side
-        f = (W * ts) / 2 - t * m;
+        e = T.span / 2 - s * m, // and from there to the town's edge, on this side
+        f = T.span / 2 - t * m;
       for (const [x0, x1, z0, z1] of [
         [a, b, b, f],
         [b, e, a, f],
@@ -47,7 +48,7 @@ function yards(T, col, kit, uv) {
 function along(T, from, step, off, fn) {
   const { c, at, W, ts, free } = T;
   let i = 0;
-  for (let q = from; q < W / 2 - 1; q += step)
+  for (let q = from; q < T.span / ts / 2 - 1; q += step)
     for (const e of [-1, 1])
       for (const s of [-1, 1])
         for (const turned of [false, true]) {
@@ -60,7 +61,7 @@ function along(T, from, step, off, fn) {
           fn(T.stand(turned ? a : o, turned ? o : a, turned ? (s > 0 ? Math.PI : 0) : (-s * Math.PI) / 2), i);
         }
 }
-/* fn(put, i) at up to n free places of the yards; near: beside a wall, with z looking away from it. */
+/* fn(put, i, x, z) at up to n free places of the yards; near: beside a wall, with z looking away from it. */
 function about(T, n, near, fn) {
   const { r, at, c, W, ts, free, open } = T;
   let placed = 0;
@@ -79,12 +80,15 @@ function about(T, n, near, fn) {
     ].find(([dx, dy]) => !open(x + dx, y + dy));
     if (near ? !by : by) continue;
     if (near) {
-      const k = ts * 0.36;
-      fn(
-        T.stand(at(x) + by[0] * k + (by[0] ? 0 : j * ts), at(y) + by[1] * k + (by[0] ? j * ts : 0), Math.atan2(-by[0], -by[1])),
-        placed,
-      );
-    } else fn(T.stand(at(x) + j * 2, at(y) + (r() - 0.5) * 2, a), placed);
+      const k = ts * 0.36,
+        X = at(x) + by[0] * k + (by[0] ? 0 : j * ts),
+        Z = at(y) + by[1] * k + (by[0] ? j * ts : 0);
+      fn(T.stand(X, Z, Math.atan2(-by[0], -by[1])), placed, X, Z);
+    } else {
+      const X = at(x) + j * 2,
+        Z = at(y) + (r() - 0.5) * 2;
+      fn(T.stand(X, Z, a), placed, X, Z);
+    }
     placed++;
   }
 }
@@ -155,7 +159,7 @@ const LAND = {
     const { K, L, ts, c, at, W } = T;
     yards(T, YARD.wet);
     // plank walks down both sides of the streets, clear of the mud
-    const far = (W * ts) / 2,
+    const far = T.span / 2,
       near = 6.6 * ts,
       len = far - near - 1;
     for (const s of [-1, 1])
@@ -322,5 +326,6 @@ function landTown(T) {
   if (T.st.folk.odd && oddTown(T, { along, about, yards, YARD })) return;
   const f = LAND[T.st.folk.land];
   if (f) f(T);
+  befallenTown(T, { along, about, palm, sail });
 }
-export { landTown };
+export { landTown, palm, tree, YARD };

@@ -57,10 +57,12 @@ const findSeed = (fn, from = 1) => {
 }
 
 // Pieces merged for good have no switch: one an old save (or a caller) had turned off is on again; the only
-// switch left is Super Feline Mode's.
+// switch left is Super Feline Mode's (and those of the pieces still on trial).
+const TRIAL = ['customs', 'conditions', 'hidden', 'ground'];
 {
   need(
     R.SWITCHES.map(([id]) => id)
+      .filter((id) => !TRIAL.includes(id))
       .sort()
       .join() === 'felineroll',
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
@@ -1496,7 +1498,8 @@ async function lookChecks() {
         bs.some((b) => b.kind === 'house'),
         who + ': nobody only lives there',
       );
-      for (let k = 1; k < W - 1; k++)
+      const G = R.groundOf(s.areas[id]); // (a wall goes round its ground: C16.8)
+      for (let k = Math.max(1, G.lo + 1); k < Math.min(W - 1, G.hi); k++)
         for (const q of [18 * W + k, k * W + 18]) need(m.terrain[q] !== R.WALL, who + ': a house in the middle of a main street');
       while (todo.length) {
         const q = todo.pop();
@@ -1546,7 +1549,7 @@ async function scoreChecks() {
     const p = X.places[k];
     need(X.dances[p.dance], 'music: ' + k + ' names no dance');
     need(X.modes[p.mode], 'music: ' + k + ' names no mode');
-    need(['harpsichord', 'lute', 'bell', 'organ', 'pipe', 'wah'].includes(p.voice), 'music: ' + k + ' has an unknown voice');
+    need(['harpsichord', 'lute', 'bell', 'organ', 'pipe', 'wah', 'reed', 'log', 'glass', 'harp', 'pan'].includes(p.voice), 'music: ' + k + ' has an unknown voice'); // prettier-ignore
   }
   for (const k in X.dances)
     for (const c of X.dances[k].cells) {
@@ -1559,8 +1562,31 @@ async function scoreChecks() {
   const keys = ['town:city', 'town:hamlet', 'land:cold:day:taiga', 'land:cold:day:x9', 'deep:crypt', 'sea:merhall', 'fight'];
   need(new Set(keys.map(sig)).size === keys.length, 'two places share a theme');
   need(S.placeOf(X, 'town:city:salt') === X.places['town:city'] && S.placeOf(X, 'nowhere') === X.places.land, 'fallback');
+  // a people's tune (commission 16): one to a town, on the other parent's instrument where there are two, quicker at a feast and slower at a burial
+  {
+    const sound = require('fs').readFileSync(require('path').join(__dirname, '../src/view/sound.js'), 'utf8');
+    for (const v of ['reed', 'log', 'glass', 'harp', 'pan'])
+      need(new RegExp('^  ' + v + '(:|\\()', 'm').test(sound), 'music: nothing plays the ' + v);
+    const f = S.makeTune(X, 'feast:curves+domes:town', 7),
+      d = S.makeTune(X, 'burial:curves+domes:town', 7),
+      own = S.makeTune(X, 'folk:curves:town', 7);
+    need(
+      f.place.voice === X.places['folk:domes'].voice && own.place.voice === X.places['folk:curves'].voice,
+      'music: the wrong instrument',
+    );
+    need(sig('feast:curves+domes:town') === sig('folk:curves:town') && sig('burial:curves:town') === sig('folk:curves:town'), 'music: another tune at a feast'); // prettier-ignore
+    need(
+      S.nextBar(f).spb < S.nextBar(own).spb && S.nextBar(d).spb > 1.3 * S.nextBar(own).spb,
+      'music: a feast no quicker than a burial',
+    );
+  }
   // tunes play: notes in range, a bar fills its beats, the towns are on the harpsichord, the tune varies as it repeats
-  for (const k of Object.keys(X.places).concat(['land:hot:night:salt', 'elsewhere:r2'])) {
+  for (const k of Object.keys(X.places).concat([
+    'land:hot:night:salt',
+    'elsewhere:r2',
+    'feast:curves+domes:town',
+    'burial:finders:town',
+  ])) {
     const tu = S.makeTune(X, k, 7);
     let n = 0;
     const firsts = [];

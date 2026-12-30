@@ -11,27 +11,27 @@ const EYES = { hunting: 0xff3b2f, angry: 0xff3b2f, warning: 0xff9a2a, wary: 0xff
 const EYE_IDLE = 0xe8dcc0,
   EYE_SHUT = 0x2a2420;
 /* How each mood and act stands. low: how far the body sinks (metres); rest: down until the body lies on the ground (heights.js); lean: forward (+) or back; stiff: legs do not
-   stir; shake: a tremble; tail: how fast it goes; tilt: the head and body cocked; pace: it shifts from foot to foot;
+   stir; ears: laid back (-) or pricked (+), lift: the tail up or tucked under; snort: it can be seen to blow; shake: a tremble; tail: how fast it goes; tilt: the head and body cocked; pace: it shifts from foot to foot;
    sway: it moves from side to side; arms: how far both arms are up, one: one of them; flat: how much of its height it
    keeps lying down. A kind's own way of doing it stands under 'kind:mood'. */
 const STANCE = {
-  asleep: { rest: 1, stiff: 1, tail: 0.3 },
-  drink: { low: 0.12, lean: 0.3, stiff: 1, tail: 2 },
+  asleep: { ears: -0.35, lift: -0.15, rest: 1, stiff: 1, tail: 0.3 },
+  drink: { ears: 0.1, low: 0.12, lean: 0.3, stiff: 1, tail: 2 },
   unaware: {},
-  hunting: { low: 0.2, lean: 0.1, tail: 0.6, pace: 0.25 },
-  angry: { low: 0.1, lean: 0.08, tail: 1, pace: 0.3, shake: 0.4 },
-  warning: { low: -0.05, lean: -0.04, stiff: 1, tail: 0.5, shake: 1 },
-  wary: { low: 0.03, stiff: 1, tail: 1 },
-  curious: { tilt: 0.16, tail: 13, pace: 0.2 },
-  afraid: { low: 0.22, lean: -0.12, tail: 0.3, sway: 0.35, shake: 0.5 },
-  spring: { low: 0.34, lean: -0.16, stiff: 1, tail: 0.4, shake: 0.7 },
-  throat: { low: 0.1, lean: -0.42, stiff: 1, tail: 0.4, shake: 0.5 },
-  snap: { low: 0.26, lean: 0.24, tail: 0.6, shake: 0.4 },
+  hunting: { ears: 0.32, lift: 0.15, low: 0.2, lean: 0.1, tail: 0.6, pace: 0.25 },
+  angry: { ears: -1.15, lift: 0.55, snort: 1, low: 0.1, lean: 0.08, tail: 1, pace: 0.3, shake: 0.4 },
+  warning: { ears: -0.9, lift: 0.95, snort: 1, low: -0.05, lean: -0.04, stiff: 1, tail: 0.5, shake: 1 },
+  wary: { ears: 0.3, lift: 0.25, low: 0.03, stiff: 1, tail: 1 },
+  curious: { ears: 0.38, lift: 0.85, tilt: 0.16, tail: 13, pace: 0.2 },
+  afraid: { ears: -1.25, lift: -0.75, low: 0.22, lean: -0.12, tail: 0.3, sway: 0.35, shake: 0.5 },
+  spring: { ears: -1.1, lift: 0.3, low: 0.34, lean: -0.16, stiff: 1, tail: 0.4, shake: 0.7 },
+  throat: { ears: -0.5, lift: 0.3, low: 0.1, lean: -0.42, stiff: 1, tail: 0.4, shake: 0.5 },
+  snap: { ears: -1.2, lift: 0.4, low: 0.26, lean: 0.24, tail: 0.6, shake: 0.4 },
   grab: { low: 0.02, lean: 0.06, tail: 0.6, sway: 0.25 },
-  circle: { low: 0.16, lean: 0.06, tail: 0.6, sway: 1.6, pace: 0.4 },
-  bluff: { low: -0.06, lean: 0.1, stiff: 0, pace: 0.7, tail: 1, shake: 0.6 },
+  circle: { ears: 0.3, lift: 0.1, low: 0.16, lean: 0.06, tail: 0.6, sway: 1.6, pace: 0.4 },
+  bluff: { ears: -0.7, lift: 0.8, snort: 1, low: -0.06, lean: 0.1, stiff: 0, pace: 0.7, tail: 1, shake: 0.6 },
   // packs, and warnings that come after you (packs.js)
-  dare: { low: -0.02, lean: 0.06, pace: 0.5, tail: 0.5, shake: 0.5 },
+  dare: { ears: -0.4, lift: 0.7, low: -0.02, lean: 0.06, pace: 0.5, tail: 0.5, shake: 0.5 },
   part: { low: 0.2, lean: 0.06, tail: 0.6, sway: 1.2, pace: 0.4 },
   lure: { low: -0.05, lean: 0.12, pace: 0.5, tail: 1, shake: 1.4 },
   together: { low: 0.3, lean: -0.06, stiff: 1, tilt: 0.1, tail: 0.3 },
@@ -83,6 +83,12 @@ const STANCE = {
   palm: { one: 1.05, stiff: 1 },
   ask: { lean: 0.14, one: 0.7, tilt: 0.08 },
 };
+// what a kind has a way of its own for, it still says with its ears and its tail as all of them do
+for (const k in STANCE) {
+  const all = STANCE[k.split(':')[1]];
+  if (all)
+    for (const q of ['ears', 'lift', 'snort']) if (STANCE[k][q] === undefined && all[q] !== undefined) STANCE[k][q] = all[q];
+}
 // The game of the land (wildmodels.js). nod: the head down; peck: how fast it bobs; fly: how high, in metres.
 Object.assign(STANCE, {
   'grazer:unaware': { nod: 1.15, stiff: 1, tail: 2 },
@@ -432,4 +438,4 @@ function printsMesh(s, at, ground) {
 }
 // About how tall each stands, for the eye (ui.js aimAt).
 const HIGH = { brute: 2.9, wight: 2.4, serpent: 1.5, grazer: 1.7, fox: 0.7, boar: 1.1, lantern: 3.4, person: 1.8 };
-export { GAPS, HIGH, LONG, SHADE, SIZE, looksOf, matePlace, meetingPlace, printsMesh };
+export { GAPS, STANCE, HIGH, LONG, SHADE, SIZE, looksOf, matePlace, meetingPlace, printsMesh };

@@ -13,6 +13,7 @@ import { tools } from './furniture.js';
 import { addOutline } from './outline.js';
 import { asThing, stuffMat } from './things.js';
 import { CELL, arr, heights, topOf } from './heights.js';
+import { store } from './stores.js';
 
 // the middle one of some heights
 const middle = (list) => (list.length ? list.sort((a, b) => a - b)[list.length >> 1] : 0);
@@ -96,7 +97,7 @@ const LIE = [0, 0.1, 0.1, 0.06], // the arms a little forward, to lie beside the
   GIVE = 0.012; // how far a body presses in
 // so many of the list are no larger than this (0 to 1)
 const nearlyAll = (list, k) => (list.length ? list.sort((a, b) => a - b)[Math.floor((list.length - 1) * k)] : 0);
-const LAID = new Map();
+const LAID = store('sleepers', 400);
 function lay(mesh, bed, x) {
   const geo = mesh.geometry,
     S = mesh.scale,

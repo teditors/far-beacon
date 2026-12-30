@@ -19,7 +19,8 @@ import { autoQuality, PF } from './perf.js';
 import { Q, SET } from './quality.js';
 import { buildDynamic, renderer, scene } from './scene.js';
 
-const MARK = 'C15.17'; // which state of the picture this measures: change it whenever a milestone changes the picture
+/* global __MARK__ */
+const MARK = typeof __MARK__ === 'undefined' ? '' : __MARK__; // which piece this build has: the newest in JOURNAL.md, put in by tools/build.js
 const at = (h) => h * 60 - 360; // the hour of the day as the rules count it
 /* Where to stand and look: of a ring of spots near the traveller and sixteen ways to look from each, the one with the
    longest clear sight over dry land. */
@@ -96,6 +97,37 @@ const thicket = (hour, storm) => () => {
   S.weather.storm = !!storm;
   return () => walk({ x: P.x, z: P.z, yaw: 0.4 }, 26, 1.6, 0.02);
 };
+// (commission 16) the first feast there is, from the edge of the square, with everybody dancing
+const feast = (hour) => () => {
+  if (!jump('Towns')) return null;
+  const S = V.S,
+    t = R.curTown(S);
+  let d = 1;
+  while (d < 60 && !R.feastDay(S, t, d)) d++;
+  if (d === 60) return null;
+  S.time = d * 1440 + at(hour);
+  // the well stands in the middle of the middle tile, and the camera goes a quarter round it
+  const c = 18.5 * TOWN_TS - (R.W * TOWN_TS) / 2;
+  return () => (t) => {
+    const a = -0.7 + t * 1.5;
+    return { x: c + Math.sin(a) * 11, z: c + Math.cos(a) * 11, yaw: a, pitch: -0.06 };
+  };
+};
+// ...and the evening on which the most strangers sit in an inn, from its door
+const fullInn = (hour) => () => {
+  const S = V.S,
+    inns = R.places(S).filter((q) => q.group === 'Houses' && /inn/i.test(q.label));
+  if (!inns.length || R.jumpTo(S, inns[0].id) === false) return null;
+  let best = { n: -1, t: S.time };
+  for (let d = 0; d < 12; d++) {
+    S.time = d * 1440 + at(hour);
+    const c = R.crowdIn(S, S.area),
+      n = c ? c.folk.length : 0;
+    if (n > best.n) best = { n, t: S.time };
+  }
+  S.time = best.t;
+  return () => (t) => ({ x: P.x, z: P.z, yaw: P.yaw + Math.sin(t * Math.PI * 2) * 0.9, pitch: -0.12 });
+};
 // name, the world, what to do in it: gives a function which, once all is built, gives the camera's way
 const SCENES = [
   { name: 'Open land, afternoon', seed: 11, make: land('Moor', 15) },
@@ -122,6 +154,9 @@ const SCENES = [
     seed: 31,
     make: () => (jump('Below') ? () => (t) => ({ x: P.x, z: P.z, yaw: P.yaw0 + t * Math.PI * 2, pitch: -0.05 }) : null),
   },
+  // commission 16: as many people as there ever are
+  { name: 'A feast in the square', seed: 11, set: { folk: 'afronauts', cond: 'none' }, make: feast(20.5) },
+  { name: 'A full inn', seed: 11, set: { folk: 'burghers', cond: 'none' }, make: fullInn(20) },
 ];
 
 /* ---------- measuring ---------- */

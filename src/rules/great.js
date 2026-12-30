@@ -224,6 +224,7 @@ function made(id, q, person) {
     const D = G().flaw;
     a = Object.assign({}, D, q, { id, yes: { will: D.will, opening: 2, text: q.yes, blow: q.hurt }, no: { text: q.no } });
   } else a = Object.assign({}, G().study, person ? { label: G().study.person } : {});
+  if (MADE.size > 400) MADE.clear();
   MADE.set(key, a);
   return a;
 }

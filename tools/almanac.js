@@ -2053,7 +2053,7 @@ section('The peoples of the towns', ['folk'], () => {
     ['Culture', 'Land', 'What you find'],
     F.cultures.flatMap((c) => Object.keys(c.odd).map((l) => [c.ours, l, c.odd[l].seen])),
   );
-    const P = C.townPlans;
+  const P = C.townPlans;
   line(
     'In worlds made since commission 15 a town is laid out by the people who gave it its shapes, a hamlet with ' +
       P.houses.hamlet +
@@ -2072,7 +2072,7 @@ section('The peoples of the towns', ['folk'], () => {
   );
   table(
     ['Palette', 'Its rule'],
-    F.palettes.map((p) => [p.name, p.rule]),
+    F.palettes.map((p) => [p.name + (p.kinds ? ' (' + p.kinds.map((k) => k.id).join(', ') + ')' : ''), p.rule]),
   );
   line(
     'Days of the count: numbers 1 to ' +
@@ -2082,6 +2082,182 @@ section('The peoples of the towns', ['folk'], () => {
       '.',
   );
   line();
+});
+section('What has befallen a people', ['conditions'], () => {
+  const X = C.conditions,
+    all = X.list.reduce((a, c) => a + c.w, 0);
+  line(
+    'In worlds made since commission 16, something has happened to the people of about one town in ' +
+      Math.round(1 / X.chance) +
+      ' (switch `conditions`). It works on every people and every marriage of two, shows in their houses and their square, and leaves them something they cannot settle alone. ' +
+      'There are two ways out, worth the same: ' +
+      X.gain.xp +
+      ' xp, a better name in that town (+' +
+      X.gain.name +
+      ') and one of these: ' +
+      X.gain.gifts.join(', ') +
+      '. What was settled is there to be seen from the next day or the day after.',
+  );
+  line();
+  table(
+    ['Condition', 'Of these', 'What you see', 'What is told elsewhere'],
+    X.list.map((c) => [c.name, Math.round((c.w / all) * 100) + '%', c.seen, c.rumour]),
+  );
+  table(
+    ['Condition', 'Way out', 'What it takes', 'Afterwards'],
+    X.list.flatMap((c) => c.deed.ways.map((w) => [c.name, w.label, w.note, w.seen])),
+  );
+  table(
+    ['Condition'].concat(C.folk.cultures.map((c) => c.ours)),
+    X.list.map((c) => [c.name].concat(C.folk.cultures.map((q) => c.by[q.id]))),
+  );
+});
+section('The ground of a town', ['townPlans', 'crowds'], () => {
+  const X = C.townPlans,
+    G = X.ground,
+    Y = C.crowds.yard,
+    sizes = Object.keys(G.half),
+    lands = Object.keys(G.common);
+  return [
+    'How a people lays out its towns is told above. Since commission 16 a hamlet is small and a city large (switch `ground`, new worlds): the wall goes round the houses, and what is left of the land the town stands on is common.',
+    '',
+    table(
+      ['Size', 'Tiles across, at least', 'Houses', 'At a feast', 'At the inn, at most', 'Strangers on a market day', 'Stalls'],
+      sizes.map((z) => [z, 2 * G.half[z], G.houses[z], C.customs.sizes[z], C.crowds.inn.sizes[z], ...C.crowds.market.sizes[z]]),
+    ),
+    '',
+    table(
+      ['Land', 'On the common', 'Grazing there'],
+      lands.map((l) => [l, Object.keys(G.common[l]).join(', '), Y.herds[l][1] + ' ' + Y.herds[l][0]]),
+    ),
+    '',
+    table(
+      ['People', 'Animals about the house'],
+      C.folk.cultures.map((c) => [
+        c.ours,
+        Object.entries(Y.keeps[c.id] || Y.keeps.other)
+          .map(([k, n]) => k + ' ' + n)
+          .join(', '),
+      ]),
+    ),
+  ];
+});
+section('How they live', ['customs'], () => {
+  const X = C.customs,
+    of = C.folk.cultures.map((c) => [c, X.of[c.id]]);
+  return [
+    'Every people has its own table, its own music and way of dancing, two feasts a year (turn about, one every ' +
+      X.every +
+      ' days, in every town on days of its own) and its own way with its dead (switch `customs`). Where two peoples live as one, the feasts, the tune and the graves come from the one whose habits they are, ' +
+      'the food and the instrument from the other. A feast is heard of on the road up to ' +
+      X.soon +
+      ' days before. All feasts are worth the same.',
+    '',
+    table(
+      ['People', 'On the table', 'They play', 'They dance'],
+      of.map(([c, q]) => [c.ours, q.food.map((f) => f.name).join(', '), q.played, q.dance]),
+    ),
+    '',
+    table(
+      ['People', 'Feast', 'What one may try', 'The procession'],
+      of.flatMap(([c, q]) => q.feasts.map((f) => [c.ours, f.name, f.contest.label, f.walk.label])),
+    ),
+    '',
+    'On a feast day: the contest from ' +
+      X.hours.contest.join(' to ') +
+      ', the long table from ' +
+      X.hours.table.join(' to ') +
+      ', the procession from ' +
+      X.hours.walk.join(' to ') +
+      ', dancing from ' +
+      X.hours.dance.join(' to ') +
+      '.',
+    '',
+    table(
+      ['People', 'Their dead'],
+      of.map(([c, q]) => [c.ours, q.dead.line]),
+    ),
+  ];
+});
+section('What towns hide (this gives them away)', ['hidden'], () => {
+  const X = C.hidden;
+  line(
+    'In worlds made since commission 16, about one town in twenty hides something (switch `hidden`; a town that has another story hides nothing). It shows in small wrong things, all true, at most two in a day; ' +
+      X.need +
+      ' of them, and one may say what one thinks: three guesses, one a day. Found out, it is settled in one of two ways, worth the same as the ways out of what has befallen a people. ' +
+      'The journal keeps what one has noticed. **If you would rather find them, read no further in this section.**',
+  );
+  line();
+  table(
+    ['What they hide', 'Never of', 'Clues', 'Ways'],
+    X.list.map((c) => [
+      c.name,
+      (c.never || []).map((id) => C.folk.cultures.find((q) => q.id === id).ours).join(', '),
+      c.clues.length,
+      c.ways.map((w) => w.label).join('; '),
+    ]),
+  );
+});
+section('What a room gets by its use', ['roomsByUse', 'cosy'], () => {
+  const X = C.roomsByUse,
+    share = (n) => Math.round(n * 100) + '%',
+    where = { side: 'beside it', front: 'before it', on: 'on it', hearth: 'on the floor before it' };
+  line('Rooms are furnished for what they are for, and what belongs together stands together.');
+  line();
+  table(
+    ['A dwelling that is', 'Its rooms, the first by the door'],
+    Object.values(X.plans).map((l, i) => [['poor', 'neither poor nor rich', 'rich'][i], l.join(', ')]),
+  );
+  table(
+    ['Other buildings', 'Their rooms'],
+    Object.entries(X.buildings).map(([k, l]) => [k, l.join(', ')]),
+  );
+  table(
+    ['With', 'Goes'],
+    Object.entries(X.groups).map(([k, l]) => [k, l.map(([id, n, w]) => id + ' ' + where[w] + ' (' + share(n) + ')').join(', ')]),
+  );
+  table(['Small thing', 'Belongs by, in order of liking'], Object.entries(X.near).map(([k, l]) => [k, l.join(', ')])); // prettier-ignore
+  line('On the floor, never on a table: ' + X.floor.join(', ') + '.');
+  line();
+  table(['God of', 'What stands on the altar'], Object.entries(X.icons));
+  line('An empty house has lost ' + share(X.abandoned.gone) + ' of its furniture, and gained: ' + X.abandoned.wall.concat(X.abandoned.small).map(([k]) => k).join(', ') + '.'); // prettier-ignore
+  line();
+  line('Where a floor is left empty a group is set there: one for every ' + C.cosy.each + ' tiles, ' + C.cosy.most + ' at most. How often it is a table with seats, and not a rug with seats round it:'); // prettier-ignore
+  line();
+  table(
+    ['Room', 'A table'],
+    Object.entries(C.cosy.table).map(([k, n]) => [k, share(n)]),
+  );
+});
+section('What else the lost people wrote', ['carvings'], () => {
+  const X = C.carvings;
+  table(
+    ['A guardian may fear', 'It costs', 'As it is written'],
+    X.weak.map((w) => [w.label, w.hint, w.says]),
+  );
+  line('A sealed door has ' + X.doors.shown + ' pictures round it, and opens to the ' + X.doors.press + ' its line names:');
+  line();
+  table(['Sign', 'The picture'], X.doors.ring);
+  table(
+    ['Cut in another world', 'What it says'],
+    Object.entries(X.beyond).map(([k, l]) => [k, l.text]),
+  );
+  table(
+    ['Cut where you come into', 'What it says'],
+    Object.entries(X.places).map(([k, l]) => [k, l.text]),
+  );
+  line('A town that keeps the old lore teaches signs, the most useful first: ' + X.lore.order.join(', ') + '.');
+  line();
+});
+section('The last page', ['book'], () => {
+  const X = C.book,
+    all = (v) => (typeof v === 'string' ? [v] : Object.values(v).flatMap(all));
+  line('When a world is over, or whenever you ask for the page so far, it is told from these, and only from what is true of it.');
+  line();
+  table(
+    ['Of', 'What may be said'],
+    Object.entries(X).map(([k, v]) => [k, all(v).join(' / ')]),
+  );
 });
 section('Themes: Super Feline Mode', ['themes'], () => {
   for (const t of C.themes) {

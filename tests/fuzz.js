@@ -27,6 +27,9 @@ for (let seed = 1; seed <= 150; seed++) {
             o = (own ? R.homeInfo(s) : R.companyInfo(s)).options.filter((q) => !q.off);
           const q = o[Math.floor(r() * o.length)];
           if (q) own ? R.homeUse(s, q.id, q.arg) : R.companyUse(s, q.id);
+        } else if (x.section === 'custom') {
+          const o = R.customInfo(s).options; // (commission 16)
+          if (o.length) R.customUse(s, o[Math.floor(r() * o.length)].id);
         } else if (x.section === 'caller' || x.section === 'want') {
           // somebody at the door, or what a town lacks (commission 13)
           const at = x.section === 'caller',

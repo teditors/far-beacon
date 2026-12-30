@@ -1,6 +1,7 @@
 /* Questions about the map: where you are, what stands here, directions, and what you can see. */
 import { civOf } from './civ.js';
 import { DEEP, FLOOR, H, TERR, W, WALL, biomeOf, clock, idx, say } from './core.js';
+import { standsAt } from './stands.js';
 import { campHere, homePos, inTownBlock, indoors, inOverworld, isDark, worldPos } from './areas.js';
 import { HEARTHS, SHELTERS, SIGHTS } from './hooks.js';
 import { stat } from './stats.js';
@@ -55,7 +56,8 @@ const passable = (s, x, y) =>
     s.terrain[idx(x, y)] < WALL ||
     s.terrain[idx(x, y)] === FLOOR ||
     (s.terrain[idx(x, y)] === DEEP && !!s.player && (s.player.swims || s.player.aloft))) &&
-  !inTownBlock(s, x, y);
+  !inTownBlock(s, x, y) &&
+  !standsAt(s, x, y);
 
 const DIRS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 function dirTo(s, x, y) {

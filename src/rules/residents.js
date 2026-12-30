@@ -14,13 +14,14 @@
    Where they are: { area (the town, a house, or null: out of sight), x, y (tile), px, pz (from its middle, in tiles),
    h (height), ry, pose, doing, awake, walking }. Nobody ever stands in anyone's way: people are not walls. */
 import { C, FLOOR, H, W, WALL, byId, emit, idx, on, say, srand, stream } from './core.js';
-import { allTowns, areaRec, curTown, inTown, mapOf, townById } from './areas.js';
+import { allTowns, areaRec, curTown, groundOf, inTown, mapOf, townById } from './areas.js';
 import { buildingsOf, houseLayout, interiorsOn } from './houses.js';
-import { ABSENT, ACTIONS, LAST_ACTIONS, NOTES, TALK_MORE, HABITS } from './hooks.js';
+import { ABSENT, ACTIONS, LAST_ACTIONS, NOTES, TALK_MORE, HABITS, EMPTIES } from './hooks.js';
 import { itemName } from './items.js';
 import { gainXp } from './progress.js';
 import { advance } from './systems.js';
 import { rumour } from './townlife.js';
+import { standsIn } from './stands.js';
 import { thingKind } from './things.js';
 import { isKnown, met, signChar, tellSigns, wordOf } from './script.js';
 
@@ -44,7 +45,7 @@ function townFolk(s, townId) {
   const t = townById(s, townId),
     map = t && s.areas[townId] && mapOf(s, townId);
   if (!map || !map.terrain) return null;
-  const key = [s.seed, s.realm || '', townId].join('|'),
+  const key = [s.seed, s.realm || '', townId].concat(EMPTIES.map((e) => e.key(s, townId))).join('|'),
     have = TOWNS.get(key);
   if (have && have.T === map.terrain) return have;
   const r = stream(s.seed, 'residents:' + townId),
@@ -57,6 +58,7 @@ function townFolk(s, townId) {
       homes: {},
       keeper: {},
       paths: new Map(),
+      stands: standsIn(s, townId),
       indoors: interiorsOn(s, townId),
     },
     bs = buildingsOf(s, townId),
@@ -89,7 +91,9 @@ function townFolk(s, townId) {
     return p;
   };
   // the keepers of doors live over their work, or in one of the town's houses if there is one free
-  const lived = bs.filter((b) => b.kind === 'house' && (!F.indoors || !houseLayout(s, townId, b).empty)),
+  const lived = bs.filter(
+      (b) => b.kind === 'house' && (F.indoors ? !houseLayout(s, townId, b).empty : !EMPTIES.some((e) => e.of(s, townId, b))),
+    ),
     free = lived.slice(),
     ROOMY = ['elder', 'inn', 'healer', 'shop', 'trainer'];
   for (const b of bs) {
@@ -294,18 +298,26 @@ function spotsOf(L) {
         const a = Math.abs(t.x + t.px - x) * TS,
           b = Math.abs(t.y + t.pz - y) * TS;
         return a < (along ? 1.25 : 0.75) && b < (along ? 0.75 : 1.25);
-      });
-  for (const [k, q] of open)
-    for (const [dx, dy] of [
-      [0, 1],
-      [1, 0],
-    ]) {
-      const e = k + dx + dy * W,
-        r = open.get(e);
-      if (laid.has(k) || laid.has(e) || !r || r.room !== q.room || !clear(q.x + dx / 2, q.y + dy / 2, dx)) continue;
-      laid.add(k).add(e);
-      out.pallets.push({ x: q.x, y: q.y, px: dx / 2, pz: dy / 2, h: 0, ry: dx ? Math.PI / 2 : 0, pose: 'lie', pallet: 1 });
-    }
+      }),
+    // nor where somebody stands to warm their hands before they go to bed themselves (unless there is nowhere else)
+    warm = out.hearth.filter((h) => h.pose === 'warm'),
+    trod = (x, y, along) =>
+      warm.some(
+        (h) => Math.abs(h.x + h.px - x) * TS < (along ? 1.25 : 0.7) && Math.abs(h.y + h.pz - y) * TS < (along ? 0.7 : 1.25),
+      );
+  for (const again of [false, true])
+    for (const [k, q] of again && out.pallets.length ? [] : open)
+      for (const [dx, dy] of [
+        [0, 1],
+        [1, 0],
+      ]) {
+        const e = k + dx + dy * W,
+          r = open.get(e);
+        if (laid.has(k) || laid.has(e) || !r || r.room !== q.room || !clear(q.x + dx / 2, q.y + dy / 2, dx)) continue;
+        if (!again && trod(q.x + dx / 2, q.y + dy / 2, dx)) continue;
+        laid.add(k).add(e);
+        out.pallets.push({ x: q.x, y: q.y, px: dx / 2, pz: dy / 2, h: 0, ry: dx ? Math.PI / 2 : 0, pose: 'lie', pallet: 1 });
+      }
   SPOTS.set(L, out);
   return out;
 }
@@ -313,12 +325,15 @@ function spotsOf(L) {
 function yardOf(s, F) {
   if (F.yard) return F.yard;
   const m = mapOf(s, F.town),
+    taken = standsIn(s, F.town),
     c = 18,
+    G = groundOf(s.areas[F.town]), // (nobody idles out on the common)
     clear = (x, y) => {
       const k = idx(x, y);
-      if (x < 1 || y < 1 || x > W - 2 || y > H - 2 || m.terrain[k] !== FLOOR) return false;
+      if (x < 1 || y < 1 || x > W - 2 || y > H - 2 || Math.min(x, y) < G.lo || Math.max(x, y) > G.hi || m.terrain[k] !== FLOOR)
+        return false;
       const st = m.sites[k];
-      if (st && st.kind !== 'folk') return false;
+      if ((st && st.kind !== 'folk') || taken.has(k)) return false;
       for (const [dx, dy] of [
         [1, 0],
         [-1, 0],
@@ -373,7 +388,7 @@ function pathOf(F, a, b) {
       const k = q[i],
         x = k % W;
       for (const n of [x > 0 ? k - 1 : -1, x < W - 1 ? k + 1 : -1, k - W, k + W])
-        if (n >= 0 && n < W * H && D[n] < 0 && F.T[n] !== WALL) (D[n] = D[k] + 1), q.push(n);
+        if (n >= 0 && n < W * H && D[n] < 0 && F.T[n] !== WALL && !F.stands.has(n)) (D[n] = D[k] + 1), q.push(n);
     }
     F.fields.set(b, D);
   }
@@ -1210,6 +1225,7 @@ export {
   lines as sayingsOf,
   livedIn,
   townFolk,
+  yardOf,
   peopleOf,
   personById,
   peopleIn,

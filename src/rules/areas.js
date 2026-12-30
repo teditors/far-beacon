@@ -140,6 +140,11 @@ function townExit(s, tx, ty, dx, dy, t) {
   if (dy < 0) return { x: x0 + o(tx), y: y0 - 1 };
   return { x: x0 + o(tx), y: t.y + TOWN_R + 1 };
 }
+/* How much of its map a town takes up (commission 16; rules/ground.js): tiles from lo to hi each way, all of it unless the town's record has a `ground`, half its
+   width in tiles. What is outside it is common land: nobody builds there, and a wall goes round the ground, not round the map. */
+const groundOf = (rec) => (rec && rec.ground ? { lo: W / 2 - rec.ground, hi: W / 2 + rec.ground - 1 } : { lo: 0, hi: W - 1 });
+const onEdge = (g, x, y) =>
+  Math.min(x, y) >= g.lo && Math.max(x, y) <= g.hi && (x === g.lo || y === g.lo || x === g.hi || y === g.hi);
 // Every town's map is built ahead, so it can be seen from outside.
 function ensureTown(s) {
   for (const t of allTowns(s)) {
@@ -387,6 +392,8 @@ export {
   townDoor,
   TOWN_GATE,
   TOWN_R,
+  groundOf,
+  onEdge,
   TOWN_SPAN,
   townEntry,
   townExit,

@@ -18,6 +18,7 @@ import {
   sun,
   treesNear,
 } from './scene.js';
+import { forgetWorld } from './stores.js';
 import { keepPage } from './page.js';
 import { closeModal, lock, openCreate, render, showEnd } from './ui.js';
 import { Q, SET } from './quality.js';
@@ -37,10 +38,12 @@ import { glide } from './folk/skate.js';
 import { mateFrame } from './company.js';
 import { followFrame } from './following.js';
 import { homesAt, inWall } from './homestead.js';
+import { forgetCrowds, moveCrowds } from './crowd.js';
 import { animateActors, forgetActors, shiftActors } from './actors.js';
 import { updateSound } from './sound.js';
 import { catFrame } from './catpov.js';
 import { updateFx } from './fx.js';
+import { moteFrame } from './motes.js';
 import { flickerPools } from './pools.js';
 import { updateLevels } from './levels.js';
 import { setWaterSky } from './water.js';
@@ -154,6 +157,8 @@ function enter(state) {
   if (!V.bench) keepPage(V.S); // the page of the world you are leaving (commission 13)
   V.S = state;
   forgetActors();
+  forgetCrowds();
+  forgetWorld(); // (commission 16) nothing made for the world before is kept
   warmSurfaces();
   buildStatic();
   buildDynamic();
@@ -539,6 +544,8 @@ function finishFrame() {
   treesNear();
   if (!still) guard('company', () => (mateFrame(frameDt), followFrame(frameDt))); // who walks with you, and behind you (commission 13)
   animateActors(frameDt, P.x, P.z, still);
+  moveCrowds(frameDt, P.x, P.z, still);
+  guard('motes', () => moteFrame(frameDt, performance.now() / 1000, still)); // breath, dust, sparks (commission 16)
   guard('the cat', () => catFrame(frameDt, still)); // C9: whiskers, paw prints (catpov.js)
   if (!V.bench) guard('sound', () => updateSound(frameDt));
   updateFx(frameDt, nightNow, still);

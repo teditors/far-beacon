@@ -12,6 +12,8 @@ import { tube } from './shape.js';
 import { face, lantern } from './houseparts.js';
 import { crate, flag } from './props.js';
 import { Q } from './quality.js';
+import { R, V } from './ctx.js';
+import { graveOf } from './folk/customs.js';
 
 const AT = {
   garden: [-7.4, -0.4],
@@ -26,6 +28,27 @@ const AT = {
 const TOP = 6.4; // the tower's floor
 const SHRINE = { x: AT.shrine[0], y: 1.02, z: AT.shrine[1] };
 const has = (h, id) => !!h.parts[id];
+/* (commission 16) Whoever lived here lies as the people of the nearest town would have it, for it was they who came: that town's folk, or null.
+   Whoever was here before all of them, and has no name, has a small one. */
+function graveStyle(h) {
+  const t = !(V.S.off && V.S.off.customs) && R.townOfHome(V.S, h);
+  return t ? R.folkAt(V.S, t) : null;
+}
+function homeGraves(h, lift) {
+  const f = (h.graves || []).length && graveStyle(h);
+  if (!f) return null;
+  const g = new THREE.Group(),
+    [x, z] = AT.stones;
+  h.graves.slice(-6).forEach((q, i) => {
+    const m = graveOf(f, i),
+      gx = x + (i % 3) * 1.6,
+      gz = z + Math.floor(i / 3) * 2.6;
+    m.position.set(gx, lift(gx, gz), gz);
+    m.scale.setScalar(q.name ? 0.9 : 0.62);
+    g.add(m);
+  });
+  return g;
+}
 
 const DRAW = {
   garden(K, st, r, h, y, x, z) {
@@ -245,7 +268,7 @@ const DRAW = {
 };
 function yard(K, st, r, h, lift, lived) {
   for (const id in AT) {
-    if (id === 'stones' ? !(h.graves || []).length : !has(h, id)) continue;
+    if (id === 'stones' ? !(h.graves || []).length || graveStyle(h) : !has(h, id)) continue;
     const [x, z] = AT[id];
     DRAW[id](K, st, r, h, lift(x, z), x, z, lived);
   }
@@ -310,4 +333,4 @@ function cartParts(k, id) {
   load(0.85);
 }
 
-export { cartParts, SHRINE, TOWER_LAMP, yard, yardWalls };
+export { cartParts, homeGraves, SHRINE, TOWER_LAMP, yard, yardWalls };

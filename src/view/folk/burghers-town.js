@@ -101,7 +101,7 @@ const town = {
   paving(T) {
     const { ts, c, W, at, K } = T,
       stone = mix(T.L.stone, '#ffffff', 0.12),
-      size = W * ts;
+      size = T.span;
     pave(T, size, 0.05, mix(T.L.stone, '#8a8478', 0.35), 'cobble', 2.2);
     pave(T, 13 * ts, 0.08, stone, 'cobble', 3);
     // gutters along the two main streets, and a border round the square

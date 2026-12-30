@@ -116,7 +116,7 @@ const town = {
   things,
   paving(T) {
     const { K, C, L, ts, c, W, at, lite } = T,
-      size = W * ts;
+      size = T.span;
     // a smooth dark street, and a line of small lamps down each side of it
     const road = C.id === 'chalk' ? '#5a5a64' : mix(mix(L.stone, C.frame, 0.5), '#6a6478', 0.4);
     K.ground.add(P.box(size, 0.1, size), mix(L.stone, '#d8d0dc', 0.3), { y: 0.05 }, { uv: 3, jitter: 0.02 });
@@ -144,7 +144,7 @@ const town = {
           K.plain.add(slab(starPts(1.6, 5, 0.42), 0.03), C.cloth[1], { x, y: 0.165, z, rx: -Math.PI / 2 }, flat);
         }
     if (!lite)
-      for (let i = 0; i < W; i++) {
+      for (let i = T.lo; i <= T.hi; i++) {
         if (Math.abs(i - c) <= 6) continue;
         for (const s of [-1, 1]) {
           const o = at(c) + s * ts * 1.5;

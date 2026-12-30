@@ -46,8 +46,9 @@ function meet(k, v) {
    everything (place, normal, colour, lines and all): the same picture from about half the memory, and half the corners for
    the graphics chip to work out. For models that nobody will change or take apart afterwards. Changes geo itself. */
 const STRETCH = 4096; // corners
+const tried = new WeakSet(); // found to have hardly any like corners: not looked through again
 function share(geo) {
-  if (geo.index || !geo.attributes.position) return geo;
+  if (geo.index || !geo.attributes.position || tried.has(geo)) return geo;
   const names = Object.keys(geo.attributes),
     n = geo.attributes.position.count;
   if (n < 300) return geo;
@@ -103,7 +104,7 @@ function share(geo) {
       }
     }
   }
-  if (used > n * 0.85) return geo; // hardly any: the list of corners would weigh more than it saves
+  if (used > n * 0.85) return tried.add(geo), geo; // hardly any: the list of corners would weigh more than it saves
   for (const k of names) {
     const a = geo.attributes[k],
       w = a.itemSize,

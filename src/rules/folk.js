@@ -11,6 +11,7 @@ import { allTowns, curTown, inTown, regionId, townArea, townById, withTown } fro
 import { offerOf } from './roster.js';
 import { ensureBiomes } from './biomegen.js';
 import { firstTownRegion } from './plot.js';
+import { forPeople, forTown, paletteOf, palettesOf } from './palettes.js';
 import { feel, nowAt as whereNow, peopleOf } from './residents.js';
 import { advance } from './systems.js';
 
@@ -40,7 +41,7 @@ const fits = (c, land) => (c.home.includes(land) ? 2 : c.no.includes(land) ? 0 :
 /* ---------- the peoples of one world ---------- */
 /* Which roll of peoples a world was made with is written in it (world.folk): 2 since commission 15. A world made before has none
    written, and keeps the peoples it had: only those without a `since`. */
-SKETCHERS.push((seed, world) => (world.folk = 2));
+SKETCHERS.push((seed, world) => (world.folk = 3)); // (3: since commission 16, when things began to befall them: conditions.js)
 let kept = { key: null };
 function worldFolk(s) {
   const gen = s.gen || {},
@@ -67,7 +68,7 @@ function worldFolk(s) {
     of[id] = {
       id,
       name: pickOf(q, n.a) + pickOf(q, n.b),
-      palette: gen.palette || pickOf(q, F().palettes).id,
+      palette: forPeople(s, gen.palette || pickOf(q, palettesOf(s)).id, id),
       first: pickOf(q, n.a),
       last: pickOf(q, n.b),
     };
@@ -106,7 +107,8 @@ const nearOf = (W, parts) => {
   return (l.length ? l : ['burghers', 'daykeepers', 'afronauts', 'domes', 'curves'].filter((id) => id !== parts.bones && id !== parts.skin)).map((id) => ({ id, palette: W.of[id].palette })); // prettier-ignore
 };
 /* Everything about the people of a town. */
-function folkAt(s, t) {
+// (peoples: who they are and how they met, and nothing of what befell them or what they hide)
+function folkAt(s, t, peoples) {
   t = t || s.town;
   const W = worldFolk(s),
     land = townLand(s, t),
@@ -126,14 +128,15 @@ function folkAt(s, t) {
     mixed,
     id: mixed ? bones + '*' + skin : bones,
     name: 'the ' + (mixed ? own.first + W.of[skin].last : own.name),
-    palette: mixed ? W.of[skin].palette : own.palette,
+    palette: forTown(s, mixed ? W.of[skin].palette : own.palette, t),
     land,
     condition: 'default',
     odd,
     near: nearOf(W, parts), // the other peoples of this world: what the finders have to build with
     tiles: t.tiles || 0, // the pieces the player has added to the curve-builders' bench
   };
-  for (const more of FOLK_MORE) more(s, t, f, W); // how two peoples met there (meeting.js)
+  if (peoples) f.bare = true;
+  for (const more of FOLK_MORE) more(s, t, f, W); // how two peoples met there (meeting.js), and what befell them (conditions.js)
   return f;
 }
 // The people of the open land of a biome (its hamlets): the culture of this world that is most at home there.
@@ -239,9 +242,11 @@ function tellOf(s, t) {
       : f.mixed
         ? c.seen + '; and yet: ' + skin.seen.charAt(0).toLowerCase() + skin.seen.slice(1) + '. '
         : seenOf(f) + '. ') +
+    (f.befell ? f.befell + ' ' : '') +
     c.manner +
     ' ' +
     (f.odd ? f.odd.seen : c.does) +
+    (paletteOf(f.palette).seen ? ' ' + paletteOf(f.palette).seen : '') +
     laidOut(s, t)
   );
 }
@@ -280,8 +285,10 @@ TALK_MORE.push({
     const f = folkAt(s, townById(s, p.town)),
       list = f.odd ? f.odd.says : culture(f.parts.habits).talk,
       day = Math.floor((s.time + 360) / 1440),
-      met = f.how && f.says(p, day);
+      met = f.says && f.says(p, day);
     if (met) return met;
+    const dyed = !f.odd && paletteOf(f.palette).says;
+    if (dyed && (p.seed + day) % 6 === 0) return dyed[Math.floor((p.seed + day) / 6) % dyed.length];
     return filled(s, list[(p.seed + day) % list.length]);
   },
 });

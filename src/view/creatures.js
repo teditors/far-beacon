@@ -185,7 +185,8 @@ function hound(k, c, eye, v) {
       {},
       Object.assign({ ink: 0.3 }, h),
     );
-    // ears: pricked, folded or great
+    // ears: pricked, folded or great; they move (actors.js, aMien)
+    const E = Object.assign({}, h, { bend: { pivot: [s * 0.07, 1.15, 0.69], w: () => -1 } });
     if (v === 2)
       k.add(
         tube(
@@ -199,7 +200,7 @@ function hound(k, c, eye, v) {
         ),
         back,
         {},
-        h,
+        E,
       );
     else {
       const e = v === 1 ? 1.45 : 1;
@@ -215,7 +216,7 @@ function hound(k, c, eye, v) {
         ),
         back,
         {},
-        h,
+        E,
       );
       k.add(
         loft(
@@ -228,7 +229,7 @@ function hound(k, c, eye, v) {
         ),
         mix(c, 0xc88a78, 0.55),
         {},
-        Object.assign({ ink: 0 }, h),
+        Object.assign({ ink: 0 }, E),
       );
     }
     // the eye: dark rims, the glow, a slit
@@ -654,7 +655,7 @@ function brute(k, c, eye, v) {
       ),
       hide,
       {},
-      h,
+      Object.assign({}, h, { bend: { pivot: [s * 0.2, 2.47, 0.58], w: () => -1 } }),
     ); // an ear
     if (v === 1)
       k.add(
