@@ -21,7 +21,7 @@ To one town in five something has happened, and one in twenty has something it w
 | C16.10 | wet country told from green; wooden floors that differ | `marsh` (look), `furnish` | `e99d5e1` |
 | C16.11 | feasts told of at a fire in the wilds; How to play; the whole Almanac | `customs` | `15e057b` |
 | C16.12 | nobody is anybody's double | `life` | `cf0a4c7` |
-| C16.13 | fewer stops while you walk | none | the last one |
+| C16.13 | fewer stops while you walk | none | `5730826` |
 
 **Measured**, drawn in software here, turn about on one machine.
 
@@ -42,7 +42,8 @@ a cause in the fourth.
 
 `tests/snapshot.json` has not changed: what is new is rolled beside what was there. Saves of v0.25, v0.26 and v0.27 load, and keep their towns, their peoples and their four palettes.
 
-**From Andrew**: a benchmark on Medium: 16.7 ms everywhere, with stops in the town on foot and in the full inn, whose cause was found (C16.13). One on High is asked for (below).
+**From Andrew**: two benchmarks on his phone. The first, on Medium, showed stops in the town on foot and in the full inn, whose cause was found (C16.13). The second, on High, holds every limit: 16.7 ms in the middle everywhere, at most 2% of frames over 34, the dearest `flat` 30.1, and
+the first picture after 3.6 s (4.6 before).
 
 **The three best.** The castaways: a town hall up a tree, and nobody in a hurry to be rescued. The furniture, by which you know whose house you are in from any one thing in it. And a feast come upon after dark, with its lanterns over the square,
 which somebody at a fire told you of three days before.
@@ -66,8 +67,6 @@ which somebody at a fire told you of three days before.
 > | v0.28 | Commission 16: what became of them. People have faces, moods and things to do, and nobody is anybody's double; every fourth day is market day and the inn is full after five. Each of the six peoples has its own furniture, food, music, two feasts and a way of burying its dead, and you can join in. To one new town in five something has happened: wrecked, exiled, gone rich, nearly empty, or expecting somebody; and one in twenty has a secret that can be worked out. Hamlets are small and cities large, with a herd on the common. Animals tell you their mood with ears and tail; breath, sparks, dust and splashes; your steps sound like the floor. Wet country looks wet. Low costs what it did in v0.26, and memory no longer grows from world to world |
 
 **Pictures** in `docs/look/c16/`, on High: `people-then-and-now`, `rooms-then-and-now`, `whose-chair`, `conditions`, `palettes`, `feasts`, `animals-moods`, `green-and-wet`.
-
-**Please run the benchmark** on High, with the phone cool (Menu, Settings, *Run the benchmark*). It has two new scenes: a feast in a square, and a full inn.
 
 ## The whole game, as it is now
 
@@ -129,7 +128,31 @@ First picture 3.3 s. First scene again 21.5 (was 18.1). 387 models, 81 textures,
 - Measured here on Medium: steps of over 16 ms in the inn's world 40 before, 11 now; in the street's 21 and 6. The slowest twentieth of frames while turning in the inn, our own work: 40 ms before, 25 now.
 - The benchmark's button says which level it will measure, and its report takes the piece's name from this journal.
 
-**Left**: a barrow and a beast's den are still built in one go (30 to 45 ms, once each). **Switch**: none, as nothing looks different. **To be confirmed** by a report on High.
+**Left**: a barrow and a beast's den are still built in one go (30 to 45 ms, once each). **Switch**: none, as nothing looks different.
+
+**Confirmed on High** (Andrew's second report, the same phone, C16.13). `Flat before` and `>34 before` are from the last report of v0.27.
+
+| Scene | middle | 95% | worst | >34 | >34 before | cost | ours | flat | flat before | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 16.8 | 25 | 0% | 6% | 34.3 | 6.7 | 22.7 | 24.4 | 354 | 1.60M |
+| Forest, morning | 16.7 | 16.8 | 25 | 0% | 3% | 36.5 | 8.1 | 22.3 | 20.5 | 420 | 1.48M |
+| Evening, far sight | 16.7 | 16.8 | 25 | 0% | 0% | 34.5 | 7.2 | 19.2 | 19.1 | 367 | 1.26M |
+| Storm | 16.7 | 16.8 | 25 | 0% | 0% | 31.6 | 6.9 | 17.3 | 17.3 | 344 | 1.09M |
+| Green land, day | 16.7 | 16.8 | 25 | 0% | 4% | 42.1 | 6.3 | 26.9 | 26.7 | 393 | 2.48M |
+| Green wood, rain | 16.7 | 25.0 | 50 | 0% | 0% | 42.2 | 7.4 | 30.1 | 30.0 | 319 | 2.15M |
+| Town, day | 16.7 | 16.8 | 33 | 0% | 5% | 35.5 | 7.6 | 21.1 | 21.3 | 522 | 2.40M |
+| Town, night | 16.7 | 16.8 | 33 | 0% | 0% | 37.7 | 8.2 | 26.7 | 27.2 | 513 | 2.34M |
+| Town, on foot | 16.7 | 25.1 | 67 | 2% | 2% | 35.3 | 8.4 | 22.1 | 22.6 | 474 | 2.29M |
+| A room | 16.7 | 16.8 | 33 | 0% | 0% | 28.0 | 5.2 | 13.6 | 13.6 | 164 | 551k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 0% | 21.0 | 1.9 | 8.2 | 8.3 | 65 | 226k |
+| A feast in the square | 16.7 | 16.8 | 42 | 0% | new | 40.5 | 9.2 | 26.3 | new | 531 | 2.40M |
+| A full inn | 16.7 | 16.8 | 33 | 0% | new | 31.2 | 5.9 | 16.9 | new | 134 | 767k |
+
+Mean cost 34.6. First picture 3.6 s. First scene again 35.2 (was 34.3). 548 models, 344 textures, heap 497 MB. Green wood (30.0 flat out), saved by leaving out: trees and plants 12.8, half the points 5.3, grass 3.5, air 3.1. Town by day (22.1): trees and plants 4.3, air 3.7,
+half the points 2.7.
+
+**What it says.** Everything the brief asks of the phone holds: 16.7 ms in the middle everywhere, no more than 2% of frames over 34, no freezes, and nothing `flat` above about 30. Drawing costs what it did, within a millisecond, but for the forest morning, which is 1.8 dearer (and still far from the
+limit). The slow frames went: the open land and the town by day had 6 and 5 in a hundred. A feast with all its people is cheaper than the green wood, in which it is still the trees. It is one run, and one differs from the next.
 
 ---
 
