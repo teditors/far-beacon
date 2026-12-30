@@ -11,6 +11,8 @@ import { HALF, R, TS, WORLD, clamp, mulberry, smooth } from './ctx.js';
 import { EHALF } from './terrain.js';
 import { celMat } from './cel.js';
 import { climateOf } from './look.js';
+import { groundColours } from './land/country.js';
+import { inParts } from './parts.js';
 
 const REACH = 5200, // metres from the middle of the region to the last of it
   CELL = 56,
@@ -36,10 +38,9 @@ function clump(pointed) {
             [1, 0],
           ]
         : [
-            [0.1, 0.55],
-            [0.45, 1],
-            [0.85, 0.7],
-            [1, 0],
+            [0.1, 0.62],
+            [0.55, 1],
+            [1, 0.12],
           ],
       tone = 0.86 + r() * 0.28,
       from = pos.length / 3;
@@ -166,7 +167,7 @@ function* farLand(S, base) {
       const g = forms[iz * N1 + ix],
         b = g.biome,
         h = heightAt(x, z, g),
-        pal = cols[b.id] || (cols[b.id] = b.colors.map((q) => new THREE.Color(q)));
+        pal = cols[b.id] || (cols[b.id] = groundColours(b));
       P[k + 1] = h;
       if (g.l < 0) c.copy(pal[4]);
       else if (g.l <= 1) c.copy(pal[0]).lerp(pal[1], g.l);
@@ -202,7 +203,7 @@ function* farLand(S, base) {
   geo.computeVertexNormals();
   const ground = new THREE.Mesh(geo, celMat({}, { ground: true }));
   ground.renderOrder = 62;
-  group.add(ground);
+  group.add(...inParts(ground, 2500));
   yield;
   // the woods
   const m = new THREE.Matrix4();

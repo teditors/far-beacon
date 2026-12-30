@@ -259,7 +259,11 @@ chance. The rules only say which theme a world wears and turn text into it; the 
   elder's. `item.thing.from` is the house a stolen thing came from; `SELL_CHECKS` lets a merchant refuse it. `TALK_MORE`
   (residents.js) is how other pieces add things to ask of people.
 - **Poses**: `track(..., { pose })` in `view/actors.js`; `POSES` lists them. Sitting is done in the shader (`aPose`), lying
-  down by turning the whole figure.
+  down by turning the whole figure. **How high** a bed, a pillow, a seat or a table is comes from its model, not from a number: `topOf(geo)`
+  in `view/heights.js` is a height map of any model, and `view/rest.js` lays a person on it, lifts the head onto the pillow, and lets a blanket
+  fall over them. Small things settle on what is really under them (`settle` in things.js), and a sleeping animal lies on its belly
+  (`rest` in beasts.js). `tests/rest.test.js` lays every people on every bed; `python3 tools/sinking.py` goes into houses and measures
+  everybody there. A new bed, seat, people or thing to wear needs nothing more, but what one would not wear in bed goes in `IN_BED_NO` (people.js).
 - `LAST_ACTIONS` (hooks.js): `(s, list) => list`, a last look at the buttons when all are gathered, to take some away.
 
 ## Living creatures, and meetings with them (commission 12)
@@ -405,7 +409,8 @@ the race, so it can be asked of any save.
 - `src/view/folk/frame.js`: a building is the **bones** of one culture calling the **skin** of a culture (maybe another) for every surface. Bones never draw a wall themselves; a skin answers every
   name in `SKIN`. That is why two cultures mix without a line written for the pair.
 - `src/view/folk/colour.js`: palette and land to colours (a palette may have `lands`: other colours in each). `fixes.js`: what a land asks of any house. `lands.js`: what it does to the streets and yards.
-  `odd.js`: the impossible towns, `ODD['<bones>:<land>']` (a test checks that each one named in the content is there); `skate.js`: the gardeners on the ice.
+  `commons.js`: the well, the arch over a gate, and what the land lays on them and against the wall (switch `commons`).
+  `oddparts.js`: what an impossible town can be made of (`PARTS`); its story in the content lists the parts, `odd.js` puts them in the streets, and whoever builds the thing itself asks `oddHas(folk, id)` (`oddlook.js`); `skate.js`: the gardeners on the ice.
 - `cats.js`: Super Feline Mode's ears (`crown`) and roof cats (`perch`); the bones say where, and it does nothing otherwise.
 - `inside.js`: rooms, for `view/rooms.js`: `INSIDE[skin]` gives walls, floor, windows, doorways; `dyeOf` the colour of the cloth in them. `wear.js`: clothes, hats, hair.
 - One people's files: `<id>.js` (bones and skin of the houses), `<id>-town.js` (the streets, the square, the things standing about, the wall and gate), `wear-<id>.js` (clothes and hair; the
@@ -420,12 +425,26 @@ the race, so it can be asked of any save.
 - A room you can walk into is the building's plain rectangle with its door where the rules put it: bones may do as they like above `H0` (3.3 m) and nothing outside the rectangle below it.
 - `python3 tools/look.py folk:<peoples>:<lands>:<palettes>:<views>` draws a grid of any of them; `a*b` is a mix.
 
+- Surfaces painted by a shader, so that a whole roof or bubble is one plain shape (commission 15): `folk/bubble.js` (glass with a garden behind it: kits `bubble` and `panes`), `folk/broken.js` (broken tile, soft
+  stone full of holes, boards over one another: kits `tiles`, `comb`, `patch`). Each fades into its mean colour where its pieces would be smaller than a point of the screen: keep it so, or it crawls.
+- The finders build with what the other peoples of the world left: `folkAt(...).near` lists them, and `from(B, i)` in `finders.js` is a building as one of those would make it.
+
+- **Towns of two peoples** (commission 15; the words and the numbers are in `content/mixing.js`). `rules/meeting.js` says which towns and how they met: `folkAt(s, t).how` (`marriage`, `conquest`, `trade`, `ruins`),
+  `.two` (the second people: id, name, palette), `.seen`. A marriage comes of a hybrid race; the others are written in the town as it is founded (`t.how`, `t.other`).
+  `view/folk/meeting.js` builds them from the parts the peoples have already and names none of them: `twos` says whose a house is (outside, its rooms and whoever lives there), `buildMet` makes a building,
+  `shared` says which people makes the paving, the wall, the lamps and the things in the street. `view/folk/both.js` has the one new thing of each marriage, by pair: **a new people needs one with every other**,
+  there and in `things` (a test checks). To see one: `python3 tools/look.py 'folk:burghers*domes=ruins:hot:earth:hall,street,plaza'`; the new things: `python3 tools/gallery.py 'both-domes*curves-hot-earth~1'`.
+
+- **The plan of a town** (commission 15): `rules/townplan.js` gives a town of a new world (`world.plans`) its lots in place of the cross that `townlife.js` lays out (`TOWN_PLANS` hook), by how its
+  builders lean (`content/townplans.js`), and writes the plan in the area record (`rec.plan`), where `houses.js` reads which way doors face (`doorScore`). The two main streets, three tiles wide, are open in every plan:
+  the paving in `view/folk/*-town.js`, the road and the gates count on them. A new plan is an entry in `PLANS` that calls `G.take(x, y, w, h)` for each house it would like; `take` refuses what does not fit.
+
 ### How to add a culture, step by step
 
 Copy the nearest one and change it a piece at a time: the game runs after every step, because a culture without its shapes gives way to the old look. Give yourself one sentence first: *what do
 you see from a mile away?* If that needs an "and", think again.
 
-1. **The words** (`src/content/folk.js`, a new entry in `cultures`; the comment at the top says what each field is). `id`; `ours` (the game never shows it to a player, apart from the new world screen); `home`, `stretch`
+1. **The words** (`src/content/morefolk.js`, a new entry; it joins `cultures` in `folk.js`; the comment at the top says what each field is). `id`; `ours` (the game never shows it to a player, apart from the new world screen); `home`, `stretch`
    and `no`, which between them name each of the six lands once; `odd`, an impossible town for every land in `no` (or, for a people who can live anywhere, for the one where they would be strangest),
    each with what is `seen` and at least two lines that find nothing odd in it; `names`; `seen`, `known`, `manner`, `greet`, `does`, `arrive`, `talk`; and `habit`, their one obsession: hours, who does it, and how the
    traveller joins in. The gain from joining is the same for every people. Run `node tests/pieces.test.js`: it says what is missing.
@@ -434,16 +453,18 @@ you see from a mile away?* If that needs an "and", think again.
    would sit and where the ears go (`perch`, `crown`).
 3. **The skin** (same file, `skin`): answer every name in `SKIN` (`frame.js`). Colours come from `B.C` (the palette) and `B.L` (the land), never written out, or the palettes stop working. `motif` is
    their sign: it goes on sails, streamers and stones.
-4. **The street** (`src/view/folk/<id>-town.js`, `town`): `paving`, `square`, `things`, `wall`, `gate`. Keep clear of doors and of the middle of the streets: `T.free(x, y)` knows.
+4. **The street** (`src/view/folk/<id>-town.js`, `town`): `paving`, `square`, `things`, `wall`, `gate`; and in `commons.js` a `WELL` and an `ARCH`; and how they lay out a town in `src/content/townplans.js`. Keep clear of doors and of the middle of the streets: `T.free(x, y)` knows.
 5. **The clothes** (`src/view/folk/wear-<id>.js`): `dress` rolls who wears what, `on` builds it; hats and hair of their own go in `HATS_OF` and `HAIR_OF` in `wear.js`. Men, women, old, young, and the keepers of
    doors. Cats wear them too: what goes on the head goes through `warped(perched, ...)`.
-6. **The rooms** (`src/view/folk/inside.js`, an entry in `INSIDE`): walls, floor, windows, doorways.
-7. **The impossible town** (`src/view/folk/odd.js`, `'<id>:<land>'`): what they did about it. *Whoever adds a culture adds its impossible lands*; a test checks.
+6. **The rooms** (`src/view/folk/inside.js` and `inside-more.js`, an entry in `INSIDE`): walls, floor, windows, doorways.
+7. **The impossible town** (`odd` in the content: `parts`, `seen`, `says`; the parts are in `src/view/folk/oddparts.js`, and a new one is only needed if none there will do): what they did about it. *Whoever adds a culture adds its impossible lands*; a test checks.
 8. **The habit** needs a pose in `POSES` (`actors.js`) if it is a new one, named in the habit's `pose`.
-9. **Sign it in**: `FOLK` in `frame.js`, `WEAR` in `wear.js`, and, if its children with another people are to be mixed, a pair in `mixes`. In Super Feline Mode their `talk` is said by cats: `src/content/felinefolk.js`.
-10. **Look at it**, small first: `python3 tools/look.py 'folk:<id>,burghers:cold,hot:earth,neon:far,hall,street,person' medium out.jpg`. If you cannot tell people, land and palette apart at the size of a stamp, change the shape and
-    not the detail. Then the other palettes, `<id>*burghers` and `burghers*<id>`, `FELINE=1`, the views `room`, `elder` and `inn`, a `!` after a land for the impossible town, and `low` and `fallback`.
-11. **Weigh it**: `python3 tools/townbench.py`. On Low it should cost what the others do. Then `node tools/almanac.js` and `node tools/check.js`.
+9. **Which worlds have it**: give it a `since` one higher than the last, and let the sketcher in `rules/folk.js` write that number into new worlds (`world.folk`). A world keeps the roll
+   it was made with, so nobody's towns change hands in an old save (`tests/fixtures/three-peoples.json` checks).
+10. **Sign it in**: `FOLK` in `frame.js`, `WEAR` in `wear.js`, and, if its children with another people are to be mixed, a pair in `mixes`. In Super Feline Mode their `talk` is said by cats: `src/content/felinefolk.js`.
+11. **Look at it**, small first: `python3 tools/look.py 'folk:<id>,burghers:cold,hot:earth,neon:far,hall,street,person' medium out.jpg`. If you cannot tell people, land and palette apart at the size of a stamp, change the shape and
+    not the detail. Then the other palettes, `<id>*burghers` and `burghers*<id>`, `FELINE=1`, the four ways of meeting (`<id>*burghers=conquest`, `=trade`, `=ruins`), the views `room`, `elder` and `inn`, a `!` after a land for the impossible town, and `low` and `fallback`.
+12. **Weigh it**: `python3 tools/townbench.py`. On Low it should cost what the others do. Then `node tools/almanac.js` and `node tools/check.js`.
 
 ## The look (commission 6)
 
@@ -465,6 +486,9 @@ commission 5 did" (indoors).
 | `skyline.js` | rings of far hills beyond the drawn land (Low, Medium) |
 | `farland.js` | on High instead: the real land out to 5 km, from `R.landform` (worldgen.js), which reads the lie of the land anywhere without making its region; with woods, towns and their lights |
 | `shadows.js` | the sun's shadows: one box round the traveller, or on High three (`Q.cascades`) from near and fine to far and coarse, each redrawn as often as it needs; hills cast through hidden back faces |
+| `casters.js` | on High, who throws the shade: trees and stones as simple shapes of their own, sorted by which box of shadow their shade can fall in, on layers the eye does not see |
+| `parts.js` | models as wide as the land cut into squares (`inParts`, `bySquare`), so that only the squares in view are drawn: roads, water, falls, kerbs |
+| `ahead.js` | what is built while one plays is sent to the graphics chip a little each frame before it is shown; a builder that yields `NEXT` goes on in the next frame. Rooms and their things are made the same way (`houseG`, `thingsG`, and `openRoom` in `scene.js`); `whole` runs such a builder to its end |
 | `air.js` | High: small pictures made from the depth of the finished one (shade where things meet, beams, mist, the eye growing used to the light), laid over it in post.js |
 | `lamps.js` | High: the nearest lamps and fires light what is round them, the nearest of all with shadows |
 | `clouds.js` | Medium, High: the shadows of clouds, one picture from above that every cel material reads |
@@ -497,6 +521,7 @@ moving to another version of Three.js**, compare before and after: `python3 tool
 | `engine.js` | the renderer: the WebGL 2 context, and colours left as they are; loaded before anything else that draws |
 | `benchmark.js` | Menu, Settings, Run the benchmark: fixed scenes, then a report to copy (`V.bench` stands while it runs, and nothing is saved) |
 | `light.js` | the sun, the sky's light and the moon, by the hour |
+| `land/` | the new land (commission 15): `form.js` its shape, `lay.js` what lies where (wood, damp, worn, dry or burnt: `countryAt`), `soil.js` the ground, `turf.js` grass and flowers (`tread` lays it flat), `trees.js`, `farther.js` (the trees of hot, dry, burnt and cold countries) and `woods.js` trees and how they stand together (`WOODS` by chief tree, `ELSEWHERE` for the same wood in a harder climate, `OUTSIDE` for what stands alone), `small.js` the small things of each climate (cactuses, slag, ice), `stones.js`, `waters.js`, `weather.js` what weather does to it, `now.js` the numbers the shaders share |
 | `grounds.js` | the ground's eight kinds, the macro noise, crisp edges and flowers (C8.3) |
 | `roads.js` | roads as their own ribbons with made edges (C8.4) |
 | `bridges.js` | bridges: planks on trestles, or stone arches (C10.8) |
@@ -509,7 +534,7 @@ moving to another version of Three.js**, compare before and after: `python3 tool
 | `creatures.js` | every creature's body |
 | `paint.js` | every texture, made in code: drawn surfaces (stone, brick, wood, grain, thatch, tiles, cloth, plaster) as distance fields that cel.js cuts crisp at any size |
 | `kit.js` | the modelling kit: a model is parts (box, cone, ball...) with colours and places, merged into one geometry (one draw call; instanced, a whole forest is one); parts can hang from joints; `swaying` bends tops in the wind |
-| `plants.js` | a shape for each woodland, near and far versions, sorted as the player walks and turns: by distance, and by whether they are in view (`updateLOD`, `lookFrom`; `python3 tools/unseen.py` proves that nothing is missed) |
+| `plants.js` | a shape for each woodland, near and far versions, sorted as the player walks and turns: by distance, and by whether they are in view (`updateLOD`, `lookFrom`; `python3 tools/unseen.py` proves that nothing is missed). Leaves part before the eye only on the trees within its reach, which are drawn apart (`beside`): a material that can `discard` is dear on a phone, so keep it off whatever fills the screen |
 | `buildings.js` | towns and hamlets from their climate, trade and custom (data: `content/townlooks.js`); windows and lamps glow at night (`setNight`) |
 | `levels.js` | levels: walls, floors, edges, sky and clouds below, and what each kind of place is dressed with (`DRESS`) |
 | `levelparts.js` | what levels are dressed with: wall panels, arches, pillars, stairs, lamps, tombs, carts, weed, coral |
@@ -519,6 +544,11 @@ moving to another version of Three.js**, compare before and after: `python3 tool
 | `weather.js` | what falls in a storm, as small cards moved by the shader, and the splashes of rain (`FALL`: each kind) |
 | `rocks.js` | rocks and spires in three details, and the scatter of small things near the traveller (`LANDS`: what each climate has) |
 | `masonry.js` | what ruins and landmarks are built with: a wall as a sheet of stones, round stones, crags, small things gathered into one mesh |
+| `land/strange.js`, `wonders.js`, `farwonders.js` | what stands only in a strange country or another world: `HERE` says which trait has what, `WONDERS` has the models; `python3 tools/strange.py` photographs them (C15.6) |
+| `land/country.js` | which country a biome is drawn as: its climate, or one of the three written by hand (salt, moor, taiga); `rowOf` finds its row in a table of the look (C15.8) |
+| `land/streams.js` | running water: which way each river goes, its falls and pools, the stones in it and the white water round them (C15.7) |
+| `land/oddplaces.js` | what the new land adds to places in the sky and under the sea: `MORE` says which place has what more, the rest is grass, drifting isles and shoals (C15.6) |
+| `heights.js`, `rest.js` | how high any model's upper side is, and people lying and sitting on it without sinking (C15.5) |
 | `actors.js` | makes people and creatures move, their joints worked in the vertex shader; they walk from where they were drawn (never jump), wander, rise in, fall when killed; `shiftActors` when the frame moves |
 | `fx.js` | fires, drawn columns of smoke and light (`pillar`), pools of water and blob shadows |
 | `water.js` | rivers, lakes and the sea: a surface over beds carved by terrain.js (`T.water`, `waterAt`), rippling and mirroring the sky in its shader |

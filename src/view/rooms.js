@@ -6,6 +6,7 @@
    outside (its windows, posts and beams) shows within. One group a house, kept, a few draw calls.
    A house's grid lies over the town's: its tile (0, 0) is the town tile (ox, oy). houseOrigin gives where the middle
    of its grid lies in the town's frame, so the view can stand it exactly where the building is. */
+import { whole } from './ahead.js';
 import * as THREE from 'three';
 import { R, TOWN_TS } from './ctx.js';
 import { P, kit, kitMat, raw } from './kit.js';
@@ -120,9 +121,13 @@ const TALL = {
 const CURTAINS = ['#b0483c', '#4a6e96', '#c89a3c', '#5f8a52', '#8a4a6a'];
 const BUILT = new Map();
 /* A house's room, as a group in the house's own frame (its grid's middle at the origin). */
-function houseGroup(S, id, L) {
+const keyOf = (S, id, own) => [id, S.seed, Q.label, own ? JSON.stringify(own) : ''].join('|');
+const houseReady = (S, id, L) => BUILT.has(keyOf(S, id, insideOf(S, id, L)));
+const houseGroup = (S, id, L) => whole(houseG(S, id, L));
+// (a little at a time, for a house come upon in walking: scene.js, openRoom)
+function* houseG(S, id, L) {
   const own = insideOf(S, id, L), // walls, floor and windows in the manner of the people whose house it is (folk/inside.js)
-    key = [id, S.seed, Q.label, own ? JSON.stringify(own) : ''].join('|');
+    key = keyOf(S, id, own);
   if (BUILT.has(key)) return BUILT.get(key);
   const lk = Object.assign(lookOf(L), own),
     walls = kit(),
@@ -348,9 +353,13 @@ function houseGroup(S, id, L) {
   };
   const gapOn = (side) => (L.side === side ? [[side === 'n' || side === 's' ? doorX : doorZ, 1.1]] : []);
   wallLine(left, top, right, top, gapOn('n'), true);
+  yield;
   wallLine(left, bot, right, bot, gapOn('s'), true);
+  yield;
   wallLine(left, top, left, bot, gapOn('w'), true);
+  yield;
   wallLine(right, top, right, bot, gapOn('e'), true);
+  yield;
   // inner walls: where a tile of one room meets the next, with the doorways the rules opened in them
   const lines = new Map(); // a wall line's key -> { horiz, at, from, to, gaps }
   for (let k = 0; k < W * W; k++) {
@@ -381,6 +390,7 @@ function houseGroup(S, id, L) {
       to = Math.min(e.to, e.horiz ? right : bot);
     if (e.horiz) wallLine(from, e.at, to, e.at, e.gaps, false);
     else wallLine(e.at, from, e.at, to, e.gaps, false);
+    yield;
   }
   const g = new THREE.Group(),
     add = (k, mat, line) => {
@@ -391,12 +401,19 @@ function houseGroup(S, id, L) {
       if (line) addOutline(m, 2, 20);
     };
   add(floor, kitMat({ map: surface(lk.floor, 1) }));
+  yield;
   add(walls, kitMat({ map: surface(lk.wall, 1) }));
+  yield;
   add(ceil, kitMat({ map: surface(own ? own.ceil : 'wood', 2) }));
+  yield;
   add(wood, kitMat({ map: surface('grain', 1) }), true);
+  yield;
   add(cloth, kitMat({ map: surface('cloth', 1), side: THREE.DoubleSide }));
+  yield;
   add(pane, paneMat());
+  yield;
   add(glow, new THREE.MeshBasicMaterial({ vertexColors: true }));
+  yield;
   if (sunny.length) {
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.Float32BufferAttribute(sunny, 3));
@@ -412,4 +429,4 @@ function houseGroup(S, id, L) {
   }
   return g;
 }
-export { houseGroup, houseOrigin, HT as HOUSE_TS, INSET as HOUSE_INSET };
+export { houseG, houseGroup, houseOrigin, houseReady, HT as HOUSE_TS, INSET as HOUSE_INSET };

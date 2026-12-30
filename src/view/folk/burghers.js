@@ -339,9 +339,9 @@ const skin = {
           B.K.wood,
           P.box(0.18, 0.2, 0.5),
           B.C.frame,
-          -o.w / 2 + 0.1 + (i * (o.w - 0.2)) / n,
+          (o.x || 0) - o.w / 2 + 0.1 + (i * (o.w - 0.2)) / n,
           o.y - 0.2,
-          (s * (o.d - 0.2)) / 2,
+          (o.z || 0) + (s * (o.d - 0.2)) / 2,
           null,
           { uv: 2 },
         );
@@ -650,5 +650,5 @@ function leaf(B, put, x, z) {
   put(B.K.plain, P.box(0.5, 0.5, 0.03), mix(B.C.door, '#ffffff', 0.35), x, 1.28, z + 0.055, { rz: Math.PI / 4 }, { ink: 0 });
   put(B.K.plain, new THREE.TorusGeometry(0.07, 0.018, 5, 10), IRON, x + 0.44, 1.1, z + 0.075);
 }
-export { banner, bones, off, skin, steps };
+export { banner, bones, clock, off, skin, steps };
 export { town } from './burghers-town.js';

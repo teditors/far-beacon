@@ -1,3 +1,611 @@
+# Commission 15
+
+The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it.
+
+## Summary of commission 15
+
+The land is drawn anew, in nine countries you can tell apart. Six peoples live in it instead of three, any two of them may share a town, and you can see how they met. New towns are laid out by
+the people who build them.
+
+| Piece | What you see | Switch | Commit |
+| --- | --- | --- | --- |
+| C15.1 | the land, a first slice: grass, woods, weather that lies on the ground | `land` (look) | `29e7b14` |
+| C15.2 | three more peoples: glass gardens, broken tile, nothing thrown away | `morefolk` (rules, new worlds) | `f506af5` |
+| C15.3 | towns of two peoples: married, conquered, trading, or living in what was left | `mixing` (rules, new worlds) | `dc0e16e` |
+| C15.4 | the other five countries, each its own | `land` | `0fd0fa2` |
+| C15.5 | nobody sinks into the bed (Andrew's pictures) | none | `50d9621` |
+| C15.6 | strange countries that are strange; isles, sea caves and reefs | `land` | `24ccdb3` |
+| C15.7 | rivers run, and fall | `land` | `d949f72` |
+| C15.8 | the salt flats, the high moor and the taiga, their own lands | `land` | `4c6d174` |
+| C15.9 | a well and a gate to each people, drifts against the walls, six more impossible towns | `commons` (look) | `77af668` |
+| C15.10 | towns in rings, crooked lanes or one long street | `townplan` (rules, new worlds) | `635750b` |
+| C15.11 | weighed against v0.26, and mended | none | `5fa700b` |
+| C15.12 | no invisible wall outside a house in god mode (Andrew's report) | none | `40cd0df` |
+| C15.13 | the green country lighter to draw, and no freeze when a far town is finished (Andrew's benchmark) | none | `442ff45` |
+| C15.14 | grass that is not in the picture costs less; the benchmark takes the green land apart | none | `775866a` |
+| C15.15 | nothing drawn behind one's back, and cheaper air | none | `0fe28a6` |
+| C15.16 | the benchmark says truly what a frame is made of | none | `3841132` |
+| C15.17 | in a wood, leaves hidden behind leaves need no painting | none | `1797b16` |
+
+**Measured**, v0.26 and now, drawn in software here (all of it in C15.11). *High on the phone: Andrew's reports are under C15.13 (on C15.11), C15.14 (on C15.13), C15.15 (on C15.14), C15.16 (on C15.15) and C15.17 (on C15.16, and on itself at its end).*
+
+| | v0.26 | now |
+| --- | --- | --- |
+| A frame across the land, Low / Medium / High | 134 / 150 / 366 ms | 150 / 170 / 418 ms |
+| A frame in a street, Low / Medium / High | 146 / 182 / 397 ms | 162 / 198 / 433 ms |
+| Memory of the page at its most, two worlds, High | 450 MB | 396 MB |
+| Memory kept, eight places in four worlds, High (C15.17) | 554 MB, at most 739 | 576 MB, at most 713 |
+| The page | 2.5 MB | 2.8 MB |
+| The bot, 600 worlds, four sets | 283 wins | 294 wins (283 without `townplan`, the same in each set) |
+| Whose town is it? near to, on the skyline | 36 of 36, 12 of 12 (three peoples) | 72 of 72, 22 of 24 (six) |
+| Which two peoples, and how did they meet? | | 12 of 12, 12 of 12 |
+| Which of nine countries is it? | | 25 of 27 |
+
+**Asked for and not reached**: on the phone the open land had 6% of slow frames in the last report where about 5 was asked (2 and 4% in the two before). Low was to cost about what it did, and costs a tenth to an eighth more. By the sea Medium is 26% dearer, looking the dearest way; the limit was 25%.
+
+**From Andrew**: five pictures of sleepers sinking into beds and floors (C15.5); a benchmark on High (C15.13): nine of eleven scenes at the full rate, the green country and
+its wood not, and two freezes, all of which C15.13 is about; an invisible wall in god mode (C15.12). Then C15.13 on the phone: the freezes are gone, the green country and
+its wood are still at 25 ms where 16.7 was asked (C15.14). C15.14 changed little; what the green land
+is made of is known since (C15.15). With C15.15 ten scenes of eleven
+are at the full rate; the green wood is at 25 ms, and green land and the town by day have 6 and 7% of slow frames where 5 was asked (C15.16).
+With C15.16, the same game, the green wood is at 16.8 with 6% of slow frames; it is the trees that cost there.
+With C15.17 every scene is at the full rate, and the green wood has no slow frames to speak of.
+
+**The three best.** Walking into a wood instead of past one: it is dark, there are things underfoot, and it closes behind you. The finders, who build with pieces of whoever else lives in that
+world, so that a town tells you about people you have not met. And a town living in the grey ruins of another people's, with its washing out.
+
+**Still weak.** *The furniture is everybody's*, still: red carved chairs under a glass dome. A town stands on as wide a square of bare ground as ever, however close its houses. A green and a wet country
+are alike when no pool is in sight. A wood's floor is dark brown nearly everywhere. Rivers under ice do not fall, and falls make no sound.
+
+**What commission 16 should change.**
+1. Furniture asked for from the skin, as walls and wells are now: `chair`, `table`, `bed`, `chest`, `lamp` would do most of it.
+2. The size of a town's ground, so that a hamlet is small: rules, roads and land have to change together.
+3. The sound of water: a fall one can hear before one sees it.
+4. Low, which should get some of its time back: grass and stones are where to look first.
+
+**Pictures** in `docs/look/c15/`, on High: `open-land-then-and-now`, `woods-then-and-now`, `thirty-mixtures` (streets) and `thirty-mixtures-halls`, a sheet for each new people, `how-they-met`,
+`town-plans`, `impossible-towns`.
+
+The pieces, newest first.
+
+## C15.17 Leaves behind leaves
+
+**Andrew's report on C15.16** (Pixel 11 Pro XL, High, 1079 x 2242; the game is that of C15.15):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | ours | flat | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 33.4 | 67 | 4% | 37.6 | 7.0 | 24.9 | 352 | 1.62M |
+| Forest, morning | 16.7 | 25.0 | 58 | 1% | 35.4 | 9.1 | 22.1 | 421 | 1.41M |
+| Evening, far sight | 16.7 | 16.8 | 25 | 0% | 35.0 | 9.1 | 19.5 | 374 | 1.26M |
+| Storm | 16.7 | 25.1 | 42 | 1% | 27.9 | 8.2 | 17.2 | 360 | 1.09M |
+| Green land, day | 16.7 | 41.6 | 50 | 6% | 43.3 | 7.7 | 31.7 | 372 | 2.45M |
+| Green wood, rain | 16.8 | 41.7 | 83 | 6% | 47.9 | 9.2 | 34.8 | 330 | 2.18M |
+| Town, day | 16.7 | 33.4 | 58 | 5% | 32.0 | 7.0 | 20.5 | 475 | 2.50M |
+| Town, night | 16.7 | 16.8 | 33 | 0% | 39.9 | 10.6 | 27.1 | 631 | 3.00M |
+| Town, on foot | 16.7 | 25.1 | 75 | 3% | 40.9 | 10.9 | 22.5 | 561 | 2.82M |
+| A room | 16.7 | 16.8 | 42 | 0% | 27.5 | 6.8 | 13.4 | 136 | 672k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 19.9 | 2.1 | 8.0 | 64 | 225k |
+
+Mean cost 35.2. First scene again 40.4 (was 37.6). First picture 4.9 s. 980 models, 200 textures, heap 853 MB.
+Saved by leaving out, ms of a frame drawn flat out: *green wood* (35.2): trees and plants 16.5, half the points 7.8, air 3.8, grass 3.7, far country 1.1, shadows 0.5, rain nothing (all give or take less than 1). *Town by day* (21.3): air 2.9, half the points 2.7, grass 2.0, trees and plants 1.3, shadows 1.0, far country 0.
+
+**What it says.** The turns agree with each other now. In the wood it is the trees, four times anything else; not the rain, nor the shadows. And `flat` need not be under 16.7 for the full rate, as C15.16 has it: scenes hold it at 27, probably because phone and chip work on two frames at once.
+
+**Why the trees, probably.** Where one walks up to a tree its leaves part before the eye. The material for that may leave points out, and the graphics chip of a phone cannot know beforehand which: so it has to paint leaf behind leaf behind leaf, where otherwise it would paint only the foremost. All trees within 300 m had that material, and those within 50 m
+had it for their outlines too, though leaves part only within a few metres of the eye.
+
+**What was done.** The close trees that the eye can reach before they are sorted again are drawn apart (`beside`, plants.js), and only they can part. Of the trees and their middling forms in view that was 12 to 19 on a walk of 25 m through the thick of the green wood, where it had been 300 to 580. On Medium the same. On Low, where there are no close trees, all is as before.
+It costs up to eight more draws.
+
+**Measured here.** Old and new side by side at 24 steps of that walk, at every fifth looking up into the crowns: they differ no more than the old one does from itself. What it saves only the phone can tell.
+
+**Andrew's report on C15.17** (the same phone, level and size):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | ours | flat | flat in C15.16 | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 41.6 | 58 | 6% | 40.1 | 7.5 | 24.4 | 24.9 | 352 | 1.62M |
+| Forest, morning | 16.7 | 25.2 | 50 | 3% | 37.1 | 9.5 | 20.5 | 22.1 | 427 | 1.41M |
+| Evening, far sight | 16.7 | 16.8 | 25 | 0% | 36.3 | 8.3 | 19.1 | 19.5 | 373 | 1.26M |
+| Storm | 16.7 | 33.3 | 58 | 0% | 32.9 | 9.4 | 17.3 | 17.2 | 360 | 1.09M |
+| Green land, day | 16.7 | 33.4 | 50 | 4% | 41.8 | 7.9 | **26.7** | 31.7 | 379 | 2.46M |
+| Green wood, rain | 16.7 | 25.0 | 75 | 0% | 41.7 | 9.1 | **30.0** | 34.8 | 336 | 2.19M |
+| Town, day | 16.7 | 41.7 | 58 | 5% | 34.5 | 7.6 | 21.3 | 20.5 | 474 | 2.49M |
+| Town, night | 16.7 | 16.8 | 33 | 0% | 40.7 | 10.8 | 27.2 | 27.1 | 629 | 3.01M |
+| Town, on foot | 16.7 | 33.2 | 92 | 2% | 41.5 | 10.6 | 22.6 | 22.5 | 589 | 2.95M |
+| A room | 16.7 | 16.8 | 33 | 0% | 26.4 | 7.1 | 13.6 | 13.4 | 136 | 672k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 19.2 | 1.8 | 8.3 | 8.0 | 64 | 225k |
+
+Green wood (30.1 flat out), saved by leaving out: trees and plants 12.1 (was 16.5), half the points 5.3, air 3.8, grass 3.3, far country 0.9, shadows and rain nothing. Town by day (21.8): trees and plants 4.1, air 2.7, half the points 2.5, grass 1.4, shadows 1.0.
+First scene again 37.6 (was 40.1). First picture 4.6 s. 980 models, 200 textures, heap 853 MB.
+
+**What it says.** The two green scenes came down by 5 ms flat out, the woodland morning by 1.6, and where there are few trees nothing changed: it was the leaves. `flat` differs by less than 1 ms from one run to the next where nothing was altered, so it is the column to compare by from now on; `cost` still swings by 3 to 5.
+
+**Memory.** What the phone gives as heap has been anything from 273 to 1144 MB, as it counts what the browser has not tidied up yet. Measured here with the tidying forced, on one journey through eight places in four worlds: v0.26 keeps 554 MB on average and 739 at most, this 576 and 713. A tenth more was allowed.
+In both, what is kept grows from world to world (about 400 to 720 MB over four). Not looked into; it matters to one who begins many worlds without closing the page.
+
+---
+
+## C15.16 A benchmark that tells the truth about parts
+
+**Andrew's report on C15.15** (Pixel 11 Pro XL, High, 1079 x 2242, as the first report on C15.14):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | cost in C15.14 | ours | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 25.0 | 58 | 2% | 35.8 | 39.8 | 8.4 | 415 | 1.83M |
+| Forest, morning | 16.7 | 25.0 | 67 | 1% | 35.9 | 37.8 | 9.1 | 420 | 1.41M |
+| Evening, far sight | 16.7 | 16.8 | 25 | 0% | 36.5 | 35.2 | 8.9 | 375 | 1.26M |
+| Storm | 16.7 | 25.0 | 42 | 0% | 32.4 | 39.3 | 8.6 | 360 | 1.09M |
+| Green land, day | 16.7 | 41.7 | 75 | 6% | 42.8 | 47.4 | 7.4 | 372 | 2.46M |
+| Green wood, rain | **25.0** | 25.1 | 92 | 1% | 43.2 | 42.9 | 8.7 | 371 | 2.25M |
+| Town, day | 16.7 | 41.6 | 58 | 7% | 33.9 | 37.6 | 7.1 | 487 | 2.49M |
+| Town, night | 16.7 | 16.8 | 42 | 0% | 44.9 | 44.6 | 11.4 | 629 | 3.00M |
+| Town, on foot | 16.7 | 16.8 | 42 | 0% | 41.0 | 44.6 | 10.0 | 601 | 3.06M |
+| A room | 16.7 | 16.8 | 25 | 0% | 30.3 | 36.2 | 7.3 | 138 | 664k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 18.8 | 17.6 | 1.7 | 64 | 225k |
+
+Mean cost 36.0 (was 38.5). First scene again 39.2 (was 35.8). First picture 5.3 s. 984 models, heap 670 MB.
+Andrew ran C15.14 a second time too, in a window a tenth lower (1079 x 2018): green land 16.7 at a cost of 44.2, green wood 25.0 at 43.8, mean cost 36.6. So the same game differs by some 2 or 3 ms from one run to the next, and the green land stands at the very edge.
+
+**What it says.** Most scenes outdoors came down by 2 to 7 ms, the green wood not at all. That is about what two runs can differ by, but it is the same way in most of them.
+
+**The parts were not to be believed.** What leaving a thing out of the green land saved, in the three reports: grass 3.6, -0.9, -4.0; trees and plants 6.3, -4.4, 0.7; air 6.7, 0.7, -1.0. What C15.15 says of them, that they are good to 2 or 3 ms and that there is no one culprit, does not hold. Two reasons:
+
+- *Trees came back.* They were hidden by their layers, and the game sets those anew whenever the view turns, which it did all through the measuring.
+- *A phone at rest is a slow phone* (likely, not proven). Each frame was waited for by itself, with a pause before the next. With less to do the chip can run slower, and takes as long as before.
+
+**What was done.** Frames are drawn *flat out*, six at a time with no pause, and the time is shared among them. There is a column for it, `flat`: under 16.7 means that the full rate can be held. In the green wood and in the town by day each part is left out in turn, five times over, between two turns of the
+whole picture, and the report gives what was saved and how far the turns lie apart. Rain is one of the parts now. What is hidden stays hidden. The benchmark takes about a minute longer. The game itself is as it was in C15.15.
+
+---
+
+## C15.15 Nothing behind one's back, and cheaper air
+
+**Andrew's report on C15.14** (Pixel 11 Pro XL, High, 1079 x 2242):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | cost in C15.13 | ours | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 41.6 | 58 | 5% | 39.8 | 43.6 | 7.1 | 340 | 1.80M |
+| Forest, morning | 16.7 | 25.1 | 67 | 2% | 37.8 | 37.1 | 9.8 | 409 | 1.57M |
+| Evening, far sight | 16.7 | 16.8 | 50 | 0% | 35.2 | 36.0 | 9.3 | 368 | 1.43M |
+| Storm | 16.7 | 25.1 | 50 | 1% | 39.3 | 34.5 | 8.6 | 360 | 1.26M |
+| Green land, day | **24.9** | 33.3 | 50 | 3% | 47.4 | 48.5 | 6.7 | 354 | 3.06M |
+| Green wood, rain | **25.0** | 33.4 | 108 | 1% | 42.9 | 47.8 | 8.9 | 329 | 2.81M |
+| Town, day | 16.7 | 41.7 | 58 | 5% | 37.6 | 38.1 | 7.0 | 485 | 2.79M |
+| Town, night | 16.7 | 25.0 | 42 | 0% | 44.6 | 41.6 | 12.2 | 626 | 3.33M |
+| Town, on foot | 16.7 | 25.0 | 75 | 2% | 44.6 | 43.1 | 11.3 | 584 | 3.20M |
+| A room | 16.7 | 16.8 | 33 | 0% | 36.2 | 32.4 | 7.3 | 136 | 758k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 17.6 | 19.9 | 1.8 | 64 | 225k |
+
+Cost of the green land: as it is 46.8, half the points 39.6, shadows not redrawn 46.0, no air 40.1, no finish or air 42.7, no grass 43.2, no trees or plants 40.5, no far country 42.4, sky only 17.0. Of the town by day: 40.0, 38.3, 42.6, 33.9, 36.4, sky only 15.4.
+First scene again 42.6 (was 39.8). First picture 6.1 s. 956 models, heap 803 MB.
+
+**What it says.** There is no one culprit. The air takes 6.7 ms, trees and plants 6.3, the far country 4.4, the grass 3.6, redrawing the shadows next to nothing. (The parts are good to 2 or 3 ms: "no finish or air" cannot cost more than "no air".) The guess at the grass was wrong, and
+the large change to it that C15.14 talks of is not worth making. Some 7 ms have to go, and they have to come from several places.
+
+**What was done**, all of it meant to leave the picture as it was:
+
+- *The air* (all scenes outdoors; 6.1 ms in town). Its evening-out read 33 points for each point of its picture, half of them in the great picture of depths. The pass before now leaves the depth beside its value, and five readings do.
+- *Roads, rivers and falls in squares* (`parts.js`). Each was one model as wide as the land, always partly in view, so all of it was worked out in every frame: one road alone had 166 000 triangles.
+- *Kerbs and wakes in squares too*, six thousand stones and six hundred wakes. Kerbs stop at 400 m, where they are a point high, and throw no shade into the widest box, one of whose points is broader than a kerb.
+- *Bushes, ferns and toadstools* are sorted by whether they are in view, as trees are. All that lay within 70 m all round was drawn, at up to 3300 triangles each.
+
+**Measured here**, mean of four ways one can look, thousands of triangles in view: green land 1674 before, 1270 after; green wood 1852, 1429; a town 1099, 870; green land on Medium 725, 557. Some 20 to 40 more calls to draw, as the price of the squares. The old picture and the new were laid over
+each other in all four places: they differ by no more than the old one from itself on a second visit. *What it gives in milliseconds is for the phone to say; two guesses at it were wrong already.*
+
+---
+
+## C15.14 Grass that is not in the picture
+
+**Andrew's report on C15.13** (Pixel 11 Pro XL, High, 1079 x 2242):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | cost in C15.11 | ours | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 33.3 | 58 | 4% | 43.6 | 38.4 | 10.0 | 399 | 2.02M |
+| Forest, morning | 16.7 | 25.0 | 58 | 1% | 37.1 | 39.3 | 8.9 | 408 | 1.59M |
+| Evening, far sight | 16.7 | 16.8 | 34 | 0% | 36.0 | 33.3 | 9.2 | 398 | 1.55M |
+| Storm | 16.7 | 25.1 | 42 | 1% | 34.5 | 32.8 | 8.9 | 359 | 1.26M |
+| Green land, day | **24.9** | 33.4 | 50 | 2% | 48.5 | 44.4 | 6.7 | 354 | 3.07M |
+| Green wood, rain | **25.0** | 33.4 | 100 | 2% | 47.8 | 48.2 | 8.8 | 362 | 2.87M |
+| Town, day | 16.7 | 41.7 | 83 | 7% | 38.1 | 37.6 | 7.3 | 471 | 2.77M |
+| Town, night | 16.7 | 25.0 | 42 | 0% | 41.6 | 43.3 | 10.1 | 593 | 3.18M |
+| Town, on foot | 16.7 | 16.8 | 42 | 1% | 43.1 | 39.9 | 10.2 | 598 | 3.36M |
+| A room | 16.7 | 16.8 | 33 | 0% | 32.4 | 26.7 | 7.4 | 136 | 758k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 19.9 | 17.5 | 2.2 | 64 | 225k |
+
+Town by day, cost: as it is 38.8, half the points 34.7, shadows not redrawn 39.7, no air 35.4, no finish or air 37.9, sky only 15.9. First scene again 44.6 (was 43.6). First picture 4.4 s. 974 models, heap 273 MB (was 905; the next report has 803, so this says when the browser last tidied up, and nothing of the game).
+
+**What it says.** The two freezes are gone (333 to 58 ms, 242 to 42). The green wood came up from 33 to 25 ms, the green land not at all. *C15.13 had the wrong cause*: it took a quarter to a third of the triangles out of the green country, and the cost
+stayed where it was. The phone was slower this time (the dungeon and the room, not touched, cost 14% and 21% more), but that does not account for it. "Shadows not redrawn" saves nothing in town either. What the dear scenes have in common is *grass*: moor 43.6,
+green land 48.5, green wood 47.8; with little or none, salt 36.0, taiga 37.1, storm 34.5. That is a guess with some grounds, not a measurement.
+
+**What was done.**
+
+- *A tuft asks first whether it is wanted.* Each corner of each blade read the land's pictures seven times or more, and only then found that its tuft stood beside the picture, or belonged to the next ring. Now both are asked before anything is read. Drawn in software, the grass alone
+  takes 60 to 38 ms, 79 to 62, 163 to 121 and 48 to 46 in four views. No blade is different: the four pictures were laid over each other.
+- *The benchmark takes the green land apart*: without grass, without trees and plants, without the far country, beside what it did for the town. The next report says which of them it is.
+
+**Against the guess**: the same lines from a short, rough run in software here: as it is 265, no grass 247, no trees or plants 136. Software is no measure of the phone's chip, but if the phone says the same, it is the trees and plants, and the grass can be left as it is.
+
+**If it is the grass**, what is left to do is to work each tuft out once and not at each of its corners (a small picture with a row for each patch, filled when the patch comes into view). That is a large change to `turf.js` for a cost that has not been measured, so it waits for the report.
+
+---
+
+## C15.13 The green country lighter, and nothing sent all at once
+
+**Andrew's report on C15.11** (Pixel 11 Pro XL, High, drawn at 1079 x 2242; phone at 53% battery):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | cost in C14.15 | ours | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 50.0 | 333 | 8% | 38.4 | 28.6 | 8.2 | 436 | 2.31M |
+| Forest, morning | 16.7 | 25.0 | 42 | 0% | 39.3 | 29.0 | 8.5 | 472 | 2.44M |
+| Evening, far sight | 16.7 | 16.8 | 33 | 0% | 33.3 | 27.2 | 8.5 | 396 | 1.54M |
+| Storm | 16.7 | 33.3 | 50 | 3% | 32.8 | 22.4 | 8.2 | 406 | 1.61M |
+| Green land, day | **25.0** | 41.6 | 58 | 6% | 44.4 | (new) | 9.3 | 404 | 4.14M |
+| Green wood, rain | **33.3** | 33.4 | 33 | 0% | 48.2 | (new) | 8.9 | 388 | 4.27M |
+| Town, day | 16.8 | 50.0 | 67 | 11% | 37.6 | 33.8 | 8.9 | 514 | 2.95M |
+| Town, night | 16.7 | 25.1 | 33 | 0% | 43.3 | 38.2 | 10.4 | 628 | 3.39M |
+| Town, on foot | 16.7 | 16.8 | 242 | 1% | 39.9 | 33.7 | 9.5 | 608 | 3.49M |
+| A room | 16.7 | 16.8 | 50 | 0% | 26.7 | 27.4 | 6.6 | 130 | 673k |
+| A dungeon | 16.7 | 16.7 | 17 | 0% | 17.5 | 19.3 | 2.0 | 64 | 225k |
+
+Town by day, cost: as it is 40.6, half the points 34.7, shadows not redrawn 39.2, no air 33.7, no finish or air 38.7, sky only 17.2. First scene again 39.1 (was 38.4): no warmth. Held up: open land 333 ms, 313 of them our drawing, no new
+shaders; town on foot 242 ms, 69 our drawing, the page busy for 241. First picture 4.9 s. Heap 905 MB (reports before it: 1144, 1020, 712).
+
+**What it says.** The new land costs about 10 ms more a frame than the old. The phone keeps its 60 frames up to a cost of about 40, so most of that is hidden, but not in the green country and its wood. Against what was asked: two scenes of eleven are
+not at the full rate, open land, green land and the town by day have more than 5% of slow frames, and two freezes are far longer than 50 ms.
+
+**What it was.**
+
+- *Half of what a green country drew was trees throwing shade.* Every tree was drawn into the sun's three boxes in the shape in which it is seen, single leaves and all, wherever its shade fell. A fern has 3300 triangles, and was drawn four times.
+- *A town finished far off went to the graphics chip in one frame*: 22 MB in 650 pieces in the first scene here.
+- *The insides of houses near the way were built in the very step that brought them near*: 60 to 100 ms for each (v0.26 did the same).
+
+**What was done.**
+
+- *Who throws the shade* (`casters.js`): trees and stones have shapes of their own for it. Only those whose shade can fall in a box are drawn into it, the near ones dappled, the others as a bare silhouette. Ferns and the like throw shade in the nearest box only.
+- *Trims on High*: single leaves to 50 m (was 64), grass to 106 m (was 120), flowers to 34 m (was 44), the farthest treetops of 20 triangles (were 30).
+- *Sent ahead* (`ahead.js`): what is built while one plays goes to the chip a little each frame, before it is shown. So does the land across a border, which used to arrive whole.
+- *A room come upon in walking is made ready out of sight*, 3 ms in each frame, and put in its house when it is done. (One whole house to a frame was tried first, and measured: no better, as it is one house that takes that long.)
+- *Found on the way*: for one who sees in the dark (god mode too) the ground turned from blue to pale in one frame as the last lamp of a town was left behind, since commission 14: their own light was of two kinds. It is of one kind now, so open land at
+  night is a little bluer for them. And `tools/unseen.py` and `tools/shared.py`, which prove that nothing in view is left out, could pass on a picture that was still moving: they let it come to rest first, and fail if it has not.
+
+**Measured here** (thousands of triangles, the wood of world 12, mean of a frame and the most in one): 3060 and 4270 before, 1890 and 2800 after. In open green land 2610 and 3850 before, 1980 and 3020 after. In the first scene of the benchmark no frame of the
+flight now sends more than 3.4 MB (22 before). Walking 75 m down a street with nothing drawn, the longest frames of the page's own work were 133, 103, 85, 83 and 71 ms, and are 86, 55, 35, 34 and 30. The two left are the
+day's creatures being given their places, and a person seen for the first time. Before and after were laid side by side in the wood and the meadow: the shade lies where it lay. *What this gives the phone only the phone can say.*
+
+---
+
+## C15.12 Out of a house through its wall, and you are in the street
+
+**Andrew's report**: "Exploring a town on God mode, I hit a point where I was unable to go forward, like there was an invisible wall" (seed 27042, Pelbuling, with a picture; the panel says "Wall", and offers the stablehand's mule out in the street).
+
+**What it was.** In god mode one can walk through the wall of a house as well as through its door. Only the door put the traveller back in the town. Through a wall they were still "in the stable" as the rules saw it, on the stable's own small map, which
+ends two or three steps from its walls: there they stopped, with nothing to be seen. Made again here to the very picture. It is as old as houses one can walk into (commission 7), and only god mode could meet it.
+
+**What was done.** Past the walls of a house the traveller is in the town, on the town's tile at that place, and the view goes on without a jump. A save made while stuck comes free at the next step. Two of the same family: putting god mode off
+while inside a wall set nobody free (now: onto the nearest floor), and a town's outer wall let a god out but not in. The test walks out through all four walls of every house of three towns.
+
+---
+
+## C15.11 Weighed, and mended
+
+**Weighed against v0.26** with `tools/bench.py`, both twice, turn about, drawn in software (milliseconds a frame):
+
+| | v0.26 | now | |
+| --- | --- | --- | --- |
+| Low, across the land | 131, 136 | 148, 153 | 12% more |
+| Medium, across the land | 147, 153 | 165, 175 | 13% more |
+| High, across the land | 355, 377 | 414, 422 | 14% more |
+| Medium, a street | 173, 191 | 194, 203 | 9% more |
+| High, a street | 382, 411 | 422, 444 | 9% more |
+| Medium, by the sea | 178, 184 | 225, 233 | 26% more |
+| Medium, another world | 128, 130 | 155, 160 | 22% more |
+| Building the land, Medium | 800, 894 | 986, 1068 | 21% more |
+
+- **By the sea** was over the brief's 25%. The finest ripples and the foam are now left out where nobody could see them, and flowers that do not grow somewhere are no longer worked out (grass never was).
+  The benchmark, which turns a little way from north, the dearest way to look, still says about 26%; looking all four ways it is about 15% (175 and 202 ms).
+- **The wood that was 31% too dear in C15.1** is 1 to 3% dearer now. A wet country's wood is a third dearer than in v0.26, because there is a wood now; it costs what other woods do.
+- **One frame in Low** costs an eighth more, not "about as now". Low draws the new land too, thinly.
+
+**Mended.**
+- *Super Feline Mode*: since C15.5 many a cat asleep indoors could not be seen: it lay at no height at all, in the gap between two boards of its bed. The browser test now looks into six rooms for it.
+- *Flicker*: the edge of the square lay in one plane with the lawns round it in three peoples' towns, and doors on the finders' walls with each other. `tools/fighting.py` no longer lists what is
+  buried in a wall or under a roof, so what it lists can be seen: the burghers' long list was nearly all of that kind.
+
+**Looked at**: Super Feline Mode on all six peoples, in the street, at the well, at the gate and indoors: ears, tails, clothes and cats sit where they should.
+
+## C15.10 The plan of a town
+
+**What it is.** Every town was the same cross of four very wide streets with ten houses scattered along it. **Now the people who build a town also lay
+it out**, in new worlds:
+
+- **One long street**, shoulder to shoulder, with whoever came late behind (the burghers mostly; sometimes the finders and the Afronauts).
+- **A ring** round the square, every door facing the well (the Afronauts and the domes mostly).
+- **Crooked lanes**, houses anyhow and close, narrow gaps between (the curve-builders and the finders mostly).
+- **The cross** as it was (the daykeepers mostly, whose canals need broad streets).
+
+The elder has a sentence for each. Main streets may be half as wide as they were. Bigger towns have a few more houses: a hamlet 8, a village 10, a market town 12
+and a city 14 (they had about 8, 9, 9 and 10). Everyone with a trade always has a door of their own; in the old cross one now and then found no room.
+
+**A change to the rules, so a piece of its own.** Old worlds, and towns already standing, keep their streets. `tests/snapshot.json` did not change.
+**Switch**: `townplan` (new worlds only). **Code**: `src/rules/townplan.js` (a hook in `townlife.js`, and which side a door is on in `houses.js`), `src/content/townplans.js`.
+
+**How it plays**: the bot wins 294 of 600 worlds with it and 283 without (49% and 47%, on four sets of worlds): within what was allowed, and about what chance does. **What it costs**: a town of the burghers', the
+curve-builders' and the domes' has 5 to 22% more triangles on Medium than with C15.9, since more of its houses stand in view; its frames take up to about a fifth longer looking along the street, and the same or
+up to a tenth longer in the square (measured with cities of 16, before they were cut to 14).
+
+**Still weak.** Beyond its houses a town still stands on a square of bare ground as large as before. That square is the same in the rules, the roads and the land
+round it, so making it smaller is a piece for another day.
+
+**With it**: *How to play* says that a town is known from how it is laid out too, and that two peoples may share one; in Super Feline Mode the cats of the six
+new impossible towns of C15.9 have words of their own; `ART.md` has a part on towns and peoples and one on the land.
+
+## C15.9 What a town has in common, and towns that ought not to be
+
+**What it is.** Every people had the same well, the same wooden beam between its gate towers, and a wall that stood on any ground alike. **Now
+each has its own**, in its own shapes and surfaces, so a town of two peoples mixes these too:
+
+- **The well** in the square, at the first camp and in the hamlets: swept, with a crank and a roof; three steps up to a stone frame and a clay jar; a chrome ring that
+  *receives* its water; a leaf of glass that catches the rain; a wave of broken tile with a bough of stone over it; a wheel, a kettle and somebody's umbrella.
+- **Over the gate**: a room with a grating's teeth, a stepped arch with the day's sign, a ring of lamps, two stalks with leaves, a hung chain turned
+  over, a ladder with boots on strings.
+- **The land lays something on both**: snow and icicles, an awning, moss, ash and a storm lamp, streamers, or a garland. **And against the wall**, outside:
+  drifts of snow, sand or ash, reeds, long grass, bushes.
+
+**The impossible towns are made of parts now.** Each was a special case in the code; now its story in the content lists what it is made of (`swept`,
+`sinking`, `sealed`, `['museum', { show: 'frog' }]`), and any of them can be put together. **Six new ones came of it**, one for each people: heaps of ash with
+numbers on, and a fan to blow the rest back; ten green shoots under ten glass bells; a sunken town under a painted moon; a second bubble to keep the frogs
+out, and the one that got in; a whole town of sand, patted smooth; and a complete collection of snow. The seven old ones look as they did.
+
+Only the picture changes, but for which town is impossible in the one new world in fifty that has one. **Switch**: `commons` (the look) for wells, gates and
+walls; the impossible towns have none, as nothing else could stand there. **Code**: `src/view/folk/commons.js`; `oddparts.js` (the parts), `odd.js`, `oddlook.js`.
+To look at them: `python3 tools/gallery.py well-curves*finders-hot-earth~1` (or `arch-`, `bank-`), and `tools/look.py folk:finders:cold!:earth:case,bell,well,bank,gate`.
+
+**What it costs**: about 2% more triangles in a town on High; the time a frame takes, and the time it takes to build one, are the same within the noise on Low, Medium and High.
+
+**Still weak.** The home's own well (which you build) is still the plain one. The gate towers themselves carry no snow.
+
+## C15.8 Nine countries, not six
+
+**What it is.** The naming test for the land: someone who has seen nothing but pictures says which of nine kinds of country each shows. The first
+round got **15 of 27**. The six climates did well, but the three countries written by hand, where most worlds begin, were drawn as copies: the
+salt flats as desert, the high moor as wet country, the taiga as tundra. **Each is now its own land:**
+
+- **The salt flats** are white and flat, cracked into plates, with crusts of salt and red glasswort, and dead trees far apart.
+- **The high moor** is heather: purple hillsides, rough gold grass, bog cotton, tors, and small birches in autumn colour.
+- **The taiga** has firs everywhere, not only in the woods.
+- To set them apart, **the open cold** has almost no firs: bare dead trees, dwarf ones bent by the wind, snow in the lee of things. **Desert woods** are
+  cactus and dead wood instead of acacias, and **a steppe's woods** stand on straw.
+
+**Put right on the way**: dry river beds were painted as wet mud where any water lay near (dark smears under the mesas); pale ground in warm
+countries was taken for snow; fallen logs were mossy in deserts and ash.
+
+**The test**: 15 of 27, then 22, then **25 of 27 (93%)**, each time on new worlds, on Medium, by someone new. Before the last round two of
+the descriptions they were given were made clearer (cold: "nearly treeless"; green: "some conifers"), which may have helped a little.
+The two missed: a birch wood under a mauve sky (a rare look) taken for ash, and a bare hill in the taiga.
+
+Only the picture changes. **Switch**: `land`. **Code**: `src/view/land/country.js` says which country a biome is; the tables in `form.js`, `turf.js`,
+`stones.js`, `woods.js` and `small.js` may have a row for it. **What it costs**: less on High
+(the moor 324 to 273 ms a frame on the test machine, the taiga 258 to 211), and on Medium and Low the same within the noise, which is wide (Medium's taiga
+gave 95, 105 and 134 against 104 to 108). After the last round the heather was thinned by a third, and room was made for all of it on High, where it had been running out.
+
+**Still weak.** Green and wet countries are close when no pool is in sight. A wood's floor is dark brown in most countries.
+
+## C15.7 Running water
+
+**What it is.** Rivers stood as still as ponds. **Now they run**: the ripples go down the river, faster where it drops more, and white water breaks
+round stones that stand in the stream, with a tail trailing from each.
+
+**Where a river drops more than a metre from one reach to the next it falls**, all at once and the whole width of it, over a ledge with boulders on
+its lip into a pool that is white at the foot. There are one to three in a green or wet country, up to three metres high, and you often find them at the
+head of a small gorge. A river never stands higher than it did, so its banks still hold it; and there are none under a road or by a place.
+
+Only the picture changes. **Switch**: `land`. **Code**: `src/view/land/streams.js`, asked by `terrain.js`; the current is in `waters.js` (High only: it costs
+one more reading). `python3 tools/land.py temperate@12 day fall,river` photographs a fall and a stone.
+
+**What it costs**: nothing that can be told from the noise, on High, Medium and Low, by the water and in the open (471 and 435 ms, 170 and 170, 144 and 147).
+
+**Still weak.** Frozen rivers do not fall. A fall makes no sound of its own.
+
+## C15.6 The strange countries
+
+**What it is.** The rules have long had strange countries: one that glows, one that is hollow, a bitter one, an empty one, bogs and salt pans, and
+eight other worlds. Most were a wash of colour over the usual land. **Now each has something that stands nowhere else**, thirty-two of them,
+seen from far enough off to walk to:
+
+- **Glowing**: trees hung with lights, and caps that light the grass at night. **Hollow**: arches one walks through, and stone flutes.
+  **Heavy**: great balls that have sunk into the ground. **Sweet**: trees all blossom. **Bitter**: sulphur in dripping steps, bristling with needles.
+  **Empty**: a few robed watchers, who are stone. **Teeming**: trees with more hives and nests than leaves. **Sacred**: a ring of stones.
+  **Parched**: the ribs of something. **Rich**: golden trees. **Drowned**: trees on stilts. **Burned**: a chimney and a hearth, and no house.
+- **Strange**: trees that coil, and parasols. **Great-wooded**: a tree of forty metres.
+- **Odd grounds**: terraces of coloured hot water, glass crystals, salt pillars, bog oaks with lights about them, flowers one looks up at,
+  small burning vents, and waves that froze as they broke.
+- **Other worlds**: glass trees; islands in the air; sundials the size of a mill; a door at the top of a stair with light behind it; trees standing on
+  their heads; looking glasses taller than a house; moons that came down, one with a ladder against it; a hand above the ash.
+
+**The places in the sky and under the sea** got the same care. An isle has long grass moving in the wind, ferns, a ragged edge, and other isles
+adrift around it. The moon has wide craters and needles of blue glass. Sea caves, sea halls, wrecks and drowned halls have banks of coral, anemones,
+kelp that goes up out of the light, and shoals of small fish going round. (The floor round the pillars' feet in the sea halls was never laid: it is now.)
+
+Only the picture changes: nothing hides a sign, a spring or a creature, they keep off roads and places, and trees and stones keep off them.
+**Switch**: `land`. **Code**: `src/view/land/strange.js` (`HERE`: which country has what), `wonders.js`, `farwonders.js`, `oddplaces.js` (sky and sea); `python3 tools/strange.py`
+photographs any of them.
+
+**What it costs**, on this machine: 3 to 4% of a frame in the countries fullest of them, on High and on Medium. Places in the sky and under the sea
+cost up to a third more on Medium, and are still less than half of open country. Low has the countries' sights only; Fallback has none of it.
+
+## C15.5 Nobody sinks into the bed
+
+From Andrew's pictures: heads lost in pillows, somebody half under the floor, a blanket's stripes dipping through the blanket, a well whose
+crank was joined to nothing.
+
+**The cause was one habit.** Each pose had a height written down for it (a bed is 0.55 m, a cot 0.45), and every new people, hairdo, bed and
+cushion made it a little more wrong. **Now nothing is written down: it is measured.** Any model can be asked how high its upper side is at
+any point, and a sleeper is lowered until their own back touches that, their head lifted until it lies on the pillow.
+
+- **A blanket falls over whoever is in bed**, shaped by who is under it, in the bed's own colour, with the sheet turned down.
+- **Somebody without a bed has a straw pallet**, laid where there is room for one. They lay on (in) the bare floor.
+- One alone in a bed lies in the middle of it. Nobody goes to bed in shoulder wings, a scarf, or holding a hammer.
+- **Toys and books left on a bed** stood up through the sleeper. They stand on the floor at its foot now. Cups and plates lie on the real top of
+  their table; on a straw bed they had floated a hand's breadth in the air.
+- Somebody eating with no chair left ate sitting on nothing, shins through the floor. They stand now. Nobody warms themselves standing in a stool.
+- **Super Feline Mode** had it worse: cats asleep inside the sleepers. A cat gets off a bed somebody goes to, and theirs sleeps on their feet. Cats shut their eyes.
+- **Sleeping animals** lie on their bellies: a hound asleep was up to 17 cm in the ground, a deer stood 20 cm over it.
+- Stripes are woven into the blanket and follow its folds; mattresses no longer show through the side. The well's crank has an axle, through both posts.
+
+**So that it stays so**: `tests/rest.test.js` lays seven kinds of dress, at every age, on every bed at every check (504 sleepers, cats among them), and
+`python3 tools/sinking.py` walks into houses of every people at night, at supper, in the evening and at work, measures everybody, and
+photographs whoever is wrong. The last sweep before this was pushed: 119 asleep in houses of all six peoples, nobody wrong; the one before it, with
+suppers and work, about 1,500 looked at.
+
+No switch: these are faults mended. **Code**: `src/view/heights.js`, `rest.js`, `things.js` (`settle`), `actors.js`, `src/rules/residents.js` (`pallets`).
+
+## C15.4 The other countries, each its own
+
+**What it is.** The five countries that were only the green one in other colours now have trees, ground and small things of their own.
+
+- **Hot**: flat-topped acacias, now and then a baobab one can steer by, tall ribbed cactuses with arms, barrel cactuses in flower,
+  century plants, red towers that ants have built. Sand is sand, without green marks in it.
+- **Steppe**: deep golden grass to the knee; trees the wind has bent, all the same way; tumbleweed.
+- **Burnt**: a forest of black boles with a few stripped white ones, ash blown into drifts, black glass, slag, and **embers still alive in the
+  cracks of the ground**, best seen at night. They swell and fade slowly, and harm nobody.
+- **Cold**: firs under loads of snow, snow on the forest floor, blades of ice standing out of the ground, and low red shrubs.
+- **Wet**: leaves one could shelter under, by the bog.
+
+Only the picture changes. **Switch**: `land`, as before. **Code**: `src/view/land/farther.js`, `small.js`, `woods.js` (`ELSEWHERE`), `soil.js`, `lay.js`.
+
+**Medium and Low were too dear, and are not now.** `tools/bench.py`, milliseconds a frame drawn in software here, the first two measured in one run
+and the last two in another:
+
+| | v0.26 | before this piece was trimmed | v0.26 again | now |
+| --- | --- | --- | --- | --- |
+| Medium | 156 | 233 | 171 | 197 (+15%) |
+| Low | 140 | 210 | 158 | 168 (+6%) |
+
+So C15.1 to C15.3 may well have been over the brief's quarter on Medium too. What did it: trees of nearly one colour are drawn together, stones carry their colour with them instead of being
+drawn country by country, bare patches are not asked for grass at all, and the ground below High is read four times a point and not six,
+with its cliffs in beds but not in blocks. Woods below High are a little thinner (0.62 and 0.45 of High's, were 0.7 and 0.55), and grass reaches 44 and 32 m (was 54 and 40).
+High keeps everything, and gains by the first three.
+
+**Two faults mended.** Standing exactly over a corner of the ground, one saw a large flat dark patch before one's feet (it was in v0.26 too). And
+cliffs' colours showed the ground's triangles near to.
+
+**Still weak.** Cold open tundra without snow is plain. The biome naming test has not been held yet.
+
+**Please run the benchmark** on High (it says `C15.4`), with the phone cool.
+
+## C15.3 Towns of two peoples, and how they met
+
+**What it is.** Any two of the six may now share a town, and you can tell by looking how that came about.
+
+- **Marriage.** Shapes of one, surfaces of the other, and in the square **one new thing that neither had**, a different one for each pair: a clock with fins that will leave at noon, a clock that has
+  melted, a tree of stone with glass fruit, a band with nobody in it, a dragon made of other people's teacups. Fifteen in all.
+- **Conquest.** The rulers' great building, wall and gates among the others' houses, their banner over every door. Asked, half the town grumbles and the other half cannot see why.
+- **Trade.** Whole houses of both, side by side; stalls, signs, lamps and clothes of both. The shop has four more things to sell.
+- **Ruins.** Grey broken walls with dark windows, vines and fallen stone, and in each hole the warm new roof of somebody else, smoke, lamps and washing.
+
+People speak of it when asked about their ways, and **the elder can tell how the town came to be**.
+
+**How often.** About one town in eight (244 of 1969 in 300 worlds: 94 marriages, 57 markets, 48 ruins, 45 conquests), and only of two peoples who both live in that world. The two never wear the same palette.
+
+**Switch**: `mixing` (Tinker, new worlds only), on trial. Older worlds have what they had: only hybrids of Burghers and Afronauts mix there. **Code**: `src/content/mixing.js`, `src/rules/meeting.js`, `src/view/folk/meeting.js`, `src/view/folk/both.js`.
+The new world screen can ask for any pair and any way of meeting.
+
+**Choices.** A ruin is the same house as ever, with everything above a jagged line pressed down to that line: so every people's ruins came free, and are their own. A town that was taken always has a wall, which one in
+four has otherwise.
+
+**Can one tell?** A fresh pair of eyes, shown twelve unnamed towns of two (Medium), named both peoples 12 times in 12, how they met 12 in 12 and who was who 12 in 12. The same test of the six peoples by
+themselves: near to 72 of 72 in all four palettes, a town on the skyline 22 of 24; both misses were among six pictures the tool had taken from under the ground, and those taken again (and six more)
+were 12 of 12, though one of those was a guess, the town being behind trees. Weakest: a town of the day keepers against one of the Afronauts, walled and far off.
+
+**What it costs** (`tools/townbench.py`, Medium, a frame in the square, software drawing): Burghers alone 234 ms; a market 256, a conquest 248, a marriage 242, ruins 243 (290 before what has fallen was left out altogether).
+The bot wins 33 of 60 with it and 33 of 60 without: it changes nothing the bot does.
+
+**Mended on the way.** On another people's roofs the dome people's cupola hung in the air; the finders' walls broke where nobody had said who their neighbours were; the ruins had clock hands and
+window panes hanging where the wall was gone; black sherds on white roofs were only noise from across a street. `tools/fighting.py` no longer fills its list with the buried edge of the paving, and
+takes any way of meeting, as `tools/townbench.py` does.
+
+## C15.2 Three more peoples
+
+**What it is.** Three peoples more, each whole: houses, great building, street, wall, clothes, rooms, music, a habit to join and an impossible town.
+(The names are ours; the game never says them.)
+
+- **The dome people.** Bubbles of glass triangles with a garden pressed against every pane, that moves behind the bars as you walk by, and glows green
+  at night. Two doors, one behind the other, with a small room of glass between. Pale layered suits, a leaf at the collar, a seedling under a bell on the back. Twice a day the vents
+  turn and everybody stands still and breathes; you may too. At home in cold, heat and ash. *Impossible:* in a mild green meadow, sealed tight, with a second bubble going up over the whole square
+  and the flowers outside each under a glass of its own.
+- **The curve-builders.** Tall spires full of holes, some lit at night, one always unfinished, with scaffolding and a crane. Walls that swell, windows like eyes, a roof like a dragon's back,
+  chimneys in helmets, all in broken tile. A bench winds round the square. **You may add a piece of tile to it, and it is there when you come back**, one for each time. *Impossible:* on the ice,
+  all of it carved of ice, begun again each autumn.
+- **The finders.** A leaning heap with a crow's nest and its flags. Walls of doors, a boat for a roof, a cistern on legs, a stack of chairs. **They build with pieces of the other peoples of
+  this very world**: a stepped gable, a chrome fin, a serpent's head, a bubble, a piece of spire, and windows the way those others make them. So they look different in
+  every world, and tell you who else is in it. *Impossible:* where nobody ever threw anything away. They have one spoon. It is in a museum.
+
+**What it changes in play.** Each new world has 3 to 5 of the six peoples (it was 2 or 3 of three). Nothing is worth more with one than with another: the gain from
+joining in is the same. **Old worlds keep their peoples**: which roll a world was made with is written in it, and three saves frozen from v0.26 check every town.
+
+**Switch**: `morefolk` (Tinker, new worlds only), on trial. **Code**: `src/content/morefolk.js`; `src/view/folk/` `domes`, `curves`, `finders`, each with `-town` and `wear-`; `bubble.js`, `broken.js`.
+
+**What it costs.** Medium, drawn in software, milliseconds a frame in the square and in a street (`tools/townbench.py`):
+
+| | old three | dome people | curve-builders | finders |
+| --- | --- | --- | --- | --- |
+| square | 225, 198, 196 | 195 | 232 | 217 |
+| street | 214, 202, 193 | 194 | 239 | 209 |
+
+**Choices.** The gardens, the broken tile, the honeycomb and the nailed boards are painted by shaders on plain shapes, which is why these towns cost about what the old ones do. The brief wanted a thin
+version of all three first; they came out nearly whole, so what is left is finish, not substance.
+
+**Not done yet.** The naming test by somebody who has not seen them (`tools/naming.py` makes the sheets with all six now): I made them, so my own eyes do not count. Mixed towns are
+still only the old pair. In the finders' habit you choose from the heap in words only.
+
+## C15.1 The land, a first slice
+
+**What it is.** The land is drawn anew, with one country (the green, temperate one) carried furthest and the other five in the same
+hand but not yet finished. Only the picture changes: where one can walk, how far one sees and what stands where are the rules' own.
+
+**What you see.**
+
+- *Shape*: gullies run down the hills, high ground rises in ledges of bedded rock, meadows have hollows and knolls, sand and
+  snow lie in dunes and drifts. Roads keep to easy ground.
+- *Ground*: twelve surfaces with large patches over them, so that nothing repeats in sight; moss, litter and bare earth in woods.
+- *Grass that is grass*: blades in tufts, cropped here and deep there. The wind goes over it in waves; it parts round your legs, and lies flat
+  about prints, creatures, things let fall and bad ground, so that it hides none of them. Flowers grow in drifts by country.
+- *Woods to be in*: big trees, young ones, bushes, stumps and fallen trunks, thick or thin; lone oaks and copses outside; willows by water.
+- *Stones by country*: boulders, outcrops, scree, tors, shards, columns, hoodoos.
+- *Water*: clear at the edge and dark in the deep, with ripples that drift, thin foam, and new ice.
+- *Weather*: rain darkens the ground, fills the hollows and rings on the puddles; snow settles. Rain, hail and snow fall at a believable size.
+- *Roads* that simply stop now peter out, and where turf has an old road back it is the land's own turf.
+
+**Switch**: `land` (Tinker, the look), on trial. Fallback keeps the old land. **Code**: `src/view/land/`.
+
+**What it costs**, drawn in software here (milliseconds a frame, seed 12, v0.26 and now):
+
+| | open | wood | at one's feet |
+| --- | --- | --- | --- |
+| Medium | 116, 131 | 153, 169 | 100, 114 |
+| High | 311, 330 | 408, 477 | 273, 331 |
+
+Seed 11 on Medium costs more: 102 and 129, 137 and 179, 88 and 116, so a wood there is 31% dearer, over the brief's 25%. **To be brought down**.
+`tools/bench.py` itself has not been run to the end for v0.26 and now: these are from a shorter measure at three places.
+More is drawn in one go than before (High about 200 to 270 draws in the open and in woods, was 130 to 190). What a phone makes of it only the phone can say.
+
+**Choices.** Medium and Low have thinner grass and woods 0.7 and 0.55 as thick as High's. The benchmark has two new scenes at its
+end of the land part, *Green land, day* and *Green wood, rain*; the old scenes are the same, so that reports can be compared.
+
+**Crossing a border** takes a little more building than before: 2.7 s of work in all on Medium here (was 2.5), its longest step 73 ms (was 66),
+so on this slow machine the next country is there after 20 s where it was 15.
+
+**The browser test** plays a random world, and once its traveller died of thirst in a meeting and was then asked to walk over a border. It is now given
+back its life first.
+
+**Still weak.** Bare earth in dry and burnt countries is much alike. Tree crowns are angular far off. Dead woods in the cold are thin. Next: each of the
+other five countries, one at a time.
+
+**Please run the benchmark** on High (it says `C15.1`), with the phone cool.
+
+---
+
 # Commission 14
 
 **On merging (v0.26):** Andrew merged all of it. The two switches (`peoples` in the run, `folk` in the look) went, with every check of them; the same bot

@@ -7,6 +7,7 @@
 import { P, raw } from '../kit.js';
 import { grid, sculpt } from '../shape.js';
 import { mix, tone } from './colour.js';
+import { oddHas } from './oddlook.js';
 
 const flat = { edge: 0, ink: 0 };
 // their sign on a flat thing at (x, y, z) of put's frame, s across
@@ -210,6 +211,6 @@ const FIX = {
 };
 function fixes(B, top) {
   const f = FIX[B.st.folk.land];
-  if (f && !(B.st.folk.odd && B.st.folk.land === 'hot')) f(B, top);
+  if (f && !oddHas(B.st.folk, 'swept')) f(B, top);
 }
 export { fixes };

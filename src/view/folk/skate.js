@@ -7,6 +7,7 @@ import { R } from '../ctx.js';
 import { personActor } from '../actors.js';
 import { P, kit, kitMat } from '../kit.js';
 import { Q } from '../quality.js';
+import { oddHas } from './oddlook.js';
 
 const TS = 35 / 9,
   NEAR = 7.4 * TS,
@@ -30,7 +31,7 @@ function skaters(S, id, body) {
   if (!t || !t.odd || Q.lite) return null;
   const f = R.folkAt(S, t),
     m = Math.floor(S.time + 360) % 1440;
-  if (!f.odd || f.parts.bones !== 'daykeepers' || f.land !== 'cold' || m < 7 * 60 || m > 19 * 60) return null;
+  if (!oddHas(f, 'skates') || f.parts.bones !== 'daykeepers' || m < 7 * 60 || m > 19 * 60) return null;
   const g = new THREE.Group();
   for (let i = 0; i < 4; i++) {
     const who = new THREE.Group();

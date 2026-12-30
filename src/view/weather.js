@@ -4,7 +4,7 @@
    nothing. A card never gets thinner than a pixel or so: it fades instead, so nothing glitters. */
 import * as THREE from 'three';
 import { P, V } from './ctx.js';
-import { Q } from './quality.js';
+import { Q, lookOn } from './quality.js';
 import { camera, scene } from './scene.js';
 import { feline } from './themeflag.js';
 
@@ -17,6 +17,23 @@ const FALL = {
   dust: { box: 20, vel: [10, -0.25, 3], long: 3.6, wide: 0.42, n: 0.35, sway: 0.5, draw: 2, a: 0xf0d3a4, b: 0xb98f5e, look: 0.6 },
   ash: { box: 15, vel: [1.6, -1.2, 0.8], long: 0.11, wide: 0.11, n: 0.8, sway: 0.6, draw: 3, a: 0x6b6460, b: 0x38322f, look: 1 },
   stars: { box: 30, vel: [14, -30, 6], long: 5, wide: 0.16, n: 0.03, sway: 0, draw: 4, a: 0xfffbe8, b: 0xffd98a, look: 1 },
+};
+// (commission 15) as large as such things are: rain in fine threads, hail like peas, snow in small flakes
+const TRUE = {
+  rain: {
+    box: 13,
+    vel: [3.2, -17, 1.2],
+    long: 0.42,
+    wide: 0.0048,
+    n: 1.9,
+    sway: 0,
+    draw: 0,
+    a: 0xdfe8f0,
+    b: 0xa9bccd,
+    look: 0.62,
+  },
+  hail: { box: 10, vel: [2, -14, 1], long: 0.021, wide: 0.021, n: 1.1, sway: 0, draw: 1, a: 0xffffff, b: 0xb6c6d8, look: 1 },
+  snow: { box: 12, vel: [2.6, -1.7, 1], long: 0.03, wide: 0.03, n: 2, sway: 0.5, draw: 1, a: 0xffffff, b: 0xcfdbea, look: 1 },
 };
 const CAT = {
   rain: { box: 13, vel: [1, -9, 0.4], long: 0.13, wide: 0.13, n: 0.5, sway: 0.1, draw: 3, a: 0xa08a78, b: 0x5e4c40, look: 1 }, // a hairball shower
@@ -39,6 +56,7 @@ const put = (geo, mat) => {
   const m = new THREE.Mesh(geo, mat);
   m.frustumCulled = false;
   m.renderOrder = 75; // before the sky and everything else
+  m.name = 'falling'; // (benchmark.js)
   scene.add(m);
   return m;
 };
@@ -177,7 +195,7 @@ const drop = (m) => {
 };
 /* Every frame out of doors. kind: what falls ('' for nothing); light: the colour of the light it falls through. */
 function updateFall(kind, light, dt) {
-  const f = (feline() && CAT[kind]) || FALL[kind],
+  const f = (feline() && CAT[kind]) || (lookOn('land') && !Q.lite && TRUE[kind]) || FALL[kind],
     n = f ? Math.round(Q.weather * f.n) : 0,
     k = n ? kind + n + (feline() ? 'c' : '') : '';
   if (k !== key) {

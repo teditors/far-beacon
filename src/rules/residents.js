@@ -198,7 +198,7 @@ const SPOTS = new WeakMap();
 const TS = 1.3; // metres to a house tile
 function spotsOf(L) {
   if (SPOTS.has(L)) return SPOTS.get(L);
-  const out = { beds: [], table: [], hearth: [], work: {}, stand: [] },
+  const out = { beds: [], table: [], hearth: [], work: {}, stand: [], pallets: [] },
     th = L.things || [],
     floor = (k) => k >= 0 && k < W * H && L.terrain[k] === FLOOR,
     busy = new Set(),
@@ -214,15 +214,26 @@ function spotsOf(L) {
         y = Math.floor(Y0);
       return Object.assign({ x, y, px: X0 - x - 0.5, pz: Y0 - y - 0.5, h: 0, ry: t.ry + Math.PI, pose: 'stand' }, more);
     },
-    can = (q) => floor(idx(q.x, q.y)) && !doorways.has(idx(q.x, q.y));
+    // on the floor, out of the doorways, and not where another piece stands (a stool before the fire)
+    solid = th.filter((t) => thingKind(t.k).fixed && !['rug', 'icon', 'cobweb', 'tapestry', 'curtain'].includes(t.k)),
+    can = (q, own) =>
+      floor(idx(q.x, q.y)) &&
+      !doorways.has(idx(q.x, q.y)) &&
+      !solid.some((t) => t !== own && Math.hypot(t.x + t.px - q.x - q.px, t.y + t.pz - q.y - q.pz) * TS < 0.42);
   const tables = th.filter((t) => t.k === 'table' || t.k === 'longtable');
   for (const t of th) {
     if (t.k === 'bed') {
       out.beds.push(
-        from(t, 0, 0.24, { h: 0.55, ry: t.ry, pose: 'lie' }),
-        from(t, 0, -0.24, { h: 0.55, ry: t.ry, pose: 'lie', second: 1 }),
+        from(t, 0, 0.235, {
+          h: 0.55,
+          ry: t.ry,
+          pose: 'lie',
+          on: t,
+          alone: from(t, 0, 0, { h: 0.55, ry: t.ry, pose: 'lie', on: t }),
+        }),
+        from(t, 0, -0.235, { h: 0.55, ry: t.ry, pose: 'lie', on: t, second: 1 }),
       );
-    } else if (t.k === 'cot') out.beds.push(from(t, 0, 0, { h: 0.45, ry: t.ry, pose: 'lie' }));
+    } else if (t.k === 'cot') out.beds.push(from(t, 0, 0, { h: 0.45, ry: t.ry, pose: 'lie', on: t }));
     else if (['chair', 'stool', 'bench'].includes(t.k)) {
       // a seat faces its table, if there is one near
       const tx = t.x + t.px,
@@ -235,13 +246,13 @@ function spotsOf(L) {
             : t.ry
           : t.ry,
         h = thingKind(t.k).top;
-      const at = (a) => from(t, 0, a, { h, ry, pose: 'sit' });
+      const at = (a) => from(t, 0, a, { h, ry, pose: 'sit', on: t });
       const list = t.k === 'bench' ? [at(0.3), at(-0.3)] : [at(0)];
       (near ? out.table : out.hearth).push(...list);
     } else if (t.k === 'hearth' || t.k === 'stove') {
       for (const a of [0.55, -0.55]) {
         const q = from(t, 1.15, a, { pose: 'warm' });
-        if (can(q)) out.hearth.push(q);
+        if (can(q, t)) out.hearth.push(q);
       }
     }
     if (
@@ -264,7 +275,7 @@ function spotsOf(L) {
       ].includes(t.k)
     ) {
       const q = from(t, t.k === 'anvil' || t.k === 'lectern' ? 0.7 : t.k === 'table' ? 0.95 : 0.85, 0, { pose: 'work' });
-      if (can(q)) (out.work[t.k] = out.work[t.k] || []).push(q);
+      if (can(q, t)) (out.work[t.k] = out.work[t.k] || []).push(q);
     }
   }
   for (let k = 0; k < W * H; k++) {
@@ -275,6 +286,26 @@ function spotsOf(L) {
     if ([...doorways].some((d) => Math.abs((d % W) - x) + Math.abs(Math.floor(d / W) - y) <= 1)) continue;
     out.stand.push({ x, y, px: 0, pz: 0, h: 0, ry: ((x * 7 + y * 13) % 8) * 0.785, pose: 'stand', room: L.cells[k] });
   }
+  // where a pallet can be laid: two free tiles in a row in one room, clear of every chair and of every other pallet
+  const open = new Map(out.stand.map((q) => [idx(q.x, q.y), q])),
+    laid = new Set(),
+    clear = (x, y, along) =>
+      !solid.some((t) => {
+        const a = Math.abs(t.x + t.px - x) * TS,
+          b = Math.abs(t.y + t.pz - y) * TS;
+        return a < (along ? 1.25 : 0.75) && b < (along ? 0.75 : 1.25);
+      });
+  for (const [k, q] of open)
+    for (const [dx, dy] of [
+      [0, 1],
+      [1, 0],
+    ]) {
+      const e = k + dx + dy * W,
+        r = open.get(e);
+      if (laid.has(k) || laid.has(e) || !r || r.room !== q.room || !clear(q.x + dx / 2, q.y + dy / 2, dx)) continue;
+      laid.add(k).add(e);
+      out.pallets.push({ x: q.x, y: q.y, px: dx / 2, pz: dy / 2, h: 0, ry: dx ? Math.PI / 2 : 0, pose: 'lie', pallet: 1 });
+    }
   SPOTS.set(L, out);
   return out;
 }
@@ -476,7 +507,7 @@ function placeOf(s, F, p, what, d) {
       return F.houses.get(id);
     });
   const L = (id) => (F.indoors ? houseLayout(s, F.town, F.house(id)) : null),
-    S = (id) => (F.indoors ? spotsOf(L(id)) : { beds: [], table: [], hearth: [], work: {}, stand: [] }),
+    S = (id) => (F.indoors ? spotsOf(L(id)) : { beds: [], table: [], hearth: [], work: {}, stand: [], pallets: [] }),
     stand = (sp, k, more) => {
       const c = sp.stand.length
         ? sp.stand[Math.floor(hash(p.seed, k) * sp.stand.length)]
@@ -493,10 +524,12 @@ function placeOf(s, F, p, what, d) {
       pair = p.kin.some((q) => q.rel === 'spouse');
     const beds = home.beds.filter((b) => !b.second || pair);
     // two to a bed only for the pair, and for children
-    const spot = beds[i] || stand(home, 'pallet' + n, { pose: 'lie', h: 0.06, pallet: 1 });
+    const floor = home.pallets.length && home.pallets[(i - beds.length) % home.pallets.length],
+      spot = (!pair && beds[i] && beds[i].alone) || beds[i] || floor || stand(home, 'pallet' + n, { pose: 'lie', pallet: 1 });
     return inHouse(p.home, spot, what);
   }
-  if (what === 'meal') return inHouse(p.home, home.table[n] || home.hearth[n] || stand(home, 'meal' + n, { pose: 'eat' }), what);
+  if (what === 'meal')
+    return inHouse(p.home, home.table[n] || home.hearth[n] || stand(home, 'meal' + n, { pose: 'feast' }), what);
   if (what === 'hearth') return inHouse(p.home, home.hearth[n] || home.table[n] || stand(home, 'fire' + n), what);
   if (what === 'home') {
     const w = ['stove', 'table', 'shelf', 'cupboard', 'barrel', 'loom'].flatMap((k) => home.work[k] || []);

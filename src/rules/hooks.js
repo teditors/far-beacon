@@ -31,6 +31,11 @@ const TOWN_MAKERS = [];
 // SETTLERS: functions (s, t, set) run as a town's record is made, before anything else is known of it: who lives there
 // (folk.js).
 const SETTLERS = [];
+// FOLK_MORE: functions (s, t, f, W) adding to what folkAt says of the people of town t (f), W the peoples of the world.
+const FOLK_MORE = [];
+// TOWN_PLANS: functions (s, rec, plaza) that may lay out a town in place of the usual cross of streets, giving its lots
+// ({ cells, door, dist, arm }, as townlife.js makes them; sure: one that is always built on), or null.
+const TOWN_PLANS = [];
 // WEIGHTS: functions (s) giving more weight the traveller carries (materials, trade goods).
 const WEIGHTS = [];
 // RUMOURS: functions (s, out) that may push rumours onto the list a townsperson picks from; each is a function () giving
@@ -147,6 +152,8 @@ export {
   TUNERS,
   TOWN_MAKERS,
   SETTLERS,
+  FOLK_MORE,
+  TOWN_PLANS,
   WEIGHTS,
   RUMOURS,
   ACTIONS,

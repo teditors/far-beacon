@@ -10,12 +10,12 @@ import { drawPaw } from './catsplash.js';
 const EYES = { hunting: 0xff3b2f, angry: 0xff3b2f, warning: 0xff9a2a, wary: 0xffe06a, afraid: 0xffe06a, curious: 0x9fe39f };
 const EYE_IDLE = 0xe8dcc0,
   EYE_SHUT = 0x2a2420;
-/* How each mood and act stands. low: how far the body sinks (metres); lean: forward (+) or back; stiff: legs do not
+/* How each mood and act stands. low: how far the body sinks (metres); rest: down until the body lies on the ground (heights.js); lean: forward (+) or back; stiff: legs do not
    stir; shake: a tremble; tail: how fast it goes; tilt: the head and body cocked; pace: it shifts from foot to foot;
    sway: it moves from side to side; arms: how far both arms are up, one: one of them; flat: how much of its height it
    keeps lying down. A kind's own way of doing it stands under 'kind:mood'. */
 const STANCE = {
-  asleep: { low: 0.62, lean: 0, stiff: 1, tail: 0.3 },
+  asleep: { rest: 1, stiff: 1, tail: 0.3 },
   drink: { low: 0.12, lean: 0.3, stiff: 1, tail: 2 },
   unaware: {},
   hunting: { low: 0.2, lean: 0.1, tail: 0.6, pace: 0.25 },
@@ -37,7 +37,7 @@ const STANCE = {
   together: { low: 0.3, lean: -0.06, stiff: 1, tilt: 0.1, tail: 0.3 },
   cutoff: { low: 0.06, sway: 1.6, pace: 0.5, tail: 0.5 },
   // the brute
-  'brute:asleep': { low: -0.42, lean: -1.42, stiff: 1 }, // on its back
+  'brute:asleep': { rest: 1, lean: -1.42, stiff: 1 }, // on its back
   'brute:drink': { lean: 0.35, stiff: 1, arms: 0.5 },
   'brute:hunting': { lean: 0.12, pace: 0.3 },
   'brute:angry': { lean: 0.12, pace: 0.4, arms: 0.4, shake: 0.4 },
@@ -87,7 +87,7 @@ const STANCE = {
 Object.assign(STANCE, {
   'grazer:unaware': { nod: 1.15, stiff: 1, tail: 2 },
   'grazer:drink': { nod: 1.25, stiff: 1, tail: 2 },
-  'grazer:asleep': { low: 0.5, nod: 0.2, stiff: 1, tail: 0.3 },
+  'grazer:asleep': { rest: 1, nod: 0.2, stiff: 1, tail: 0.3 },
   'grazer:wary': { stiff: 1, tail: 1 },
   'grazer:afraid': { lean: -0.08, low: 0.08, shake: 0.6, tail: 9 },
   lookout: { stiff: 1, tail: 1.5 },
@@ -102,7 +102,7 @@ Object.assign(STANCE, {
   'bird:drink': { nod: 0.8, peck: 1.2, stiff: 1 },
   'bird:afraid': { fly: 11 },
   wheel: { fly: 19 },
-  'fox:asleep': { flat: 0.55, nod: 0.5, stiff: 1, tail: 0.2 },
+  'fox:asleep': { flat: 0.55, rest: 1, nod: 0.5, stiff: 1, tail: 0.2 },
   'fox:unaware': { nod: 0.45, tail: 2, tilt: 0.06 },
   'fox:curious': { tilt: 0.1, tail: 6 },
   'fox:friend': { tilt: 0.06, tail: 9 },
@@ -111,7 +111,7 @@ Object.assign(STANCE, {
   sit: { lean: -0.42, low: 0.02, nod: -0.25, stiff: 1, tail: 8 },
   pilfer: { nod: 0.8, stiff: 1, tail: 10 },
   nip: { nod: 0.3, lean: 0.1, stiff: 1, shake: 0.6 },
-  'boar:asleep': { flat: 0.6, low: 0.2, stiff: 1 },
+  'boar:asleep': { flat: 0.6, rest: 1, stiff: 1 },
   'boar:unaware': { nod: 0.4, peck: 2, stiff: 1, tail: 5 },
   'boar:warning': { low: 0.02, pace: 0.4, shake: 1, tail: 8 },
   clack: { nod: -0.2, stiff: 1, shake: 1.5 },
@@ -124,7 +124,7 @@ Object.assign(STANCE, {
   shine: { nod: 0.35, stiff: 1 },
   beckon: { nod: 0.6, pace: 0.2 },
   bow: { nod: 0.95, stiff: 1 },
-  'hill:asleep': { low: 0.75, stiff: 1 },
+  'hill:asleep': { rest: 1, stiff: 1 },
   'hill:unaware': { pace: 0.12 },
 });
 // People as foes (content/foes.js).

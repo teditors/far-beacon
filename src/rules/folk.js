@@ -6,7 +6,7 @@
    In new worlds a town's race is one of those the world offers, and one whose culture would live in that land (SETTLERS).
    In old ones the race stays, and a culture that would never live there gives way to another of the world's. */
 import { C, byId, on, say, stream } from './core.js';
-import { HABITS, NOTES, SETTLERS, SKETCHERS, STRANGERS, TALK_MORE } from './hooks.js';
+import { FOLK_MORE, HABITS, NOTES, SETTLERS, SKETCHERS, STRANGERS, SWITCHES, TALK_MORE } from './hooks.js';
 import { allTowns, curTown, inTown, regionId, townArea, townById, withTown } from './areas.js';
 import { offerOf } from './roster.js';
 import { ensureBiomes } from './biomegen.js';
@@ -38,14 +38,21 @@ function biomeAt(s, id) {
 const fits = (c, land) => (c.home.includes(land) ? 2 : c.no.includes(land) ? 0 : 1);
 
 /* ---------- the peoples of one world ---------- */
+/* Which roll of peoples a world was made with is written in it (world.folk): 2 since commission 15. A world made before has none
+   written, and keeps the peoples it had: only those without a `since`. */
+SWITCHES.push(['morefolk', 'Three more peoples, 3 to 5 in a world (new worlds only)']);
+SKETCHERS.push((seed, world, off) => {
+  if (!(off && off.morefolk)) world.folk = 2;
+});
 let kept = { key: null };
 function worldFolk(s) {
   const gen = s.gen || {},
-    key = s.seed + '|' + (gen.folk || '') + '|' + (gen.palette || '') + '|' + F().cultures.length;
+    roll = (s.world && s.world.folk) || 1,
+    key = roll + '|' + s.seed + '|' + (gen.folk || '') + '|' + (gen.palette || '') + '|' + F().cultures.length;
   if (kept.key === key) return kept;
   const r = stream(s.seed, 'folk'),
-    pool = F().cultures.slice(),
-    [lo, hi] = F().perWorld,
+    pool = F().cultures.filter((c) => (c.since || 1) <= roll),
+    [lo, hi] = roll > 1 ? F().perWorldNow : F().perWorld,
     want = Math.min(pool.length, lo + Math.floor(r() * (hi - lo + 1))),
     list = [];
   while (list.length < want) list.push(pool.splice(Math.floor(r() * pool.length), 1)[0].id);
@@ -88,13 +95,19 @@ const mixOf = (a, b) => ({ bones: a, skin: b, body: b, habits: a });
 const pure = (id) => ({ bones: id, skin: id, body: id, habits: id });
 function raceFolk(s, raceId) {
   const forced = String((s.gen || {}).folk || '').split('*'); // 'burghers*afronauts': that mix, for Tinker
-  if (forced.length === 2 && culture(forced[0]) && culture(forced[1])) return mixOf(forced[0], forced[1]);
+  if (forced.length === 2 && culture(forced[0]) && culture(forced[1]))
+    return s.gen.how && s.gen.how !== 'marriage' ? pure(forced[0]) : mixOf(forced[0], forced[1]); // (meeting.js has the others)
   const [a, b] = raceCultures(s, raceId);
-  if (!b || !mixable(a, b)) return pure(a);
+  if (!b || a === b || !(s.world.mixed || mixable(a, b))) return pure(a); // (any two may marry, in a world made since commission 15)
   return stream(s.seed, 'folk:race:' + raceId)() < 0.5 ? mixOf(a, b) : mixOf(b, a);
 }
 const cans = (parts, land) => Math.min(...[parts.bones, parts.skin].map((id) => fits(culture(id), land)));
 
+const nearOf = (W, parts) => {
+  const l = W.list.filter((id) => id !== parts.bones && id !== parts.skin);
+  // (in a world of one people, asked for on the new world screen, things have come from further off)
+  return (l.length ? l : ['burghers', 'daykeepers', 'afronauts', 'domes', 'curves'].filter((id) => id !== parts.bones && id !== parts.skin)).map((id) => ({ id, palette: W.of[id].palette })); // prettier-ignore
+};
 /* Everything about the people of a town. */
 function folkAt(s, t) {
   t = t || s.town;
@@ -111,7 +124,7 @@ function folkAt(s, t) {
   const { bones, skin } = parts,
     mixed = bones !== skin,
     own = W.of[bones];
-  return {
+  const f = {
     parts,
     mixed,
     id: mixed ? bones + '*' + skin : bones,
@@ -120,7 +133,11 @@ function folkAt(s, t) {
     land,
     condition: 'default',
     odd,
+    near: nearOf(W, parts), // the other peoples of this world: what the finders have to build with
+    tiles: t.tiles || 0, // the pieces the player has added to the curve-builders' bench
   };
+  for (const more of FOLK_MORE) more(s, t, f, W); // how two peoples met there (meeting.js)
+  return f;
 }
 // The people of the open land of a biome (its hamlets): the culture of this world that is most at home there.
 function folkOfLand(s, biome) {
@@ -133,6 +150,7 @@ function folkOfLand(s, biome) {
     );
   return {
     parts: pure(id),
+    near: nearOf(W, pure(id)),
     mixed: false,
     id,
     name: 'the ' + W.of[id].name,
@@ -167,7 +185,7 @@ SETTLERS.push((s, t) => {
     many = (id) => has.filter((q) => q === id).length,
     w = offer.map((q) => {
       const p = raceFolk(s, q.id);
-      return (cans(p, land) ** 2 * (q.hybrid ? 0.5 : 1)) / (1 + many(p.bones));
+      return (cans(p, land) ** 2 * (q.hybrid ? (s.world.mixed ? C.mixing.hybrids : 0.5) : 1)) / (1 + many(p.bones));
     }),
     all = w.reduce((a, b) => a + b, 0);
   if (!all) {
@@ -204,6 +222,12 @@ SKETCHERS.push((seed, world, off, set) => {
 });
 
 /* ---------- what is told of them ---------- */
+// how the town is laid out, where that is worth a word (townplan.js)
+function laidOut(s, t) {
+  const rec = s.areas[(t || s.town).id || 'town'],
+    text = rec && rec.plan && C.townPlans.seen[rec.plan];
+  return text ? ' ' + text : '';
+}
 const seenOf = (f) => (f.mixed ? culture(f.parts.skin).seen : culture(f.parts.bones).seen);
 function tellOf(s, t) {
   const f = folkAt(s, t),
@@ -213,10 +237,15 @@ function tellOf(s, t) {
     'These are ' +
     f.name +
     '. ' +
-    (f.mixed ? c.seen + '; and yet: ' + skin.seen.charAt(0).toLowerCase() + skin.seen.slice(1) + '. ' : seenOf(f) + '. ') +
+    (f.how
+      ? culture(f.how === 'ruins' ? f.two.id : f.parts.bones).seen + '. ' + f.seen + ' '
+      : f.mixed
+        ? c.seen + '; and yet: ' + skin.seen.charAt(0).toLowerCase() + skin.seen.slice(1) + '. '
+        : seenOf(f) + '. ') +
     c.manner +
     ' ' +
-    (f.odd ? f.odd.seen : c.does)
+    (f.odd ? f.odd.seen : c.does) +
+    laidOut(s, t)
   );
 }
 // The time as the clock on a hall would show it, and the day of the daykeepers' count.
@@ -253,7 +282,9 @@ TALK_MORE.push({
     if (id !== 'askWays') return null;
     const f = folkAt(s, townById(s, p.town)),
       list = f.odd ? f.odd.says : culture(f.parts.habits).talk,
-      day = Math.floor((s.time + 360) / 1440);
+      day = Math.floor((s.time + 360) / 1440),
+      met = f.how && f.says(p, day);
+    if (met) return met;
     return filled(s, list[(p.seed + day) % list.length]);
   },
 });
@@ -308,7 +339,9 @@ TALK_MORE.push({
   use(s, p, id) {
     const h = id === 'joinIn' && habitAt(s, p.town);
     if (!h) return null;
-    townById(s, p.town).joined = DAY(s);
+    const t = townById(s, p.town);
+    t.joined = DAY(s);
+    if (h.what === 'tile') t.tiles = (t.tiles || 0) + 1; // it stays (view/folk/curves-town.js)
     for (const q of p.kin) feel(s, q, q === p ? 2 : 1);
     advance(s, 15, 'rest');
     return filled(s, h.join.text.replace('{name}', p.name));
@@ -330,7 +363,10 @@ NOTES.push((s) =>
     .map((t) => ({ label: folkAt(s, t).name.replace(/^t/, 'T') + ' of ' + t.name, text: tellOf(s, t) })),
 );
 
+const cultureFits = (id, land) => fits(culture(id), land);
 export {
+  cultureFits,
+  townLand,
   clockSays,
   dayCount,
   houseDay,

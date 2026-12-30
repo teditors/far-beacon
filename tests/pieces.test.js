@@ -12,13 +12,57 @@ const findSeed = (fn, from = 1) => {
   return null;
 };
 
+// ---------- god mode walks out of a house through any of its walls, and is in the street there (C15.12: Andrew met the end of the
+// house's own little map as a wall no one could see); and nobody is left inside a wall when it is put off ----------
+{
+  let walls = 0;
+  for (const seed of [27042, 11, 12]) {
+    const s = R.newGame(seed);
+    R.setGodMode(s, true);
+    for (const b of R.buildingsOf(s, 'town'))
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        // prettier-ignore
+        R.jumpTo(s, 'town:town');
+        s.player.x = b.door.ox;
+        s.player.y = b.door.oy;
+        R.move(s, b.door.x - b.door.ox, b.door.y - b.door.oy);
+        need(s.area === b.id, seed + ': did not get into ' + b.id);
+        for (let i = 0; i < 30 && s.area === b.id; i++) need(R.move(s, dx, dy), seed + ': stopped by nothing in ' + b.id);
+        const p = s.player,
+          off = Math.max(b.x0 - p.x, p.x - b.x1, b.y0 - p.y, p.y - b.y1);
+        need(s.area === 'town' && off === 1, seed + ': came out of a wall of ' + b.id + ' at ' + [s.area, p.x, p.y]);
+        walls++;
+      }
+    // a save from before, far outside the walls and still "in" the house: any step, or none, brings the traveller out
+    const b = R.buildingsOf(s, 'town')[0];
+    s.player.x = b.door.ox;
+    s.player.y = b.door.oy;
+    R.move(s, b.door.x - b.door.ox, b.door.y - b.door.oy);
+    s.player.x = s.player.y = 0;
+    const old = R.deserialize(R.serialize(s)).state;
+    need(R.strayed(old) && R.move(old, 0, 0) && old.area === 'town' && !R.strayed(old), seed + ': an old save stays shut out');
+    // mortal again inside a wall
+    R.jumpTo(s, 'town:town');
+    s.player.x = b.x0 + 1;
+    s.player.y = b.y0 + 1;
+    R.setGodMode(s, false);
+    need(R.passable(s, s.player.x, s.player.y), seed + ': left inside a wall when god mode went off');
+  }
+  need(walls > 60, 'only ' + walls + ' walls walked out through');
+}
+
 // Pieces merged for good have no switch: one an old save (or a caller) had turned off is on again; the only
 // switch left is Super Feline Mode's.
 {
   need(
     R.SWITCHES.map(([id]) => id)
       .sort()
-      .join() === 'felineroll',
+      .join() === 'felineroll,mixing,morefolk,townplan', // (on trial: commission 15)
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
   const all = {
@@ -118,6 +162,75 @@ const findSeed = (fn, from = 1) => {
     }
   }
   need(odd < 8, odd + ' impossible towns in 80 worlds');
+  // the peoples of commission 15 live only in worlds made since: an older one keeps the peoples it had, in every town
+  const told = JSON.parse(require('fs').readFileSync(__dirname + '/fixtures/three-peoples.json', 'utf8'));
+  for (const file in told) {
+    const o = R.deserialize(require('fs').readFileSync(__dirname + '/fixtures/' + file, 'utf8')).state,
+      now = R.allTowns(o).map((t) => [
+        t.id || 'town',
+        t.race,
+        R.folkAt(o, t).id,
+        R.folkAt(o, t).name,
+        R.folkAt(o, t).palette,
+        t.odd || 0,
+      ]);
+    need(JSON.stringify(now) === JSON.stringify(told[file]), file + ': the towns have other people now');
+  }
+  let more = 0;
+  for (let i = 1; i <= 60; i++) {
+    const s = R.newGame(i),
+      l = R.worldFolk(s).list;
+    need(l.length >= 3 && l.length <= 6, 'seed ' + i + ': ' + l.length + ' peoples in one world');
+    if (l.some((id) => R.byId(F.cultures, id).since)) more++;
+    need(
+      !R.worldFolk(R.newGame(i, { morefolk: true })).list.some((id) => R.byId(F.cultures, id).since),
+      'morefolk is off, and they came',
+    );
+  }
+  need(more > 25, 'the new peoples are in only ' + more + ' of 60 worlds');
+  // towns of two peoples: about one in eight, both of them living in that world, and what is said fits how they met
+  const M = R.C.mixing;
+  let all = 0;
+  const met = { marriage: 0, conquest: 0, trade: 0, ruins: 0 };
+  for (let i = 1; i <= 90; i++) {
+    const s = R.newGame(i * 13);
+    for (const t of R.allTowns(s)) {
+      const f = R.folkAt(s, t),
+        l = R.worldFolk(s).list;
+      all++;
+      if (!f.how) continue;
+      met[f.how]++;
+      const tell = R.tellOf(s, t);
+      need(!f.odd && f.two.id !== f.parts.bones && l.includes(f.two.id) && l.includes(f.parts.bones), 'seed ' + i * 13 + ': two peoples who do not both live there'); // prettier-ignore
+      need(f.how === 'marriage' || f.two.palette !== f.palette, 'seed ' + i * 13 + ': two peoples of one colour');
+      need(!/[{}]|undefined/.test(tell) && tell.includes(f.two.name.slice(4)), 'seed ' + i * 13 + ': badly told: ' + tell);
+      need(M.things[R.pairOf(f)], 'nothing new was made by ' + R.pairOf(f));
+    }
+  }
+  const share = Object.values(met).reduce((a, b) => a + b, 0) / all;
+  need(share > 0.07 && share < 0.19 && Object.values(met).every((n) => n > all * 0.004), 'towns of two peoples: ' + JSON.stringify(met) + ' of ' + all); // prettier-ignore
+  for (let i = 1; i <= 6; i++)
+    for (const [off, was] of [
+      [{ mixing: true }, 0],
+      [{ morefolk: true }, 0],
+    ]) {
+      // prettier-ignore
+      const s = R.newGame(i * 13, off);
+      need(!R.allTowns(s).some((t) => t.how || R.folkAt(s, t).how) || was, 'mixing is off, and two peoples met');
+    }
+  for (const how of ['conquest', 'trade', 'ruins']) {
+    const w = R.newGame(5, {}, { folk: 'domes*curves', how }),
+      g = R.folkAt(w, w.town),
+      elder = R.peopleOf(w, 'town').find((p) => p.keeper === 'elder');
+    need(
+      g.how === how && g.parts.bones === 'domes' && !g.mixed && g.two.id === 'curves',
+      'asked for ' + how + ' and got ' + g.how,
+    );
+    need(elder, 'nobody to tell how a town came about');
+    if (how === 'conquest') need(w.areas.town.walled, 'a town was taken, and has no wall');
+    const back = R.deserialize(R.serialize(w)).state;
+    need(R.folkAt(back, back.town).how === how, how + ' is forgotten in a save');
+  }
   const s = R.newGame(3, {}, { folk: 'burghers*afronauts', palette: 'neon', land: 'cold', odd: 0 }),
     f = R.folkAt(s, s.town);
   need(
@@ -1332,19 +1445,15 @@ async function lookChecks() {
         c.id + ' does not say once what it thinks of the ' + l + ' land',
       );
   }
-  const looks = require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/odd.js'), 'utf8');
-  for (const c of F.cultures)
-    for (const l in c.odd)
-      need(
-        looks.includes("'" + c.id + ':' + l + "'"),
-        'the impossible town ' + c.id + ':' + l + ' has no look (view/folk/odd.js)',
-      );
+
   // (a town whose region has no room moves to the next one, where it may not be strange any more: then other people live in it)
   const strangeIn = (seed, set) => {
     const s = R.newGame(seed, null, set);
     return [s.town, ...(s.towns || [])].filter((t) => t && R.folkAt(s, t).odd).map((t) => R.folkAt(s, t));
   };
-  const rooms = require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/inside.js'), 'utf8');
+  const rooms =
+    require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/inside.js'), 'utf8') +
+    require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/inside-more.js'), 'utf8');
   for (const c of F.cultures)
     need(rooms.includes('\n  ' + c.id + '(I) {'), c.id + ' has no rooms of its own (view/folk/inside.js)');
   let some = 0;
@@ -1366,6 +1475,55 @@ async function lookChecks() {
           );
     }
   need(asked >= 3, 'an impossible town asked for does not come');
+}
+// The plan of a town (commission 15): each people lays out its towns as it leans to; in every plan whoever has a trade has one door
+// of their own, every door can be walked to, and the road and the gates come in by open streets. Off, or in an old world, the cross.
+{
+  const P = R.C.townPlans,
+    W = R.W,
+    plans = {};
+  for (const c of R.C.folk.cultures) need(P.leans[c.id], 'town plans: ' + c.id + ' does not say how it lays out a town');
+  for (const id in P.leans)
+    for (const k in P.leans[id]) need(k === 'cross' || P.seen[k], 'town plans: nothing is said of a town laid out as ' + k);
+  for (const z of R.C.townLife.sizes) need(P.houses[z.id], 'town plans: no number of houses for ' + z.id);
+  for (let i = 0; i < 40; i++) {
+    const s = R.newGame(52000 + i);
+    for (const t of [s.town, ...(s.towns || [])]) {
+      const id = t.id || 'town',
+        m = R.mapOf(s, id),
+        plan = s.areas[id].plan || 'cross',
+        who = 'town plans: seed ' + (52000 + i) + ' ' + id + ' (' + plan + ')',
+        bones = R.folkAt(s, t).parts.bones,
+        bs = R.buildingsOf(s, id),
+        seen = new Set([18 * W + 18]),
+        todo = [...seen];
+      plans[plan] = (plans[plan] || 0) + 1;
+      need(P.leans[bones][plan] || plan === 'cross', who + ': ' + bones + ' never lay out a town like that');
+      if (plan === 'cross') continue;
+      for (const k of ['elder', 'inn', 'shop', ...t.services])
+        need(bs.filter((b) => b.kind === k).length === 1, who + ': ' + bs.filter((b) => b.kind === k).length + ' doors of ' + k);
+      need(
+        bs.some((b) => b.kind === 'house'),
+        who + ': nobody only lives there',
+      );
+      for (let k = 1; k < W - 1; k++)
+        for (const q of [18 * W + k, k * W + 18]) need(m.terrain[q] !== R.WALL, who + ': a house in the middle of a main street');
+      while (todo.length) {
+        const q = todo.pop();
+        for (const d of [1, -1, W, -W]) {
+          const n = q + d;
+          if (n < 0 || n >= W * W || (Math.abs(d) === 1 && Math.floor(n / W) !== Math.floor(q / W))) continue;
+          if (m.terrain[n] !== R.WALL && !seen.has(n)) seen.add(n), todo.push(n);
+        }
+      }
+      for (const b of bs) need(seen.has(b.door.oy * W + b.door.ox), who + ': no way to the door of a ' + b.kind);
+    }
+    if (i > 5) continue;
+    const off = R.newGame(52000 + i, { townplan: true });
+    need(!off.world.plans && Object.values(off.areas).every((a) => !a.plan), 'town plans: laid out with the piece off');
+  }
+  for (const k of ['cross', ...Object.keys(P.seen)])
+    need(plans[k] > 5, 'town plans: ' + (plans[k] || 0) + ' towns laid out as ' + k);
 }
 async function scoreChecks() {
   // the beat the Afronauts' lamps swell to (commission 14): the music's own tempo, and never a flash
@@ -1485,10 +1643,235 @@ async function groundChecks() {
   need(diag, 'roads: the diagonal was not smoothed');
   need(spec('salt') === 'crust' && spec('moor') === 'mud' && spec('taiga') === 'snow', 'ground: special grounds read wrong');
 }
+// The land (C15.1, view only): the shape laid over the hills is gentle where it must be, the same each time, and never far from the plain height.
+async function landChecks() {
+  const F = await import('../src/view/land/form.js'),
+    EW = R.W + 4,
+    n = EW * EW,
+    bump = (per, salt) => (x, z) => 0.5 + 0.5 * Math.sin(x / (3 + per) + salt) * Math.cos(z / (4 + per) - salt),
+    at = (g) => (x, z) => {
+      const i = Math.max(0, Math.min(EW - 1, Math.floor(x / 28 + EW / 2))),
+        j = Math.max(0, Math.min(EW - 1, Math.floor(z / 28 + EW / 2)));
+      return g[j * EW + i];
+    },
+    road = new Uint8Array(n),
+    mid = Math.floor(EW / 2);
+  for (let y = 0; y < EW; y++) road[y * EW + mid] = 1;
+  for (const climate in F.FORMS) {
+    const make = () => {
+        const g = F.landForm({
+          land: { biomes: [{ id: 'x', parts: { climate } }], biome: new Uint8Array(n), road },
+          EW,
+          noise: bump,
+          field: at,
+        });
+        let r;
+        do r = g.next();
+        while (!r.done);
+        return r.value;
+      },
+      form = make(),
+      again = make(),
+      most = F.FORMS[climate].gully * 1.5 + F.FORMS[climate].step + 8;
+    let off = 0,
+      onRoad = 0;
+    for (let k = 0; k < 900; k++) {
+      const x = ((k * 37) % (EW * 28)) - EW * 14,
+        z = ((k * 101) % (EW * 28)) - EW * 14,
+        l = (k % 20) / 10,
+        h = l * 40,
+        y = form(x, z, l, h);
+      need(Number.isFinite(y) && y === again(x, z, l, h), 'the land: ' + climate + ' is not the same twice, or no number');
+      off = Math.max(off, Math.abs(y - h));
+      if (k % 20 < 3) onRoad = Math.max(onRoad, Math.abs(form(14, z, l, h) - h));
+    }
+    need(off > 0.8 && off < most, 'the land: ' + climate + ' is shaped by ' + off.toFixed(1) + ' m, of at most ' + most);
+    need(onRoad < 1.5, 'the land: ' + climate + ' heaves its roads by ' + onRoad.toFixed(1) + ' m');
+  }
+}
+// The strange countries (C15.6, view only): everything that stands in one exists, is of a trait the rules know, and is not too costly to draw.
+async function strangeChecks() {
+  const out = require('path').join(__dirname, '../build/strange.cjs');
+  require('esbuild').buildSync({
+    stdin: {
+      contents: `export { HERE, wonderModel } from './src/view/land/strange.js'; export { WONDERS } from './src/view/land/wonders.js'; export { MORE } from './src/view/land/oddplaces.js'; export { PARTS } from './src/view/levelparts.js';`,
+      resolveDir: require('path').join(__dirname, '..'),
+    },
+    bundle: true,
+    format: 'cjs',
+    platform: 'node',
+    outfile: out,
+    logLevel: 'error',
+  });
+  const { HERE, WONDERS, wonderModel, MORE, PARTS } = require(out),
+    known = JSON.stringify([R.C.regionRares, R.C.biomeGen, R.C.realms]),
+    used = new Set();
+  // the places in the sky and under the sea have more to dress them with, all of it real
+  const places = [...R.C.sky.kinds, ...R.C.sea.kinds].map((k) => k.id);
+  for (const id in MORE) {
+    need(places.includes(id), 'strange countries: no such place as ' + id);
+    for (const [name] of MORE[id].props) need(PARTS[name], 'strange countries: no ' + name + ' for ' + id);
+  }
+  for (const of in HERE) {
+    need(known.includes('"' + of + '"'), 'strange countries: the rules know of no ' + of);
+    for (const [name, often, lo, hi] of HERE[of]) {
+      need(WONDERS[name], 'strange countries: no ' + name + ' for ' + of);
+      need(
+        often > 0 && often <= 0.15 && lo <= hi,
+        'strange countries: ' + name + ' in ' + of + ' is too common, or its sizes are the wrong way round',
+      );
+      used.add(name);
+    }
+  }
+  for (const r of R.C.regionRares.list) need(HERE[r.id], 'strange countries: nothing stands in a ' + r.id + ' country');
+  for (const name in WONDERS) {
+    need(used.has(name), 'strange countries: ' + name + ' stands nowhere');
+    for (const d of [1, 0]) {
+      const g = wonderModel(name, { leaf: 0x6a8a4a, stone: 0x9a948a }, d),
+        p = g.attributes.position.array,
+        tris = p.length / 9;
+      need(p.every(Number.isFinite), 'strange countries: ' + name + ' has a point that is nowhere');
+      need(tris < (d ? 9000 : 1500), 'strange countries: ' + name + (d ? '' : ' far off') + ' has ' + tris + ' triangles');
+    }
+  }
+}
+// Running water (C15.7, view only): a river goes downhill, falls only where it may, and never stands higher than it did.
+async function streamChecks() {
+  const out = require('path').join(__dirname, '../build/streams.cjs');
+  require('esbuild').buildSync({
+    entryPoints: [require('path').join(__dirname, '../src/view/land/streams.js')],
+    bundle: true,
+    format: 'cjs',
+    platform: 'node',
+    outfile: out,
+    logLevel: 'error',
+  });
+  const { streamsOf } = require(out),
+    TS = 28,
+    HALF = (R.W * TS) / 2,
+    MARGIN = 2,
+    EW = R.W + MARGIN * 2,
+    grid = () => new Float32Array(EW * EW),
+    wk = new Uint8Array(EW * EW),
+    wl = grid(),
+    X = 20;
+  // straight down the map, level but for a drop of two metres at row 15 and another, under a road, at row 28
+  for (let y = 0; y < EW; y++) (wk[y * EW + X] = 1), (wl[y * EW + X] = 10 - y * 0.02 - (y > 15 ? 2 : 0) - (y > 28 ? 2 : 0));
+  for (let y = 0; y < EW; y++) for (const d of [-2, -1, 1, 2]) wl[y * EW + X + d] = wl[y * EW + X];
+  const field = (g) => (x, z) => {
+      const fx = Math.max(0, Math.min(EW - 1.001, (x + HALF) / TS - 0.5 + MARGIN)),
+        fz = Math.max(0, Math.min(EW - 1.001, (z + HALF) / TS - 0.5 + MARGIN)),
+        i = Math.floor(fx),
+        j = Math.floor(fz),
+        a = fx - i,
+        b = fz - j;
+      return (
+        (g[j * EW + i] * (1 - a) + g[j * EW + i + 1] * a) * (1 - b) +
+        (g[(j + 1) * EW + i] * (1 - a) + g[(j + 1) * EW + i + 1] * a) * b
+      );
+    },
+    st = streamsOf({ EW, MARGIN, wk, deepT: grid(), wl, field, barred: (e) => Math.floor(e / EW) === 28 }),
+    before = field(wl);
+  need(st.falls.length === 1, 'running water: ' + st.falls.length + ' falls where one should be');
+  const f = st.falls[0];
+  if (!f) return;
+  need(Math.abs(f.up - f.dn - 2) < 0.1, 'running water: a fall of ' + (f.up - f.dn) + ' m where the river drops 2');
+  let was = 1e9;
+  for (let s = -40; s <= 60; s += 0.5) {
+    const h = st.level(f.x, f.z + s);
+    need(h <= before(f.x, f.z + s) + 1e-3, 'running water: it stands above its banks ' + s + ' m from a fall');
+    need(h <= was + 1e-3, 'running water: it climbs ' + s + ' m from a fall');
+    need(st.pool(f.x, f.z + s) >= 0, 'running water: a pool that is a hump');
+    was = h;
+  }
+  need(f.up - st.level(f.x, f.z + 4) > 1.9, 'running water: the fall is a slope');
+  const run = st.run(f.x, f.z + 60, [0, 0, 0]);
+  need(run[1] > 0.1 && Math.abs(run[0]) < 0.05, 'running water: the current does not go down the river: ' + run);
+}
+// Countries (C15.8, view only): every biome is drawn as a country, and the three written by hand each as their own.
+async function countryChecks() {
+  const path = require('path'),
+    out = path.join(__dirname, '../build/country.cjs');
+  require('esbuild').buildSync({
+    entryPoints: [path.join(__dirname, '../src/view/land/country.js')],
+    bundle: true,
+    format: 'cjs',
+    platform: 'node',
+    outfile: out,
+    logLevel: 'error',
+  });
+  const { climateOf, countryOf, rowOf } = require(out),
+    own = ['salt', 'moor', 'taiga'];
+  for (const id of own) {
+    const b = R.byId(R.C.biomes, id);
+    need(b && countryOf(b) === id, 'countries: ' + id + ' is drawn as ' + (b && countryOf(b)));
+    need(rowOf({ temperate: 1, [climateOf(b)]: 2 }, id) === 2, 'countries: ' + id + ' has nothing to stand in for it');
+    need(rowOf({ temperate: 1, [climateOf(b)]: 2, [id]: 3 }, id) === 3, 'countries: ' + id + ' does not use its own row');
+  }
+  for (const c of R.C.biomeGen.climates) {
+    need(countryOf({ id: 'g1_1', parts: { climate: c.id } }) === c.id, 'countries: a made biome is not drawn by its climate');
+    need(!own.includes(c.id), 'countries: a climate shares its name with a country: ' + c.id);
+  }
+}
+// What a town has in common (commission 15): every people has a well, a gate's arch and an answer from every land; and every
+// impossible town lists parts that exist (oddparts.js), each with a choice that exists, and no two towns the same.
+async function commonsChecks() {
+  const path = require('path'),
+    out = path.join(__dirname, '../build/commons.cjs');
+  require('esbuild').buildSync({
+    stdin: {
+      contents: `export { ARCH, BANK, DRESS, WELL } from './src/view/folk/commons.js'; export { KEPT, PARTS, SHOWN, STUFFS } from './src/view/folk/oddparts.js'; export { oddHas } from './src/view/folk/oddlook.js';`,
+      resolveDir: path.join(__dirname, '..'),
+    },
+    bundle: true,
+    format: 'cjs',
+    platform: 'node',
+    outfile: out,
+    logLevel: 'error',
+  });
+  const { ARCH, BANK, DRESS, WELL, KEPT, PARTS, SHOWN, STUFFS, oddHas } = require(out),
+    F = R.C.folk,
+    seen = {},
+    used = new Set(),
+    choice = { museum: ['show', SHOWN], underglass: ['of', KEPT], carved: ['of', STUFFS], blocks: ['of', STUFFS] };
+  for (const l in F.lands) need(DRESS[l] && BANK[l], 'commons: the ' + l + ' land has nothing to say to a well or a wall');
+  for (const c of F.cultures) {
+    need(WELL[c.id] && ARCH[c.id], 'commons: ' + c.id + ' has no well or no arch');
+    for (const l in c.odd) {
+      const who = c.id + ' in the ' + l + ' land',
+        parts = c.odd[l].parts || [],
+        key = JSON.stringify(parts);
+      need(parts.length, 'impossible towns: nothing to see of ' + who);
+      need(!seen[key], 'impossible towns: ' + who + ' is just like ' + seen[key]);
+      seen[key] = who;
+      for (const p of parts) {
+        const [id, o] = typeof p === 'string' ? [p, {}] : p,
+          ask = choice[id];
+        used.add(id);
+        need(PARTS[id], 'impossible towns: ' + who + ' wants "' + id + '", which nobody has made');
+        need(oddHas({ odd: c.odd[l] }, id), 'impossible towns: ' + who + ' cannot tell that it has ' + id);
+        if (ask) need(ask[1][o[ask[0]]], 'impossible towns: ' + who + ': no ' + id + ' of ' + o[ask[0]]);
+        if (PARTS[id] && PARTS[id].canals)
+          need(c.id === 'daykeepers', 'impossible towns: ' + who + ' has no canals for its ' + id);
+      }
+    }
+  }
+  for (const id in PARTS) need(used.has(id), 'impossible towns: nobody uses ' + id);
+}
 lookChecks()
   .catch((e) => errs.push('the look: ' + (e.stack || e)))
   .then(() => groundChecks())
   .catch((e) => errs.push('the ground: ' + (e.stack || e)))
+  .then(() => landChecks())
+  .catch((e) => errs.push('the land: ' + (e.stack || e)))
+  .then(() => strangeChecks())
+  .catch((e) => errs.push('the strange countries: ' + (e.stack || e)))
+  .then(() => countryChecks())
+  .catch((e) => errs.push('countries: ' + (e.stack || e)))
+  .then(() => commonsChecks())
+  .catch((e) => errs.push('what a town has in common: ' + (e.stack || e)))
+  .then(() => streamChecks())
+  .catch((e) => errs.push('running water: ' + (e.stack || e)))
   .then(() => scoreChecks())
   .catch((e) => errs.push('the score: ' + (e.stack || e)))
   .then(() => {
@@ -1497,6 +1880,6 @@ lookChecks()
       process.exit(1);
     }
     console.log(
-      'pieces ok: year, rolled gods, artifacts, rare regions, creature specials, exotics, towns, errands, odd weather, generated biomes, odd levels, relic natures, lairs, far finds, town life, roster, plot, hamlets, steads, tiers, world size, more towns, crafting, trade, the look, the ground, the score, things, interiors, rooms, theft, secrets',
+      'pieces ok: year, rolled gods, artifacts, rare regions, creature specials, exotics, towns, errands, odd weather, generated biomes, odd levels, relic natures, lairs, far finds, town life, roster, plot, hamlets, steads, tiers, world size, more towns, crafting, trade, the look, the ground, the land, strange countries, running water, countries, the commons, town plans, the score, things, interiors, rooms, theft, secrets',
     );
   });

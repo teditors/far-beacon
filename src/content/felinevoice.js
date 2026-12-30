@@ -580,7 +580,7 @@ export default {
     ],
     [
       'Each world has a few peoples in it, and each builds its towns its own way.*',
-      'Each litter has a few breeds in it, and each builds its colonies its own way: you will soon know whose colony it is from its ears, long before you reach it. Each has its own outfits (undignified), its own rooms, and one thing it cares for more than is quite reasonable, which is the correct amount. Ask them about their ways, and when they are at it, wander in and sit down in the middle. What you know of them is in your Notebook, under your paw.',
+      'Each litter has a few breeds in it, and each builds its colonies its own way: you will soon know whose colony it is from its ears, long before you reach it. In some colonies two breeds share the boxes: it shows, and everybody has an opinion about whose sofa it was. Each has its own outfits (undignified), its own rooms, and one thing it cares for more than is quite reasonable, which is the correct amount. Ask them about their ways, and when they are at it, wander in and sit down in the middle. What you know of them is in your Notebook, under your paw.',
     ],
     [
       'The ground matters\\..*',

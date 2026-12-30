@@ -63,8 +63,7 @@ async def main():
         async def press(text):
             try: await pg.locator('#actions button', has_text=text).first.click()
             except Exception:  # (the first world is a new one every time: say which it was, and what stood in the way)
-                print('  no button "%s":' % text, await pg.evaluate("()=>{const S=window.__g.S;return JSON.stringify({seed:S.seed,area:S.area,at:[S.player.x,S.player.y],over:S.over,combat:!!S.combat,moment:S.moment&&S.moment.id,buttons:[...document.querySelectorAll('#actions button')].map(b=>b.textContent),window:document.getElementById('modal').hidden?null:document.getElementById('modal-title').textContent,log:S.log.slice(-4).map(l=>l.msg)})}"))
-                raise
+                raise AssertionError('no button "%s": ' % text + await pg.evaluate("()=>{const S=window.__g.S;return JSON.stringify({seed:S.seed,area:S.area,at:[S.player.x,S.player.y],over:S.over,combat:!!S.combat,moment:S.moment&&S.moment.id,buttons:[...document.querySelectorAll('#actions button')].map(b=>b.textContent),window:document.getElementById('modal').hidden?null:document.getElementById('modal-title').textContent,log:S.log.slice(-4).map(l=>l.msg)})}")) from None
             await pg.wait_for_timeout(200)
         # this walk is about the town: the road is kept quiet for it (its troubles have a step of their own below, C12), and the
         # traveller left where they were: a refresh alone puts them down at the tile's usual spot
@@ -170,7 +169,7 @@ async def main():
         assert (await pg.evaluate("()=>window.__g.S.area")).startswith('vault'), 'did not enter the vault'
         await pg.wait_for_timeout(300); await shot('5-vault')
         await pg.keyboard.down('w'); await pg.wait_for_timeout(1500); await pg.keyboard.up('w')
-        await pg.evaluate("()=>{const S=window.__g.S;S.creatures.forEach(c=>c.cool=99);}")
+        await pg.evaluate("()=>{const S=window.__g.S;S.combat=null;S.creatures.length=0;}")  # (something may have come up on that walk)
         await goto('stairsDown'); await press('Go down'); steps.append('down a level')
         assert await pg.evaluate("()=>window.__g.S.area") == 'vault2', 'did not go down'
         await pg.click('#btn-map'); await pg.wait_for_timeout(150); await shot('6-vault-map'); await pg.click('#modal-close')
@@ -214,7 +213,8 @@ async def main():
                 assert not await pg.evaluate("()=>!!window.__g.S.combat||document.body.classList.contains('meeting')&&!window.__g.S.over"), 'a meeting did not end'
                 steps.append(sort + ' meeting (%d turns)' % i)
         # walk east off the edge of the home region into the next one, then look at the world map
-        await pg.evaluate("()=>{const g=window.__g,S=g.S;Rules.travelTo(S,'overworld',18,18);g.refresh();S.combat=null;S.creatures.length=0;S.player.stamina=100;S.player.items=S.player.items.filter(i=>i.eq);S.player.water=Math.min(4,Rules.waterCap(S));document.getElementById('modal').hidden=true;}")
+        # (a meeting above may have ended the run, of a wound or of thirst: the dead do not walk, so the traveller is given back)
+        await pg.evaluate("()=>{const g=window.__g,S=g.S;S.over=null;Rules.travelTo(S,'overworld',18,18);g.refresh();S.combat=null;S.creatures.length=0;S.player.stamina=100;S.player.items=S.player.items.filter(i=>i.eq);S.player.water=Math.min(4,Rules.waterCap(S));document.getElementById('modal').hidden=true;}")
         crossed = False
         for y in range(4, 32, 3):
             ok = await pg.evaluate("y=>{const g=window.__g,S=g.S;if(S.area!=='overworld')return true;S.moment=null;S.player.water=Math.min(4,Rules.waterCap(S));if(!Rules.passable(S,35,y))return false;S.player.x=35;S.player.y=y;g.refresh();g.P.x=35.5*28-504+9;g.P.z=(y+0.5)*28-504;g.P.yaw=-Math.PI/2;return true}", y)
@@ -229,9 +229,11 @@ async def main():
         st = await pg.evaluate("()=>{const g=window.__g,S=g.S;return {x:S.player.x,px:g.P.x,area:S.area,biome:S.biome}}")
         assert st['x'] < 8 and st['px'] < -280, 'did not arrive on the west edge of the next region: %r' % st
         # the new land is built over the next frames, a few milliseconds each, while the old one stands in; then swapped
-        for _ in range(300):  # software drawing: a few frames a second, so this can take a while
+        for waited in range(900):  # software drawing: a few frames a second, and less with other checks running, so this can take a while
             if await pg.evaluate("()=>{const v=window.__g.V;return v.shift&&v.shift.x===0&&v.shift.z===0}"): break
             await pg.wait_for_timeout(100)
+        # (not the same as being built in one go, below: until it is done, PF.parts are those of the build before)
+        assert waited < 899, 'the new land was still being built after %d looks' % waited
         sp = await pg.evaluate("()=>window.__g.PF.parts")
         # the land comes in slices of a few milliseconds; a town or a ruin seen for the first time is still built in one
         # step (cached after), which on this software renderer at Medium (the old High) can take 150 ms
@@ -362,6 +364,7 @@ async def main():
           S.company=[{town:'town',id:w.id,name:w.name,role:w.role,seed:w.seed,climate:'temperate',call:'way',since:S.time,until:S.time+4000,wish:'shrine',said:{},told:[],lands:[],last:S.time}];
           S.player.x=at[0];S.player.y=at[1]+2;g.refresh();g.P.yaw=Math.PI;g.input.fy=1;let d=0;for(let i=0;i<12;i++){await wait(250);d=Math.max(d,Math.hypot(g.MATE.x-g.P.x,g.MATE.z-g.P.z))}g.input.fy=0;return g.MATE.a?d:-1}""", spot)
         assert 0 < far < 15, 'company did not walk along: %r' % far
+        await pg.evaluate("()=>{const g=window.__g,S=g.S;S.combat=null;S.moment=null;S.creatures.length=0;g.refresh();}")
         await press('Survey'); await press('Talk to'); assert await pg.locator('#modal-body button', has_text='Part').count() == 1, 'company has no window'
         await pg.locator('#modal-body button', has_text='Part').click(); await pg.wait_for_timeout(300)
         assert await pg.evaluate("()=>!window.__g.S.company.length"), 'company did not go home when asked'
@@ -414,6 +417,12 @@ async def main():
             assert w_ not in hud, 'Super Feline Mode: %r still on the screen: %r' % (w_, hud[:400])
         await pg.keyboard.down('w'); await pg.wait_for_timeout(1200); await pg.keyboard.up('w')
         await shot('16-feline-walk')
+        # every room of the town with its cats: nothing may stand at no height at all (a cat once lay in the gap between two boards)
+        lost = await pg.evaluate('''async () => { const g = window.__g, S = g.S, at = S.area, bad = [], had = !!S.godMode; Rules.setGodMode(S, true);
+          for (const h of Rules.places(S).filter((p) => p.group === 'Houses').slice(0, 6)) { Rules.jumpTo(S, h.id); g.refresh(); g.buildStatic(); await new Promise((r) => setTimeout(r, 200));
+            g.scene.traverse((o) => { const a = o.isMesh && o.geometry.attributes.position; if (a && a.array.some((v) => !Number.isFinite(v))) bad.push(h.id); }); }
+          Rules.jumpTo(S, 'region:' + at); Rules.setGodMode(S, had); g.refresh(); g.buildStatic(); return bad; }''')
+        assert not lost, 'Super Feline Mode: models with no place in %r' % lost
         pov = await pg.evaluate("()=>{const c=document.getElementById('catpov');return !!c&&getComputedStyle(c).display!=='none'&&!!c.querySelector('.paw')}")
         assert pov, 'no cat\'s-eye view (the paw) in the mode: %r' % pov
         await pg.click('#btn-menu'); await pg.wait_for_timeout(200)
@@ -431,13 +440,13 @@ async def main():
         assert await pg.evaluate("()=>{const c=document.getElementById('catpov');return !c||getComputedStyle(c).display==='none'}"), 'the cat\'s-eye view stayed after the mode was turned off'
         steps.append('super feline mode on and off')
         # commission 14: the shapes of any people stand under the surface of any other, in every palette, and nothing comes out as no number
-        bad = await pg.evaluate("""()=>{const g=window.__g,F=['burghers','afronauts','daykeepers'],bad=[];let k=0;
+        bad = await pg.evaluate("""()=>{const g=window.__g,F=['burghers','afronauts','daykeepers','domes','curves','finders'],bad=[];let k=0;
           for(const a of F)for(const b of F)for(const pal of ['earth','chalk','sunset','neon'])for(const h of ['','-elder']){
             if(k++%2&&a===b)continue;const n='folk-'+a+(a===b?'':'*'+b)+'-temperate-'+pal+h+'~1';
             try{let v=0,nan=0;g.gallery.make(n).traverse(o=>{const p=o.geometry&&o.geometry.attributes.position;if(!p)return;v+=p.count;for(let i=0;i<p.array.length;i++)if(p.array[i]!==p.array[i])nan++});
               if(v<300||nan)bad.push(n+' '+v+' points, '+nan+' not a number')}catch(e){bad.push(n+' '+e.message)}}
           return bad}""")
-        assert not bad, 'peoples mixed: %r' % bad[:5]
+        assert not bad, 'peoples mixed: %d, of each pair one: %r' % (len(bad), list({x.split('-')[1]: x for x in bad}.values()))
         steps.append('every people under every surface')
         await b.close()
         print('smoke steps:', ', '.join(steps))

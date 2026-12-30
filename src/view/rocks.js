@@ -6,18 +6,20 @@
    - THE SCATTER is what grows and lies within a few dozen metres of the traveller besides grass (grass.js): stones,
      shrubs, flowers, ferns, stumps and fallen logs, toadstools, cactus, driftwood. Which of them, and how many, is the
      land's own (LANDS). Placed from where each patch is in the world, so nothing moves as you walk; only a picture. */
+import { countryOf, rowOf } from './land/country.js';
 import * as THREE from 'three';
 import { R, mulberry } from './ctx.js';
 import { P, gem, kit, kitMat, raw } from './kit.js';
 import { patch } from './cel.js';
 import { linesOn } from './edges.js';
 import { surface } from './paint.js';
-import { Q } from './quality.js';
+import { Q, lookOn } from './quality.js';
 import { grid, sculpt, tube } from './shape.js';
 import { dk, tools } from './furniture.js';
 import { crag, dice } from './masonry.js';
 import { PARTS } from './levelparts.js';
 import { asThing, stuffMat } from './things.js';
+import { SEEN, inView } from './plants.js';
 
 const PI = Math.PI;
 /* ---------- rocks ---------- */
@@ -470,12 +472,21 @@ const LANDS = {
   ashen: { open: { stones: 0.12, charred: 0.08, dry: 0.04 }, wood: { charred: 0.14, stones: 0.1 } },
   cold: { open: { stones: 0.08, drift: 0.13 }, wood: { drift: 0.1, stump: 0.06, log: 0.05, stones: 0.05 } },
 };
-const LEAF = { temperate: 0x5f9440, wet: 0x4f8a4c, steppe: 0x98984a, hot: 0x9a9448, ashen: 0x6a6a4a, cold: 0x5a7a5e };
+const LEAF = {
+  temperate: 0x5f9440,
+  wet: 0x4f8a4c,
+  steppe: 0x98984a,
+  hot: 0x9a9448,
+  ashen: 0x6a6a4a,
+  cold: 0x5a7a5e,
+  salt: 0x9a9a7c,
+  moor: 0x6b7a40,
+};
 const REACH_AT = { Low: [34, 0.75], Medium: [46, 1], High: [70, 1] }; // metres round the traveller, and the share of it all
 const OPTS = (c) => ({
-  leaf: LEAF[c],
-  grass: LEAF[c],
-  stone: { hot: 0xb89a74, cold: 0x98a4b0, ashen: 0x5c5860, steppe: 0xa89a80 }[c] || 0x98948a,
+  leaf: rowOf(LEAF, c),
+  grass: rowOf(LEAF, c),
+  stone: { hot: 0xb89a74, cold: 0x98a4b0, ashen: 0x5c5860, steppe: 0xa89a80, salt: 0xc8bca4, taiga: 0x98a4b0 }[c] || 0x98948a,
   c: 0x98948a,
 });
 const scatterModel = (name, c) =>
@@ -486,16 +497,37 @@ const scatterModel = (name, c) =>
     SCATTER[name](T, dice(name.length * 7 + 1), OPTS(c));
     return asThing(k.build());
   });
+// (commission 15) stones and flowers have their own way now (land/stones.js, land/turf.js), and bushes mostly stand with the trees
+const FEWER = { flowers: 0, stones: 0, shrub: 0.35, berries: 0.7 };
+const EXTRA = {}; // what land/small.js adds
+const landsNow = () => {
+  if (!lookOn('land') || Q.lite) return LANDS;
+  const out = {};
+  for (const c of ['salt', 'moor', 'taiga']) if (EXTRA[c]) out[c] = { open: { ...EXTRA[c].open }, wood: { ...EXTRA[c].wood } };
+  for (const c in LANDS) {
+    out[c] = {};
+    for (const w of ['open', 'wood']) {
+      out[c][w] = {};
+      for (const n in LANDS[c][w]) if (FEWER[n] !== 0) out[c][w][n] = LANDS[c][w][n] * (FEWER[n] || 1);
+      const more = (EXTRA[c] && EXTRA[c][w]) || {};
+      for (const n in more)
+        if (more[n]) out[c][w][n] = more[n];
+        else delete out[c][w][n];
+    }
+  }
+  return out;
+};
 /* The scatter of one land: adds its meshes to `group` and returns { update(x, z, force) }, or null. ok(x, z): whether
    anything may lie there. */
 function makeScatter(group, T, seed, ok) {
   const rs = REACH_AT[Q.label];
   if (!rs) return null;
-  const [rad, share] = rs,
+  const LANDS = landsNow(),
+    [rad, share] = rs,
     CELL = 6,
-    lands = T.land.biomes.map((b) => climate(b)),
+    lands = T.land.biomes.map((b) => (LANDS[countryOf(b)] ? countryOf(b) : climate(b))),
     sets = {},
-    most = 150;
+    cells = (Math.PI * rad * rad) / (CELL * CELL); // room for as many as could ever lie in sight
   for (const c of new Set(lands))
     for (const where of ['open', 'wood'])
       for (const name in LANDS[c][where]) {
@@ -504,6 +536,8 @@ function makeScatter(group, T, seed, ok) {
         LANDS[c].keys[name] = key;
         if (sets[key]) continue;
         const g = scatterModel(name, c),
+          often = Math.max(...Object.values(LANDS).map((l) => Math.max(l.open[name] || 0, l.wood[name] || 0))),
+          most = Math.ceil(24 + cells * often * share * 1.7 * 1.3),
           m = new THREE.InstancedMesh(g, stuffMat(), most);
         m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3);
         m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -512,19 +546,54 @@ function makeScatter(group, T, seed, ok) {
         m.userData.near = true; // casts a shadow (scene.js)
         m.userData.grass = true;
         group.add(m);
-        sets[key] = m;
+        sets[key] = { m, n: 0, M: new Float32Array(most * 16), C: new Float32Array(most * 3) }; // (M, C: all that lie about, seen or not)
       }
   const mat = new THREE.Matrix4(),
     q = new THREE.Quaternion(),
     e = new THREE.Euler(),
     v = new THREE.Vector3(),
     sc = new THREE.Vector3();
-  let at = null;
+  let at = null,
+    eye = -1;
+  /* What is in view goes first and is all the eye draws; then what lies so near that its shade may fall into view (shadows.js). A
+     phone sees a tenth of what lies round it. */
+  const sort = () => {
+    eye = SEEN.n;
+    for (const k in sets) {
+      const { m, n, M, C } = sets[k],
+        most = Q.cascades ? 45 : Infinity,
+        A = m.instanceMatrix.array,
+        B = m.instanceColor.array;
+      let j = 0,
+        seen = 0;
+      for (const wanted of [true, false]) {
+        for (let i = 0; i < n; i++) {
+          const dx = M[i * 16 + 12] - at.x,
+            dz = M[i * 16 + 14] - at.z;
+          if (inView(dx, dz) !== wanted || (!wanted && Math.hypot(dx, dz) > most)) continue;
+          for (let q = 0; q < 16; q++) A[j * 16 + q] = M[i * 16 + q];
+          for (let q = 0; q < 3; q++) B[j * 3 + q] = C[i * 3 + q];
+          j++;
+        }
+        if (wanted) seen = j;
+      }
+      m.count = seen;
+      m.userData.shade = [j, j, j];
+      m.layers.mask = j ? 1 : 0;
+      for (const [b, w] of [
+        [m.instanceMatrix, 16],
+        [m.instanceColor, 3],
+      ]) {
+        b.clearUpdateRanges();
+        if (j) b.addUpdateRange(0, j * w), (b.needsUpdate = true);
+      }
+    }
+  };
   return {
     update(px, pz, force) {
-      if (!force && at && Math.abs(at.x - px) + Math.abs(at.z - pz) < 5) return;
+      if (!force && at && Math.abs(at.x - px) + Math.abs(at.z - pz) < 5) return eye === SEEN.n ? undefined : sort();
       at = { x: px, z: pz };
-      for (const k in sets) sets[k].count = 0;
+      for (const k in sets) sets[k].n = 0;
       for (let j = Math.floor((pz - rad) / CELL); j <= Math.floor((pz + rad) / CELL); j++)
         for (let i = Math.floor((px - rad) / CELL); i <= Math.floor((px + rad) / CELL); i++) {
           const r = mulberry(
@@ -548,7 +617,7 @@ function makeScatter(group, T, seed, ok) {
             }
           if (!name || !ok(x, z)) continue;
           const m = sets[LANDS[c].keys[name]];
-          if (m.count >= most) continue;
+          if (m.n * 3 >= m.C.length) continue;
           // the farthest shrink into the ground rather than stop
           const s = (0.8 + r() * 0.55) * Math.min(1, (rad - d) / (rad * 0.18));
           const y = T.height(x, z);
@@ -558,16 +627,13 @@ function makeScatter(group, T, seed, ok) {
           sc.setScalar(Math.max(0.01, s));
           v.set(x, y - 0.05, z);
           mat.compose(v, q, sc);
-          mat.toArray(m.instanceMatrix.array, m.count * 16);
+          mat.toArray(m.M, m.n * 16);
           const t = 0.88 + r() * 0.24;
-          m.instanceColor.array.set([t, t, t * 0.97], m.count * 3);
-          m.count++;
+          m.C.set([t, t, t * 0.97], m.n * 3);
+          m.n++;
         }
-      for (const k in sets)
-        (sets[k].instanceMatrix.needsUpdate = true),
-          (sets[k].instanceColor.needsUpdate = true),
-          (sets[k].visible = sets[k].count > 0);
+      sort();
     },
   };
 }
-export { climate, lump as leafLump, makeScatter, rockMat, rockModel, scatterModel, spireModel, SCATTER };
+export { EXTRA, climate, lump as leafLump, makeScatter, rockMat, rockModel, scatterModel, spireModel, SCATTER };

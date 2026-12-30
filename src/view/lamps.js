@@ -70,8 +70,13 @@ function lampsNow(groups, night, lamp, dt, t, still, sight) {
   for (; n < MOST; n++) U[n].w = 0;
   U[MOST].w = 0;
   lamp.shadow.intensity = held ? 1 : 0; // (the traveller's own light throws none)
-  if (!held) return false;
+  // the light of one who sees in the dark: the same near a lamp and far from any, or the ground would change colour in a
+  // moment as the last lamp is left behind
   if (sight) U[MOST].set(P.x, P.y + 0.3, P.z, 33 * k);
+  if (!held) {
+    lamp.intensity = 0;
+    return false;
+  }
   lamp.position.set(held.x, held.y - 0.1, held.z);
   lamp.distance = held.r * 1.35;
   lamp.intensity = 0.6 * up * k * waver(0);

@@ -25,7 +25,7 @@ import { findSite, mark } from './quest.js';
 import { isCursed, itemName, makeItem } from './items.js';
 import { gainXp } from './progress.js';
 import { SOURCES, stat } from './stats.js';
-import { ACTIONS, NOTES, RUMOURS, SERVICES, TALK, TOWN_MAKERS } from './hooks.js';
+import { ACTIONS, NOTES, RUMOURS, SERVICES, TALK, TOWN_MAKERS, TOWN_PLANS } from './hooks.js';
 
 const L = () => C.townLife;
 const SERVICE_IDS = () => L().services.map((x) => x.id);
@@ -89,7 +89,7 @@ function lifeTown(s, rec) {
     c = 18,
     big = size.id === 'town' || size.id === 'city',
     plaza = { hamlet: 3, village: 4, town: 5, city: 6 }[size.id],
-    walled = rw() < size.walled,
+    walled = rw() < size.walled || s.town.how === 'conquest', // (whoever took a town has put a wall round it)
     ring = (x, y) => big && Math.max(Math.abs(x - c), Math.abs(y - c)) === 12,
     street = (x, y) => Math.abs(x - c) <= 1 || Math.abs(y - c) <= 1 || ring(x, y),
     used = new Array(W * H).fill(0);
@@ -103,7 +103,7 @@ function lifeTown(s, rec) {
       ])
         terrain[idx(x, y)] = WALL;
   // building lots along the four main streets, on both sides, stepping out from the square
-  const lots = [];
+  let lots = [];
   for (const [ax, ay] of [
     [0, -1],
     [0, 1],
@@ -139,6 +139,8 @@ function lifeTown(s, rec) {
         } else pos += 1;
       }
     }
+  // a town of a new world may be laid out in another way, by the people who build it (townplan.js)
+  for (const f of TOWN_PLANS) lots = f(s, rec, plaza) || lots;
   lots.sort((a, b) => a.dist - b.dist || (a.arm === 'N' ? -1 : 0));
   const names = byId(C.races, s.town.race).names.slice(),
     taken = new Set([s.town.elder, s.town.merchant]),
@@ -181,7 +183,7 @@ function lifeTown(s, rec) {
   }
   // houses in the rest, sparse in a hamlet, packed in a city
   const fill = { hamlet: 0.35, village: 0.55, town: 0.8, city: 1 }[size.id];
-  for (; li < order.length; li++) if (r() < fill) build(order[li], null);
+  for (; li < order.length; li++) if (order[li].sure || r() < fill) build(order[li], null);
   sites[idx(c, c)] = { kind: 'well', seen: true };
   // townsfolk standing about in the streets
   for (let n = 0, tries = 0; n < size.folk && tries < 300; tries++) {

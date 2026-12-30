@@ -44,7 +44,7 @@ const contact = pass(
   `${DEPTH} uniform vec2 px; varying vec2 vUv;
 void main() {
   float d = far1(vUv);
-  if (d > 140.0) { gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0); return; }
+  if (d > 140.0) { gl_FragColor = vec4(1.0, d, 0.0, 1.0); return; }
   vec3 p = seen(vUv, d);
   // which way the surface faces, from the nearer neighbour on each side (so edges do not smear)
   float l = far1(vUv - vec2(px.x, 0.0)), r = far1(vUv + vec2(px.x, 0.0)), b = far1(vUv - vec2(0.0, px.y)), t = far1(vUv + vec2(0.0, px.y));
@@ -52,7 +52,7 @@ void main() {
   vec3 dy = abs(b - d) < abs(t - d) ? p - seen(vUv - vec2(0.0, px.y), b) : seen(vUv + vec2(0.0, px.y), t) - p;
   vec3 n = normalize(cross(dx, dy));
   float a = grainy(gl_FragCoord.xy) * 6.2832, sum = 0.0;
-  const int N = 12;
+  const int N = 9;
   for (int i = 0; i < N; i++) {
     float k = (float(i) + 0.5) / float(N), m = 0.08 + 1.7 * k * k, an = a + float(i) * 2.39996;
     vec2 o = vec2(cos(an), sin(an)) * min(m / (d * lens.w), 0.16) * 0.5;
@@ -63,21 +63,24 @@ void main() {
     sum += max(0.0, dot(v, n) / sqrt(vv + 1e-5) - 0.1 - 0.0025 * d) * smoothstep(1.0, 0.3, vv / (reach * reach));
   }
   float ao = clamp(1.0 - 2.1 * sum / float(N), 0.0, 1.0);
-  gl_FragColor = vec4(mix(ao, 1.0, smoothstep(60.0, 140.0, d)), 0.0, 0.0, 1.0);
+  gl_FragColor = vec4(mix(ao, 1.0, smoothstep(60.0, 140.0, d)), d, 0.0, 1.0);
 }`,
 );
-// evens out the grain, never across an edge
+/* evens out the grain, never across an edge. The pass before left each point's depth beside its value, so both come in one
+   reading; and four readings between the points, set like a pinwheel round the middle, take in seventeen of them. (It read each of
+   sixteen points and its depth in the great picture, 33 readings: the dearest thing in the air. Commission 15.) */
 const even = pass(
   { src: { value: null }, px: { value: new THREE.Vector2() } },
-  `${DEPTH} uniform sampler2D src; uniform vec2 px; varying vec2 vUv;
+  `uniform sampler2D src; uniform vec2 px; varying vec2 vUv;
 void main() {
-  float d = far1(vUv), w = 0.0; vec4 s = vec4(0.0);
-  for (int j = -2; j <= 1; j++) for (int i = -2; i <= 1; i++) {
-    vec2 q = vUv + (vec2(float(i), float(j)) + 0.5) * px;
-    float k = 1.0 / (1.0 + 40.0 * abs(far1(q) - d) / d);
-    s += texture2D(src, q) * k; w += k;
+  vec2 c = texture2D(src, vUv).rg; float s = c.r * 0.25, w = 0.25;
+  for (int i = 0; i < 4; i++) {
+    vec2 o = i == 0 ? vec2(-1.5, -0.5) : i == 1 ? vec2(0.5, -1.5) : i == 2 ? vec2(1.5, 0.5) : vec2(-0.5, 1.5);
+    vec2 q = texture2D(src, vUv + o * px).rg;
+    float k = 1.0 / (1.0 + 40.0 * abs(q.g - c.g) / c.g);
+    s += q.r * k; w += k;
   }
-  gl_FragColor = s / w;
+  gl_FragColor = vec4(s / w, 0.0, 0.0, 1.0);
 }`,
 );
 const shafts = pass(
@@ -95,7 +98,7 @@ void main() {
     float inside = step(max(abs(q.x - 0.5), abs(q.y - 0.5)), 0.49);
     lit += mix(1.0, texture(box, vec3(q.xy, q.z - 0.0004)), inside) * (2.0 * k);
   }
-  gl_FragColor = vec4(lit / float(N) * smoothstep(0.0, 60.0, d), 0.0, 0.0, 1.0);
+  gl_FragColor = vec4(lit / float(N) * smoothstep(0.0, 60.0, d), d, 0.0, 1.0);
 }`,
 );
 /* the eye: the mean brightness of the picture, followed slowly in a picture of one point */
@@ -147,14 +150,15 @@ function targets(w, h) {
   if (T && T.w === w && T.h === h) return T;
   freeAir();
   const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, format: THREE.RedFormat },
-    make = (d) => new THREE.WebGLRenderTarget(Math.max(1, w >> d), Math.max(1, h >> d), opt);
+    both = Object.assign({}, opt, { format: THREE.RGFormat, type: THREE.HalfFloatType }), // (a value, and how far off)
+    make = (d, o) => new THREE.WebGLRenderTarget(Math.max(1, w >> d), Math.max(1, h >> d), o);
   T = {
     w,
     h,
-    a: make(1),
-    b: make(1),
-    s: make(2),
-    t: make(2),
+    a: make(1, both),
+    b: make(1, opt),
+    s: make(2, both),
+    t: make(2, opt),
     eye: new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }),
     fresh: true,
   };

@@ -47,6 +47,7 @@ function settings(set) {
     known = (id) => byId(F.cultures, id);
   out.folk = typeof set.folk === 'string' && set.folk && set.folk.split(/[+*]/).every(known) ? set.folk : '';
   out.palette = byId(F.palettes, set.palette) ? set.palette : '';
+  if (out.folk && ['conquest', 'trade', 'ruins'].includes(set.how)) out.how = set.how; // (how the two peoples of 'a*b' met: meeting.js)
   out.land = typeof set.land === 'string' && F.lands[set.land] ? set.land : '';
   out.odd = num(set.odd, -1, 1, d.odd);
   return out;

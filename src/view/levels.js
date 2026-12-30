@@ -26,6 +26,7 @@ import { setPools } from './pools.js';
 import { seaSheet } from './water.js';
 import { treeMat, treeModel } from './plants.js';
 import { Q } from './quality.js';
+import { moreOf, oddTouches } from './land/oddplaces.js';
 
 const H = 5, // how high a level's roof is
   BLOCK = 8; // tiles to a block
@@ -472,7 +473,7 @@ function facing(map, i) {
 /* ---------- a whole level ---------- */
 function levelGroup(S, rec, map, look, ts) {
   const g = new THREE.Group(),
-    D = dressOf(S, rec, look),
+    D = moreOf(dressOf(S, rec, look), rec.theme || rec.place),
     W = R.W,
     T = map.terrain,
     size = W * ts,
@@ -660,8 +661,8 @@ function levelGroup(S, rec, map, look, ts) {
   for (let y = 0; y < R.H; y++)
     for (let x = 0; x < W; x++) {
       if (!open(x, y)) {
-        // under a wall by the drop, and under rock, the floor runs on
-        if (!(voidy && isWall(x, y))) continue;
+        // under a wall by the drop, and round the foot of a pillar, the floor runs on
+        if (!isWall(x, y) || !(voidy || (!D.rock && SIDES.every(([dx, dy]) => open(x + dx, y + dy))))) continue;
       }
       const b = block(x, y),
         i = y * W + x;
@@ -820,7 +821,7 @@ function levelGroup(S, rec, map, look, ts) {
       else if (n.length === 0 && !drop) middles.push([x, y, n]);
     }
   const total = against.length + corners.length + middles.length,
-    many = (Q.lite ? 0.5 : 1) * (voidy ? 0.45 : 0.5);
+    many = (Q.lite ? 0.5 : 1) * (voidy ? 0.45 : 0.5) * (D.fuller || 1);
   const sum = D.props.reduce((a, e) => a + e[1], 0);
   for (const [name, w, where] of D.props) {
     if (!PARTS[name]) continue;
@@ -876,7 +877,7 @@ function levelGroup(S, rec, map, look, ts) {
     const spots = [];
     for (const [x, y, n] of [...middles, ...against]) if (hash(x, y, 21) < 0.07 && !taken.has(y * W + x)) spots.push([x, y, n]);
     const sort = treeModel(D.trees, (Q.outline || 0) >= 3 ? 2 : 1),
-      t = new THREE.InstancedMesh(sort, treeMat(D.trees, (Q.outline || 0) >= 3 ? 2 : 1), Math.max(1, spots.length)),
+      t = new THREE.InstancedMesh(sort, treeMat(D.trees, (Q.outline || 0) >= 3 ? 2 : 1, true), Math.max(1, spots.length)),
       e = new THREE.Object3D();
     t.count = spots.length;
     spots.forEach(([x, y], i) => {
@@ -999,6 +1000,7 @@ function levelGroup(S, rec, map, look, ts) {
     }
   }
   if (D.sunk && !Q.lite) g.add(bubbles(size, r, open, at));
+  oddTouches(g, { place: rec.theme || rec.place, voidy, sunk: D.sunk, r, ts, at, open, air, busy, floorC, stone, W, H: R.H });
 
   // ---- merged, block by block
   const wallMat = levelMat({ map: surface(D.wall, 1) }),

@@ -10,6 +10,7 @@ import { bead, hoop, pane, plate, round, slab, starPts } from './cut.js';
 import { stick } from './stick.js';
 import { crown, perch } from './cats.js';
 import { mix } from './colour.js';
+import { oddHas } from './oddlook.js';
 
 /* ---------- bones ---------- */
 // four struts: up beside the corners, past the ceiling of the room inside, and then in under the disc
@@ -123,7 +124,7 @@ const bones = {
     return top;
   },
   great(B) {
-    if (B.st.folk.odd && B.st.folk.land === 'temperate') return grown(B);
+    if (oddHas(B.st.folk, 'grown')) return grown(B);
     // the ship itself: they never moved out of it. It stands on its legs over the hall, as high as a church
     const { w, d } = B,
       y = B.H0 + 3.2,

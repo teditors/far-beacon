@@ -10,7 +10,7 @@
      id        ours; the game never says it. `ours`: what it is, in a word, for Tinker and the new world screen
      home, stretch, no   lands (ids below) it belongs in, can manage in, and would never choose
      odd       the impossible town: for lands it would never choose (or, for a people with none, where a town of theirs
-               is stranger still), what they did about it: { land: { seen, says: [...] } }. Every culture must have some;
+               is stranger still), what they did about it: { land: { parts, seen, says: [...] } }; parts: what it is made of, names from view/folk/oddparts.js, or [name, options]. Every culture must have some;
                about one world in fifty has one such town
      apart     true: the palettes that follow the land (earth) do not follow it with them
      names     what they call themselves, one of a and one of b
@@ -26,9 +26,12 @@
                the modules in view/folk/ and of the entries in `habits` below
    mixes: the pairs of cultures whose children (hybrid races) have a mixed culture; other pairs follow one parent
    palettes: each a rule, not a list: see view/folk/colour.js for what the fields do */
+import more from './morefolk.js';
+
 export default {
   folk: {
     perWorld: [2, 3], // cultures in one world: few, so that they are learnt
+    perWorldNow: [3, 5], // ...and in worlds made since commission 15, which have the peoples of morefolk.js too (`since: 2`)
     odd: 0.02, // the chance that a world has an impossible town
     lands: {
       hot: { name: 'the dry country' },
@@ -48,6 +51,7 @@ export default {
         no: ['cold', 'hot'],
         odd: {
           cold: {
+            parts: ['sinking', 'packed', 'icecracks'],
             seen: 'The whole neat town is sinking a little into the ice, and there are frozen geraniums in the window boxes.',
             says: [
               '"Sinking? The town is not sinking. The street is rising. A letter has been written about it."',
@@ -55,10 +59,19 @@ export default {
             ],
           },
           hot: {
+            parts: ['swept'],
             seen: 'Everybody is sweeping. The street is swept, and the waste beyond the gate is swept as far as the first dune.',
             says: [
               '"It is nearly done," says everyone you ask, and goes on sweeping.',
               '"The wind means well. It has no system."',
+            ],
+          },
+          ashen: {
+            parts: ['swept', 'windmachine'],
+            seen: 'The ash is swept up as it falls, and stands in heaps by the street with a number on each. A great fan has been bought, to blow the rest of it back.',
+            says: [
+              '"We have written to the mountain. It has not replied, but it has been quieter."',
+              '"That heap is from Tuesday. You will see that it is quite a different grey."',
             ],
           },
         },
@@ -109,10 +122,19 @@ export default {
         no: ['cold'],
         odd: {
           cold: {
+            parts: ['packed', 'gardens', 'skates'],
             seen: 'Gardens lie frozen fast in the canals, and gardeners pole between them on skates.',
             says: [
               '"The gardens floated once. They will again. Meanwhile one goes faster."',
               '"Today is {day}. The day has nothing to say about the cold, so neither do we."',
+            ],
+          },
+          ashen: {
+            parts: [['underglass', { of: 'sprout' }]],
+            seen: 'Nothing grows for a week in any direction. Round the square, each under a glass bell of its own, stand ten green shoots as long as a finger, with a flag beside each.',
+            says: [
+              '"Each has its day. On its day we sing to it. On the other days we only hum."',
+              '"The third one has a new leaf. There was a feast. There were speeches."',
             ],
           },
         },
@@ -160,10 +182,22 @@ export default {
         no: [], // the ship brings its own weather
         odd: {
           temperate: {
+            parts: ['grown', 'stagesky', 'windmachine'],
             seen: 'There is no ship. They have been here for ever, they say, in the mildest country there is, and look up at the clouds with narrowed eyes.',
             says: [
               '"Nobody landed here, traveller. We just grew. And that," pointing at the rain, "is a special effect."',
               '"Very convincing birds. I keep looking for the wires."',
+            ],
+          },
+          wet: {
+            parts: [
+              ['sinking', { by: 1.9 }],
+              ['stagesky', { hang: 'moon' }],
+            ],
+            seen: 'The whole gleaming town has sunk to its knees in the bog and leans every way at once. Over the square hangs a painted moon on a wire, with a face on it.',
+            says: [
+              '"Sinking? Baby, this is *docking*."',
+              '"The old moon kept going behind the clouds. This one knows how to stay on a stage."',
             ],
           },
         },
@@ -202,6 +236,7 @@ export default {
           '"Tall shoes. You get the news a little earlier up here."',
         ],
       },
+      ...more,
     ],
     // the day count of the daykeepers: a number of thirteen and a name of twenty, both moving on each day
     days: {

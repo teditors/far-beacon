@@ -1,7 +1,9 @@
 /* Turns the rules map into a continuous height field: the region the player is in at full detail, and a wide margin
    of the regions around it at half detail, so the land can be seen running on across every border. */
 import { HALF, R, TS, WORLD, clamp, lerp, mulberry, smooth } from './ctx.js';
-import { Q } from './quality.js';
+import { Q, lookOn } from './quality.js';
+import { landForm } from './land/form.js';
+import { streamsOf } from './land/streams.js';
 import { homesAt } from './homestead.js';
 
 const PAD = { town: 102, vault: 11, beacon: 9, spring: 6, hamlet: 10, camp: 8, siege: 8, stone: 7, den: 9, home: 14 }; // metres of level ground under each kind of site
@@ -101,6 +103,12 @@ function* makeTerrainG(s) {
     const px = s.world.cols * per,
       pz = s.world.rows * per,
       at = (ix, iz) => T[((R.wrap(ix, px) * 73856093) ^ (R.wrap(iz, pz) * 19349663) ^ (salt * 83492791)) & 4095];
+    let cx = NaN, // the cell asked for last, and its corners: the next point is mostly in it too
+      cz = NaN,
+      a = 0,
+      b = 0,
+      c = 0,
+      d = 0;
     return (x, z) => {
       const u = ((x + HALF) / WORLD + land.cx) * per,
         v = ((z + HALF) / WORLD + land.cy) * per,
@@ -108,9 +116,9 @@ function* makeTerrainG(s) {
         z0 = Math.floor(v),
         tx = smooth(u - x0),
         tz = smooth(v - z0);
-      return (
-        (at(x0, z0) * (1 - tx) + at(x0 + 1, z0) * tx) * (1 - tz) + (at(x0, z0 + 1) * (1 - tx) + at(x0 + 1, z0 + 1) * tx) * tz
-      );
+      if (x0 !== cx || z0 !== cz)
+        (cx = x0), (cz = z0), (a = at(x0, z0)), (b = at(x0 + 1, z0)), (c = at(x0, z0 + 1)), (d = at(x0 + 1, z0 + 1));
+      return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
     };
   };
   const nBig = noise(3, 1),
@@ -179,11 +187,16 @@ function* makeTerrainG(s) {
     return field(g, false);
   });
   yield;
+  const newLand = lookOn('land') && !Q.lite,
+    form = newLand ? yield* landForm({ land, EW, noise, field }) : null; // (commission 15)
   const raw = (x, z) => {
     const l = level(x, z);
-    return (
-      (l <= 1 ? l * 15 : 15 + (l - 1) * 34) + 14 * nBig(x, z) + 7 * nMid(x, z) * Math.max(0.15, 0.4 + l * 0.6) + 1.6 * nFine(x, z)
-    );
+    const h =
+      (l <= 1 ? l * 15 : 15 + (l - 1) * 34) +
+      14 * nBig(x, z) +
+      7 * nMid(x, z) * Math.max(0.15, 0.4 + l * 0.6) +
+      1.6 * nFine(x, z);
+    return form ? form(x, z, l, h) : h;
   };
   // Water (C5.14): each river, lake and sea tile gets a level, the ground's height at its middle, evened out with the
   // water tiles round it (many times over for deep water, so seas and lakes lie flat), then spread a little onto the
@@ -244,18 +257,33 @@ function* makeTerrainG(s) {
     },
     wmaskG = new Float32Array(EW * EW);
   for (let e = 0; e < EW * EW; e++) wmaskG[e] = wk[e] ? 1 : 0;
-  const water = wet
-    ? {
-        level: field(wl, true),
-        mask: soft(wmaskG),
-        deep: soft(deepT),
-        ice: soft(Float32Array.from(wk, (k) => (k === 2 ? 1 : 0))),
-      }
-    : null;
+  const byRoad = new Set();
+  if (newLand && wet) for (const q of land.sites) byRoad.add((q.y + MARGIN) * EW + q.x + MARGIN);
+  const streams =
+      newLand && wet ? streamsOf({ EW, MARGIN, wk, deepT, wl, field, barred: (e) => land.road[e] || byRoad.has(e) }) : null, // (commission 15)
+    water = wet
+      ? {
+          streams,
+          level: streams ? streams.level : field(wl, true),
+          mask: soft(wmaskG),
+          shore: field(wmaskG, false),
+          deep: soft(deepT),
+          ice: soft(Float32Array.from(wk, (k) => (k === 2 ? 1 : 0))),
+        }
+      : null;
   const carve = (x, z, h) => {
     const m = water.mask(x, z);
+    if (newLand) {
+      // the land comes down to the water: in some places it shelves, in others it ends in a cut bank
+      const f = water.shore(x, z);
+      if (f > 0.01 && f < 0.6) {
+        const top = water.level(x, z) + 0.55,
+          shelf = 0.25 + 0.75 * smooth(clamp((nMid(z + 70, x) - 0.35) / 0.25, 0, 1));
+        if (h > top) h -= (h - top) * smooth(clamp(f / 0.22, 0, 1)) * shelf;
+      }
+    }
     if (m <= 0) return h;
-    const depth = 1.1 + 2.6 * water.deep(x, z);
+    const depth = 1.1 + 2.6 * water.deep(x, z) + (streams ? streams.pool(x, z) : 0);
     return Math.min(h, water.level(x, z) + 0.5 - (depth + 0.5) * m);
   };
   yield;

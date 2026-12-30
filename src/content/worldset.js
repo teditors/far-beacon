@@ -19,6 +19,7 @@ export default {
       maxDoors: 3, // the most doors a world can have, when it has any
       trouble: '', // the great trouble's kind; '' rolls it
       folk: '', // the peoples (content/folk.js): ids joined by +, or a*b for the bones of a under the skin of b; '' rolls them
+      how: '', // for a*b, how the two met: '' a marriage, or conquest, trade, ruins (content/mixing.js)
       palette: '', // their colours, by id
       land: '', // one climate for the whole world
       odd: -1, // the chance of an impossible town; -1 for the usual

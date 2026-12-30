@@ -18,12 +18,16 @@ import { face, turn } from '../houseparts.js';
 import { Q } from '../quality.js';
 import { coloursOf, stuffOf } from './colour.js';
 import { fixes } from './fixes.js';
-import { oddOf } from './odd.js';
+import { oddHas } from './oddlook.js';
+import { buildMet } from './meeting.js';
 import * as burghers from './burghers.js';
 import * as afronauts from './afronauts.js';
 import * as daykeepers from './daykeepers.js';
+import * as curves from './curves.js';
+import * as domes from './domes.js';
+import * as finders from './finders.js';
 
-const FOLK = { burghers, afronauts, daykeepers };
+const FOLK = { burghers, afronauts, daykeepers, domes, curves, finders };
 const H0 = 3.3; // the height of the ground storey: over the rooms' ceilings (rooms.js)
 // what every skin must answer, and the bones may ask for
 const SKIN = [
@@ -165,15 +169,20 @@ function shell(B, m, wall) {
 
 /* One building of a town whose people have a culture. Leaves b.doorAt, as buildings.js does. */
 function folkBuilding(K, st, r, b) {
-  const B = start(K, st, r, b),
-    bones = FOLK[st.folk.parts.bones].bones,
-    odd = oddOf(st.folk),
+  // (in a town of two peoples: whose it is, and what the others have done to it)
+  if (st.folk.how && st.folk.how !== 'marriage') return buildMet(K, st, r, b, (s, more) => made(K, s, r, b, more), start).top;
+  return made(K, st, r, b).top;
+}
+function made(K, st, r, b, more) {
+  const B = start(K, st, r, b);
+  if (more) more(B);
+  const bones = FOLK[st.folk.parts.bones].bones,
     build = () => (b.kind === 'elder' ? bones.great(B) : bones.house(B));
   let top;
-  if (odd && odd.lean && b.kind !== 'elder') {
+  if (oddHas(st.folk, 'sinking') && b.kind !== 'elder') {
     // sinking: everything over the ground storey leans, each house its own way
     const a = r() * Math.PI * 2,
-      k = 0.045 + r() * 0.04,
+      k = (0.045 + r() * 0.04) * (oddHas(st.folk, 'sinking').by || 1),
       dx = Math.sin(a) * k,
       dz = Math.cos(a) * k;
     top = warped((p) => {
@@ -185,9 +194,9 @@ function folkBuilding(K, st, r, b) {
   } else top = build();
   const [x, z] = B.at(B.doorX, B.d / 2);
   b.doorAt = { x, z, ry: B.front };
-  if (!(odd && odd.plain)) fixes(B, top);
+  fixes(B, top);
   if (b.kind || (b.sign && b.sign !== 'house')) B.skin.sign(B, b.kind === 'elder' ? 'hall' : b.kind || b.sign);
-  return top;
+  return { B, top };
 }
 
 // A street lamp of theirs at (x, z) of the town.

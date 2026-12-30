@@ -44,6 +44,8 @@ import { updateFx } from './fx.js';
 import { flickerPools } from './pools.js';
 import { updateLevels } from './levels.js';
 import { setWaterSky } from './water.js';
+import { landWeather } from './land/weather.js';
+import { setSoilSky } from './land/soil.js';
 import { warmSurfaces } from './paint.js';
 import { draw as drawFrame, setQuiet } from './post.js';
 import { updateLook } from './mood.js';
@@ -264,6 +266,7 @@ function tick(dt, now) {
       standable = R.passable(V.S, tx0, tz0) || R.doorAt(V.S, tx0, tz0),
       far = Math.abs(tx0 - V.S.player.x) > 1 || Math.abs(tz0 - V.S.player.y) > 1;
     if (!standable || far) {
+      if (!standable) R.outOfWalls(V.S); // (the rules have you in a wall too: god mode was put off in one)
       console.warn('unwedged: view at tile', tx0, tz0, 'rules at', V.S.player.x, V.S.player.y, 'in', V.S.area);
       P.x = tileX(V.S.player.x);
       P.z = tileX(V.S.player.y);
@@ -297,7 +300,7 @@ function tick(dt, now) {
       const t = townTile(x, z);
       return !!(t && tm && tm.terrain[t.y * R.W + t.x] === R.WALL);
     };
-  if (tm && wall(nx, nz)) {
+  if (tm && !V.S.godMode && wall(nx, nz)) {
     if (!wall(nx, P.z)) nz = P.z;
     else if (!wall(P.x, nz)) nx = P.x;
     else return;
@@ -312,7 +315,7 @@ function tick(dt, now) {
   enterAt = townTile(nx, nz);
   const tx = tileOf(nx),
     tz = tileOf(nz);
-  if (tx !== V.S.player.x || tz !== V.S.player.y) {
+  if (tx !== V.S.player.x || tz !== V.S.player.y || R.strayed(V.S)) {
     if (now < V.blockedUntil) return;
     const before = V.S.log.length,
       wasArea = V.S.area,
@@ -341,7 +344,7 @@ function tick(dt, now) {
       shiftActors(-Math.floor(tx / R.W) * 2 * G.half, -Math.floor(tz / R.H) * 2 * G.half); // the creatures walk on
     }
     sync();
-    buildDynamic();
+    buildDynamic(true);
     render();
     save();
     if (V.S.over) {
@@ -456,6 +459,7 @@ function frame() {
   const storm = V.S.weather.storm;
   WIND.time.value = still ? 0 : performance.now() / 1000;
   WIND.strength.value = lerp(WIND.strength.value, storm ? 2.6 : 1, 0.02);
+  landWeather(frameDt); // the land wets and dries (commission 15)
   if (lk) skyC.copy(lk.c.fog);
   else if (storm) skyC.lerp(stormC, 0.6).multiplyScalar(0.5 + 0.5 * day);
   scene.background.copy(skyC);
@@ -527,6 +531,7 @@ function frame() {
   updateSky(skyC, sunDir, day, storm ? R.stormOfNow(V.S) : foggy ? { name: 'fog' } : null, frameDt);
   if (Q.air) airNow(h, day, dusk, storm, foggy, lk);
   setWaterSky(mixC.copy(scene.fog.color).lerp(skyBand(), 0.6)); // the sky a little above the horizon
+  setSoilSky(mixC);
   finishFrame();
 }
 function finishFrame() {
@@ -538,21 +543,14 @@ function finishFrame() {
   if (!V.bench) guard('sound', () => updateSound(frameDt));
   updateFx(frameDt, nightNow, still);
   if (!still) flickerPools(performance.now() / 1000), updateLevels(performance.now() / 1000);
-  // over water you stand in it, and on deep water (a boat, swimming) you are at its surface
-  const land = V.base && V.terrain === V.base ? V.base : {},
-    wat = Math.max(
-      land.waterAt ? land.waterAt(P.x, P.z) - 0.5 : -Infinity,
-      land.deck ? land.deck(P.x, P.z) : -Infinity, // a bridge is walked on
-    );
-  const target =
-    Math.max(V.terrain.height(P.x, P.z), wat) + EYE + (R.aloft(V.S) ? 28 : still ? 0 : Math.sin(P.walked * 1.7) * 0.05); // flying: high above the land
+  const target = eyeLevel(still);
   P.y = lerp(P.y, target, Math.abs(target - P.y) > 3 ? 0.06 : 0.35); // rise and fall slowly
   if (V.aim && (V.S.combat || V.S.moment)) {
     // a meeting (C12): the eye goes to the creature, into the room the panels leave
     P.pitch = lerp(P.pitch, V.aim.pitch, still ? 1 : 1 - Math.exp(-frameDt * 7));
     if ((V.aim.left -= frameDt) <= 0) V.aim = null;
   }
-  camera.position.set(P.x, P.y, P.z);
+  camera.position.set(P.x + 0.031, P.y, P.z + 0.017); // (never straight above a corner of the ground: the faces that meet there would lose their paint)
   camera.rotation.set(P.pitch, P.yaw, 0);
   if (Q.air) {
     const at = P.x + P.z + P.yaw * 9 + P.pitch * 9;
@@ -592,12 +590,28 @@ function loop(now) {
   }
 }
 
+// how high the eye belongs, where one stands
+function eyeLevel(still) {
+  // over water you stand in it, and on deep water (a boat, swimming) you are at its surface
+  const land = V.base && V.terrain === V.base ? V.base : {},
+    wat = Math.max(
+      land.waterAt ? land.waterAt(P.x, P.z) - 0.5 : -Infinity,
+      land.deck ? land.deck(P.x, P.z) : -Infinity, // a bridge is walked on
+    );
+  return Math.max(V.terrain.height(P.x, P.z), wat) + EYE + (R.aloft(V.S) ? 28 : still ? 0 : Math.sin(P.walked * 1.7) * 0.05); // flying: high above the land
+}
+// The hour and the eye as they will be when they have come to rest: for the tools that compare pictures.
+function settle() {
+  shown.t = V.S.time;
+  P.y = eyeLevel(true);
+}
 export {
   sync,
   finishFrame,
   codex,
   codexTotal,
   save,
+  settle,
   load,
   placePlayer,
   enter,

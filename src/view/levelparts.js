@@ -1666,5 +1666,17 @@ const LAMPS = {
   shaft: { r: 7, color: 0xb8f0e8, on: 'air', high: 0, k: 1 },
 };
 // what lies flat, so that anyone can walk over it
-const FLATS = ['tuft', 'flowers', 'puddle', 'seagrass', 'starfish', 'crater', 'carpet', 'grating', 'medallion'];
-export { FLATS, LAMPS, PANELS, PARTS };
+const FLATS = [
+  'anemones',
+  'fern',
+  'tuft',
+  'flowers',
+  'puddle',
+  'seagrass',
+  'starfish',
+  'crater',
+  'carpet',
+  'grating',
+  'medallion',
+];
+export { FLATS, LAMPS, PANELS, PARTS, lathe };

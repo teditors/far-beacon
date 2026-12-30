@@ -1,0 +1,184 @@
+{
+ "save-v9-three-peoples-mixed.json": [
+  [
+   "town",
+   "forestborn",
+   "burghers",
+   "the Hauveners",
+   "chalk",
+   0
+  ],
+  [
+   "t_r2_0",
+   "hy-elf-gnome",
+   "burghers*afronauts",
+   "the Giebriders",
+   "chalk",
+   0
+  ],
+  [
+   "t_r2_1",
+   "highlander",
+   "afronauts",
+   "the Mirrorsiders",
+   "chalk",
+   0
+  ],
+  [
+   "t_r0_2",
+   "highlander",
+   "afronauts",
+   "the Mirrorsiders",
+   "chalk",
+   0
+  ],
+  [
+   "t_r0_1",
+   "dwarf",
+   "afronauts",
+   "the Mirrorsiders",
+   "chalk",
+   0
+  ],
+  [
+   "t_r1_2",
+   "forestborn",
+   "burghers",
+   "the Hauveners",
+   "chalk",
+   0
+  ]
+ ],
+ "save-v9-three-peoples-odd.json": [
+  [
+   "town",
+   "dwarf",
+   "daykeepers",
+   "the Tepamatin",
+   "sunset",
+   0
+  ],
+  [
+   "t_r2_1",
+   "orc",
+   "daykeepers",
+   "the Tepamatin",
+   "sunset",
+   1
+  ],
+  [
+   "t_r2_0",
+   "hy-highlander-riverfolk",
+   "afronauts",
+   "the Mirrorborn",
+   "chalk",
+   0
+  ],
+  [
+   "t_r1_3",
+   "highlander",
+   "afronauts",
+   "the Mirrorborn",
+   "chalk",
+   0
+  ],
+  [
+   "t_r2_2",
+   "highlander",
+   "afronauts",
+   "the Mirrorborn",
+   "chalk",
+   0
+  ],
+  [
+   "t_r0_1",
+   "hy-highlander-riverfolk",
+   "afronauts",
+   "the Mirrorborn",
+   "chalk",
+   0
+  ],
+  [
+   "t_r2_3",
+   "highlander",
+   "afronauts",
+   "the Mirrorborn",
+   "chalk",
+   0
+  ]
+ ],
+ "save-v9-three-peoples-plain.json": [
+  [
+   "town",
+   "plainsfolk",
+   "afronauts",
+   "the Orbitriders",
+   "chalk",
+   0
+  ],
+  [
+   "t_r1_3",
+   "plainsfolk",
+   "afronauts",
+   "the Orbitriders",
+   "chalk",
+   0
+  ],
+  [
+   "t_r0_2",
+   "plainsfolk",
+   "afronauts",
+   "the Orbitriders",
+   "chalk",
+   0
+  ],
+  [
+   "t_r3_0",
+   "dwarf",
+   "daykeepers",
+   "the Mecuhuani",
+   "earth",
+   0
+  ],
+  [
+   "t_r1_0",
+   "plainsfolk",
+   "afronauts",
+   "the Orbitriders",
+   "chalk",
+   0
+  ],
+  [
+   "t_r1_2",
+   "plainsfolk",
+   "afronauts",
+   "the Orbitriders",
+   "chalk",
+   0
+  ],
+  [
+   "t_r0_3",
+   "dwarf",
+   "daykeepers",
+   "the Mecuhuani",
+   "earth",
+   0
+  ],
+  [
+   "t_r2_3",
+   "plainsfolk",
+   "afronauts",
+   "the Orbitriders",
+   "chalk",
+   0
+  ],
+  [
+   "t_r3_1",
+   "plainsfolk",
+   "afronauts",
+   "the Orbitriders",
+   "chalk",
+   0
+  ]
+ ]
+}

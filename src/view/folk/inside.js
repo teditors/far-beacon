@@ -11,6 +11,7 @@
        below    things flat on the floor of the room, from its middle
 
    A new people adds an entry to INSIDE, by the name of its skin. */
+import { second, twos } from './meeting.js';
 import * as THREE from 'three';
 import { R } from '../ctx.js';
 import { P, raw } from '../kit.js';
@@ -19,6 +20,7 @@ import { grid } from '../shape.js';
 import { FOLK } from './frame.js';
 import { coloursOf, mix, stuffOf, tone } from './colour.js';
 import { hoop, plate, starPts } from './cut.js';
+import { ROOMS as MORE } from './inside-more.js';
 
 const flat = { edge: 0, ink: 0 };
 const CEIL = 2.9;
@@ -198,6 +200,7 @@ const INSIDE = {
     };
   },
 };
+Object.assign(INSIDE, MORE);
 // the wooden frame of a window with a sill, a rail over it and a bar across
 function sill(put, k, q, c) {
   for (const e of [-1, 1]) put(k.wood, P.box(0.09, q.h + 0.1, 0.1), c, (e * (q.w + 0.08)) / 2, q.y, 0.02, null, { along: true });
@@ -210,7 +213,11 @@ function folkOfHouse(S, id) {
   const rec = S.areas[id],
     t = R.townById(S, (rec && rec.town) || (/^h:(.*):\d+_\d+$/.exec(id) || [])[1]);
   if (!t) return null;
-  const folk = R.folkAt(S, t);
+  let folk = R.folkAt(S, t);
+  if (folk.two && folk.how !== 'marriage') {
+    const b = R.interiorsOn(S, t.id || 'town') && R.buildingsOf(S, t.id || 'town').find((q) => q.id === id);
+    if (twos(folk, id, b ? b.kind : null)) folk = second({ folk }).folk;
+  }
   if (!FOLK[folk.parts.skin] || !INSIDE[folk.parts.skin]) return null;
   // the same dice as nothing outside: a house is not the colour of its rooms
   let h = 0;

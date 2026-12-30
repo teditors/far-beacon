@@ -3,17 +3,17 @@ import * as THREE from 'three';
 import { farLand } from './farland.js';
 import { farCaster, nearCaster, freshShadows, hillShade, initShadows, setShadows } from './shadows.js';
 import { makeRenderer } from './engine.js';
-import { $, FR, G, HALF, P, R, TOWN_TS, TS, V, clamp, setGeometry } from './ctx.js';
+import { smooth, $, FR, G, HALF, P, R, TOWN_TS, TS, V, clamp, setGeometry } from './ctx.js';
 const clampI = (i, n) => (i < 0 ? 0 : i > n ? n : i);
 import { EW, MARGIN, PAD, SINK, makeTerrainG } from './terrain.js';
-import { Q, SET } from './quality.js';
+import { Q, SET, lookOn } from './quality.js';
 import { PF, perfBuild } from './perf.js';
 import { surface } from './paint.js';
 import { groundsMaterial, kindsOf, plainTint, specialKind } from './grounds.js';
 import { signOf, climateOf } from './buildings.js';
 import { roadsGroup, roadsOn } from './roads.js';
 import { fieldsGroup } from './fields.js';
-import { hamletGroup, townGroupG } from './buildings.js';
+import { hamletGroup, wildWell, townGroupG, hasCommons, ownCommons, styleOf } from './buildings.js';
 import { facing, levelGroup, levelPart, usePools } from './levels.js';
 import { dk } from './furniture.js';
 import { ruinGroup } from './ruins.js';
@@ -21,7 +21,16 @@ import { stonesGroup } from './script.js';
 import * as FX from './fx.js';
 import { LANDMARKS } from './landmarks.js';
 import { makeGrass } from './grass.js';
+import { makeTurf, tread } from './land/turf.js';
+import { plantWoods } from './land/woods.js';
+import { plantStones, stoneMat, stoneModel } from './land/stones.js';
+import { HEATHER, STRAW, barren, groundColours } from './land/country.js';
+import { streamGroup } from './land/streams.js';
+import { besides, plantWonders, reachOf, wonderModel } from './land/strange.js';
+import { soilMaterial, soilTextures } from './land/soil.js';
+import { clearing, countryAt, grassAsker, groundReader, layAt, roadLattice } from './land/lay.js';
 import { makeScatter, rockMat, rockModel, spireModel } from './rocks.js';
+import './land/small.js';
 import { seaSheet, waterMesh } from './water.js';
 import { blob, fire, pillar, water } from './fx.js';
 import { PROPS, tent } from './props.js';
@@ -38,7 +47,7 @@ import { celMat } from './cel.js';
 import { smoothNormals } from './outline.js';
 import { share } from './weld.js';
 import { lookFrom, makeLOD, makeLODs, makeSpread, treeMat, treeModel, updateLOD } from './plants.js';
-import { asThing, stuffMat, thingsGroup } from './things.js';
+import { asThing, stuffMat, thingsG, thingsGroup } from './things.js';
 import { TH, feline } from './themeflag.js';
 import { catBed, cardboard } from './catworld.js';
 import { FURS } from './catkit.js';
@@ -48,7 +57,8 @@ import { nearSpots } from './neighbours.js';
 import { homeGroup, homeLight, homesAt } from './homestead.js';
 import { drawMate } from './company.js';
 import { drawFollowing } from './following.js';
-import { HOUSE_TS, houseGroup, houseOrigin } from './rooms.js';
+import { HOUSE_TS, houseG, houseGroup, houseOrigin, houseReady } from './rooms.js';
+import { NEXT, sendAhead } from './ahead.js';
 
 /* ---------- scene ---------- */
 const renderer = makeRenderer($('c'), Q.aa);
@@ -127,6 +137,8 @@ const dispose = (g) => {
     }
   });
 };
+// a well of no people in particular (the switch off, islands, and lands whose people cannot be drawn)
+const oldWell = () => LANDMARKS.well();
 // Everything that stands in the land: the landmarks of landmarks.js, and those that need more of the scene.
 const BUILD = {
   ...LANDMARKS,
@@ -149,11 +161,19 @@ const BUILD = {
     }
     return g;
   },
+  // the well at the start (a town's is made with the town: folk/commons.js)
+  well(S, st, at) {
+    return cachedModel(
+      'well' + S.seed + ':' + (at.biome && at.biome.id) + JSON.stringify([S.gen, S.off, lookOn('commons')]),
+      () => wildWell(S, at.biome) || oldWell(),
+    );
+  },
   // a few small houses round a well, in the region's own style (buildings.js)
   hamlet(S, st, at) {
-    return cachedModel('hamlet' + S.seed + ':' + at.seed + JSON.stringify([S.gen, S.off]), () =>
-      hamletGroup(S, at.biome, at.seed).add(BUILD.well()),
-    );
+    return cachedModel('hamlet' + S.seed + ':' + at.seed + JSON.stringify([S.gen, S.off, lookOn('commons')]), () => {
+      const g = hamletGroup(S, at.biome, at.seed);
+      return hasCommons(styleOf(S, null, at.biome)) ? g : g.add(oldWell());
+    });
   },
   ruin(s, site, at) {
     // built as its people built, then aged (ruins.js); of cardboard in Super Feline Mode (C9)
@@ -249,7 +269,10 @@ const townKey = (id) => 'town' + V.S.seed + ':' + (id || 'town') + ':' + (V.S.re
 function folkKey(id) {
   const t = R.townById(V.S, id || 'town'),
     f = t && R.folkAt(V.S, t);
-  return f ? ':' + [f.parts.bones, f.parts.skin, f.palette, f.land].join() : '';
+  return f
+    ? ':' +
+        [f.parts.bones, f.parts.skin, f.palette, f.land, f.tiles || 0, f.how || '', f.two ? f.two.id + f.two.palette : ''].join()
+    : '';
 }
 function* townG(map, id, ts) {
   const g = yield* townGroupG(V.S, id || 'town', map, ts),
@@ -383,7 +406,9 @@ function interiorSite(st, ts, inTown, k) {
     if (st.kind === 'shop') g.add(part('crates').translateZ(-1.1));
     // no house of their own to hang it on: the sign stands on a post
     if (!R.interiorsOn(V.S, V.townId) && R.byId(R.C.townLife.services, st.kind)) postSign(g, st.kind);
-  } else if (st.kind === 'well') g.add(BUILD.well());
+  } else if ((st.kind === 'well' || st.kind === 'gate') && inTown && ownCommons(V.S, V.townId)) {
+    // (made with the town: folk/commons.js)
+  } else if (st.kind === 'well') g.add(oldWell());
   else if (st.kind === 'grave') g.add(part('grave'));
   else if ((st.kind === 'exit' || st.kind === 'gate') && inTown) g.add(part('gate', { ts }));
   else if (st.kind === 'exit' || st.kind === 'stairsUp') {
@@ -476,14 +501,17 @@ function* laterG(land) {
 }
 // what lies beyond the drawn land, to the end of sight (farland.js), on High
 function* beyondG(land) {
-  land.group.add(yield* farLand(V.S, land.base));
+  const far = yield* farLand(V.S, land.base);
+  yield* sendAhead(renderer, far);
+  land.group.add(far);
 }
 function* farPlacesG(land) {
   for (const make of land.far) {
     const g = yield* make();
     if (g) {
-      g.visible = !shut || g.userData.townGroup === V.townId;
-      land.group.add(dressed(g));
+      yield* sendAhead(renderer, dressed(g));
+      g.visible = !shut || g.userData.townGroup === V.townId; // (one may have gone indoors meanwhile)
+      land.group.add(g);
     }
     yield;
   }
@@ -492,7 +520,11 @@ function buildLate(budget) {
   const t0 = performance.now();
   budget = Math.max(budget, Math.min(60, (t0 - late.at) / 4)); // a slow device has few frames, and gives more of each
   late.at = t0;
-  while (performance.now() - t0 < budget) if (late.gen.next().done) return (late = null), thin();
+  while (performance.now() - t0 < budget) {
+    const r = late.gen.next();
+    if (r.done) return (late = null), thin();
+    if (r.value === NEXT) return;
+  }
 }
 /* Inside a building (C7), only the town is drawn of the land: through the door you see the street and the houses
    across it, and nothing of the land behind the walls costs anything. */
@@ -548,6 +580,7 @@ function buildStaticSoon(rx, rz) {
     gen: (function* () {
       const land = yield* buildLand(V.S, false);
       if (Q.farland) yield* beyondG(land); // (before the lands are swapped, so the horizon never blinks)
+      yield* sendAhead(renderer, land.group);
       return land;
     })(),
     busy: 0,
@@ -555,12 +588,13 @@ function buildStaticSoon(rx, rz) {
 }
 // Spend up to `budget` milliseconds on the land being built; swap it in when it is done.
 function stepBuild(budget) {
+  openRoom();
   if (!pending && late) return buildLate(budget * 2), true;
   if (!pending) return false;
   const t0 = performance.now();
   let r;
   do r = pending.gen.next();
-  while (!r.done && performance.now() - t0 < budget);
+  while (!r.done && r.value !== NEXT && performance.now() - t0 < budget);
   pending.busy += performance.now() - t0;
   pending.slices = (pending.slices || 0) + 1;
   pending.longest = Math.max(pending.longest || 0, performance.now() - t0);
@@ -599,9 +633,13 @@ function* buildLand(S, timed) {
     pal = land.biomes.map((b) => ({
       spec: specialKind(b),
       cold: /cold|polar|tundra/.test(climateOf(b)),
-      cols: b.colors.map((c) => new THREE.Color(c)),
+      cols: groundColours(b),
+      barren: barren(b),
+      straw: climateOf(b) === 'steppe',
+      heath: b.id === 'moor' && lookOn('land') && !Q.lite,
       lush: new THREE.Color(b.lush !== undefined ? b.lush : b.id === 'taiga' ? 0x5d7a78 : 0x5f8a45),
     })),
+    newLand = lookOn('land') && !Q.lite, // (commission 15: src/view/land/)
     paved = new THREE.Color(0x8c8a86),
     c = new THREE.Color(),
     cb = new THREE.Color(),
@@ -618,9 +656,13 @@ function* buildLand(S, timed) {
         (springsNear[k] = springsNear[k] || []).push(sp);
       }
   for (const k in springsNear) springsNear[k] = [...new Set(springsNear[k])];
+  if (newLand)
+    for (const p of pal)
+      if (!p.cold && !p.barren) p.straw ? p.cols[3].lerp(STRAW, 0.8) : p.cols[3].lerp(cb.copy(p.lush).multiplyScalar(0.62), 0.65); // a wood's floor is green, whatever its trees
   const bed = new THREE.Color(),
     MUD = new THREE.Color(0x3a3226);
   // The colour of the ground at a point: each biome's own palette, mixed where two biomes meet.
+  let roadFar = null;
   const here = { forest: 0, water: 0, special: 0, spec: 'earth', cold: false, road: 0 },
     chars = true, // the ground with character (grounds.js), and roads of their own (C8.3, C8.4)
     roadsDrawn = roadsOn();
@@ -637,11 +679,14 @@ function* buildLand(S, timed) {
       const cols = pal[b].cols;
       if (l <= 1) cb.copy(cols[0]).lerp(cols[1], Math.max(0, l));
       else cb.copy(cols[1]).lerp(cols[2], Math.min(1, l - 1));
+      if (pal[b].heath) cb.lerp(HEATHER, 0.85 * smooth(clamp((T.tint(x * 2.3 + 311, z * 2.3) - 0.38) * 9, 0, 1)));
       for (let mi = 0; mi < 3; mi++)
         if (mv[mi] > 0)
           // under real water the bed is dark mud, the water itself drawn over it (water.js)
           cb.lerp(
-            mi === 1 && T.water ? bed.copy(cols[4]).multiplyScalar(0.3).lerp(MUD, 0.5) : cols[3 + mi],
+            mi === 1 && T.water && (!newLand || T.water.mask(x, z) > 0.01)
+              ? bed.copy(cols[4]).multiplyScalar(0.3).lerp(MUD, 0.5)
+              : cols[3 + mi],
             mv[mi] * (mi === 0 ? 0.7 : 1),
           );
       c.r += cb.r * w;
@@ -697,6 +742,7 @@ function* buildLand(S, timed) {
     const NR = new Float32Array(cnt * 3),
       SF = new Float32Array(cnt * 4),
       SF2 = new Float32Array(cnt * 4),
+      LY = newLand ? new Uint8Array(cnt * 4) : null,
       k8 = new Float32Array(8),
       H = (ix, iz) => g.h[clampI(iz, n) * N1 + clampI(ix, n)];
     for (let iz = 0; iz <= n; iz++) {
@@ -727,6 +773,14 @@ function* buildLand(S, timed) {
           steep = 1 - d / nl;
         shade = 1 + bulge * 0.16 - steep * 0.22;
         kindsOf(c, steep, here, k8); // what kind of ground this is (grounds.js)
+        if (newLand && here.forest > 0 && !here.cold) {
+          // (commission 15) a wood's floor is as much moss and grass as it is earth
+          const e = k8[4] * 0.6;
+          k8[4] -= e;
+          k8[0] += e;
+        }
+        if (newLand && here.water > 0 && !(T.water && T.water.mask(x, z) > 0.01)) (k8[1] += k8[6]), (k8[6] = 0); // a dry wash is sand, not mud
+        if (LY) countryAt(T, x, z, here.forest, k8);
         if (Q.lite) {
           // Fallback: the kinds' tints go into the colour here, and how grassy it is beside it
           col.set(plainTint([c.r * shade, c.g * shade, c.b * shade], k8), k * 4);
@@ -735,6 +789,7 @@ function* buildLand(S, timed) {
         }
         SF.set(k8.subarray(0, 4), k * 4);
         SF2.set(k8.subarray(4, 8), k * 4);
+        if (LY) layAt(T, hollow ? null : roadFar, x, z, LY, k * 4);
         col[k * 3] = c.r * shade;
         col[k * 3 + 1] = c.g * shade;
         col[k * 3 + 2] = c.b * shade;
@@ -799,8 +854,9 @@ function* buildLand(S, timed) {
     if (!Q.lite) {
       geo.setAttribute('surf', new THREE.BufferAttribute(SF, 4));
       geo.setAttribute('surf2', new THREE.BufferAttribute(SF2, 4));
+      if (LY) geo.setAttribute('lay', new THREE.BufferAttribute(LY, 4, true));
     }
-    const mat = groundsMaterial();
+    const mat = newLand ? soilMaterial(hollow) : groundsMaterial();
     for (const q of squares) {
       const part = new THREE.BufferGeometry();
       for (const k in geo.attributes) part.setAttribute(k, geo.attributes[k]);
@@ -812,9 +868,25 @@ function* buildLand(S, timed) {
       gm.renderOrder = hollow ? 61 : 60; // after what stands on it, so only the ground you can see is painted (the sky: 70)
       group.add(gm);
     }
+    return { n, half: g.half, cell: g.cell, col, sf: SF };
   };
-  yield* ground(T.fine, 0, false);
-  yield* ground(T.coarse, SINK, true);
+  // the roads, each its own narrow made way with its edges (roads.js), where the old grey tiles were
+  if (roadsDrawn) {
+    yield;
+    const snow = new THREE.Color(0.845, 0.907, 0.995),
+      rd = roadsGroup(S, T, (x, z) => {
+        const c = colourAt(x, z);
+        return here.cold && c.g > 0.7 ? c.lerp(snow, 0.72) : c; // (snow is whiter than its land's colour: grounds.js)
+      });
+    group.add(rd.group);
+    T.roadNear = rd.near;
+    T.deck = rd.deck;
+    if (newLand) roadFar = roadLattice(T, rd.each);
+    for (const b of rd.bridges) rd.group.add(bridgeMesh(b.pts, b.w, b.stone, (x, z) => T.height(x, z)));
+    part('roads');
+  }
+  const fineLay = yield* ground(T.fine, 0, false),
+    coarseLay = yield* ground(T.coarse, SINK, true);
   if (T.water) {
     // rivers, lakes and the sea over their beds (water.js), tinted with each land's own water colour
     const tint = (x, z, out) => {
@@ -836,25 +908,11 @@ function* buildLand(S, timed) {
       [T.coarse, SINK, true],
     ]) {
       const w = yield* waterMesh(T, g, sink, hollow, HALF - g.cell * 1.5, tint);
-      if (w) group.add(w);
+      if (w) group.add(...w);
       yield;
     }
   }
   part('ground');
-  // the roads, each its own narrow made way with its edges (roads.js), where the old grey tiles were
-  if (roadsDrawn) {
-    yield;
-    const snow = new THREE.Color(0.845, 0.907, 0.995),
-      rd = roadsGroup(S, T, (x, z) => {
-        const c = colourAt(x, z);
-        return here.cold && c.g > 0.7 ? c.lerp(snow, 0.72) : c; // (snow is whiter than its land's colour: grounds.js)
-      });
-    group.add(rd.group);
-    T.roadNear = rd.near;
-    T.deck = rd.deck;
-    for (const b of rd.bridges) rd.group.add(bridgeMesh(b.pts, b.w, b.stone, (x, z) => T.height(x, z)));
-    part('roads');
-  }
   // Rocks and trees, tile by tile, from a source that depends only on where the tile is in the world.
   const m = new THREE.Matrix4(),
     q = new THREE.Quaternion(),
@@ -917,6 +975,7 @@ function* buildLand(S, timed) {
         z0 = y * TS - HALF,
         far = x < -8 || y < -8 || x >= R.W + 8 || y >= R.H + 8,
         rockShare = far ? Q.rocksF : Q.rocksN;
+      if (newLand) continue; // (its trees and stones: land/woods.js, land/stones.js)
       for (let n = Math.floor((bio.rocky !== undefined ? bio.rocky : bio.id === 'salt' ? 0.62 : 0.35) + r()); n > 0; n--) {
         const px = x0 + r() * TS,
           pz = z0 + r() * TS,
@@ -961,21 +1020,61 @@ function* buildLand(S, timed) {
       }
     }
   }
+  const free = (x, z, wide) =>
+      !nearSite(x, z) && !(T.roadNear && T.roadNear(x, z) < 3.4 + wide) && !(T.water && T.water.mask(x, z) > 0.02),
+    stoneOf = (bi) => pal[bi].cols[2].clone().lerp(new THREE.Color(0xa8a094), 0.35),
+    byBiome = (bi) => ({ leaf: pal[bi].lush.getHex(), stone: stoneOf(bi).getHex() }),
+    // what makes a country strange stands first; its trees and stones keep clear of that
+    wonders = newLand ? yield* plantWonders({ S, T, EW, MARGIN, land, arrive: ARRIVE, ok: free, colours: byBiome }) : null,
+    clearOf = wonders ? besides(wonders) : null,
+    ofLand = { T, EW, MARGIN, land, arrive: ARRIVE, ok: (x, z, wide) => free(x, z, wide) && clearOf(x, z, wide) },
+    woods = newLand ? yield* plantWoods(ofLand) : null,
+    stones = newLand ? yield* plantStones({ ...ofLand, colours: pal.map((_, bi) => stoneOf(bi).getHex()) }) : null;
+  const running = newLand && streamGroup(T);
+  if (running) group.add(running);
+  if (wonders) {
+    group.userData.wonders = wonders; // (for looking at: tools/strange.py)
+    for (const w of wonders) {
+      for (const d of [0, 1]) yield wonderModel(w.name, w.c, d);
+      const lod = makeLODs(group, (d) => [wonderModel(w.name, w.c, d ? 1 : 0), stuffMat()], w.list, w.tint, reachOf());
+      if (lod) (group.userData.lods = group.userData.lods || []).push(lod);
+    }
+  }
   // grass and flowers round the player (grass.js), re-scattered as they walk (treesNear)
-  const gr = makeGrass(
-    group,
-    T,
-    pal.map((p) => p.lush),
-    towns.concat(homes.map((q) => ({ x: q.x, z: q.z, half: 4.4 }))),
-    townHalf,
-    S.seed,
-  );
+  const homeSpots = homes.concat(cottages);
+  const turf = newLand
+    ? yield* makeTurf(
+        group,
+        T,
+        soilTextures().macro,
+        grassAsker(
+          T,
+          groundReader(T, fineLay, coarseLay),
+          clearing(T, roadFar, towns, townHalf, homeSpots, fd.inField),
+          pal.map((p) => p.spec),
+        ),
+      )
+    : null;
+  const gr = newLand
+    ? turf
+    : makeGrass(
+        group,
+        T,
+        pal.map((p) => p.lush),
+        towns.concat(homes.map((q) => ({ x: q.x, z: q.z, half: 4.4 }))),
+        townHalf,
+        S.seed,
+      );
   if (gr) group.userData.grass = gr;
   group.userData.scatter = makeScatter(
     group,
     T,
     S.seed,
-    (x, z) => !nearSite(x, z) && !(T.water && T.water.mask(x, z) > 0.05) && !(T.roadNear && T.roadNear(x, z) < 4),
+    (x, z) =>
+      !nearSite(x, z) &&
+      !(T.water && T.water.mask(x, z) > 0.05) &&
+      !(T.roadNear && T.roadNear(x, z) < 4) &&
+      (!clearOf || clearOf(x, z, 0.3)),
   );
   part('trees');
   const instances = (geom, mat, list, tint) => {
@@ -991,7 +1090,7 @@ function* buildLand(S, timed) {
   for (let bi = 0; bi < pal.length; bi++) {
     // rocks: the stone of the land's own colour, a shade lighter
     const bio = land.biomes[bi],
-      stone = pal[bi].cols[2].clone().lerp(new THREE.Color(0xa8a094), 0.35),
+      stone = stoneOf(bi),
       white = (list) => new Float32Array((list.length / 16) * 3).map((_, i) => 0.88 + 0.24 * ((Math.floor(i / 3) * 0.618) % 1));
     for (const [list, model, reach] of [
       [rocks[bi], rockModel, { close: Q.treeClose, near: 150 }],
@@ -1000,6 +1099,7 @@ function* buildLand(S, timed) {
       const set = makeLODs(group, (d) => [model(d), rockMat(bio, stone, d === 2)], list, white(list), reach);
       if (set) (group.userData.lods = group.userData.lods || []).push(set);
     }
+    if (woods) continue;
     const forest = land.biomes[bi].forest;
     // each tree model is worth a pause of its own
     for (const d of [0, 1, 2]) {
@@ -1010,6 +1110,25 @@ function* buildLand(S, timed) {
     const lod = makeLOD(group, forest, treesNear[bi], tints[bi].n);
     if (lod) (group.userData.lods = group.userData.lods || []).push(lod);
   }
+  if (stones)
+    for (const s of stones.values()) {
+      yield;
+      const mat = stoneMat(s.climate),
+        lod = makeLODs(group, (d) => [stoneModel(s.name, s.v, d ? 1 : 0), mat], s.list, s.tint, { close: 1e-6, near: 260 });
+      if (lod) (group.userData.lods = group.userData.lods || []).push(lod);
+    }
+  if (woods)
+    for (const w of woods.values()) {
+      if (!w.near.length && !w.far.length) continue;
+      for (const d of [0, 1, 2])
+        if (d < 2 || Q.treeClose) {
+          yield;
+          treeModel(w.forest, d);
+        }
+      instances(treeModel(w.forest, 0), treeMat(w.forest, 0), w.far, w.farTint);
+      const lod = makeLOD(group, w.forest, w.near, w.nearTint);
+      if (lod) (group.userData.lods = group.userData.lods || []).push(lod);
+    }
   // a place's model, standing where it is (null: nothing to see)
   function* placeG(site, x, z) {
     const st = site.st;
@@ -1081,6 +1200,7 @@ function dressed(group) {
       const land = o.userData.farGround || o.userData.ground;
       if (o.userData.farGround && !Q.cascades) return;
       o.receiveShadow = true;
+      if (o.userData.turf || o.userData.noShade || o.userData.caster) return;
       if (land) return Q.cascades && hills.push(o);
       if (o.isInstancedMesh && o.userData.near) nearCaster(o);
       else if (!o.isInstancedMesh && !o.userData.flat) o.castShadow = true;
@@ -1128,7 +1248,8 @@ const hashStr = (s) => {
 };
 const REEDS = { name: 'reeds', tree: { color: 0x6f8f48 } }; // round a spring, drawn as a clump of grass
 // Everything that can change, for every area in view: outdoors that is the region and, if it stands here, the town.
-function buildDynamic() {
+// walking: called for a step taken, so that what is dear and new may come a few frames later.
+function buildDynamic(walking) {
   // indoors the shadows out in the street are drawn once and kept, not made again each frame
   renderer.shadowMap.autoUpdate = R.areaRec(V.S).kind !== 'house';
   renderer.shadowMap.needsUpdate = true;
@@ -1136,6 +1257,7 @@ function buildDynamic() {
   dispose(dynGroup);
   dynGroup = new THREE.Group();
   scene.add(dynGroup);
+  rooms = [];
   if (R.isLevel(V.S))
     drawArea(V.S.area, 'vault'); // any level below or above the world
   else {
@@ -1143,7 +1265,7 @@ function buildDynamic() {
     drawArea(rec.id, 'region');
     drawHome();
     if (V.townAt && V.townId && V.S.areas[V.townId]) drawArea(V.townId, 'town');
-    if (V.townAt && V.townId) drawHouses(); // inside a building, and the rooms seen through the open doors near you (C7)
+    if (V.townAt && V.townId) drawHouses(walking); // inside a building, and the rooms seen through the open doors near you (C7)
     // the creatures of the regions round about, near the borders (built ahead by the rules; never built here)
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
@@ -1164,6 +1286,7 @@ function buildDynamic() {
     drawMate(dynGroup, ground);
     drawFollowing(dynGroup, ground); // the mule, what it pulls, and those at home
   }
+  flattenGrass();
   facet(dynGroup);
   settleActors(dynGroup);
 }
@@ -1187,7 +1310,7 @@ function drawHome() {
 // already there, and walking, when the border is crossed.
 /* The rooms of the buildings about the traveller (C7, rooms.js): the one they are in, and any whose door is near enough
    to see in at, each with its things, standing where the building is. */
-function drawHouses() {
+function drawHouses(walking) {
   const S = V.S,
     here = R.areaRec(S),
     inHouse = here.kind === 'house',
@@ -1221,35 +1344,87 @@ function drawHouses() {
   }
   for (const { id, L } of list.slice(0, 4)) {
     if (!L) continue;
-    const o = houseOrigin(L),
-      g = houseGroup(S, id, L);
-    g.position.set(V.townAt.x + o.x - FR.x, V.townAt.y + 0.08 - FR.y, V.townAt.z + o.z - FR.z);
-    if (g.parent) g.parent.remove(g);
-    dynGroup.add(g);
-    // the room you are in is drawn first, its furniture before its walls: what they hide need not be coloured
-    g.renderOrder = id === S.area ? -5 : 0;
-    if ((inHouse || Q.lite) && id !== S.area) continue; // from across a street you see the room, not the cups on its table
-    if (S.areas[id]) drawArea(id, 'house', null, L);
-    else {
-      // a house not walked into: its things straight from its layout, less any taken before
-      const gone = new Set((S.taken && S.taken[id]) || []),
-        hh = (R.W * HOUSE_TS) / 2,
-        tg = thingsGroup(
-          S,
-          id,
-          HOUSE_TS,
-          (t) => [
-            (t.x + 0.5 + t.px) * HOUSE_TS - hh + V.townAt.x + o.x - FR.x,
-            V.townAt.y + 0.08 - FR.y,
-            (t.y + 0.5 + t.pz) * HOUSE_TS - hh + V.townAt.z + o.z - FR.z,
-          ],
-          [FR.x, FR.y, FR.z].join(),
-          L.things.filter((t) => !gone.has(t.id)),
-        );
-      if (tg) dynGroup.add(tg);
-    }
+    // a room not seen yet, come upon in walking: made ready over the next frames (openRoom)
+    if (walking && id !== S.area && !S.areas[id] && !houseReady(S, id, L)) rooms.push([id, L]);
+    else putRoom(id, L, inHouse);
   }
   if (inHouse) for (const c of dynGroup.children) if (c.userData.things === S.area) c.renderOrder = -6;
+}
+// the rooms come upon in walking: made ready out of sight, a few milliseconds each frame, and put in their houses when done
+let rooms = [],
+  making = null; // { id, gen }
+function openRoom() {
+  if (!rooms.length) return;
+  const n = Math.max(0, making ? rooms.findIndex((r) => r[0] === making.id) : 0), // (what was begun is finished first)
+    [id, L] = rooms[n],
+    inHouse = R.areaRec(V.S).kind === 'house';
+  if (!making || making.id !== id)
+    making = {
+      id,
+      gen: (function* () {
+        yield* houseG(V.S, id, L);
+        if (!inHouse && !Q.lite) yield* thingsG(...roomThings(id, L));
+      })(),
+    };
+  const t0 = performance.now();
+  while (performance.now() - t0 < 3)
+    if (making.gen.next().done) {
+      const had = dynGroup.children.length;
+      rooms.splice(n, 1);
+      making = null;
+      putRoom(id, L, inHouse);
+      for (const g of dynGroup.children.slice(had)) facet(g);
+      return;
+    }
+}
+function putRoom(id, L, inHouse) {
+  const S = V.S,
+    o = houseOrigin(L),
+    g = houseGroup(S, id, L);
+  g.position.set(V.townAt.x + o.x - FR.x, V.townAt.y + 0.08 - FR.y, V.townAt.z + o.z - FR.z);
+  if (g.parent) g.parent.remove(g);
+  dynGroup.add(g);
+  // the room you are in is drawn first, its furniture before its walls: what they hide need not be coloured
+  g.renderOrder = id === S.area ? -5 : 0;
+  if ((inHouse || Q.lite) && id !== S.area) return; // from across a street you see the room, not the cups on its table
+  if (S.areas[id]) drawArea(id, 'house', null, L);
+  else {
+    const tg = thingsGroup(...roomThings(id, L));
+    if (tg) dynGroup.add(tg);
+  }
+}
+// a house not walked into: its things straight from its layout, less any taken before
+function roomThings(id, L) {
+  const S = V.S,
+    o = houseOrigin(L),
+    gone = new Set((S.taken && S.taken[id]) || []),
+    hh = (R.W * HOUSE_TS) / 2;
+  return [
+    S,
+    id,
+    HOUSE_TS,
+    (t) => [
+      (t.x + 0.5 + t.px) * HOUSE_TS - hh + V.townAt.x + o.x - FR.x,
+      V.townAt.y + 0.08 - FR.y,
+      (t.y + 0.5 + t.pz) * HOUSE_TS - hh + V.townAt.z + o.z - FR.z,
+    ],
+    [FR.x, FR.y, FR.z].join(),
+    L.things.filter((t) => !gone.has(t.id)),
+  ];
+}
+/* The grass lies flat about whatever must be seen (commission 15, land/turf.js): prints, bad ground, what has been let fall, and
+   the creatures themselves. */
+const flat = [];
+function flattenGrass() {
+  const off = staticGroup ? staticGroup.position : { x: 0, z: 0 },
+    M = new THREE.Matrix4();
+  dynGroup.traverse((o) => {
+    if (o.name === 'prints')
+      for (let i = 0; i < o.count; i++) o.getMatrixAt(i, M), flat.push([M.elements[12], M.elements[14], 0.5]);
+    else if (/^peril:(sand|rock|scorched)/.test(o.name)) flat.push([o.position.x, o.position.z, TS * 0.4]);
+  });
+  tread(flat.map(([x, z, r]) => [x - off.x, z - off.z, r]));
+  flat.length = 0;
 }
 function drawArea(id, kind, nb, L) {
   const map = R.mapOf(V.S, id),
@@ -1296,7 +1471,7 @@ function drawArea(id, kind, nb, L) {
           d = 5.5 + (i % 3) * 1.6,
           rx = x + Math.cos(a) * d,
           rz = z + Math.sin(a) * d,
-          c = new THREE.Mesh(treeModel(REEDS, 2), treeMat(REEDS, 2));
+          c = new THREE.Mesh(treeModel(REEDS, 2), treeMat(REEDS, 2, true));
         c.scale.set(1.3, 2.2 + (i % 3) * 0.6, 1.3);
         c.position.set(rx, ground(rx, rz) - 0.2, rz);
         dynGroup.add(c);
@@ -1353,6 +1528,7 @@ function drawArea(id, kind, nb, L) {
     if (d.items.length && d.items.every((i) => i.thing) && !(d.water > 0) && !(d.fuel > 0)) continue; // drawn as themselves
     const relic = d.items.some((i) => i.base === 'relic'),
       [x, y, z] = at(+k, 3.5 * off, 2.5 * off);
+    if (!indoor) flat.push([x, z, 1.4]);
     if (relic) {
       dynGroup.add(box(1.2, 1, 1.2, std(0x77716a), x, y + 0.5, z));
       const r = new THREE.Mesh(new THREE.OctahedronGeometry(0.35), glow(0xffd27a, 1));
@@ -1430,6 +1606,7 @@ function drawArea(id, kind, nb, L) {
     const long = !man && LONG.includes(sp.form); // a long body lies along the slope instead (actors.js)
     if (long && !indoor) y = footing(x, z);
     g.position.set(x, y, z);
+    if (!indoor) flat.push([x, z, 2.2]);
     if (place) (V.meetY = y), (V.meetD = place.d), (V.meetH = HIGH[man ? form : sp.form] || 1.4); // for the eye (ui.js aimAt)
     dynGroup.add(g);
     // walks from where it was drawn; in a fight it lunges, and flinches when hurt

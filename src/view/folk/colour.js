@@ -6,6 +6,7 @@
    whatever its people like. */
 import * as THREE from 'three';
 import { R } from '../ctx.js';
+import { oddHas } from './oddlook.js';
 
 const _a = new THREE.Color(),
   _b = new THREE.Color();
@@ -48,7 +49,7 @@ const STUFF = {
   },
 };
 const stuffOf = (folk) =>
-  folk.odd && folk.land === 'cold'
+  oddHas(folk, 'packed')
     ? Object.assign({}, STUFF.cold, { solid: 'plaster', stone: '#dfeaf2', packed: true })
     : STUFF[folk.land] || STUFF.temperate;
 
@@ -65,7 +66,7 @@ function coloursOf(st, r, b) {
         : base,
     west = st.span ? b.cx / st.span + 0.5 : r(),
     great = b.kind === 'elder';
-  return {
+  return worn(st.folk, {
     id: p.id,
     wall: p.across ? across(p.across, west) : pick(r, p.wall),
     roof: pick(r, p.roof),
@@ -78,12 +79,20 @@ function coloursOf(st, r, b) {
     light: p.light,
     metal: p.metal || '#d0a040', // gilding: weathercocks, bells, the rims of clocks
     glow: p.glows ? pick(r, p.glows) : null,
-    flowers:
-      st.folk.odd && st.folk.land === 'cold'
-        ? ['#d8eaf4', '#f0dce6', '#c4dcec']
-        : p.one
-          ? ['#f6f4ee', '#d8d8dc']
-          : [p.cloth[0], p.cloth[1], p.cloth[2]],
-  };
+    flowers: oddHas(st.folk, 'packed')
+      ? ['#d8eaf4', '#f0dce6', '#c4dcec']
+      : p.one
+        ? ['#f6f4ee', '#d8d8dc']
+        : [p.cloth[0], p.cloth[1], p.cloth[2]],
+  });
+}
+// What a hundred years of weather make of a house nobody paints (a town in a ruin: meeting.js)
+function worn(folk, C) {
+  if (!folk.faded) return C;
+  const old = (c, t) => mix(c, stuffOf(folk).stone, t);
+  for (const k of ['wall', 'roof', 'frame', 'trim', 'door', 'shutter', 'metal']) C[k] = old(C[k], 0.6);
+  C.cloth = C.cloth.map((c) => old(c, 0.6));
+  C.glow = null;
+  return C;
 }
 export { STUFF, coloursOf, mix, pick, stuffOf, tone };

@@ -3,9 +3,26 @@ import { MATE } from './company.js';
 import { mapGlyph, whoIsHere } from './perils.js';
 import { GAPS } from './beasts.js';
 import { gallery } from './gallery.js';
+import { ACTORS } from './actors.js';
+import { sunk } from './rest.js';
 import { $, G, P, R, V, VIEW, clamp, el, f1 } from './ctx.js';
 import { guard, showError, errors } from './oops.js';
-import { act, codex, codexTotal, enter, frame, input, load, loop, placePlayer, randomSeed, save, start, sync } from './run.js';
+import {
+  act,
+  codex,
+  codexTotal,
+  enter,
+  frame,
+  input,
+  load,
+  loop,
+  placePlayer,
+  randomSeed,
+  save,
+  settle,
+  start,
+  sync,
+} from './run.js';
 import { box, buildDynamic, buildStatic, renderer, resize, scene, treesNear } from './scene.js';
 import { LOOK_SWITCHES, ORDER, Q, QUALITY, SET, lookChanged, lookOn, saveSettings, setQuality } from './quality.js';
 import { PF, autoQuality } from './perf.js';
@@ -1365,13 +1382,15 @@ function openNewWorld() {
   };
   const troubles = [['', 'Rolled']].concat(R.C.plots.kinds.filter((k) => k.main).map((k) => [k.id, k.name]));
   const FK = R.C.folk,
-    ours = (id) => R.byId(FK.cultures, id).ours,
-    peoples = [['', 'Rolled']].concat(FK.cultures.map((c) => [c.id, c.ours])).concat(
-      FK.mixes.flatMap(([a, b]) => [
-        [a + '*' + b, 'Mixed: shapes of the ' + ours(a) + ', surfaces of the ' + ours(b)],
-        [b + '*' + a, 'Mixed: shapes of the ' + ours(b) + ', surfaces of the ' + ours(a)],
-      ]),
-    ),
+    peoples = [['', 'Rolled']]
+      .concat(FK.cultures.map((c) => [c.id, c.ours]))
+      .concat(
+        FK.cultures.flatMap((a) =>
+          FK.cultures
+            .filter((b) => b !== a)
+            .map((b) => [a.id + '*' + b.id, 'Mixed: ' + a.ours + ' (shapes, or the first) and ' + b.ours]),
+        ),
+      ),
     lands = [['', 'Rolled']].concat(Object.keys(FK.lands).map((k) => [k, FK.lands[k].name.replace(/^t/, 'T')]));
   const details = el('details', { id: 'nw-more' }, [
     el('summary', { text: 'World settings' }),
@@ -1391,6 +1410,17 @@ function openNewWorld() {
       choose('maxDoors', 'How many doors', M.maxDoors, cur('maxDoors')),
       choose('trouble', 'The great trouble', troubles, cur('trouble')),
       choose('folk', 'The peoples of its towns', peoples, cur('folk')),
+      choose(
+        'how',
+        'How two of them met, where they are mixed',
+        [
+          ['', 'They married'],
+          ['conquest', "One took the other's town"],
+          ['trade', 'At a market'],
+          ['ruins', 'One lives in what the other left'],
+        ],
+        cur('how'),
+      ),
       choose('palette', 'Their colours', [['', 'Rolled']].concat(R.C.folk.palettes.map((p) => [p.id, p.name])), cur('palette')),
       choose('land', 'The land', lands, cur('land')),
       choose('odd', 'A town where it ought not to be', M.odd, cur('odd')),
@@ -1498,7 +1528,7 @@ function openMenu() {
       text: 'The lost people cut signs over springs and doors, on ruins and on standing stones, and each sign is a word. Nobody will translate them all for you. Look at the carvings, open the Notebook, and guess from where a sign stands and what is drawn beside it. Read a line and you may find water, shelter or something left for you. A shut door of stone opens to whoever presses the pictures its line names, and a guardian has something it fears: if you have copied down what, you can try it in the fight.',
     }),
     el('p', {
-      text: 'Each world has a few peoples in it, and each builds its towns its own way: you will soon know whose town it is from its roofs, long before you reach it. Each has its own clothes, its own rooms, and one thing it cares for more than is quite reasonable. Ask them about their ways, and when they are at it, join in. The land has its say too: look at what they put against the snow, the sun and the wind. What you know of them is in your Notebook.',
+      text: 'Each world has a few peoples in it, and each builds its towns its own way: you will soon know whose town it is from its roofs, long before you reach it, and from how it is laid out once you are in it. In some towns two of them have met: what you see tells you how, and everybody has an opinion. Each has its own clothes, its own rooms, and one thing it cares for more than is quite reasonable. Ask them about their ways, and when they are at it, join in. The land has its say too: look at what they put against the snow, the sun and the wind. What you know of them is in your Notebook.',
     }),
     el('p', {
       text: 'Townspeople keep hours. Shops shut in the evening; the inn never does, and you can knock for the elder or the healer. Walk up to anyone awake to talk. Come back, or bring something they like, and they will know you: some can tell you a sign or two, and a friend will find you a bed. What stands in their houses is theirs: the button says who is looking.',
@@ -2037,6 +2067,7 @@ function benchmark(long) {
     {
       enter,
       refresh: window.__g.refresh,
+      draw: frame,
       restore(S, at) {
         enter(S);
         Object.assign(P, at); // where you stood and looked
@@ -2123,6 +2154,7 @@ window.__g = {
   following: FOLLOWING,
   MATE, // who walks with you, where they are drawn
   gallery, // any model alone, for tools/gallery.py
+  sunk: () => sunk(ACTORS, scene), // who is in the floor, the bed or a chair (tools/sinking.py)
   get S() {
     return V.S;
   },
@@ -2136,10 +2168,11 @@ window.__g = {
   renderer,
   buildStatic: () => buildStatic(true), // every place at once, for the tools
   turned: treesNear, // what is sorted anew when one turns
+  settle,
   // one picture, with what is behind the eye drawn too (wide) or left out as in play: they must be the same (tools/unseen.py)
   drawOnce(wide) {
     SEEN.wide = wide;
-    SEEN.n = 0;
+    SEEN.anew = true; // (all that is sorted by the view is sorted again)
     for (const l of SUNS) l.shadow.needsUpdate = true;
     frame();
   },

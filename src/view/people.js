@@ -1513,8 +1513,8 @@ function personModel(L) {
     { bone: 0, edge: 0 },
   );
   if (L.cat) {
-    catHead(k, L.cat.fur, L.cat.eye, NECK, EYE_Y + 0.005);
-    catTail(k, L.cat.fur, 0.98);
+    catHead(k, L.cat.fur, L.abed ? null : L.cat.eye, NECK, EYE_Y + 0.005);
+    if (!L.abed) catTail(k, L.cat.fur, 0.98); // (in bed it is under the blanket)
   } else {
     k.add(headGeo(L), L.skin, { y: EYE_Y }, { bone: 13, pivot: NECK, edge: 0 });
     // the ears
@@ -1762,19 +1762,17 @@ function dressOf(cloth, hat, seed, outfit, what, climate, folk) {
   }
   if (climate === 'hot' && !L.hatKind && !L.wear && r(31) < 0.6 && what !== 'elder')
     (L.hatKind = 'wrap'), (L.hat = pick(32, [0xe4dac4, 0xc86a3a, 0x3a6a8a]));
-  if (climate === 'bed')
-    (L.hatKind = 0),
-      (L.cloak = 0),
-      (L.pack = 0),
-      (L.scrolls = 0),
-      (L.staff = 0),
-      (L.satchel = 0),
-      (L.sword = 0),
-      (L.broom = 0),
-      (L.starstaff = 0),
-      (L.glasses = undefined); // asleep: hat off, hands empty
+  if (climate === 'bed') {
+    // asleep: hat off, hands empty, and nothing on that one would not lie down in
+    for (const k of IN_BED_NO) L[k] = 0;
+    L.glasses = undefined;
+    L.abed = 1;
+  }
   if (L.hatKind && L.hairdo === 'bun') L.hairdo = 'braid';
   return { look: L, r };
 }
+// what nobody takes to bed: a new thing to carry or wear on the back is named here
+const IN_BED_NO =
+  'hatKind cloak pack scrolls staff satchel sword broom starstaff hammer fork scales tankard map scarf wide grip'.split(' ');
 const FACE_AT = [NECK[1] + (EYE_Y - NECK[1]) * HEAD, 0.012 * HEAD, 10 / HEAD]; // the face's middle: y, z, and its scale
 export { personModel, dressOf, faceOf, FACE, FACE_AT, SKIN, HAIR };

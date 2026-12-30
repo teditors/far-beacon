@@ -61,7 +61,8 @@ function placeMatrix(p) {
 /* A geometry already turned or moved by hand must be passed through raw() first: the kit keeps the usual shapes (box,
    drum, ball...) ready made by their measures, and would otherwise use the unturned one. */
 const raw = (g) => ((g.parameters = undefined), g);
-// Everything put into any kit while run() runs is moved by fn(positions) once it is in place: a house that leans (folk/odd.js)
+// Everything put into any kit while run() runs is moved by fn(positions) once it is in place: a house that leans (folk/odd.js).
+// If fn answers false the part is left out: it has come down (folk/meeting.js)
 let warp = null;
 // (for a hat on a cat: a cat's head is rounder and has ears on, so what it wears sits up between them)
 const perched = (p) => {
@@ -146,7 +147,7 @@ function kit(apart) {
         g.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
       }
       g.applyMatrix4(placeMatrix(place));
-      if (warp) warp(g.attributes.position.array);
+      if (warp && warp(g.attributes.position.array) === false) return;
       if (apart) hair(g);
       if (opts.flat || !g.attributes.normal) g.computeVertexNormals();
       if (opts.flat) {

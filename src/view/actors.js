@@ -18,6 +18,7 @@ import { Q } from './quality.js';
 import { creatureInto, finish } from './creatures.js';
 import { eyeOf, furOf } from './catkit.js';
 import { catCreature } from './catfoes.js';
+import { restOf } from './heights.js';
 import { FACE, FACE_AT, dressOf, faceOf, personModel } from './people.js';
 
 /* ---------- the shader ---------- */
@@ -68,7 +69,7 @@ vec3 joint(vec3 p) {
   p -= pivot;
   if (bone > 6.5 && bone < 7.5) p.x += sin(aPhase * 0.8 + pivot.z * 1.3) * (0.1 + aSwing * 0.4) * pivot.y;
   if (a.x != 0.0) p = rotX(p, a.x);
-  if (aNod != 0.0 && ((bone > 4.5 && bone < 5.5) || (bone > 7.5 && bone < 8.5))) p = rotX(p, aNod);
+  if (aNod != 0.0 && ((bone > 4.5 && bone < 5.5) || (bone > 7.5 && bone < 8.5) || bone > 12.5)) p = rotX(p, aNod);
   if (bone > 8.5 && bone < 10.5) {
     float side = bone < 9.5 ? -1.0 : 1.0;
     p.x *= 0.42 + 0.58 * aWing.x; // folded along the back, or spread and beating
@@ -87,7 +88,7 @@ vec3 jointN(vec3 n) {
   vec2 a = swingOf(bone);
   float x = a.x${bend ? ' + a.y * knee.w' : ''};
   if (x != 0.0) n = rotX(n, x);
-  if (aNod != 0.0 && bone > 4.5 && bone < 5.5) n = rotX(n, aNod);
+  if (aNod != 0.0 && ((bone > 4.5 && bone < 5.5) || bone > 12.5)) n = rotX(n, aNod);
   float y = yawOf(bone);
   if (y != 0.0) n = rotY(n, y);
   return n;
@@ -218,7 +219,10 @@ const POSES = {
   sweep: { v: [0, 0.75, 0.75, 0.45], move: ['z', 0.35, 3] },
   feast: { v: [0, 0.35, 0.35, 0.95], move: ['z', 0.4, 1.4] },
   groove: { v: [0, 0.5, 0.5, 0.5], beat: 1 },
-  lie: { v: [0, -0.12, -0.12, -0.12], lie: 1 },
+  rummage: { v: [0, 0.6, 0.7, 0.75], move: ['z', 0.45, 2.6] },
+  tile: { v: [0, 0.75, 0.75, 0.6], move: ['z', 0.18, 1.6] }, // pressing something small into a wall
+  breathe: { v: [0, 0.22, 0.22, 0.25], move: ['z', 0.12, 0.8] }, // hands a little open, in and out
+  lie: { v: [0, 0.1, 0.1, 0.06], lie: 1 }, // (rest.js counts with the same)
 };
 const NOPOSE = { v: [0, 0, 0, 0] };
 /* Where each tracked actor was last drawn, so a rebuild of the scene can walk it on from there. key: a creature's id,
@@ -281,7 +285,11 @@ function track(g, mesh, o) {
       watch: !!o.watch, // it keeps its eyes on you, and stays put
       leap: o.leap ? { t: 0, kind: o.leap, reach: o.reach || 5 } : null, // it has just come at you
       pose: POSES[o.pose] || null,
+      poseName: o.pose || '',
       high: o.high || 0,
+      laid: o.laid || null, // how it lies on what is under it, and the blanket over it (rest.js)
+      over: o.over || null,
+
       hurt: o.hurt ? 1 : 0,
       was: from ? from.air : undefined,
       phase: (from && from.phase) || Math.random() * 6,
@@ -486,7 +494,7 @@ function animateActors(dt, px, pz, still) {
       // how it stands says how it feels
       a.settled = Math.min(1, (a.settled || 0) + dt * 3);
       const k = a.settled;
-      bob -= (st.low || 0) * k;
+      bob -= (st.rest ? restOf(a.mesh.geometry, st.lean || 0, st.flat || 1) : st.low || 0) * k;
       u.aArm.value += ((st.arms || 0) - u.aArm.value) * Math.min(1, dt * 5);
       if (st.one || u.aPose.value.z) u.aPose.value.z += ((st.one || 0) - u.aPose.value.z) * Math.min(1, dt * 5);
       lean += (st.lean || 0) * k;
@@ -515,11 +523,15 @@ function animateActors(dt, px, pz, still) {
     }
     if (a.pose && a.pose.lie && !moving) {
       // on its back, its head to the headboard
-      a.mesh.position.set(0, a.high - 0.06 + Math.sin(t * 1.1) * 0.006, 0.84 * a.mesh.scale.y);
+      const l = a.laid;
+      a.mesh.position.set(0, (l ? l.y : a.high - 0.06) + Math.sin(t * 1.1) * 0.004, l ? l.z : 0.84 * a.mesh.scale.y);
+      u.aNod.value = l ? l.nod : 0;
+      if (a.over) a.over.visible = true;
       a.mesh.rotation.x = -Math.PI / 2;
       if (a.key) keep.set(a.key, { pos: g.position.clone(), yaw: a.yaw, phase: a.phase });
       continue;
     }
+    if (a.over) (a.over.visible = false), (u.aNod.value = 0); // up, or on the way to bed
     if (dance) {
       // down on every beat, over to one side and the other, and on the one both arms go up
       const b = beats() + 0.08,
@@ -576,4 +588,5 @@ export {
   markKilled,
   personModel,
   creatureModel,
+  live as ACTORS,
 };

@@ -103,3 +103,14 @@ Any other: `python3 tools/look.py folk:<peoples>:<lands>:<palettes>:<views> high
 `the-brute`, `the-serpent`, `the-wight`, `great-beast`, `leader`. Signs and the harmless: `prints-at-a-spring`, `a-herd`, `birds-over-a-kill`. The
 troubles of the journey: `dark-ice` and `thin-ice-moment` (before and after stepping on it), `grass-fire`, `flood`, `who-follows`,
 `cart-in-the-mud`, `lost-map` (the broken ring is where you think you are) and `raccoon` (the same follower in Super Feline Mode).
+
+**Commission 15** (`c15/`, all on High):
+
+| Picture | What it shows |
+| --- | --- |
+| `open-land-then-and-now`, `woods-then-and-now` | nine countries from the same spot and hour, v0.26 on the left and now on the right |
+| `thirty-mixtures`, `thirty-mixtures-halls` | every mixture of two peoples, in the street and before the great building: a row for whose shapes, a column for whose surfaces; the six by themselves on the diagonal |
+| `domes`, `curves`, `finders` | the three new peoples: from the road, the great building, a street, somebody, a room; in two countries |
+| `how-they-met` | a marriage, a conquest, a market and a town in ruins |
+| `town-plans` | a long street, a ring and crooked lanes, from the street, between the houses and from the air |
+| `impossible-towns` | the six new towns where no town should be |

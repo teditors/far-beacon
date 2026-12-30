@@ -409,4 +409,4 @@ celBump += (M.g - 0.5) * (0.2 * w1.w + 0.16 * w1.y + 0.06);`,
   });
 }
 
-export { groundsMaterial, kindsOf, plainTint, specialKind, KINDS, textures as groundsTextures };
+export { sinking, groundsMaterial, kindsOf, plainTint, specialKind, KINDS, textures as groundsTextures };
