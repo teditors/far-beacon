@@ -13,7 +13,9 @@ import { held } from './residents.js';
 import { SHAPES, treeModel, treeMat } from './plants.js';
 import { LANDMARKS } from './landmarks.js';
 import { SCATTER, rockMat, rockModel, scatterModel, spireModel } from './rocks.js';
-import { asThing, stuffMat, thingsGroup } from './things.js';
+import { asThing, modelGeo, stuffMat, thingsGroup } from './things.js';
+import { madeBy } from './folk/inside.js';
+import { coloursOf, stuffOf } from './folk/colour.js';
 import { BOUND, PLANTS, fieldModel } from './fields.js';
 import { bridgeMesh } from './bridges.js';
 import { ruinGroup } from './ruins.js';
@@ -128,6 +130,18 @@ function make(name) {
       w = h / SHAPES[what].aspect;
     m.scale.set(w, h, w);
     return m;
+  }
+  if (fam === 'own') {
+    // own-<people>-<kind>~<grade>[~<palette>]: a thing as that people makes it (folk/furniture.js)
+    const [who, kind] = what.split('~')[0].split('-'),
+      [, g, pal] = what.split('~'),
+      folk = { land: 'temperate', palette: pal || 'earth', parts: { skin: who, bones: who } },
+      own = madeBy(
+        who,
+        coloursOf({ folk }, () => 0.3, { cx: 0 }),
+        stuffOf(folk),
+      );
+    return new THREE.Mesh(asThing(modelGeo(kind, 0x8a6440, false, { g: g ? +g : 1, x: n || 0 }, own)), stuffMat());
   }
   if (fam === 'thing')
     return thingsGroup(V.S, 'gallery:' + name, 4, () => [0, 0, 0], '', [
@@ -338,10 +352,11 @@ function film(who, times, view) {
     g.rotation.y = w.ry || 0;
     if (w.small) m.scale.multiplyScalar(w.small);
     stage.add(g);
+    m.traverse((o) => o.isMesh && !o.userData.outline && (o.castShadow = o.receiveShadow = true));
+    if (/^(own|thing)-/.test(w.name)) continue; // (furniture stands still)
     const a = track(g, m, { pose: w.pose, high: w.pose === 'sit' || w.pose === 'eat' ? 0.47 : 0, held: w.thing, roam: w.roam || 0, speed: w.speed || 1.5, rise: false }); // prettier-ignore
     if (w.walk) a.to.set(w.walk[0], 0, w.walk[1]);
     if (w.gesture) a.life = { v: {}, n: 0, until: 1e9, from: 0, what: w.gesture, mood: [], met: 1, ax: 0, az: 0, yaw: a.yaw };
-    m.traverse((o) => o.isMesh && !o.userData.outline && (o.castShadow = o.receiveShadow = true));
   }
   stage.userData.name = 'film';
   const v = view || {};

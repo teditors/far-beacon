@@ -15,6 +15,7 @@ import { GENERATORS, enterArea, leaveArea, mapOf, townById, areaRec } from './ar
 import { MOVES, NOTES, PLACES } from './hooks.js';
 import { THING_MAKERS, mergeSpec, thingKind } from './things.js';
 import { abandonSpec, doorOf, furnishByUse, planFor, survivor } from './rooms.js';
+import { cosy } from './cosy.js';
 import { godOf } from './core.js';
 import { doorScore } from './townplan.js';
 
@@ -135,7 +136,7 @@ const kindBonus = { elder: 0.8, inn: 0.3, shop: 0.4, temple: 0.5, mapmaker: 0.4,
    wall: [tile, dx, dy]), entry, exit (the tile outside the door), things, grade, empty, ox, oy (the town tile at the
    house map's corner), side }. Made from the seed, the same every time. */
 function layoutOf(s, rec) {
-  const key = rec.id + '|' + s.seed + '|' + (s.realm || '');
+  const key = rec.id + '|' + s.seed + '|' + (s.realm || '') + (s.off && s.off.customs ? '|bare' : '');
   if (LAYOUTS.has(key)) return LAYOUTS.get(key);
   const b = buildingsOf(s, rec.town).find((x) => x.id === rec.id) || rec.b,
     r = stream(s.seed, 'house:' + rec.id),
@@ -356,6 +357,13 @@ function layoutOf(s, rec) {
       terrain[k] = WALL;
       if (!walkAll()) terrain[k] = FLOOR;
     }
+  }
+  // seats by the fire, a second table, mats and benches (cosy.js), on dice of their own
+  if (!empty && kind !== 'temple' && !(s.off && s.off.customs)) {
+    const was = things.length;
+    cosy({ terrain, rooms, things, doorways, door, grade, kind, ts: 1.3, r: stream(s.seed, 'cosy:' + rec.id) });
+    for (const th of things.slice(was))
+      if (th.k === 'table' && terrain[idx(th.x, th.y)] === FLOOR) terrain[idx(th.x, th.y)] = WALL;
   }
   for (const th of things) delete th.tiles, delete th.wall;
   const L = { terrain, cells, rooms, open, entry: door, exit, things, grade, empty, kind, ox, oy, side: d.side, climate };

@@ -90,6 +90,58 @@ const need = (ok, what) => ok || errs.includes(what) || errs.push(what);
   }
   need(markets > 20 && evenings > 12 && beasts > 100, 'customs: too little life: ' + [markets, evenings, beasts]);
 }
+// Rooms (rules/cosy.js): every corner of every house can still be reached from its door, seats and all; what is there was asked for by a
+// room that had the floor for it; and with the switch off a house is as it was.
+{
+  let houses = 0,
+    seats = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const s = R.newGame(seed),
+      off = R.newGame(seed, { customs: true });
+    for (const S of [s, off]) R.setGodMode(S, true), R.jumpTo(S, 'town:town');
+    for (const b of R.buildingsOf(s, 'town')) {
+      const L = R.houseLayout(s, 'town', b),
+        plain = R.houseLayout(off, 'town', b),
+        W = R.W,
+        more = L.things.filter((t) => String(t.id)[0] === 'c'),
+        name = seed + ' ' + b.id + ': ';
+      houses++;
+      need(!plain.things.some((t) => String(t.id)[0] === 'c'), name + 'furnished with the switch off');
+      need(
+        plain.things.every((t, i) => L.things[i].id === t.id && L.things[i].k === t.k),
+        name + 'what was there before is gone',
+      );
+      const doors = new Set(L.open.map(([k]) => k)),
+        // (a bench may lie over two tiles)
+        shut = new Set(
+          more
+            .filter((t) => ['chair', 'stool', 'bench', 'table'].includes(t.k) && !near(t, more))
+            .flatMap((t) =>
+              (t.k === 'bench' ? [0.4, -0.4] : [0]).map(
+                (a) => Math.floor(t.y + 0.5 + t.pz - Math.sin(t.ry) * a) * W + Math.floor(t.x + 0.5 + t.px + Math.cos(t.ry) * a),
+              ),
+            ),
+        ),
+        go = (k) => L.terrain[k] === R.FLOOR && !shut.has(k),
+        q = [L.entry.y * W + L.entry.x],
+        seen = new Set(q);
+      while (q.length) {
+        const k = q.pop();
+        for (const n of [k - 1, k + 1, k - W, k + W]) if (go(n) && !seen.has(n)) seen.add(n), q.push(n);
+      }
+      for (let k = 0; k < W * W; k++) need(!go(k) || seen.has(k), name + 'a corner behind the chairs cannot be reached');
+      for (const t of more) {
+        need(!R.thingKind(t.k).fixed || t.k === 'rug' || !doors.has(t.y * W + t.x), name + t.k + ' in a doorway');
+        if (/chair|stool/.test(t.k)) seats++;
+      }
+    }
+  }
+  need(seats > houses, seats + ' seats in ' + houses + ' houses');
+  // (a chair at a table of the same group shares the table's tile, which is closed already)
+  function near(t, more) {
+    return t.k !== 'table' && more.some((o) => o.k === 'table' && o.x === t.x && o.y === t.y);
+  }
+}
 if (errs.length) {
   console.log('problems with how they live:\n  ' + errs.slice(0, 30).join('\n  '));
   process.exit(1);

@@ -1,6 +1,6 @@
 /* The insides of a people's houses (commission 14): walls, floor, ceiling, windows, door frames and the colours of the cloth,
    for rooms.js, which gives the shape of a room as the rules have it. Like a building's outside it follows the SKIN, the
-   palette and the land. What stands in the room is the same for all (furniture.js), in their colours (dyeOf).
+   palette and the land. What stands in the room is of their own making too (furniture.js here, by ownOf), in their colours (dyeOf).
 
      insideOf(S, id, L)   null where nobody of a culture lives, or { wall, wcol, floor, fcol, ceil, ccol, beam, frame, trim, curtain
                           (a colour or null), wallOn(put, len, low), windowOn(put, q) , over(put), below(add) }
@@ -15,13 +15,14 @@ import { second, twos } from './meeting.js';
 import * as THREE from 'three';
 import { R } from '../ctx.js';
 import { P, raw } from '../kit.js';
-import { Q } from '../quality.js';
+import { LOOK_SWITCHES, Q, lookOn } from '../quality.js';
 import { grid } from '../shape.js';
 import { FOLK } from './frame.js';
 import { coloursOf, mix, stuffOf, tone } from './colour.js';
 import { hoop, plate, starPts } from './cut.js';
 import { ROOMS as MORE } from './inside-more.js';
 
+LOOK_SWITCHES.push(['furnish', 'Furniture of each people’s own making']);
 const flat = { edge: 0, ink: 0 };
 const CEIL = 2.9;
 const INSIDE = {
@@ -234,12 +235,39 @@ function insideOf(S, id, L) {
   return own;
 }
 // The cloth of what stands in a room of theirs: t a thing as the rules have it; undefined where it keeps its own colour.
+// (a house is seen through its windows, and by its door, before anybody has been in it)
+const isHouse = (S, id) => (S.areas[id] ? S.areas[id].kind === 'house' : /^h:/.test(id));
 const CLOTHS = /^(rug|tapestry|curtain|bed|cot|cradle|robes|cushion|armchair|settle|cloth|screen|banner)/;
 function dyeOf(S, id) {
-  const f = S.areas[id] && S.areas[id].kind === 'house' && folkOfHouse(S, id);
+  const f = isHouse(S, id) && folkOfHouse(S, id);
   if (!f) return null;
-  const num = f.C.cloth.map((c) => parseInt(c.slice(1), 16));
+  const dyes = f.C.cloth.map((c) => parseInt(c.slice(1), 16));
   return (t) =>
-    CLOTHS.test(t.k) && t.g !== 0 ? num[Math.abs((t.x || 0) * 7 + (t.y || 0) * 3) % Math.min(3, num.length)] : undefined;
+    CLOTHS.test(t.k) && t.g !== 0 ? dyes[Math.abs((t.x || 0) * 7 + (t.y || 0) * 3) % Math.min(3, dyes.length)] : undefined;
 }
-export { INSIDE, dyeOf, insideOf };
+/* What furniture is made in this house (furniture.js here): { skin, key, F }, F as its models want it but for what belongs to one
+   thing (g, n); null where nobody of a culture lives. */
+const num = (c) => parseInt(c.slice(1), 16);
+function madeBy(skin, C, L) {
+  const cloth = C.cloth.map(num),
+    // (a palette without a painted door still paints its furniture)
+    F = {
+      door: num(mix(C.door, L.wood, 0.12)),
+      wall: num(C.wall),
+      frame: num(C.frame),
+      wood: num(mix(L.wood, '#c49a68', 0.42)),
+      stone: num(L.stone),
+      pale: num(mix('#fbf4e4', C.wall, 0.16)),
+      white: num(mix('#ffffff', C.wall, C.id === 'neon' ? 0.5 : 0.08)),
+      light: num(C.light),
+      metal: num(C.metal),
+      c: (i) => cloth[i % cloth.length],
+    };
+  return { skin, F, key: [skin, F.door, F.wall, F.frame, F.wood, F.stone, F.light, cloth.join('.')].join() };
+}
+function ownOf(S, id) {
+  if (Q.plainFolk || !lookOn('furnish')) return null;
+  const f = isHouse(S, id) && folkOfHouse(S, id);
+  return f ? madeBy(f.folk.parts.skin, f.C, f.L) : null;
+}
+export { INSIDE, dyeOf, insideOf, madeBy, ownOf };

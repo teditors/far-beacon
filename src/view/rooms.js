@@ -34,7 +34,8 @@ const HT = TOWN_TS / 3, // metres a house tile
   HH = (R.W * HT) / 2,
   TH = (R.W * TOWN_TS) / 2,
   INSET = 0.45, // the walls' faces stand this far inside the building's block
-  CEIL = 2.9;
+  CEIL = 2.9,
+  BOARDS = 0.09; // how high the floor lies in the house's own frame: what stands in a house stands on it (over the town's ground, which goes on under it)
 // where the middle of a house's grid lies, in the town's frame (metres from the town's middle)
 const houseOrigin = (L) => ({ x: (L.ox + R.W / 6) * TOWN_TS - TH, z: (L.oy + R.W / 6) * TOWN_TS - TH });
 const tileC = (i) => (i + 0.5) * HT - HH;
@@ -425,4 +426,4 @@ function* houseG(S, id, L) {
   BUILT.set(key, g);
   return g;
 }
-export { houseG, houseGroup, houseOrigin, houseReady, HT as HOUSE_TS, INSET as HOUSE_INSET };
+export { BOARDS, houseG, houseGroup, houseOrigin, houseReady, HT as HOUSE_TS, INSET as HOUSE_INSET };

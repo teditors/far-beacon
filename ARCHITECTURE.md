@@ -415,6 +415,8 @@ the race, so it can be asked of any save.
   `commons.js`: the well, the arch over a gate, and what the land lays on them and against the wall.
   `oddparts.js`: what an impossible town can be made of (`PARTS`); its story in the content lists the parts, `odd.js` puts them in the streets, and whoever builds the thing itself asks `oddHas(folk, id)` (`oddlook.js`); `skate.js`: the gardeners on the ice.
 - `cats.js`: Super Feline Mode's ears (`crown`) and roof cats (`perch`); the bones say where, and it does nothing otherwise.
+- `furniture.js`: their furniture, `OWN[skin][kind](T, F)` with the tools of `view/furniture.js`, on y = 0 and facing z; `RUG` and `LAMP`. `ownOf` in `inside.js` says whose a house's is, `things.js` asks for it, and a kind they do
+  not have falls back to the plain model. How a room is arranged beyond its walls is `rules/cosy.js`. **Things in a house stand on `BOARDS`** (`view/rooms.js`), 9 cm over the house's own frame.
 - `inside.js`: rooms, for `view/rooms.js`: `INSIDE[skin]` gives walls, floor, windows, doorways; `dyeOf` the colour of the cloth in them. `wear.js`: clothes, hats, hair.
 - One people's files: `<id>.js` (bones and skin of the houses), `<id>-town.js` (the streets, the square, the things standing about, the wall and gate), `wear-<id>.js` (clothes and hair; the
   first two are in `wear.js`). Shared shapes: `cut.js`, `gable.js`, `flight.js` (stairs), `glyph.js` (the twenty day signs), `stick.js`, `street.js`. What moves or changes with the day is made apart from
@@ -459,7 +461,7 @@ you see from a mile away?* If that needs an "and", think again.
 4. **The street** (`src/view/folk/<id>-town.js`, `town`): `paving`, `square`, `things`, `wall`, `gate`; and in `commons.js` a `WELL` and an `ARCH`; and how they lay out a town in `src/content/townplans.js`. Keep clear of doors and of the middle of the streets: `T.free(x, y)` knows.
 5. **The clothes** (`src/view/folk/wear-<id>.js`): `dress` rolls who wears what, `on` builds it; hats and hair of their own go in `HATS_OF` and `HAIR_OF` in `wear.js`. Men, women, old, young, and the keepers of
    doors. Cats wear them too: what goes on the head goes through `warped(perched, ...)`.
-6. **The rooms** (`src/view/folk/inside.js` and `inside-more.js`, an entry in `INSIDE`): walls, floor, windows, doorways.
+6. **The rooms** (`src/view/folk/inside.js` and `inside-more.js`, an entry in `INSIDE`): walls, floor, windows, doorways. Their furniture goes in `folk/furniture.js`; what is left out is the plain one.
 7. **The impossible town** (`odd` in the content: `parts`, `seen`, `says`; the parts are in `src/view/folk/oddparts.js`, and a new one is only needed if none there will do): what they did about it. *Whoever adds a culture adds its impossible lands*; a test checks.
 8. **The habit** needs a pose in `POSES` (`actors.js`) if it is a new one, named in the habit's `pose`.
 9. **Which worlds have it**: give it a `since` one higher than the last, and let the sketcher in `rules/folk.js` write that number into new worlds (`world.folk`). A world keeps the roll

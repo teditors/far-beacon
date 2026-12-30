@@ -1,0 +1,330 @@
+{
+ "save-v9-six-peoples-married.json": [
+  [
+   "town",
+   "forestborn",
+   "domes",
+   "the Haleenne",
+   "sunset",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r0_3",
+   "highlander",
+   "daykeepers",
+   "the Tzalhuani",
+   "earth",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r4_3",
+   "plainsfolk",
+   "curves",
+   "the Torella",
+   "chalk",
+   0,
+   "ruins",
+   "daykeepers earth"
+  ],
+  [
+   "t_r2_4",
+   "hy-highlander-forestborn",
+   "daykeepers*domes",
+   "the Olinwey",
+   "sunset",
+   0,
+   "marriage",
+   "domes sunset"
+  ],
+  [
+   "t_r2_1",
+   "forestborn",
+   "domes",
+   "the Haleenne",
+   "sunset",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r0_0",
+   "halfling",
+   "burghers",
+   "the Werkingers",
+   "earth",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r3_3",
+   "plainsfolk",
+   "curves",
+   "the Torella",
+   "chalk",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r2_3",
+   "halfling",
+   "burghers",
+   "the Werkingers",
+   "earth",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r1_1",
+   "highlander",
+   "daykeepers",
+   "the Tzalhuani",
+   "earth",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r1_2",
+   "gnome",
+   "burghers",
+   "the Werkingers",
+   "earth",
+   0,
+   "ruins",
+   "domes sunset"
+  ]
+ ],
+ "save-v9-six-peoples-ruins.json": [
+  [
+   "town",
+   "hy-halfling-highlander",
+   "daykeepers*curves",
+   "the Tepaorra",
+   "chalk",
+   0,
+   "marriage",
+   "curves chalk"
+  ],
+  [
+   "t_r0_2",
+   "forestborn",
+   "finders",
+   "the Thimbleand Sons",
+   "sunset",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r2_1",
+   "gnome",
+   "daykeepers",
+   "the Xalahuani",
+   "chalk",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r0_1",
+   "halfling",
+   "curves",
+   "the Figorra",
+   "chalk",
+   0,
+   "ruins",
+   "domes sunset"
+  ],
+  [
+   "t_r0_3",
+   "orc",
+   "daykeepers",
+   "the Xalahuani",
+   "chalk",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r1_1",
+   "hy-halfling-highlander",
+   "daykeepers*curves",
+   "the Tepaorra",
+   "chalk",
+   0,
+   "marriage",
+   "curves chalk"
+  ],
+  [
+   "t_r2_2",
+   "dwarf",
+   "domes",
+   "the Iskenne",
+   "sunset",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r2_3",
+   "gnome",
+   "daykeepers",
+   "the Xalahuani",
+   "chalk",
+   0,
+   "",
+   ""
+  ]
+ ],
+ "save-v9-six-peoples-trade.json": [
+  [
+   "town",
+   "elf",
+   "curves",
+   "the Rocamagosa",
+   "chalk",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r0_0",
+   "plainsfolk",
+   "domes",
+   "the Oonolin",
+   "sunset",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r2_2",
+   "forestborn",
+   "domes",
+   "the Oonolin",
+   "sunset",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r0_2",
+   "forestborn",
+   "domes",
+   "the Oonolin",
+   "sunset",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r2_1",
+   "forestborn",
+   "domes",
+   "the Oonolin",
+   "sunset",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r2_0",
+   "elf",
+   "curves",
+   "the Rocamagosa",
+   "chalk",
+   0,
+   "trade",
+   "finders sunset"
+  ],
+  [
+   "t_r0_1",
+   "gnome",
+   "domes",
+   "the Oonolin",
+   "sunset",
+   0,
+   "",
+   ""
+  ]
+ ],
+ "save-v9-six-peoples-odd.json": [
+  [
+   "town",
+   "highlander",
+   "burghers",
+   "the Wohlingers",
+   "earth",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r0_0",
+   "plainsfolk",
+   "curves",
+   "the Monteras",
+   "earth",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r1_3",
+   "gnome",
+   "curves",
+   "the Monteras",
+   "earth",
+   1,
+   "",
+   ""
+  ],
+  [
+   "t_r2_0",
+   "riverfolk",
+   "finders",
+   "the Buttonfinds",
+   "neon",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r4_4",
+   "elf",
+   "daykeepers",
+   "the Xalamatin",
+   "sunset",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r1_1",
+   "plainsfolk",
+   "curves",
+   "the Monteras",
+   "earth",
+   0,
+   "",
+   ""
+  ],
+  [
+   "t_r3_1",
+   "highlander",
+   "burghers",
+   "the Wohlingers",
+   "earth",
+   0,
+   "",
+   ""
+  ]
+ ]
+}

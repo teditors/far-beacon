@@ -6193,4 +6193,4 @@ Days of the count: numbers 1 to 13, and Heron (fishing), Wind (letting go), Hous
 
 ## Not yet catalogued
 
-These content menus have no section in tools/almanac.js yet: townPlans, roomsByUse, carvings, book, crowds.
+These content menus have no section in tools/almanac.js yet: townPlans, roomsByUse, carvings, book, cosy, crowds.

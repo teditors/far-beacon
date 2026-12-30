@@ -61,7 +61,7 @@ import { nearSpots } from './neighbours.js';
 import { homeGroup, homeLight, homesAt } from './homestead.js';
 import { drawMate } from './company.js';
 import { drawFollowing } from './following.js';
-import { HOUSE_TS, houseG, houseGroup, houseOrigin, houseReady } from './rooms.js';
+import { BOARDS, HOUSE_TS, houseG, houseGroup, houseOrigin, houseReady } from './rooms.js';
 import { NEXT, sendAhead } from './ahead.js';
 import { store } from './stores.js';
 
@@ -1332,7 +1332,7 @@ function drawHouses(walking) {
       if (h)
         V.fires.push({
           x: (t.x + 0.5 + (t.px || 0)) * HOUSE_TS - hh + V.townAt.x + o.x - FR.x + Math.sin(t.ry || 0) * 0.55,
-          y: h + V.townAt.y + 0.08 - FR.y,
+          y: h + V.townAt.y + 0.08 + BOARDS - FR.y,
           z: (t.y + 0.5 + (t.pz || 0)) * HOUSE_TS - hh + V.townAt.z + o.z - FR.z + Math.cos(t.ry || 0) * 0.55,
         });
     }
@@ -1410,7 +1410,7 @@ function roomThings(id, L) {
     HOUSE_TS,
     (t) => [
       (t.x + 0.5 + t.px) * HOUSE_TS - hh + V.townAt.x + o.x - FR.x,
-      V.townAt.y + 0.08 - FR.y,
+      V.townAt.y + 0.08 + BOARDS - FR.y,
       (t.y + 0.5 + t.pz) * HOUSE_TS - hh + V.townAt.z + o.z - FR.z,
     ],
     [FR.x, FR.y, FR.z].join(),
@@ -1451,7 +1451,7 @@ function drawArea(id, kind, nb, L) {
       const o = houseOrigin(L);
       x += V.townAt.x + o.x;
       z += V.townAt.z + o.z;
-      y = V.townAt.y + 0.08;
+      y = V.townAt.y + 0.08 + BOARDS;
     } else if (kind === 'region') y = Math.max(V.base.height(x, z), V.base.deck ? V.base.deck(x, z) : -Infinity);
     return [x - FR.x, y - FR.y, z - FR.z];
   };
@@ -1460,7 +1460,9 @@ function drawArea(id, kind, nb, L) {
   const land = V.base && V.terrain === V.base ? V.base : {},
     wade = R.biomeOf(V.S).river.wet ? 0.5 : 0.03,
     footing = indoor
-      ? ground
+      ? kind === 'house'
+        ? (x, z) => ground(x, z) + 0.08 + BOARDS
+        : ground
       : (x, z) =>
           Math.max(ground(x, z), land.waterAt ? land.waterAt(x, z) - wade : -Infinity, land.deck ? land.deck(x, z) : -Infinity);
   if (!indoor && !nb)

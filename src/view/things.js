@@ -13,9 +13,10 @@ import { WIND, kit, kitMat, linesOn } from './kit.js';
 import { patch } from './cel.js';
 import { addOutline } from './outline.js';
 import { share } from './weld.js';
-import { Q } from './quality.js';
+import { Q, lookOn } from './quality.js';
 import { R } from './ctx.js';
-import { dyeOf } from './folk/inside.js';
+import { dyeOf, ownOf } from './folk/inside.js';
+import { OWN } from './folk/furniture.js';
 import { BROKEN, MODELS as FURNITURE, SKIN, tools } from './furniture.js';
 import { TRINKETS } from './trinkets.js';
 import { surface } from './paint.js';
@@ -27,8 +28,21 @@ const MODELS = Object.assign({}, TRINKETS, FURNITURE);
 
 /* ---------- a place's things, merged ---------- */
 const GEOS = store('things', 500); // a model by kind, colour and age: its geometry, kept
-function modelGeo(id, col, old, t) {
+// old things: greyer and darker, as if dust lay on them
+function dusty(g) {
+  const c = g.attributes.color.array;
+  for (let i = 0; i < c.length; i += 3) {
+    const l = (c[i] + c[i + 1] + c[i + 2]) / 3;
+    c[i] = (c[i] * 0.5 + l * 0.5) * 0.85;
+    c[i + 1] = (c[i + 1] * 0.5 + l * 0.5) * 0.85;
+    c[i + 2] = (c[i + 2] * 0.5 + l * 0.5) * 0.82;
+  }
+}
+/* own: whose house it stands in (ownOf in folk/inside.js), for a people that makes this kind of thing its own way */
+function modelGeo(id, col, old, t, own) {
   t = t || {};
+  const mine = own && !(old && BROKEN[id]) && OWN[own.skin] && OWN[own.skin][id];
+  if (mine) return ownGeo(mine, id, old, t, own);
   const key = Q.label + ':' + id + ':' + col + ':' + (old ? 1 : 0) + (':' + (t.g === undefined ? '' : t.g) + ':' + (t.dom || ''));
   let g = GEOS.get(key);
   if (g) return g;
@@ -39,16 +53,32 @@ function modelGeo(id, col, old, t) {
     thing = { g: t.g, old, dom: t.dom };
   (old && kd && kd.fixed && BROKEN[what] ? BROKEN[what] : m)(tools(k), col, thing);
   g = k.build();
-  if (old) {
-    // old things: greyer and darker, as if dust lay on them
-    const c = g.attributes.color.array;
-    for (let i = 0; i < c.length; i += 3) {
-      const l = (c[i] + c[i + 1] + c[i + 2]) / 3;
-      c[i] = (c[i] * 0.5 + l * 0.5) * 0.85;
-      c[i + 1] = (c[i + 1] * 0.5 + l * 0.5) * 0.85;
-      c[i + 2] = (c[i + 2] * 0.5 + l * 0.5) * 0.82;
-    }
-  }
+  if (old) dusty(g);
+  GEOS.set(key, g);
+  return g;
+}
+// two or three that are not alike, for those who never make the same thing twice
+const nth = (t) => Math.abs((t.x || 0) * 7 + (t.y || 0) * 3 + Math.round((t.px || 0) * 5)) % 12;
+function ownGeo(make, id, old, t, own) {
+  const n = own.skin === 'finders' || own.skin === 'curves' ? nth(t) : 0,
+    key =
+      Q.label +
+      ':' +
+      id +
+      ':own:' +
+      own.key +
+      ':' +
+      (t.g === undefined ? 1 : t.g) +
+      ':' +
+      n +
+      (old ? 'old' : '') +
+      (t.big ? 'big' : '');
+  let g = GEOS.get(key);
+  if (g) return g;
+  const k = kit();
+  make(tools(k), Object.assign({ n, g: t.g === undefined ? 1 : t.g, old, big: t.big }, own.F));
+  g = k.build();
+  if (old) dusty(g);
   GEOS.set(key, g);
   return g;
 }
@@ -230,7 +260,7 @@ function geoOf(S, id, t) {
   const dye = dyeOf(S, id),
     own = dye && dye(t),
     mark = R.C.civ && S.civ ? (R.trait(S, 'affinity') || {}).color : undefined;
-  return modelGeo(t.k, own === undefined || own === null ? colourOf(t, mark) : own, t.old, t);
+  return modelGeo(t.k, own === undefined || own === null ? colourOf(t, mark) : own, t.old, t, ownOf(S, id));
 }
 const thingsGroup = (...a) => whole(thingsG(...a));
 function* thingsG(S, id, ts, pos, frame, list) {
@@ -272,10 +302,12 @@ function* thingsG(S, id, ts, pos, frame, list) {
     frame,
     ts,
     feline() ? 'cat' + [...taken].join() : '',
+    lookOn('furnish') ? '' : 'plain',
   ].join('|');
   let g = BUILT.get(key);
   if (!g) {
-    const dye = dyeOf(S, id), // the cloth in a house is in the colours of its people
+    const made = ownOf(S, id),
+      dye = dyeOf(S, id), // the cloth in a house is in the colours of its people
       mark = R.C.civ && S.civ ? (R.trait(S, 'affinity') || {}).color : undefined,
       big = [],
       small = [];
@@ -291,8 +323,15 @@ function* thingsG(S, id, ts, pos, frame, list) {
       let [x, y, z] = pos(t);
       if (!kd.fixed && t.h > 0.2) [x, y, z] = settle(t, x, y, z, stands);
       const own = dye && dye(t),
-        geo = modelGeo(t.k, own === undefined || own === null ? colourOf(t, mark) : own, t.old, t);
+        geo = modelGeo(t.k, own === undefined || own === null ? colourOf(t, mark) : own, t.old, t, made);
       (kd.fixed ? big : small).push({ g: geo, x, y: y + (t.h || 0), z, ry: t.ry || 0 });
+      // over a table, and over a rug people sit round, hangs a lamp of theirs
+      if (
+        made &&
+        !t.old &&
+        (/^(table|longtable)$/.test(t.k) || (t.big && !all.some((e) => e.k === 'table' && e.x === t.x && e.y === t.y)))
+      )
+        big.push({ g: ownGeo(OWN[made.skin].lamp, 'lamp', false, { x: t.x, y: t.y }, made), x, y, z, ry: t.ry || 0 });
       if (kd.fixed && feline()) catOn(big, t, geo, x, y + (t.h || 0), z, taken); // C9: a cat asleep on it, often
       yield;
     }
@@ -338,4 +377,4 @@ const stuffMat = bigMat;
 // a model by itself, ready for stuffMat
 const asThing = (g) =>
   g.userData.thing || (g.userData.thing = Object.assign(merge([{ g, x: 0, y: 0, z: 0, ry: 0 }]), { dispose() {} }));
-export { asThing, geoOf, merge, stuffMat, thingsG, thingsGroup, MODELS as THING_MODELS };
+export { asThing, geoOf, modelGeo, merge, stuffMat, thingsG, thingsGroup, MODELS as THING_MODELS };

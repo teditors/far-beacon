@@ -4,6 +4,33 @@ The brief (`COMMISSION.md`): life, and what became of the peoples. On the branch
 
 The pieces, newest first.
 
+## C16.3 Whose chair is this? Rooms people live in
+
+**What it is.** Every people makes its own furniture: chair, stool, bench, table, bed, chest, counter, shelf, hearth and rug, and a lamp that hangs over the table. Hearts are cut in the boards of one, another sits in shells on one leg, a third has
+never bought a chair in its life and has made it of a barrel. The rooms are lived in: seats drawn up to the fire on a rug, a second table where the floor was empty, a mat by the bed, a bench along a bare wall.
+
+**What changes in play.**
+
+- You can tell whose house you are in from any one thing in it. In a town of two peoples the furniture is that of whoever lives there. What is old and broken looks as it did.
+- More seats, so more places to sit down in an inn. Things to take are where they were.
+- **A mistake put right**: everything indoors, people too, stood nine centimetres in the floor, and rugs lay under it and were never seen.
+
+**How a room stays passable.** A new seat or table is put down only if the whole house could still be walked with all of them standing there as walls, and never within a step of a doorway. In 251 houses of 24 towns no corner is cut off; about 28% of the
+floor has something on it. The test does the same over twelve worlds.
+
+**What it costs.** Two inns drawn in software, v0.27 and now: Medium 106 and 115 ms; Low 90 and 92, v0.26 95.
+
+**Where.** `view/folk/furniture.js` (`OWN[skin][kind]`, `RUG`, `LAMP`), `ownOf` in `view/folk/inside.js`, `rules/cosy.js` with its numbers in `content/crowds.js`. `tests/rest.test.js` lies down in all their beds and holds every piece to the size the
+rules expect; `tests/customs.test.js` has the rooms.
+
+**Switches**: `furnish` (look: the furniture), `customs` (rules: how rooms are arranged). Fallback keeps the plain furniture.
+
+**Choices.** The new things in a room have dice of their own and are worked out as the house is, so nothing in an old world moves and nothing is saved. Beds keep their height, since people climb into them.
+
+**Verdict.** The curve-builders' chairs are the best of it. Weak: the pots, barrels and books on the shelves are still everybody's.
+
+---
+
 ## C16.2 People up close, market day, and a full inn
 
 **What it is.** People you can look in the face. They have a nose, a chin, eyebrows and a build of their own, lines or freckles or a beard, and a mood that shows in the brow. They breathe, look about them, scratch, fold their arms,
