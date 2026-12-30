@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { celMat, patch } from './cel.js';
 import { Q } from './quality.js';
 import { edgeOf, edged, hardSides, linesOn } from './edges.js';
+import { store } from './stores.js';
 
 // which way a part is longest: 0 x, 1 y, 2 z
 function longest(a) {
@@ -36,7 +37,7 @@ function whole(geo) {
   }
   return g;
 }
-const PREP = new Map(); // parts already made non-indexed, by shape and size
+const PREP = store('parts', 500); // parts already made non-indexed, by shape and size
 const _m = new THREE.Matrix4(),
   _q = new THREE.Quaternion(),
   _e = new THREE.Euler(),

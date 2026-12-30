@@ -20,12 +20,13 @@ import { BROKEN, MODELS as FURNITURE, SKIN, tools } from './furniture.js';
 import { TRINKETS } from './trinkets.js';
 import { surface } from './paint.js';
 import { topOf } from './heights.js';
+import { store } from './stores.js';
 
 const C = (hex) => new THREE.Color(hex);
 const MODELS = Object.assign({}, TRINKETS, FURNITURE);
 
 /* ---------- a place's things, merged ---------- */
-const GEOS = new Map(); // a model by kind, colour and age: its geometry, kept
+const GEOS = store('things', 500); // a model by kind, colour and age: its geometry, kept
 function modelGeo(id, col, old, t) {
   t = t || {};
   const key = Q.label + ':' + id + ':' + col + ':' + (old ? 1 : 0) + (':' + (t.g === undefined ? '' : t.g) + ':' + (t.dom || ''));
@@ -185,7 +186,7 @@ function bigMat() {
   return BIG;
 }
 
-const BUILT = new Map(); // a place's merged things, by place, what is left and the quality
+const BUILT = store("rooms' things", 24); // a place's merged things, by place, what is left and the quality
 /* The things of area `id` (and what was dropped there), as a group in the area's own frame. pos(t) gives a thing's place:
    [x, y, z] of its tile's middle plus its offset, in metres. ts: metres a tile. */
 /* Small things lie on what is really under them: the rules know only about how high each kind of furniture is (content/things.js, `top`), the
@@ -328,12 +329,6 @@ function* thingsG(S, id, ts, pos, frame, list) {
       yield;
     }
     BUILT.set(key, g);
-    // forget the oldest when there are many (they are rebuilt quickly if wanted again)
-    if (BUILT.size > 24) {
-      const [k0, old] = BUILT.entries().next().value;
-      BUILT.delete(k0);
-      old.traverse((o) => o.geometry && THREE.BufferGeometry.prototype.dispose.call(o.geometry));
-    }
   }
   FOLD.value = Q.lite ? 18 : (Q.outline || 0) >= 2 ? 40 : 28;
   if (g.parent) g.parent.remove(g);

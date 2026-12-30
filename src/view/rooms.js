@@ -19,6 +19,7 @@ import { rnd } from './paint.js';
 import { Q } from './quality.js';
 import { addOutline } from './outline.js';
 import { MUSIC_KEYS } from './sound.js';
+import { store } from './stores.js';
 
 // each kind of room has its own tune (content/music.js): a hall's march, a temple's chorale, a rich house's minuet
 const TUNES = { elder: 'hall', temple: 'temple', inn: 'inn', shop: 'shop', smith: 'smithy', mapmaker: 'library' };
@@ -119,7 +120,7 @@ const TALL = {
   stove: 0.45,
 };
 const CURTAINS = ['#b0483c', '#4a6e96', '#c89a3c', '#5f8a52', '#8a4a6a'];
-const BUILT = new Map();
+const BUILT = store('rooms', 12);
 /* A house's room, as a group in the house's own frame (its grid's middle at the origin). */
 const keyOf = (S, id, own) => [id, S.seed, Q.label, own ? JSON.stringify(own) : ''].join('|');
 const houseReady = (S, id, L) => BUILT.has(keyOf(S, id, insideOf(S, id, L)));
@@ -422,11 +423,6 @@ function* houseG(S, id, L) {
   }
   g.userData.room = id;
   BUILT.set(key, g);
-  if (BUILT.size > 12) {
-    const [k0, old] = BUILT.entries().next().value;
-    BUILT.delete(k0);
-    old.traverse((o) => o.geometry && THREE.BufferGeometry.prototype.dispose.call(o.geometry));
-  }
   return g;
 }
 export { houseG, houseGroup, houseOrigin, houseReady, HT as HOUSE_TS, INSET as HOUSE_INSET };

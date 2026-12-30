@@ -15,7 +15,7 @@ import { keepOf, settings } from './worldset.js';
 /* Pieces shared by the home region and every other region */
 
 // Landforms for one region, read off the world-wide noise so that neighbours line up.
-const heightCache = {};
+const heightCache = new Map(); // (of the last few worlds)
 function genTerrain(seed, world, cx, cy, biome, rT) {
   const n1 = worldNoise(seed, world, 5, 1),
     n2 = worldNoise(seed, world, 11, 2),
@@ -28,12 +28,16 @@ function genTerrain(seed, world, cx, cy, biome, rT) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) hts.push(ht(gx0 + x, gy0 + y));
   // "How high counts as a mountain" is measured over the whole world, so neighbouring regions agree at their border.
   const key = seed + ':' + world.cols + 'x' + world.rows;
-  if (!heightCache[key]) {
+  if (!heightCache.has(key)) {
+    if (heightCache.size > 4) heightCache.clear();
     const all = [];
     for (let gy = 0; gy < world.rows * H; gy += 2) for (let gx = 0; gx < world.cols * W; gx += 2) all.push(ht(gx, gy));
-    heightCache[key] = all.sort((a, b) => a - b);
+    heightCache.set(
+      key,
+      all.sort((a, b) => a - b),
+    );
   }
-  const sorted = heightCache[key],
+  const sorted = heightCache.get(key),
     q = (f) => sorted[clamp(Math.floor(f * sorted.length), 0, sorted.length - 1)];
   // Near a border the land is a blend of the two biomes (four at a corner), so one does not stop dead at a line.
   const M = 6,

@@ -1,3 +1,34 @@
+# Commission 16
+
+The brief (`COMMISSION.md`): life, and what became of the peoples. On the branch `commission/16`; under way.
+
+The pieces, newest first.
+
+## C16.1 Given back: Low, and the memory
+
+**What it is.** No new thing to see. Whoever begins many worlds without closing the page no longer fills the phone, and Low costs what it did in v0.26.
+
+**What was kept, and why.** Every maker of models keeps what it has made, which is right, and nothing was ever let go, which is not: colours, peoples and places differ from world to world, so each world added its own.
+By the fourth world 15 000 models were alive and 900 of them in use. Now there is one kind of store for them all (`view/stores.js`): it holds so many, what was used longest ago goes first, and a new world empties them.
+In the rules the same for the heights of old worlds and the natures of old great ones.
+
+| `tools/memory.py`, High, heap and buffers after tidying up | v0.27 | now |
+| --- | --- | --- |
+| First world, its land / its town | 149 / 377 MB | 126 / 351 MB |
+| Second world, its land / its town | 410 / 455 MB | 200 / 297 MB |
+| Third world, its land / its town | 489 / 592 MB | 221 / 353 MB |
+
+What is left over the first world is one place's worth, not one more for each. The land still keeps more in the third world than in the first, as a store may hold what it has room for.
+
+**Low.** Drawn in software, the open land in two worlds: v0.26 108 ms, v0.27 117, now 103. In the street 135, 133, 134, which is within what two runs differ by. It comes from a third fewer stones, a fifth fewer trees in a wood, and
+single boughs to 120 m (was 170); grass reaches 26 m (was 32). Side by side one sees it if one counts.
+
+**Tools.** `python3 tools/memory.py high 4 who` walks through four worlds, has the browser tidy up, and says what is left and which store holds it.
+
+**Switch**: none.
+
+---
+
 # Commission 15
 
 **On merging (v0.27):** Andrew merged all of it. The five switches (`morefolk`, `mixing`, `townplan` in new worlds, `land`, `commons` in the look) went, with every check of them. An old save keeps

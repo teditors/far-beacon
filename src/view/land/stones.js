@@ -14,6 +14,7 @@ import { dice } from '../plants.js';
 import { LAND } from './now.js';
 import { stonesIn } from './streams.js';
 import { countryOf, rowOf } from './country.js';
+import { store } from '../stores.js';
 
 /* A slab standing on y = 0: n sides, r across, h high, its outline and its worn upper edge its own. top: how much of its width the top
    keeps; lean: how far the top is shifted (x, z). */
@@ -187,16 +188,17 @@ const FORMS = {
       slab(k, r, { r: w, h, x: (r() - 0.5) * 0.08, y, z: (r() - 0.5) * 0.08, n: d ? 8 : 5, sharp: !d, top: 0.9 });
   },
 };
-const MODELS = {};
+const MODELS = store('stones', 160);
 function stoneModel(name, v, d) {
   const key = name + v + ':' + d;
-  if (MODELS[key]) return MODELS[key];
+  if (MODELS.has(key)) return MODELS.get(key);
   const k = kit();
   FORMS[name](k, dice(name.length * 31 + v * 7 + 3), d);
   const g = k.build();
   g.kept = true;
   g.dispose = () => {};
-  return (MODELS[key] = g);
+  MODELS.set(key, g);
+  return g;
 }
 
 // what lies on top of the stone, and from how level it must be

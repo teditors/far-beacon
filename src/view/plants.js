@@ -20,6 +20,7 @@ import { loft, sculpt, tube } from './shape.js';
 import { Q } from './quality.js';
 import { SEEN } from './seen.js';
 import { makeCasters, sortCasters } from './casters.js';
+import { store } from './stores.js';
 
 const BARK = 0x5e4632,
   PALE_BARK = 0xe9e4d8,
@@ -680,12 +681,12 @@ function plainShape(forest) {
   return 'broad';
 }
 // The model of a woodland's tree at a level of detail (0 far, 1 mid, 2 close), cached by shape, colour and detail.
-const CACHE = {};
+const CACHE = store('trees', 240);
 function treeModel(forest, d) {
   if (Q.lite) d = Math.min(1, d);
   const shape = shapeOf(forest),
     key = shape + forest.tree.color + ':' + d + (d > 1 ? Q.label : '');
-  if (CACHE[key]) return CACHE[key];
+  if (CACHE.has(key)) return CACHE.get(key);
   const s = SHAPES[shape],
     k = kit();
   s.make(k, leafColor(forest.tree.color), d);
@@ -704,7 +705,8 @@ function treeModel(forest, d) {
   g.computeBoundingSphere();
   g.dispose = () => {}; // kept for the next build
   g.kept = true;
-  return (CACHE[key] = g);
+  CACHE.set(key, g);
+  return g;
 }
 // The material for trees: vertex colours, their leaves, and a sway in the wind.
 const MATS = {};

@@ -20,17 +20,19 @@ import { crag, dice } from './masonry.js';
 import { PARTS } from './levelparts.js';
 import { asThing, stuffMat } from './things.js';
 import { SEEN, inView } from './plants.js';
+import { store } from './stores.js';
 
 const PI = Math.PI;
 /* ---------- rocks ---------- */
-const MODELS = {};
+const MODELS = store('rocks', 160);
 const kept = (key, make) => {
   key += '|' + Q.label;
-  if (MODELS[key]) return MODELS[key];
+  if (MODELS.has(key)) return MODELS.get(key);
   const g = make();
   g.kept = true;
   g.dispose = () => {};
-  return (MODELS[key] = g);
+  MODELS.set(key, g);
+  return g;
 };
 // a stone about a metre across, d: 2 close, 1 mid, 0 far
 const rockModel = (d) =>

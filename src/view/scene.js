@@ -59,6 +59,7 @@ import { drawMate } from './company.js';
 import { drawFollowing } from './following.js';
 import { HOUSE_TS, houseG, houseGroup, houseOrigin, houseReady } from './rooms.js';
 import { NEXT, sendAhead } from './ahead.js';
+import { store } from './stores.js';
 
 /* ---------- scene ---------- */
 const renderer = makeRenderer($('c'), Q.aa);
@@ -186,7 +187,7 @@ const BUILD = {
    are still in view, so they are reused rather than built again. A model's geometry and materials are shared by every
    copy and survive dispose(); the oldest are let go when there are too many. The key holds whatever the model is made
    from (the world's seed, the site, the quality and the theme). */
-const MODELS = new Map();
+const MODELS = store('places'); // (thin, below, says how much)
 const HEAVY = 75; // megabytes of them that are kept besides those in view (a town is about twenty-five)
 function weightOf(m) {
   const seen = new Set();

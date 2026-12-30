@@ -19,6 +19,7 @@ import { loft } from './shape.js';
 import { crag, dice } from './masonry.js';
 import { makeLODs } from './plants.js';
 import { leafLump } from './rocks.js';
+import { store } from './stores.js';
 
 const fieldsOn = () => !Q.lite;
 const PI = Math.PI;
@@ -297,16 +298,17 @@ function scarecrow(T) {
   for (let i = 0; i < 9; i++)
     T.p(raw(P.cone(0.016, 0.24, 3)), 0xe0bc60, { x: Math.sin(i) * 0.26, y: 0.66, z: Math.cos(i) * 0.26, rx: PI }, plain);
 }
-const KEPT = {};
+const KEPT = store('fields', 90);
 const model = (key, make) => {
   key += '|' + Q.label;
-  if (KEPT[key]) return KEPT[key];
+  if (KEPT.has(key)) return KEPT.get(key);
   const k = kit();
   make(tools(k), dice(key.length * 13 + 3));
   const g = asThing(k.build());
   g.kept = true;
   g.dispose = () => {};
-  return (KEPT[key] = g);
+  KEPT.set(key, g);
+  return g;
 };
 const fieldModel = (what, d) =>
   model(what + d, (T, r) => {

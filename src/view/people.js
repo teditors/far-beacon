@@ -13,6 +13,7 @@ import { fine, loft, sculpt, soften, sstep, tube } from './shape.js';
 import { catHead, catTail } from './catkit.js';
 import { Q } from './quality.js';
 import { HAIR_OF, HATS_OF, WEAR, wear } from './folk/wear.js';
+import { store } from './stores.js';
 
 const EYE_Y = 1.638, // how high the eyes are, before the head is made larger
   HEAD = 1.09,
@@ -1474,7 +1475,7 @@ function extras(k, L, B) {
   }
 }
 
-const MODELS = new Map();
+const MODELS = store('people', 160);
 const kept = (g) => ((g.dispose = () => {}), (g.kept = true), g);
 const BUILDS = {
   plain: { w: 1, sh: 0.168 },
@@ -1557,12 +1558,6 @@ function personModel(L) {
         p.setY(i, L.lift + p.getY(i) * f);
         if (kn) kn.setY(i, L.lift + kn.getY(i) * f);
       }
-  }
-  // forget the oldest when there are very many
-  if (MODELS.size > 160) {
-    const [k0, old] = MODELS.entries().next().value;
-    MODELS.delete(k0);
-    THREE.BufferGeometry.prototype.dispose.call(old);
   }
   MODELS.set(key, g);
   return g;

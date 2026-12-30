@@ -27,6 +27,7 @@ import { seaSheet } from './water.js';
 import { treeMat, treeModel } from './plants.js';
 import { Q } from './quality.js';
 import { moreOf, oddTouches } from './land/oddplaces.js';
+import { store } from './stores.js';
 
 const H = 5, // how high a level's roof is
   BLOCK = 8; // tiles to a block
@@ -404,7 +405,7 @@ function sheet(nu, nv, at, col, k) {
 }
 
 /* ---------- a cached model of a panel or a part ---------- */
-const MADE = new Map();
+const MADE = store('level parts', 260);
 function made(name, v, o) {
   const key = [
     name,
@@ -439,7 +440,6 @@ function made(name, v, o) {
   else if (PARTS[name]) PARTS[name](T, r, o);
   m = { wall: wall.empty ? null : wall.build(), prop: prop.empty ? null : prop.build() };
   MADE.set(key, m);
-  if (MADE.size > 260) MADE.delete(MADE.keys().next().value);
   return m;
 }
 
@@ -1241,7 +1241,7 @@ function levelModel(name, v) {
   }
   return g;
 }
-const POOLS = new Map();
+const POOLS = store('pools of light', 40);
 // light the level you are in with its own lamps (none: no pools)
 const usePools = (S, rec) => setPools(rec ? POOLS.get(S.seed + ':' + rec.id) : null);
 const updateLevels = (t) => (CLOUD_T.value = t);

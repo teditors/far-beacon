@@ -17,6 +17,7 @@ import { Q } from './quality.js';
 import { thingsGroup } from './things.js';
 import { nearGroup, nearKey, nearWall } from './neighbours.js';
 import { SHRINE, TOWER_LAMP, yard, yardWalls } from './homeyard.js';
+import { store } from './stores.js';
 
 const W = 6.4, // across the front
   D = 5.2,
@@ -239,11 +240,10 @@ function slate(K, S) {
     line(dz + 0.03, dy - 0.02, 0.12, i * 1.1 + 1.3);
   }
 }
-const KEEP = new Map(); // the models of your places, by the place
+const KEEP = store('homes', 6); // the models of your places, by the place
 function homeGroup(S, at, lift) {
   const h = at.h,
     key = [S.seed, Object.keys(h.parts), h.laid && JSON.stringify(h.laid), at.lived, (h.graves || []).length, Math.min(4, h.trips || 0), !!(h.store && JSON.stringify(h.store).match(/[1-9]/)), Math.min(12, signsKnown(S)), nearKey(S, at), Q.label].join('|'); // prettier-ignore
-  if (KEEP.size > 6) KEEP.clear();
   const KEPT = KEEP.get(h.id) || KEEP.set(h.id, { key: '', g: null }).get(h.id);
   if (KEPT.key !== key) {
     KEPT.key = key;

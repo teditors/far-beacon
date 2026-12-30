@@ -20,6 +20,7 @@ import { eyeOf, furOf } from './catkit.js';
 import { catCreature } from './catfoes.js';
 import { restOf } from './heights.js';
 import { FACE, FACE_AT, dressOf, faceOf, personModel } from './people.js';
+import { store } from './stores.js';
 
 /* ---------- the shader ---------- */
 const COMMON = (bend, face) => `
@@ -153,18 +154,20 @@ function actorMat(opts, how, more) {
 }
 
 /* ---------- models ---------- */
-const MODELS = {};
+const MODELS = store('creatures', 90);
 const kept = (g) => ((g.dispose = () => {}), (g.kept = true), g);
 /* The creatures' models (creatures.js), one for each form, colour, eyes and cut. The eyes carry the temper's colour, so
    they are made per colour too. */
 function creatureModel(form, color, eye, cut, cat) {
   const key = ['c', form, cat ? '' : color, eye, cut, cat ? 'cat' : '', Q.label].join();
-  if (MODELS[key]) return MODELS[key];
+  if (MODELS.has(key)) return MODELS.get(key);
   const k = kit();
   if (cat)
     catCreature(k, form, eye, cut); // C9: what a cat fears (catfoes.js)
   else creatureInto(k, form, color, eye, cut);
-  return (MODELS[key] = kept(finish(k.build())));
+  const g = kept(finish(k.build()));
+  MODELS.set(key, g);
+  return g;
 }
 
 /* ---------- actors in the scene ---------- */

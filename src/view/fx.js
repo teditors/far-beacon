@@ -14,6 +14,7 @@ import { crag } from './masonry.js';
 import { waterMat } from './water.js';
 import { R, V } from './ctx.js';
 import { Q } from './quality.js';
+import { store } from './stores.js';
 
 const live = [];
 const T = { value: 0 };
@@ -145,7 +146,7 @@ function fire(scale, bare) {
 }
 /* A pool of water, r metres across, murky if foul. All pools of a size are alike, so each is made once and then copied:
    the springs of the land are put out anew at every step the traveller takes (scene.js, buildDynamic). */
-const POOLS = new Map();
+const POOLS = store('pools', 24);
 function water(r, foul) {
   const key = [r, !!foul, Q.label].join();
   if (!POOLS.has(key)) {

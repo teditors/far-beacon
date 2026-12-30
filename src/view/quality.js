@@ -63,8 +63,12 @@ const QUALITY = {
   },
   low: Object.assign({}, OLD_HIGH, {
     label: 'Low',
-    turf: { rings: [7, 16, 32], thick: 0.24, flowers: 12 },
-    woods: 0.45,
+    // (commission 16: a tenth given back, from stones and woods first)
+    turf: { rings: [6, 14, 26], thick: 0.21, flowers: 11 },
+    woods: 0.36,
+    rocksN: 0.6,
+    rocksF: 0.5,
+    treeNear: 120,
     plainFolk: true,
     treeClose: 30,
     toon: true,

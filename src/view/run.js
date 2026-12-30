@@ -18,6 +18,7 @@ import {
   sun,
   treesNear,
 } from './scene.js';
+import { forgetWorld } from './stores.js';
 import { keepPage } from './page.js';
 import { closeModal, lock, openCreate, render, showEnd } from './ui.js';
 import { Q, SET } from './quality.js';
@@ -154,6 +155,7 @@ function enter(state) {
   if (!V.bench) keepPage(V.S); // the page of the world you are leaving (commission 13)
   V.S = state;
   forgetActors();
+  forgetWorld(); // (commission 16) nothing made for the world before is kept
   warmSurfaces();
   buildStatic();
   buildDynamic();

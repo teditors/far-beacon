@@ -39,6 +39,7 @@ import { SUNS } from './shadows.js';
 import { FOLLOWING } from './following.js';
 import { keepPage, pageBody, pages } from './page.js';
 import { setCatSongs, songsNote, loadList } from './catsongs.js';
+import { storesNow } from './stores.js';
 
 /* ---------- HUD and panels ---------- */
 function meter(id, v, max, txt) {
@@ -2166,6 +2167,7 @@ window.__g = {
   input,
   scene,
   renderer,
+  stores: storesNow, // what is kept of the models made, and how much (tools/memory.py)
   buildStatic: () => buildStatic(true), // every place at once, for the tools
   turned: treesNear, // what is sorted anew when one turns
   settle,
