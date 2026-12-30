@@ -20,8 +20,10 @@ the people who build them.
 | C15.9 | a well and a gate to each people, drifts against the walls, six more impossible towns | `commons` (look) | `77af668` |
 | C15.10 | towns in rings, crooked lanes or one long street | `townplan` (rules, new worlds) | `635750b` |
 | C15.11 | weighed against v0.26, and mended | none | `5fa700b` |
+| C15.12 | no invisible wall outside a house in god mode (Andrew's report) | none | `40cd0df` |
+| C15.13 | the green country lighter to draw, and no freeze when a far town is finished (Andrew's benchmark) | none | this commit |
 
-**Measured**, v0.26 and now, drawn in software here (all of it in C15.11). *High can only be measured on the phone, and there has been no report from it yet.*
+**Measured**, v0.26 and now, drawn in software here (all of it in C15.11). *High on the phone: Andrew's report on C15.11 is under C15.13.*
 
 | | v0.26 | now |
 | --- | --- | --- |
@@ -36,7 +38,8 @@ the people who build them.
 
 **Asked for and not reached**: Low was to cost about what it did, and costs a tenth to an eighth more. By the sea Medium is 26% dearer, looking the dearest way; the limit was 25%.
 
-**From Andrew**: five pictures of sleepers sinking into beds and floors (C15.5). No benchmark report yet.
+**From Andrew**: five pictures of sleepers sinking into beds and floors (C15.5); a benchmark on High (C15.13): nine of eleven scenes at the full rate, the green country and
+its wood not, and two freezes, all of which C15.13 is about; an invisible wall in god mode (C15.12). **C15.13 has not been run on the phone yet.**
 
 **The three best.** Walking into a wood instead of past one: it is dark, there are things underfoot, and it closes behind you. The finders, who build with pieces of whoever else lives in that
 world, so that a town tells you about people you have not met. And a town living in the grey ruins of another people's, with its washing out.
@@ -54,6 +57,51 @@ are alike when no pool is in sight. A wood's floor is dark brown nearly everywhe
 `town-plans`, `impossible-towns`.
 
 The pieces, newest first.
+
+## C15.13 The green country lighter, and nothing sent all at once
+
+**Andrew's report on C15.11** (Pixel 11 Pro XL, High, drawn at 1079 x 2242; phone at 53% battery):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | cost in C14.15 | ours | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 50.0 | 333 | 8% | 38.4 | 28.6 | 8.2 | 436 | 2.31M |
+| Forest, morning | 16.7 | 25.0 | 42 | 0% | 39.3 | 29.0 | 8.5 | 472 | 2.44M |
+| Evening, far sight | 16.7 | 16.8 | 33 | 0% | 33.3 | 27.2 | 8.5 | 396 | 1.54M |
+| Storm | 16.7 | 33.3 | 50 | 3% | 32.8 | 22.4 | 8.2 | 406 | 1.61M |
+| Green land, day | **25.0** | 41.6 | 58 | 6% | 44.4 | (new) | 9.3 | 404 | 4.14M |
+| Green wood, rain | **33.3** | 33.4 | 33 | 0% | 48.2 | (new) | 8.9 | 388 | 4.27M |
+| Town, day | 16.8 | 50.0 | 67 | 11% | 37.6 | 33.8 | 8.9 | 514 | 2.95M |
+| Town, night | 16.7 | 25.1 | 33 | 0% | 43.3 | 38.2 | 10.4 | 628 | 3.39M |
+| Town, on foot | 16.7 | 16.8 | 242 | 1% | 39.9 | 33.7 | 9.5 | 608 | 3.49M |
+| A room | 16.7 | 16.8 | 50 | 0% | 26.7 | 27.4 | 6.6 | 130 | 673k |
+| A dungeon | 16.7 | 16.7 | 17 | 0% | 17.5 | 19.3 | 2.0 | 64 | 225k |
+
+Town by day, cost: as it is 40.6, half the points 34.7, shadows not redrawn 39.2, no air 33.7, no finish or air 38.7, sky only 17.2. First scene again 39.1 (was 38.4): no warmth. Held up: open land 333 ms, 313 of them our drawing, no new
+shaders; town on foot 242 ms, 69 our drawing, the page busy for 241. First picture 4.9 s. Heap 905 MB (reports before it: 1144, 1020, 712).
+
+**What it says.** The new land costs about 10 ms more a frame than the old. The phone keeps its 60 frames up to a cost of about 40, so most of that is hidden, but not in the green country and its wood. Against what was asked: two scenes of eleven are
+not at the full rate, open land, green land and the town by day have more than 5% of slow frames, and two freezes are far longer than 50 ms.
+
+**What it was.**
+
+- *Half of what a green country drew was trees throwing shade.* Every tree was drawn into the sun's three boxes in the shape in which it is seen, single leaves and all, wherever its shade fell. A fern has 3300 triangles, and was drawn four times.
+- *A town finished far off went to the graphics chip in one frame*: 22 MB in 650 pieces in the first scene here.
+- *The insides of houses near the way were built in the very step that brought them near*: 60 to 100 ms for each (v0.26 did the same).
+
+**What was done.**
+
+- *Who throws the shade* (`casters.js`): trees and stones have shapes of their own for it. Only those whose shade can fall in a box are drawn into it, the near ones dappled, the others as a bare silhouette. Ferns and the like throw shade in the nearest box only.
+- *Trims on High*: single leaves to 50 m (was 64), grass to 106 m (was 120), flowers to 34 m (was 44), the farthest treetops of 20 triangles (were 30).
+- *Sent ahead* (`ahead.js`): what is built while one plays goes to the chip a little each frame, before it is shown. So does the land across a border, which used to arrive whole.
+- *A room come upon in walking is made ready out of sight*, 3 ms in each frame, and put in its house when it is done. (One whole house to a frame was tried first, and measured: no better, as it is one house that takes that long.)
+- *Found on the way*: for one who sees in the dark (god mode too) the ground turned from blue to pale in one frame as the last lamp of a town was left behind, since commission 14: their own light was of two kinds. It is of one kind now, so open land at
+  night is a little bluer for them. And `tools/unseen.py` and `tools/shared.py`, which prove that nothing in view is left out, could pass on a picture that was still moving: they let it come to rest first, and fail if it has not.
+
+**Measured here** (thousands of triangles, the wood of world 12, mean of a frame and the most in one): 3060 and 4270 before, 1890 and 2800 after. In open green land 2610 and 3850 before, 1980 and 3020 after. In the first scene of the benchmark no frame of the
+flight now sends more than 3.4 MB (22 before). Walking 75 m down a street with nothing drawn, the longest frames of the page's own work were 133, 103, 85, 83 and 71 ms, and are 86, 55, 35, 34 and 30. The two left are the
+day's creatures being given their places, and a person seen for the first time. Before and after were laid side by side in the wood and the meadow: the shade lies where it lay. *What this gives the phone only the phone can say.*
+
+---
 
 ## C15.12 Out of a house through its wall, and you are in the street
 

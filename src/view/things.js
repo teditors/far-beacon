@@ -4,6 +4,7 @@
    two draw calls (three with the furniture's outline); small things fold away to nothing beyond a few tens of metres
    (the vertex shader collapses each onto its own middle), so a level's far cups cost nothing and never crawl.
    Merged meshes are kept per place and what has been taken, so walking about rebuilds nothing. */
+import { whole } from './ahead.js';
 import * as THREE from 'three';
 import { feline } from './themeflag.js';
 import { FURS } from './catkit.js';
@@ -230,7 +231,8 @@ function geoOf(S, id, t) {
     mark = R.C.civ && S.civ ? (R.trait(S, 'affinity') || {}).color : undefined;
   return modelGeo(t.k, own === undefined || own === null ? colourOf(t, mark) : own, t.old, t);
 }
-function thingsGroup(S, id, ts, pos, frame, list) {
+const thingsGroup = (...a) => whole(thingsG(...a));
+function* thingsG(S, id, ts, pos, frame, list) {
   const left = list || R.thingsLeft(S, id),
     map = list ? null : R.mapOf(S, id),
     dropped = [];
@@ -277,7 +279,12 @@ function thingsGroup(S, id, ts, pos, frame, list) {
       big = [],
       small = [];
     const all = left.concat(dropped).filter((t) => R.thingKind(t.k)),
-      stands = all.filter((t) => R.thingKind(t.k).fixed && R.thingKind(t.k).top).map((t) => [t, geoOf(S, id, t), pos(t)]);
+      stands = [];
+    for (const t of all)
+      if (R.thingKind(t.k).fixed && R.thingKind(t.k).top) {
+        stands.push([t, geoOf(S, id, t), pos(t)]);
+        yield;
+      }
     for (const t of all) {
       const kd = R.thingKind(t.k);
       let [x, y, z] = pos(t);
@@ -286,6 +293,7 @@ function thingsGroup(S, id, ts, pos, frame, list) {
         geo = modelGeo(t.k, own === undefined || own === null ? colourOf(t, mark) : own, t.old, t);
       (kd.fixed ? big : small).push({ g: geo, x, y: y + (t.h || 0), z, ry: t.ry || 0 });
       if (kd.fixed && feline()) catOn(big, t, geo, x, y + (t.h || 0), z, taken); // C9: a cat asleep on it, often
+      yield;
     }
     g = new THREE.Group();
     g.userData.things = id;
@@ -303,13 +311,22 @@ function thingsGroup(S, id, ts, pos, frame, list) {
     for (const list of big.length ? split(big) : []) {
       const m = new THREE.Mesh(merge(list), bigMat());
       g.add(m);
+      yield;
       addOutline(m, 2, 30);
+      yield;
     }
-    for (const list of small.length ? split(small) : []) g.add(new THREE.Mesh(merge(list), smallMat()));
-    g.traverse((o) => {
-      if (o.geometry) share(o.geometry).dispose = () => {};
+    for (const list of small.length ? split(small) : []) {
+      g.add(new THREE.Mesh(merge(list), smallMat()));
+      yield;
+    }
+    const parts = [];
+    g.traverse((o) => parts.push(o));
+    for (const o of parts) {
       o.frustumCulled = !!cut;
-    });
+      if (!o.geometry) continue;
+      share(o.geometry).dispose = () => {};
+      yield;
+    }
     BUILT.set(key, g);
     // forget the oldest when there are many (they are rebuilt quickly if wanted again)
     if (BUILT.size > 24) {
@@ -326,4 +343,4 @@ const stuffMat = bigMat;
 // a model by itself, ready for stuffMat
 const asThing = (g) =>
   g.userData.thing || (g.userData.thing = Object.assign(merge([{ g, x: 0, y: 0, z: 0, ry: 0 }]), { dispose() {} }));
-export { asThing, geoOf, merge, stuffMat, thingsGroup, MODELS as THING_MODELS };
+export { asThing, geoOf, merge, stuffMat, thingsG, thingsGroup, MODELS as THING_MODELS };

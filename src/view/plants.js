@@ -18,6 +18,8 @@ import { catTree } from './catworld.js';
 import { leaves } from './paint.js';
 import { loft, sculpt, tube } from './shape.js';
 import { Q } from './quality.js';
+import { SEEN } from './seen.js';
+import { makeCasters, sortCasters } from './casters.js';
 
 const BARK = 0x5e4632,
   PALE_BARK = 0xe9e4d8,
@@ -763,8 +765,10 @@ function makeLODs(group, models, list, tint, o) {
   };
   const close = Q.treeClose ? mk(2, Math.min(n, 700)) : null,
     mid = mk(1, n);
-  mid.userData.near = true; // casts a shadow (scene.js)
-  if (close) close.userData.near = true;
+  // on High their shade is thrown by simpler shapes (casters.js); elsewhere by what is seen (scene.js)
+  const shade = o.ends ? null : makeCasters(group, models, n);
+  if (shade) for (const m of [close, mid]) m && (m.userData.noShade = true);
+  else (mid.userData.near = true), close && (close.userData.near = true);
   // outlined on High (C6): the trees about you, the line swaying with them
   if (close && outlineOn(3) && !o.close) {
     const sway = close.material.userData.sway || 0;
@@ -775,29 +779,24 @@ function makeLODs(group, models, list, tint, o) {
       outlineMat(45, (sh) => (swayPatch(sh, sway), partLine(sh)), 'sway' + sway, 0.035),
     );
   }
-  return {
-    list: new Float32Array(list),
-    tint: new Float32Array(tint),
-    n,
-    lods: [close, mid, o.ends ? null : mk(0, n)], // (ends: not drawn at all beyond `near`)
-    at: null,
-    o,
-  };
+  const far = o.ends ? null : mk(0, n); // (ends: not drawn at all beyond `near`)
+  if (shade) far.userData.noShade = true;
+  return { list: new Float32Array(list), tint: new Float32Array(tint), n, lods: [close, mid, far], shade, at: null, o };
 }
 /* Which way the traveller looks, with room to spare (`inView`): a phone held upright sees a tenth of the world around, and
    what stands behind one's back need not be drawn. The view is a wedge on the map, wider when one looks up or down; it is
    set anew once one has turned TURN, so trees are always there before they come into sight. */
 const TURN = 0.17, // radians
+  EYE = SEEN,
   SPARE = 11; // metres beside the wedge that still count: a wide tree, and the steps between two sortings
-const EYE = { yaw: 0, half: 4, ax: 0, az: 0, bx: 0, bz: 0, all: true, n: 0 };
 function lookFrom(yaw, pitch, fov, aspect) {
   const up = (fov * Math.PI) / 360,
     lean = Math.abs(pitch) + up,
     half = lean > 1.35 || EYE.wide ? 4 : Math.atan((Math.tan(up) * aspect) / Math.cos(lean)) + TURN + 0.05,
     off = Math.abs(Math.atan2(Math.sin(yaw - EYE.yaw), Math.cos(yaw - EYE.yaw)));
   // (still inside what was sorted for last time?)
-  if (EYE.n && (EYE.all || off + half <= EYE.half + TURN) && (EYE.all ? half > 1.45 : EYE.half - half < 0.3)) return;
-  Object.assign(EYE, { yaw, half, all: half > 1.45, n: EYE.n + 1 });
+  if (EYE.n && !EYE.anew && (EYE.all || off + half <= EYE.half + TURN) && (EYE.all ? half > 1.45 : EYE.half - half < 0.3)) return;
+  Object.assign(EYE, { yaw, half, all: half > 1.45, n: EYE.n + 1, anew: false });
   // the wedge's two sides, as the directions that point into it
   const l = yaw + half,
     r = yaw - half;
@@ -813,6 +812,7 @@ const inView = (dx, dz, more) =>
 const RINGS = [70 * 70, 190 * 190];
 let sortIn = new Uint8Array(0);
 function updateLOD(rec, x, z, radius, force) {
+  if (rec.shade) sortCasters(rec.shade, rec.list, rec.n, x, z, force);
   const near = rec.o.near || radius,
     moved = !rec.at || Math.abs(rec.at.x - x) + Math.abs(rec.at.z - z) >= (Q.treeClose ? 6 : 25);
   if (!force && !moved && rec.eye === EYE.n) return;
@@ -844,7 +844,7 @@ function updateLOD(rec, x, z, radius, force) {
       a = at[o],
       b = a + at[o + 1],
       c = b + at[o + 2],
-      all = c + at[o + 3];
+      all = rec.shade ? a : c + at[o + 3];
     at[o] = 0;
     at[o + 1] = a;
     at[o + 2] = b;
@@ -865,7 +865,7 @@ function updateLOD(rec, x, z, radius, force) {
   for (let i = 0; i < n; i++) {
     const s = sortIn[i],
       d = s >> 2;
-    if (!M[d]) continue;
+    if (!M[d] || (rec.shade && s & 3)) continue;
     const j = at[s]++;
     for (let k = 0, p = i * 16, q = j * 16; k < 16; k++) M[d][q + k] = L[p + k];
     for (let k = 0; k < 3; k++) C[d][j * 3 + k] = T[i * 3 + k];
@@ -902,6 +902,6 @@ export {
   makeSpread,
   lookFrom,
   inView,
-  EYE as SEEN,
+  SEEN,
   updateLOD,
 };

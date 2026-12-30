@@ -47,7 +47,7 @@ import { celMat } from './cel.js';
 import { smoothNormals } from './outline.js';
 import { share } from './weld.js';
 import { lookFrom, makeLOD, makeLODs, makeSpread, treeMat, treeModel, updateLOD } from './plants.js';
-import { asThing, stuffMat, thingsGroup } from './things.js';
+import { asThing, stuffMat, thingsG, thingsGroup } from './things.js';
 import { TH, feline } from './themeflag.js';
 import { catBed, cardboard } from './catworld.js';
 import { FURS } from './catkit.js';
@@ -57,7 +57,8 @@ import { nearSpots } from './neighbours.js';
 import { homeGroup, homeLight, homesAt } from './homestead.js';
 import { drawMate } from './company.js';
 import { drawFollowing } from './following.js';
-import { HOUSE_TS, houseGroup, houseOrigin } from './rooms.js';
+import { HOUSE_TS, houseG, houseGroup, houseOrigin, houseReady } from './rooms.js';
+import { NEXT, sendAhead } from './ahead.js';
 
 /* ---------- scene ---------- */
 const renderer = makeRenderer($('c'), Q.aa);
@@ -500,14 +501,17 @@ function* laterG(land) {
 }
 // what lies beyond the drawn land, to the end of sight (farland.js), on High
 function* beyondG(land) {
-  land.group.add(yield* farLand(V.S, land.base));
+  const far = yield* farLand(V.S, land.base);
+  yield* sendAhead(renderer, far);
+  land.group.add(far);
 }
 function* farPlacesG(land) {
   for (const make of land.far) {
     const g = yield* make();
     if (g) {
-      g.visible = !shut || g.userData.townGroup === V.townId;
-      land.group.add(dressed(g));
+      yield* sendAhead(renderer, dressed(g));
+      g.visible = !shut || g.userData.townGroup === V.townId; // (one may have gone indoors meanwhile)
+      land.group.add(g);
     }
     yield;
   }
@@ -516,7 +520,11 @@ function buildLate(budget) {
   const t0 = performance.now();
   budget = Math.max(budget, Math.min(60, (t0 - late.at) / 4)); // a slow device has few frames, and gives more of each
   late.at = t0;
-  while (performance.now() - t0 < budget) if (late.gen.next().done) return (late = null), thin();
+  while (performance.now() - t0 < budget) {
+    const r = late.gen.next();
+    if (r.done) return (late = null), thin();
+    if (r.value === NEXT) return;
+  }
 }
 /* Inside a building (C7), only the town is drawn of the land: through the door you see the street and the houses
    across it, and nothing of the land behind the walls costs anything. */
@@ -572,6 +580,7 @@ function buildStaticSoon(rx, rz) {
     gen: (function* () {
       const land = yield* buildLand(V.S, false);
       if (Q.farland) yield* beyondG(land); // (before the lands are swapped, so the horizon never blinks)
+      yield* sendAhead(renderer, land.group);
       return land;
     })(),
     busy: 0,
@@ -579,12 +588,13 @@ function buildStaticSoon(rx, rz) {
 }
 // Spend up to `budget` milliseconds on the land being built; swap it in when it is done.
 function stepBuild(budget) {
+  openRoom();
   if (!pending && late) return buildLate(budget * 2), true;
   if (!pending) return false;
   const t0 = performance.now();
   let r;
   do r = pending.gen.next();
-  while (!r.done && performance.now() - t0 < budget);
+  while (!r.done && r.value !== NEXT && performance.now() - t0 < budget);
   pending.busy += performance.now() - t0;
   pending.slices = (pending.slices || 0) + 1;
   pending.longest = Math.max(pending.longest || 0, performance.now() - t0);
@@ -1190,7 +1200,7 @@ function dressed(group) {
       const land = o.userData.farGround || o.userData.ground;
       if (o.userData.farGround && !Q.cascades) return;
       o.receiveShadow = true;
-      if (o.userData.turf) return;
+      if (o.userData.turf || o.userData.noShade || o.userData.caster) return;
       if (land) return Q.cascades && hills.push(o);
       if (o.isInstancedMesh && o.userData.near) nearCaster(o);
       else if (!o.isInstancedMesh && !o.userData.flat) o.castShadow = true;
@@ -1238,7 +1248,8 @@ const hashStr = (s) => {
 };
 const REEDS = { name: 'reeds', tree: { color: 0x6f8f48 } }; // round a spring, drawn as a clump of grass
 // Everything that can change, for every area in view: outdoors that is the region and, if it stands here, the town.
-function buildDynamic() {
+// walking: called for a step taken, so that what is dear and new may come a few frames later.
+function buildDynamic(walking) {
   // indoors the shadows out in the street are drawn once and kept, not made again each frame
   renderer.shadowMap.autoUpdate = R.areaRec(V.S).kind !== 'house';
   renderer.shadowMap.needsUpdate = true;
@@ -1246,6 +1257,7 @@ function buildDynamic() {
   dispose(dynGroup);
   dynGroup = new THREE.Group();
   scene.add(dynGroup);
+  rooms = [];
   if (R.isLevel(V.S))
     drawArea(V.S.area, 'vault'); // any level below or above the world
   else {
@@ -1253,7 +1265,7 @@ function buildDynamic() {
     drawArea(rec.id, 'region');
     drawHome();
     if (V.townAt && V.townId && V.S.areas[V.townId]) drawArea(V.townId, 'town');
-    if (V.townAt && V.townId) drawHouses(); // inside a building, and the rooms seen through the open doors near you (C7)
+    if (V.townAt && V.townId) drawHouses(walking); // inside a building, and the rooms seen through the open doors near you (C7)
     // the creatures of the regions round about, near the borders (built ahead by the rules; never built here)
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
@@ -1298,7 +1310,7 @@ function drawHome() {
 // already there, and walking, when the border is crossed.
 /* The rooms of the buildings about the traveller (C7, rooms.js): the one they are in, and any whose door is near enough
    to see in at, each with its things, standing where the building is. */
-function drawHouses() {
+function drawHouses(walking) {
   const S = V.S,
     here = R.areaRec(S),
     inHouse = here.kind === 'house',
@@ -1332,35 +1344,73 @@ function drawHouses() {
   }
   for (const { id, L } of list.slice(0, 4)) {
     if (!L) continue;
-    const o = houseOrigin(L),
-      g = houseGroup(S, id, L);
-    g.position.set(V.townAt.x + o.x - FR.x, V.townAt.y + 0.08 - FR.y, V.townAt.z + o.z - FR.z);
-    if (g.parent) g.parent.remove(g);
-    dynGroup.add(g);
-    // the room you are in is drawn first, its furniture before its walls: what they hide need not be coloured
-    g.renderOrder = id === S.area ? -5 : 0;
-    if ((inHouse || Q.lite) && id !== S.area) continue; // from across a street you see the room, not the cups on its table
-    if (S.areas[id]) drawArea(id, 'house', null, L);
-    else {
-      // a house not walked into: its things straight from its layout, less any taken before
-      const gone = new Set((S.taken && S.taken[id]) || []),
-        hh = (R.W * HOUSE_TS) / 2,
-        tg = thingsGroup(
-          S,
-          id,
-          HOUSE_TS,
-          (t) => [
-            (t.x + 0.5 + t.px) * HOUSE_TS - hh + V.townAt.x + o.x - FR.x,
-            V.townAt.y + 0.08 - FR.y,
-            (t.y + 0.5 + t.pz) * HOUSE_TS - hh + V.townAt.z + o.z - FR.z,
-          ],
-          [FR.x, FR.y, FR.z].join(),
-          L.things.filter((t) => !gone.has(t.id)),
-        );
-      if (tg) dynGroup.add(tg);
-    }
+    // a room not seen yet, come upon in walking: made ready over the next frames (openRoom)
+    if (walking && id !== S.area && !S.areas[id] && !houseReady(S, id, L)) rooms.push([id, L]);
+    else putRoom(id, L, inHouse);
   }
   if (inHouse) for (const c of dynGroup.children) if (c.userData.things === S.area) c.renderOrder = -6;
+}
+// the rooms come upon in walking: made ready out of sight, a few milliseconds each frame, and put in their houses when done
+let rooms = [],
+  making = null; // { id, gen }
+function openRoom() {
+  if (!rooms.length) return;
+  const n = Math.max(0, making ? rooms.findIndex((r) => r[0] === making.id) : 0), // (what was begun is finished first)
+    [id, L] = rooms[n],
+    inHouse = R.areaRec(V.S).kind === 'house';
+  if (!making || making.id !== id)
+    making = {
+      id,
+      gen: (function* () {
+        yield* houseG(V.S, id, L);
+        if (!inHouse && !Q.lite) yield* thingsG(...roomThings(id, L));
+      })(),
+    };
+  const t0 = performance.now();
+  while (performance.now() - t0 < 3)
+    if (making.gen.next().done) {
+      const had = dynGroup.children.length;
+      rooms.splice(n, 1);
+      making = null;
+      putRoom(id, L, inHouse);
+      for (const g of dynGroup.children.slice(had)) facet(g);
+      return;
+    }
+}
+function putRoom(id, L, inHouse) {
+  const S = V.S,
+    o = houseOrigin(L),
+    g = houseGroup(S, id, L);
+  g.position.set(V.townAt.x + o.x - FR.x, V.townAt.y + 0.08 - FR.y, V.townAt.z + o.z - FR.z);
+  if (g.parent) g.parent.remove(g);
+  dynGroup.add(g);
+  // the room you are in is drawn first, its furniture before its walls: what they hide need not be coloured
+  g.renderOrder = id === S.area ? -5 : 0;
+  if ((inHouse || Q.lite) && id !== S.area) return; // from across a street you see the room, not the cups on its table
+  if (S.areas[id]) drawArea(id, 'house', null, L);
+  else {
+    const tg = thingsGroup(...roomThings(id, L));
+    if (tg) dynGroup.add(tg);
+  }
+}
+// a house not walked into: its things straight from its layout, less any taken before
+function roomThings(id, L) {
+  const S = V.S,
+    o = houseOrigin(L),
+    gone = new Set((S.taken && S.taken[id]) || []),
+    hh = (R.W * HOUSE_TS) / 2;
+  return [
+    S,
+    id,
+    HOUSE_TS,
+    (t) => [
+      (t.x + 0.5 + t.px) * HOUSE_TS - hh + V.townAt.x + o.x - FR.x,
+      V.townAt.y + 0.08 - FR.y,
+      (t.y + 0.5 + t.pz) * HOUSE_TS - hh + V.townAt.z + o.z - FR.z,
+    ],
+    [FR.x, FR.y, FR.z].join(),
+    L.things.filter((t) => !gone.has(t.id)),
+  ];
 }
 /* The grass lies flat about whatever must be seen (commission 15, land/turf.js): prints, bad ground, what has been let fall, and
    the creatures themselves. */

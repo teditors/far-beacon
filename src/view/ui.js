@@ -7,7 +7,22 @@ import { ACTORS } from './actors.js';
 import { sunk } from './rest.js';
 import { $, G, P, R, V, VIEW, clamp, el, f1 } from './ctx.js';
 import { guard, showError, errors } from './oops.js';
-import { act, codex, codexTotal, enter, frame, input, load, loop, placePlayer, randomSeed, save, start, sync } from './run.js';
+import {
+  act,
+  codex,
+  codexTotal,
+  enter,
+  frame,
+  input,
+  load,
+  loop,
+  placePlayer,
+  randomSeed,
+  save,
+  settle,
+  start,
+  sync,
+} from './run.js';
 import { box, buildDynamic, buildStatic, renderer, resize, scene, treesNear } from './scene.js';
 import { LOOK_SWITCHES, ORDER, Q, QUALITY, SET, lookChanged, lookOn, saveSettings, setQuality } from './quality.js';
 import { PF, autoQuality } from './perf.js';
@@ -2152,10 +2167,11 @@ window.__g = {
   renderer,
   buildStatic: () => buildStatic(true), // every place at once, for the tools
   turned: treesNear, // what is sorted anew when one turns
+  settle,
   // one picture, with what is behind the eye drawn too (wide) or left out as in play: they must be the same (tools/unseen.py)
   drawOnce(wide) {
     SEEN.wide = wide;
-    SEEN.n = 0;
+    SEEN.anew = true; // (all that is sorted by the view is sorted again)
     for (const l of SUNS) l.shadow.needsUpdate = true;
     frame();
   },

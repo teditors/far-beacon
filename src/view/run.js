@@ -344,7 +344,7 @@ function tick(dt, now) {
       shiftActors(-Math.floor(tx / R.W) * 2 * G.half, -Math.floor(tz / R.H) * 2 * G.half); // the creatures walk on
     }
     sync();
-    buildDynamic();
+    buildDynamic(true);
     render();
     save();
     if (V.S.over) {
@@ -543,14 +543,7 @@ function finishFrame() {
   if (!V.bench) guard('sound', () => updateSound(frameDt));
   updateFx(frameDt, nightNow, still);
   if (!still) flickerPools(performance.now() / 1000), updateLevels(performance.now() / 1000);
-  // over water you stand in it, and on deep water (a boat, swimming) you are at its surface
-  const land = V.base && V.terrain === V.base ? V.base : {},
-    wat = Math.max(
-      land.waterAt ? land.waterAt(P.x, P.z) - 0.5 : -Infinity,
-      land.deck ? land.deck(P.x, P.z) : -Infinity, // a bridge is walked on
-    );
-  const target =
-    Math.max(V.terrain.height(P.x, P.z), wat) + EYE + (R.aloft(V.S) ? 28 : still ? 0 : Math.sin(P.walked * 1.7) * 0.05); // flying: high above the land
+  const target = eyeLevel(still);
   P.y = lerp(P.y, target, Math.abs(target - P.y) > 3 ? 0.06 : 0.35); // rise and fall slowly
   if (V.aim && (V.S.combat || V.S.moment)) {
     // a meeting (C12): the eye goes to the creature, into the room the panels leave
@@ -597,12 +590,28 @@ function loop(now) {
   }
 }
 
+// how high the eye belongs, where one stands
+function eyeLevel(still) {
+  // over water you stand in it, and on deep water (a boat, swimming) you are at its surface
+  const land = V.base && V.terrain === V.base ? V.base : {},
+    wat = Math.max(
+      land.waterAt ? land.waterAt(P.x, P.z) - 0.5 : -Infinity,
+      land.deck ? land.deck(P.x, P.z) : -Infinity, // a bridge is walked on
+    );
+  return Math.max(V.terrain.height(P.x, P.z), wat) + EYE + (R.aloft(V.S) ? 28 : still ? 0 : Math.sin(P.walked * 1.7) * 0.05); // flying: high above the land
+}
+// The hour and the eye as they will be when they have come to rest: for the tools that compare pictures.
+function settle() {
+  shown.t = V.S.time;
+  P.y = eyeLevel(true);
+}
 export {
   sync,
   finishFrame,
   codex,
   codexTotal,
   save,
+  settle,
   load,
   placePlayer,
   enter,

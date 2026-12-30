@@ -90,7 +90,7 @@ const QUALITY = {
     treeNear: 300,
     grass: 74,
     // (commission 15) grass in three rings, to so many metres; how thick it stands; how far off flowers are drawn
-    turf: { rings: [18, 48, 120], thick: 1, flowers: 44 },
+    turf: { rings: [16, 41, 106], thick: 1, flowers: 34 },
     woods: 1,
     grassMax: 42000,
     pebbles: 9000,
@@ -106,7 +106,7 @@ const QUALITY = {
     ],
     toon: true,
     outline: 3,
-    treeClose: 64,
+    treeClose: 50,
     skyline: 0, // the real land instead (farland.js)
     farland: true,
     fogBands: true,

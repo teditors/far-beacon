@@ -14,10 +14,17 @@ const ONE = [{ half: 110, px: 2048, every: 1, ahead: 0, bias: -0.0006, normal: 0
 const lights = [null, new THREE.DirectionalLight(0x000000, 1), new THREE.DirectionalLight(0x000000, 1)],
   drawnAt = [null, null, null];
 let sun, lamp, camera, renderer;
+// layers seen by the sun's boxes alone: trees as they throw shade (casters.js), in the two small boxes and in the two wide ones
+const NEARBY = 4,
+  WIDE = 5;
 // once, from scene.js, which makes the sun
 function initShadows(o) {
   ({ sun, lamp, camera, renderer } = o);
   lights[0] = sun;
+  lights.forEach((l, i) => {
+    if (i < 2) l.shadow.camera.layers.enable(NEARBY);
+    if (i) l.shadow.camera.layers.enable(WIDE);
+  });
   for (const l of lights.slice(1)) {
     l.visible = false;
     o.scene.add(l, l.target);
@@ -132,8 +139,23 @@ function nearCaster(m) {
   m.castShadow = true;
   m.onBeforeShadow = (r, o, cam, box) => {
     was = m.count;
-    m.count = box.isPerspectiveCamera ? 0 : all(m, Q.cascades ? lights.findIndex((l) => l.shadow.camera === box) : 2);
+    const i = Q.cascades ? lights.findIndex((l) => l.shadow.camera === box) : 2;
+    m.count = box.isPerspectiveCamera || (m.userData.grass && Q.cascades && i) ? 0 : all(m, i); // (ferns and the like: in the nearest box)
   };
   m.onAfterShadow = () => (m.count = was);
 }
-export { nearCaster, farCaster, hillShade, initShadows, setShadows, aimSun, freshShadows, lights as SUNS };
+const BOXES = () => list;
+export {
+  BOXES,
+  NEARBY,
+  WIDE,
+  sD as sunWay,
+  nearCaster,
+  farCaster,
+  hillShade,
+  initShadows,
+  setShadows,
+  aimSun,
+  freshShadows,
+  lights as SUNS,
+};

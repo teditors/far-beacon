@@ -18,7 +18,7 @@ import { autoQuality, PF } from './perf.js';
 import { Q, SET } from './quality.js';
 import { buildDynamic, landGroups, renderer } from './scene.js';
 
-const MARK = 'C15.11'; // which state of the picture this measures: change it whenever a milestone changes the picture
+const MARK = 'C15.13'; // which state of the picture this measures: change it whenever a milestone changes the picture
 const at = (h) => h * 60 - 360; // the hour of the day as the rules count it
 /* Where to stand and look: of a ring of spots near the traveller and sixteen ways to look from each, the one with the
    longest clear sight over dry land. */
@@ -307,7 +307,7 @@ async function fly(scene, enter, secs, say) {
     if (say) say(p);
     if (scene.steps) {
       const tile = Math.floor(P.x / TOWN_TS) + ',' + Math.floor(P.z / TOWN_TS);
-      if (tile !== trod) (trod = tile), buildDynamic();
+      if (tile !== trod) (trod = tile), buildDynamic(true);
     }
   }
   const c = await weigh(24, Math.min(1500, secs * 1000)),
