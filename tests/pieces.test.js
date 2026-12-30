@@ -1401,15 +1401,7 @@ async function lookChecks() {
         c.id + ' does not say once what it thinks of the ' + l + ' land',
       );
   }
-  const looks =
-    require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/odd.js'), 'utf8') +
-    require('fs').readFileSync(require('path').join(__dirname, '../src/view/folk/odd-more.js'), 'utf8');
-  for (const c of F.cultures)
-    for (const l in c.odd)
-      need(
-        looks.includes("'" + c.id + ':' + l + "'"),
-        'the impossible town ' + c.id + ':' + l + ' has no look (view/folk/odd.js)',
-      );
+  
   // (a town whose region has no room moves to the next one, where it may not be strange any more: then other people live in it)
   const strangeIn = (seed, set) => {
     const s = R.newGame(seed, null, set);
@@ -1728,6 +1720,50 @@ async function countryChecks() {
     need(!own.includes(c.id), 'countries: a climate shares its name with a country: ' + c.id);
   }
 }
+// What a town has in common (commission 15): every people has a well, a gate's arch and an answer from every land; and every
+// impossible town lists parts that exist (oddparts.js), each with a choice that exists, and no two towns the same.
+async function commonsChecks() {
+  const path = require('path'),
+    out = path.join(__dirname, '../build/commons.cjs');
+  require('esbuild').buildSync({
+    stdin: {
+      contents: `export { ARCH, BANK, DRESS, WELL } from './src/view/folk/commons.js'; export { KEPT, PARTS, SHOWN, STUFFS } from './src/view/folk/oddparts.js'; export { oddHas } from './src/view/folk/oddlook.js';`,
+      resolveDir: path.join(__dirname, '..'),
+    },
+    bundle: true,
+    format: 'cjs',
+    platform: 'node',
+    outfile: out,
+    logLevel: 'error',
+  });
+  const { ARCH, BANK, DRESS, WELL, KEPT, PARTS, SHOWN, STUFFS, oddHas } = require(out),
+    F = R.C.folk,
+    seen = {},
+    used = new Set(),
+    choice = { museum: ['show', SHOWN], underglass: ['of', KEPT], carved: ['of', STUFFS], blocks: ['of', STUFFS] };
+  for (const l in F.lands) need(DRESS[l] && BANK[l], 'commons: the ' + l + ' land has nothing to say to a well or a wall');
+  for (const c of F.cultures) {
+    need(WELL[c.id] && ARCH[c.id], 'commons: ' + c.id + ' has no well or no arch');
+    for (const l in c.odd) {
+      const who = c.id + ' in the ' + l + ' land',
+        parts = c.odd[l].parts || [],
+        key = JSON.stringify(parts);
+      need(parts.length, 'impossible towns: nothing to see of ' + who);
+      need(!seen[key], 'impossible towns: ' + who + ' is just like ' + seen[key]);
+      seen[key] = who;
+      for (const p of parts) {
+        const [id, o] = typeof p === 'string' ? [p, {}] : p,
+          ask = choice[id];
+        used.add(id);
+        need(PARTS[id], 'impossible towns: ' + who + ' wants "' + id + '", which nobody has made');
+        need(oddHas({ odd: c.odd[l] }, id), 'impossible towns: ' + who + ' cannot tell that it has ' + id);
+        if (ask) need(ask[1][o[ask[0]]], 'impossible towns: ' + who + ': no ' + id + ' of ' + o[ask[0]]);
+        if (PARTS[id] && PARTS[id].canals) need(c.id === 'daykeepers', 'impossible towns: ' + who + ' has no canals for its ' + id);
+      }
+    }
+  }
+  for (const id in PARTS) need(used.has(id), 'impossible towns: nobody uses ' + id);
+}
 lookChecks()
   .catch((e) => errs.push('the look: ' + (e.stack || e)))
   .then(() => groundChecks())
@@ -1738,6 +1774,8 @@ lookChecks()
   .catch((e) => errs.push('the strange countries: ' + (e.stack || e)))
   .then(() => countryChecks())
   .catch((e) => errs.push('countries: ' + (e.stack || e)))
+  .then(() => commonsChecks())
+  .catch((e) => errs.push('what a town has in common: ' + (e.stack || e)))
   .then(() => streamChecks())
   .catch((e) => errs.push('running water: ' + (e.stack || e)))
   .then(() => scoreChecks())
@@ -1748,6 +1786,6 @@ lookChecks()
       process.exit(1);
     }
     console.log(
-      'pieces ok: year, rolled gods, artifacts, rare regions, creature specials, exotics, towns, errands, odd weather, generated biomes, odd levels, relic natures, lairs, far finds, town life, roster, plot, hamlets, steads, tiers, world size, more towns, crafting, trade, the look, the ground, the land, strange countries, running water, countries, the score, things, interiors, rooms, theft, secrets',
+      'pieces ok: year, rolled gods, artifacts, rare regions, creature specials, exotics, towns, errands, odd weather, generated biomes, odd levels, relic natures, lairs, far finds, town life, roster, plot, hamlets, steads, tiers, world size, more towns, crafting, trade, the look, the ground, the land, strange countries, running water, countries, the commons, the score, things, interiors, rooms, theft, secrets',
     );
   });

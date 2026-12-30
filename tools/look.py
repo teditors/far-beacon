@@ -334,7 +334,11 @@ FOLK_VIEWS = {
     # someone at their fire in the wilds
     'road': (11, """{ let at = null; for (const p of Rules.places(S).filter((p) => p.group === 'Regions')) { Rules.jumpTo(S, p.id); const m = Rules.mapOf(S, S.area); const k = Object.keys(m.sites).find((k) => m.sites[k].kind === 'wayfarer'); if (k) { at = [k % 36, Math.floor(k / 36)]; break; } }
       if (!at) return false; S.player.x = at[0]; S.player.y = at[1]; g.refresh(); g.buildStatic(); g.refresh(); await wait(800); """ + PERSON % (1.5, 1.5, -0.03) + "}"),
+    'well': (11, "look(at(19.4, 20.1)[0], at(19.4, 20.1)[1], at(18, 18)[0], at(18, 18)[1], 0.0);"),
+    'case': (11, "look(at(15.55, 21.1)[0], at(15.55, 21.1)[1], at(15, 22)[0], at(15, 22)[1], 0.02);"),  # what an impossible town keeps under glass, one of them or ten
+    'bell': (11, "const q = 7.2 * 0.86, a = Math.PI * 0.7, p = (k) => at(18 + Math.sin(a) * q * k, 18 + Math.cos(a) * q * k); look(p(0.75)[0], p(0.75)[1], p(1)[0], p(1)[1], -0.14);"),
     'gate': (16, "look(at(20, 45)[0], at(20, 45)[1], at(17, 34)[0], at(17, 34)[1], 0.14);"),
+    'bank': (11, "look(at(25, 42)[0], at(25, 42)[1], at(21, 35)[0], at(21, 35)[1], 0.06);"),  # the wall from outside
     'wall': (10, "look(at(24, 27)[0], at(24, 27)[1], at(30, 36)[0], at(30, 36)[1], 0.14);"),
     'person': (11, "await wait(600); " + PERSON % (2.6, 2.6, -0.06)),
     'close': (11, "await wait(600); " + PERSON % (1.0, 1.0, 0.0)),

@@ -2505,11 +2505,17 @@ About one world in 50 has one town where no such town ought to be:
 | --- | --- | --- |
 | Burghers | cold | The whole neat town is sinking a little into the ice, and there are frozen geraniums in the window boxes. |
 | Burghers | hot | Everybody is sweeping. The street is swept, and the waste beyond the gate is swept as far as the first dune. |
+| Burghers | ashen | The ash is swept up as it falls, and stands in heaps by the street with a number on each. A great fan has been bought, to blow the rest of it back. |
 | Aztec-inspired | cold | Gardens lie frozen fast in the canals, and gardeners pole between them on skates. |
+| Aztec-inspired | ashen | Nothing grows for a week in any direction. Round the square, each under a glass bell of its own, stand ten green shoots as long as a finger, with a flag beside each. |
 | Afronauts | temperate | There is no ship. They have been here for ever, they say, in the mildest country there is, and look up at the clouds with narrowed eyes. |
+| Afronauts | wet | The whole gleaming town has sunk to its knees in the bog and leans every way at once. Over the square hangs a painted moon on a wire, with a face on it. |
 | Dome people | temperate | Every bubble is sealed tight, in the mildest meadow there is. Somebody behind the glass has seen you breathing, and has called the others to look. |
+| Dome people | wet | In a whole country of frogs, a second great bubble has been built to keep the frogs out. One got in. It has a glass case, a rope round it, and a small collar. |
 | Curve-builders | cold | The spires, the houses, the bench in the square: all of it is carved of ice, and all of it drips a little at noon. |
+| Curve-builders | hot | The spires, the houses, the gate: the whole town is made of sand, patted smooth. Grown people go about with small buckets. |
 | Finders | wet | Nobody has ever thrown anything away here: there was never anybody. In the square, behind a rope and under glass, is one spoon. |
+| Finders | cold | Nobody has ever lost anything here but snow, so they have kept the snow: all of it, in heaps by the street with a number on each, and the ten best ones under glass. |
 
 | Palette | Its rule |
 | --- | --- |

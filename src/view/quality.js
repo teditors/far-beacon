@@ -144,7 +144,10 @@ function setQuality(name) {
 /* Switches for pieces of the look being tried out: a piece registers [id, label] here and asks lookOn(id), and Settings
    lists it. They are settings of this device, not of the run. When a piece is merged for good its switch goes, so
    there are none on the main game. */
-const LOOK_SWITCHES = [['land', 'The new land (commission 15): ground, grass, woods, rock, water, weather']];
+const LOOK_SWITCHES = [
+  ['land', 'The new land (commission 15): ground, grass, woods, rock, water, weather'],
+  ['commons', "Each people's own well and gates, and what the land lays against a town's wall (commission 15)"],
+];
 const lookOn = (id) => !SET.off[id];
 // functions (id) told when a look switch is changed, for pieces that keep running state (the sound)
 const LOOK_CHANGED = [];

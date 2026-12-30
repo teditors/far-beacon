@@ -17,7 +17,7 @@ import { BOUND, PLANTS, fieldModel } from './fields.js';
 import { bridgeMesh } from './bridges.js';
 import { ruinGroup } from './ruins.js';
 import { fire } from './fx.js';
-import { bothModel, buildingModel } from './buildings.js';
+import { bothModel, buildingModel, commonModel } from './buildings.js';
 import { feline } from './themeflag.js';
 import { FURS } from './catkit.js';
 import { curledCat } from './catfoes.js';
@@ -227,6 +227,12 @@ function make(name) {
   if (fam === 'both') {
     const [who, land, palette] = what.replace(/~.*/, '').split('-');
     return bothModel(V.S, land, { parts: R.mixOf(...who.split('*')), palette, land });
+  }
+  // well-, arch- and bank-<bones*skin>-<land>-<palette>: what a town has in common (folk/commons.js)
+  if (fam === 'well' || fam === 'arch' || fam === 'bank') {
+    const [who, land, palette] = what.replace(/~.*/, '').split('-'),
+      [a, b] = [who.split('*')[0], who.split('*').pop()];
+    return commonModel(V.S, fam, land, { parts: R.mixOf(a, b), palette, land });
   }
   if (fam === 'fire') return fire(1);
   return null;

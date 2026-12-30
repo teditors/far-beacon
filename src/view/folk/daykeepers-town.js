@@ -8,6 +8,7 @@ import { mix } from './colour.js';
 import { pale, paint, plumes, second, serpent } from './daykeepers.js';
 import { glyph } from './glyph.js';
 import { pave } from './street.js';
+import { oddHas } from './oddlook.js';
 
 const none = { edge: 0, ink: 0 };
 const WET = ['wet', 'temperate', 'cold'];
@@ -137,7 +138,7 @@ const town = {
           o = (((i * 0.618) % 1) - 0.5) * 0.5;
         K.plain.add(P.box(w < d ? 0.07 : 0.7, 0.02, w < d ? 0.7 : 0.07), mix(water(T), '#ffffff', 0.45), { x: x + (w < d ? o : q * w), y: 0.155, z: z + (w < d ? q * d : o) }, none); // prettier-ignore
       }
-      if (T.st.folk.odd) return; // (nobody needs a slab to cross ice, and the gardeners come this way)
+      if (oddHas(T.st.folk, 'skates')) return; // (nobody needs a slab to cross ice, and the gardeners come this way)
       for (let i = 0, n = Math.round(long / 7.8); i < n; i++) {
         const q = (i + 0.5) / n - 0.5;
         K.stone.add(P.box(w < d ? w + 0.7 : 1.5, 0.12, w < d ? 1.5 : d + 0.7), floor, { x: x + (w < d ? 0 : q * w), y: 0.2, z: z + (w < d ? q * d : 0) }, { uv: 2 }); // prettier-ignore

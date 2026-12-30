@@ -13,7 +13,7 @@ import { groundsMaterial, kindsOf, plainTint, specialKind } from './grounds.js';
 import { signOf, climateOf } from './buildings.js';
 import { roadsGroup, roadsOn } from './roads.js';
 import { fieldsGroup } from './fields.js';
-import { hamletGroup, townGroupG } from './buildings.js';
+import { hamletGroup, wildWell, townGroupG, hasCommons, ownCommons, styleOf } from './buildings.js';
 import { facing, levelGroup, levelPart, usePools } from './levels.js';
 import { dk } from './furniture.js';
 import { ruinGroup } from './ruins.js';
@@ -136,6 +136,8 @@ const dispose = (g) => {
     }
   });
 };
+// a well of no people in particular (the switch off, islands, and lands whose people cannot be drawn)
+const oldWell = () => LANDMARKS.well();
 // Everything that stands in the land: the landmarks of landmarks.js, and those that need more of the scene.
 const BUILD = {
   ...LANDMARKS,
@@ -158,11 +160,19 @@ const BUILD = {
     }
     return g;
   },
+  // the well at the start (a town's is made with the town: folk/commons.js)
+  well(S, st, at) {
+    return cachedModel(
+      'well' + S.seed + ':' + (at.biome && at.biome.id) + JSON.stringify([S.gen, S.off, lookOn('commons')]),
+      () => wildWell(S, at.biome) || oldWell(),
+    );
+  },
   // a few small houses round a well, in the region's own style (buildings.js)
   hamlet(S, st, at) {
-    return cachedModel('hamlet' + S.seed + ':' + at.seed + JSON.stringify([S.gen, S.off]), () =>
-      hamletGroup(S, at.biome, at.seed).add(BUILD.well()),
-    );
+    return cachedModel('hamlet' + S.seed + ':' + at.seed + JSON.stringify([S.gen, S.off, lookOn('commons')]), () => {
+      const g = hamletGroup(S, at.biome, at.seed);
+      return hasCommons(styleOf(S, null, at.biome)) ? g : g.add(oldWell());
+    });
   },
   ruin(s, site, at) {
     // built as its people built, then aged (ruins.js); of cardboard in Super Feline Mode (C9)
@@ -395,7 +405,9 @@ function interiorSite(st, ts, inTown, k) {
     if (st.kind === 'shop') g.add(part('crates').translateZ(-1.1));
     // no house of their own to hang it on: the sign stands on a post
     if (!R.interiorsOn(V.S, V.townId) && R.byId(R.C.townLife.services, st.kind)) postSign(g, st.kind);
-  } else if (st.kind === 'well') g.add(BUILD.well());
+  } else if ((st.kind === 'well' || st.kind === 'gate') && inTown && ownCommons(V.S, V.townId)) {
+    // (made with the town: folk/commons.js)
+  } else if (st.kind === 'well') g.add(oldWell());
   else if (st.kind === 'grave') g.add(part('grave'));
   else if ((st.kind === 'exit' || st.kind === 'gate') && inTown) g.add(part('gate', { ts }));
   else if (st.kind === 'exit' || st.kind === 'stairsUp') {

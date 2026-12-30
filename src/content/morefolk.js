@@ -10,11 +10,21 @@ export default [
     no: ['temperate'],
     odd: {
       temperate: {
+        parts: ['sealed', ['underglass', { of: 'flower' }]],
         seen: 'Every bubble is sealed tight, in the mildest meadow there is. Somebody behind the glass has seen you breathing, and has called the others to look.',
         says: [
           '"You have been *breathing* it? All of it? Out there?"',
           '"There are flowers outside, yes. We have considered them. Nobody knows where they have been."',
           '"It is probably quite safe. That is what worries us."',
+        ],
+      },
+      wet: {
+        parts: ['sealed', ['museum', { show: 'frog' }]],
+        seen: 'In a whole country of frogs, a second great bubble has been built to keep the frogs out. One got in. It has a glass case, a rope round it, and a small collar.',
+        says: [
+          '"It came in by itself. We asked it to leave, and it looked at us. So now it is on the council."',
+          '"It has only ever said the one thing. But it was right."',
+          '"Please do not tell it about the others."',
         ],
       },
     },
@@ -67,11 +77,24 @@ export default [
     no: ['cold'],
     odd: {
       cold: {
+        parts: ['packed', ['carved', { of: 'ice' }], ['blocks', { of: 'ice' }]],
         seen: 'The spires, the houses, the bench in the square: all of it is carved of ice, and all of it drips a little at noon.',
         says: [
           '"It melts in the summer, yes. And in the autumn we begin again. How else would one do it?"',
           '"Last year\'s was better on this side. Next year\'s will be better on that one."',
           '"A town that stays up? What would the children do?"',
+        ],
+      },
+      hot: {
+        parts: [
+          ['carved', { of: 'sand' }],
+          ['blocks', { of: 'sand' }],
+        ],
+        seen: 'The spires, the houses, the gate: the whole town is made of sand, patted smooth. Grown people go about with small buckets.',
+        says: [
+          '"Is it strong? No! It is sand! Please do not lean on the bank."',
+          '"The trick is the water. Not too much. My grandmother used too much, and that is why there is no church."',
+          '"When the wind takes it we shall have so much more to build with."',
         ],
       },
     },
@@ -124,11 +147,21 @@ export default [
     no: ['wet'],
     odd: {
       wet: {
+        parts: [['museum', { show: 'spoon' }]],
         seen: 'Nobody has ever thrown anything away here: there was never anybody. In the square, behind a rope and under glass, is one spoon.',
         says: [
           '"You have come to see the spoon. Please do not breathe on the spoon."',
           '"We think that there was a person, and that the person had soup. That is as far as we have got. It is thirty volumes."',
           '"There may be a fork. My aunt believed in the fork all her life."',
+        ],
+      },
+      cold: {
+        parts: ['packed', 'swept', ['underglass', { of: 'snowball' }]],
+        seen: 'Nobody has ever lost anything here but snow, so they have kept the snow: all of it, in heaps by the street with a number on each, and the ten best ones under glass.',
+        says: [
+          '"No two are alike. We have checked as far as four thousand."',
+          '"That one was *thrown*. At my uncle. You can still see where it was surprised."',
+          '"In the spring we lose the whole collection. We try not to talk about the spring."',
         ],
       },
     },

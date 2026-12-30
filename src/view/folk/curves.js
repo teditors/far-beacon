@@ -10,21 +10,29 @@ import { comb } from './broken.js';
 import { crown, perch } from './cats.js';
 import { mix, tone } from './colour.js';
 import { stick } from './stick.js';
+import { oddHas } from './oddlook.js';
 
 const flat = { edge: 0, ink: 0 };
 const soft = { edge: 0 };
 const TAU = Math.PI * 2;
-// in the one town of theirs that stands on the ice, everything is carved of it (odd-more.js)
-const icy = (B) => !!B.st.folk.odd && B.st.folk.land === 'cold';
+// in an impossible town of theirs everything may be carved of one stuff (oddparts.js): its stone, and what its tiles are cut from
+const CARVED = {
+  ice: ['#b4def0', ['#d4f0fa', '#8cc8e6', '#a8dcf0']],
+  sand: ['#e2c288', ['#f2e0b4', '#cfa566', '#e6c892']],
+};
+const carved = (B) => {
+  const o = oddHas(B.st.folk, 'carved');
+  return o && CARVED[o.of || 'ice'];
+};
 const stone = (B) =>
-  icy(B)
-    ? mix(B.C.wall, '#b4def0', 0.86)
+  carved(B)
+    ? mix(B.C.wall, carved(B)[0], 0.86)
     : mix(mix(B.C.wall, B.L.stone, 0.12), '#ead2a4', B.C.id === 'earth' ? 0.4 : B.C.id === 'sunset' ? 0.15 : 0);
 const iron = (B) => (B.C.id === 'neon' ? mix(B.C.frame, B.C.cloth[1], 0.3) : mix(B.C.frame, '#2c4038', 0.55));
 // their tiles: strong colours, a different one for each part
 const glaze = (B, i) => {
   const c = B.C.cloth[(((i || 0) % B.C.cloth.length) + B.C.cloth.length) % B.C.cloth.length];
-  if (icy(B)) return mix(c, ['#d4f0fa', '#8cc8e6', '#a8dcf0'][(i || 0) % 3], 0.72);
+  if (carved(B)) return mix(c, carved(B)[1][(i || 0) % 3], 0.72);
   if (B.C.id === 'chalk') return mix(c, '#8c8c94', 0.5); // (black sherds among white ones are only noise from across a street)
   return B.C.id === 'neon' ? c : mix(c, ['#1f8a94', '#3f9a5a', '#e2a63a', '#2f62a8'][(i || 0) % 4], 0.4);
 };

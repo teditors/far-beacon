@@ -12,7 +12,7 @@ import { share } from './weld.js';
 import { patch } from './cel.js';
 import { addOutline, outlineOn, smoothNormals } from './outline.js';
 import { surface } from './paint.js';
-import { Q } from './quality.js';
+import { Q, lookOn } from './quality.js';
 import { feline } from './themeflag.js';
 import { roofCat, roofEars } from './catworld.js';
 import { FURS } from './catkit.js';
@@ -34,6 +34,7 @@ import {
 import { PROPS, flag, lamp } from './props.js';
 import { pulse } from './folk/beat.js';
 import { drawn, folkBuilding, folkLamp } from './folk/frame.js';
+import { commonArch, commonBank, commonWell } from './folk/commons.js';
 import { bubbleMat } from './folk/bubble.js';
 import { combMat, patchMat, tileMat } from './folk/broken.js';
 import { landTown } from './folk/lands.js';
@@ -1051,6 +1052,10 @@ function* townGroupG(S, townId, map, ts) {
   if (walled) yield* outerWall(K, st, r, map, ts, at, own && whose.wall, own && whose.old);
   if (own && !Q.lite) own.square(town), yield;
   if (own) whose.after(), yield;
+  // the well
+  if (own && lookOn('commons'))
+    for (const k in map.sites)
+      if (map.sites[k].kind === 'well') commonWell(town, wallBlock(town, at(k % W), at(Math.floor(k / W)), 0));
   if (own) landTown(town); // what the land has done to it
   yield;
   // street lamps along the main streets, and the trade's things beside the houses
@@ -1125,7 +1130,16 @@ function* outerWall(K, st, r, map, ts, at, town, old) {
   for (let i = 0; i < W * W; i++) {
     const x = i % W,
       y = Math.floor(i / W);
-    if (!onRing(x, y) || T[i] !== R.WALL) continue;
+    if (!onRing(x, y)) continue;
+    if (T[i] !== R.WALL) {
+      // an arch over each gate (folk/commons.js)
+      const s = map.sites[i];
+      if (!town || !lookOn('commons') || !s || s.kind !== 'gate') continue;
+      const B = wallBlock(town, at(x), at(y), y === 0 ? Math.PI : y === W - 1 ? 0 : x ? Math.PI / 2 : -Math.PI / 2);
+      if (old) fallen(at(x), at(y), () => commonArch(town, B, ts));
+      else commonArch(town, B, ts);
+      continue;
+    }
     if (y % 4 === 0 && x % 4 === 0) yield; // a few lengths at a time
     const px = at(x),
       pz = at(y),
@@ -1148,6 +1162,7 @@ function* outerWall(K, st, r, map, ts, at, town, old) {
         run = () => (nearGate || corner ? theirs.gate(town, B, ts * 1.1, nearGate) : theirs.wall(town, B, ts));
       if (old) fallen(px, pz, run);
       else run();
+      if (lookOn('commons') && !nearGate && !corner) commonBank(town, B, ts);
       continue;
     }
     if (st.outer === 'palisade') {
@@ -1233,6 +1248,7 @@ function hamletGroup(S, biome, seed) {
   PROPS.woodpile(K, st, r, 0, -8, 0.4);
   if (st.folk) folkLamp(K, st, r, 2.4, 2.4);
   else lamp(K, st, 2.4, 2.4);
+  if (hasCommons(st)) alone(K, st, r, (T) => commonWell(T, wallBlock(T, 0, 0, 0)));
   return now(finish(K, st, group));
 }
 // One building alone, for the gallery: a house (kind null) or an 'elder', 'inn' or 'shop' of a climate, or a trade's house.
@@ -1246,6 +1262,39 @@ function buildingModel(S, climate, kind, sign, folk) {
   while (!it.next().done);
   return group;
 }
+// fn(T) for a thing by itself, with no town round it
+function alone(K, st, r, fn) {
+  fn(streets(K, st, r, { ts: 4, c: 0, W: 1, at: () => 0, open: () => true, free: () => true }));
+}
+// Whether a town (or a hamlet, with its style) has a well and gates of its own people's making (folk/commons.js).
+const hasCommons = (st) => !!(st.folk && lookOn('commons'));
+// The well where a journey begins, made by the people who live in that land; null if they have no wells of their own.
+function wildWell(S, biome) {
+  const st = styleOf(S, null, biome),
+    K = kits(st),
+    group = new THREE.Group();
+  if (!hasCommons(st)) return null;
+  alone(K, st, dice(3), (T) => commonWell(T, wallBlock(T, 0, 0, 0)));
+  return now(finish(K, st, group));
+}
+const ownCommons = (S, townId) => hasCommons(styleOf(S, townId));
+// A well, a gate's arch or a length of wall alone, for the gallery.
+function commonModel(S, what, land, folk) {
+  const st = Object.assign(styleOf(S, null, { id: '', parts: { climate: land } }), { folk }),
+    K = kits(st),
+    group = new THREE.Group();
+  alone(K, st, dice(5), (T) => {
+    const B = (x) => wallBlock(T, x, 0, 0),
+      own = townOf(st);
+    if (what === 'well') return commonWell(T, B(0));
+    if (what === 'arch') commonArch(T, B(0), 3.9);
+    for (const x of what === 'arch' ? [-1, 1] : [-1, 0, 1]) {
+      if (what === 'arch') own.gate(T, B(x * 3.9), 4.3, true);
+      else own.wall(T, B(x * 3.9), 3.9), commonBank(T, B(x * 3.9), 3.9);
+    }
+  });
+  return now(finish(K, st, group));
+}
 // The thing in the square of a marriage of two peoples, alone (folk/both.js).
 function bothModel(S, land, folk) {
   const st = Object.assign(styleOf(S, null, { id: '', parts: { climate: land } }), { folk }),
@@ -1257,7 +1306,11 @@ function bothModel(S, land, folk) {
   return now(finish(K, st, group));
 }
 export {
+  wildWell,
   bothModel,
+  commonModel,
+  ownCommons,
+  hasCommons,
   townGroup,
   townGroupG,
   hamletGroup,

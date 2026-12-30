@@ -2,6 +2,31 @@
 
 The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it. Under way. Pieces, newest first.
 
+## C15.9 What a town has in common, and towns that ought not to be
+
+**What it is.** Every people had the same well, the same wooden beam between its gate towers, and a wall that stood on any ground alike. **Now
+each has its own**, in its own shapes and surfaces, so a town of two peoples mixes these too:
+
+- **The well** in the square, at the first camp and in the hamlets: swept, with a crank and a roof; three steps up to a stone frame and a clay jar; a chrome ring that
+  *receives* its water; a leaf of glass that catches the rain; a wave of broken tile with a bough of stone over it; a wheel, a kettle and somebody's umbrella.
+- **Over the gate**: a room with a grating's teeth, a stepped arch with the day's sign, a ring of lamps, two stalks with leaves, a hung chain turned
+  over, a ladder with boots on strings.
+- **The land lays something on both**: snow and icicles, an awning, moss, ash and a storm lamp, streamers, or a garland. **And against the wall**, outside:
+  drifts of snow, sand or ash, reeds, long grass, bushes.
+
+**The impossible towns are made of parts now.** Each was a special case in the code; now its story in the content lists what it is made of (`swept`,
+`sinking`, `sealed`, `['museum', { show: 'frog' }]`), and any of them can be put together. **Six new ones came of it**, one for each people: heaps of ash with
+numbers on, and a fan to blow the rest back; ten green shoots under ten glass bells; a sunken town under a painted moon; a second bubble to keep the frogs
+out, and the one that got in; a whole town of sand, patted smooth; and a complete collection of snow. The seven old ones look as they did.
+
+Only the picture changes, but for which town is impossible in the one new world in fifty that has one. **Switch**: `commons` (the look) for wells, gates and
+walls; the impossible towns have none, as nothing else could stand there. **Code**: `src/view/folk/commons.js`; `oddparts.js` (the parts), `odd.js`, `oddlook.js`.
+To look at them: `python3 tools/gallery.py well-curves*finders-hot-earth~1` (or `arch-`, `bank-`), and `tools/look.py folk:finders:cold!:earth:case,bell,well,bank,gate`.
+
+**What it costs**: about 2% more triangles in a town on High; the time a frame takes, and the time it takes to build one, are the same within the noise on Low, Medium and High.
+
+**Still weak.** The home's own well (which you build) is still the plain one. The gate towers themselves carry no snow.
+
 ## C15.8 Nine countries, not six
 
 **What it is.** The naming test for the land: someone who has seen nothing but pictures says which of nine kinds of country each shows. The first
