@@ -57,10 +57,12 @@ const findSeed = (fn, from = 1) => {
 }
 
 // Pieces merged for good have no switch: one an old save (or a caller) had turned off is on again; the only
-// switch left is Super Feline Mode's.
+// switch left is Super Feline Mode's (and those of the pieces still on trial).
+const TRIAL = ['customs', 'conditions', 'hidden', 'ground'];
 {
   need(
     R.SWITCHES.map(([id]) => id)
+      .filter((id) => !TRIAL.includes(id))
       .sort()
       .join() === 'felineroll',
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),

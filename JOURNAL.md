@@ -4,6 +4,34 @@ The brief (`COMMISSION.md`): life, and what became of the peoples. On the branch
 
 The pieces, newest first.
 
+## C16.2 People up close, market day, and a full inn
+
+**What it is.** People you can look in the face. They have a nose, a chin, eyebrows and a build of their own, lines or freckles or a beard, and a mood that shows in the brow. They breathe, look about them, scratch, fold their arms,
+nod while the other talks. They walk with their whole body, and at the anvil or the broom the body does the work. Every fourth day is market day.
+
+**What changes in play.**
+
+- **Market**, every fourth day from nine to four, in the square: ten strangers in a hamlet, forty in a city, sellers behind trestles with six kinds of wares, people browsing and standing in twos and threes. The log says so
+  once when you are there.
+- **The inn** fills after five, with guests on seats nobody of the town wants that evening, and a few standing with a cup.
+- **Animals of the town**: hens, a cat, a dog by its door, a goat, by the habits of the people, each with a mood in ears and tail.
+- People step round a crowd, and round you.
+
+**How a crowd is cheap.** Strangers are not people in the rules: `crowdIn(s, area)` says where they stand and what they do, from the seed and the day, and nothing is saved. They are drawn as copies of three to eight bodies, dressed and coloured
+one by one in the shader, and moved there too. Beyond 8 m a body with a tenth of the corners takes over; a resident does the same beyond 11 m. What is out of the picture is not sent.
+Drawn in software on High, a market with forty strangers takes 5% longer than without them and a full inn 28%.
+
+**Where.** `view/people.js` (faces, builds), `view/life.js` (gestures, moods, turning to one another), `view/actors.js`, `view/crowd.js`, `view/market.js`, `view/yard.js`, `view/coarse.js`; `rules/crowds.js` and `content/crowds.js`; `tests/customs.test.js` follows
+twenty days of markets, inns and yards. `python3 tools/film.py` makes a strip of pictures of people moving.
+
+**Switches**: `life` (look: the people), `customs` (rules: markets, guests, animals). Low draws people as it did.
+
+**Choices.** A stranger cannot be spoken to: they are the crowd, and the people of the town are who you know. A guest never takes a chair a resident means to sit on. Animals do nothing in the rules yet.
+
+**Verdict.** The best of it is standing at the edge of a market and seeing that people talk with one another and not at you. Weak: a stranger who comes when the clock moves on is simply there.
+
+---
+
 ## C16.1 Given back: Low, and the memory
 
 **What it is.** No new thing to see. Whoever begins many worlds without closing the page no longer fills the phone, and Low costs what it did in v0.26.

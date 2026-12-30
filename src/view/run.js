@@ -38,6 +38,7 @@ import { glide } from './folk/skate.js';
 import { mateFrame } from './company.js';
 import { followFrame } from './following.js';
 import { homesAt, inWall } from './homestead.js';
+import { forgetCrowds, moveCrowds } from './crowd.js';
 import { animateActors, forgetActors, shiftActors } from './actors.js';
 import { updateSound } from './sound.js';
 import { catFrame } from './catpov.js';
@@ -155,6 +156,7 @@ function enter(state) {
   if (!V.bench) keepPage(V.S); // the page of the world you are leaving (commission 13)
   V.S = state;
   forgetActors();
+  forgetCrowds();
   forgetWorld(); // (commission 16) nothing made for the world before is kept
   warmSurfaces();
   buildStatic();
@@ -541,6 +543,7 @@ function finishFrame() {
   treesNear();
   if (!still) guard('company', () => (mateFrame(frameDt), followFrame(frameDt))); // who walks with you, and behind you (commission 13)
   animateActors(frameDt, P.x, P.z, still);
+  moveCrowds(frameDt, P.x, P.z, still);
   guard('the cat', () => catFrame(frameDt, still)); // C9: whiskers, paw prints (catpov.js)
   if (!V.bench) guard('sound', () => updateSound(frameDt));
   updateFx(frameDt, nightNow, still);

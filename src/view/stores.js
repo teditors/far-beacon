@@ -11,6 +11,7 @@ function eachGeo(v, fn, deep = 0) {
     fn(v);
     const t = v.userData.thing; // (things.js, asThing)
     if (t && t !== v) fn(t);
+    if (v.userData.coarse) fn(v.userData.coarse); // (actors.js, farther)
   } else if (v.isObject3D) v.traverse((o) => o.geometry && eachGeo(o.geometry, fn, deep + 1));
   else if (Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype) for (const k in v) eachGeo(v[k], fn, deep + 1);
 }

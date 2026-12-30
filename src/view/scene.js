@@ -36,6 +36,10 @@ import { blob, fire, pillar, water } from './fx.js';
 import { PROPS, tent } from './props.js';
 import { addOutline } from './outline.js';
 import { bodyOnRoad, bodyOf, drawPeople } from './residents.js';
+import { crowdGroup } from './crowd.js';
+import { drawYard } from './yard.js';
+import { stallsIn } from './market.js';
+import { living } from './people.js';
 import { feastOf } from './folk/feast.js';
 import { skaters } from './folk/skate.js';
 import { LONG, SHADE, SIZE, HIGH, looksOf, matePlace, meetingPlace, printsMesh } from './beasts.js';
@@ -130,7 +134,7 @@ const dispose = (g) => {
   if (!g) return;
   scene.remove(g);
   g.traverse((o) => {
-    if (o.isInstancedMesh && o.dispose) o.dispose(); // its own instance buffers
+    if (o.isInstancedMesh && o.dispose && !o.userData.crowd) o.dispose(); // its own instance buffers
     if (o.geometry) o.geometry.dispose();
     if (o.material) {
       if (o.material.map) o.material.map.dispose();
@@ -1499,8 +1503,18 @@ function drawArea(id, kind, nb, L) {
     if (kind === 'town') {
       cap = 3;
       for (const k in map.sites) if (map.sites[k].kind === 'folk' || R.byId(R.C.townLife.services, map.sites[k].kind)) cap++;
+      if (living()) cap = Q.outline ? 24 : 12; // (far ones are drawn from few triangles)
     }
     drawPeople(dynGroup, id, ts, at, blob, climateOf(R.biomeOf(V.S)), cap, P);
+    // and who is about besides (C16): the market, the guests of the inn
+    if (living()) {
+      const own = bodyOf(kind === 'town' ? id : R.areaRec(V.S).town),
+        cg = crowdGroup(id, at, ts, own, climateOf(R.biomeOf(V.S)), [FR.x, FR.y, FR.z, V.shift ? V.shift.x + ',' + V.shift.z : ''].join(), P); // prettier-ignore
+      if (cg) dynGroup.add(cg);
+      const sg = kind === 'town' && stallsIn(id, at, ts, own && own.palette);
+      if (sg) dynGroup.add(sg);
+      if (kind === 'town') drawYard(dynGroup, id, at, ts, P);
+    }
     const feast = kind === 'town' && !nb && feastOf(V.S, id);
     if (feast) dynGroup.add(feast); // the house whose day it is
     const ice = kind === 'town' && !nb && skaters(V.S, id, bodyOf(id));

@@ -8,7 +8,8 @@ import { camera, hemi, lamp, renderer, scene, sun } from './scene.js';
 import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
 import { setBands, setCel } from './cel.js';
 import { setOutline } from './outline.js';
-import { creatureActor, personActor } from './actors.js';
+import { animateActors, creatureActor, forgetActors, personActor, track } from './actors.js';
+import { held } from './residents.js';
 import { SHAPES, treeModel, treeMat } from './plants.js';
 import { LANDMARKS } from './landmarks.js';
 import { SCATTER, rockMat, rockModel, scatterModel, spireModel } from './rocks.js';
@@ -321,4 +322,40 @@ function show(name, view) {
   camera.updateProjectionMatrix();
   return url;
 }
-export const gallery = { list, show, make };
+/* People (and creatures) as they move, for tools/film.py: who: [{ name, x, z, ry, pose, gesture, walk: [x, z], held }], times: seconds at
+   which a picture is wanted; view as in show(). Returns the pictures. */
+function film(who, times, view) {
+  show(who[0].name, view); // (sets the stage up)
+  stage.clear();
+  stage.add(floor);
+  forgetActors();
+  for (const w of who) {
+    const g = new THREE.Group(),
+      m = make(w.name);
+    g.add(m);
+    if (w.held) m.add((w.thing = held(w.held)));
+    g.position.set(w.x || 0, 0, w.z || 0);
+    g.rotation.y = w.ry || 0;
+    if (w.small) m.scale.multiplyScalar(w.small);
+    stage.add(g);
+    const a = track(g, m, { pose: w.pose, high: w.pose === 'sit' || w.pose === 'eat' ? 0.47 : 0, held: w.thing, roam: w.roam || 0, speed: w.speed || 1.5, rise: false }); // prettier-ignore
+    if (w.walk) a.to.set(w.walk[0], 0, w.walk[1]);
+    if (w.gesture) a.life = { v: {}, n: 0, until: 1e9, from: 0, what: w.gesture, mood: [], met: 1, ax: 0, az: 0, yaw: a.yaw };
+    m.traverse((o) => o.isMesh && !o.userData.outline && (o.castShadow = o.receiveShadow = true));
+  }
+  stage.userData.name = 'film';
+  const v = view || {};
+  stage.userData.box = new THREE.Box3(
+    new THREE.Vector3(...(v.from || [-1, 0, -0.5])),
+    new THREE.Vector3(...(v.to || [1, 1.85, 0.5])),
+  );
+  const out = [];
+  let t = 0;
+  for (const until of times) {
+    for (; t < until; t += 1 / 30) animateActors(1 / 30, ...(v.you || [0, 40]), false);
+    out.push(show('film', v));
+  }
+  forgetActors();
+  return out;
+}
+export const gallery = { list, show, film, make };

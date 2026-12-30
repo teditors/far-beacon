@@ -248,6 +248,9 @@ chance. The rules only say which theme a world wears and turn text into it; the 
   there and what is really cut round it, from a stream of its own; `USE[kind]` is what happens when you talk of it, through
   `TALK_MORE`. Kept: `s.ties[id]`, a few flags each. `MORE_LINES` (script.js) adds a line to a stone that already stands,
   worked out when it is looked at, because a town is made after the marks of its country.
+- **Crowds** (`rules/crowds.js`, content `content/crowds.js`, drawn by `view/crowd.js`): strangers who are not kept anywhere. `crowdIn(s, area)` gives where they stand, sit and sell, from
+  the seed and the day; a kind of gathering is a function in `CROWDS` (market, inn). `animalsIn(s, town)` does the same for hens, cats, dogs and goats. The view draws all strangers as a few instanced bodies whose colours and
+  movements are made in the shader (`crowd()` in `view/actors.js`); what they do is one of `DOES` in `view/crowd.js`. A resident who meets a crowd steps round it (`STANDERS` in `view/life.js`).
 - **People at home** (`rules/residents.js`, content `content/residents.js`, drawn by `view/residents.js`): `peopleOf(s,
   town)` is who lives there, `whereIs(s, person, time)` where they are and in what pose. Both are functions of the seed
   and the time: nothing runs while you are away. `peopleIn(s, area)` is what the view draws. `doorNow` and `knock` are

@@ -1210,6 +1210,7 @@ export {
   lines as sayingsOf,
   livedIn,
   townFolk,
+  yardOf,
   peopleOf,
   personById,
   peopleIn,
