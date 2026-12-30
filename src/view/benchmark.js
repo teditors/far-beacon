@@ -18,7 +18,7 @@ import { autoQuality, PF } from './perf.js';
 import { Q, SET } from './quality.js';
 import { buildDynamic, landGroups, renderer } from './scene.js';
 
-const MARK = 'C15.13'; // which state of the picture this measures: change it whenever a milestone changes the picture
+const MARK = 'C15.14'; // which state of the picture this measures: change it whenever a milestone changes the picture
 const at = (h) => h * 60 - 360; // the hour of the day as the rules count it
 /* Where to stand and look: of a ring of spots near the traveller and sixteen ways to look from each, the one with the
    longest clear sight over dry land. */
@@ -101,9 +101,9 @@ const SCENES = [
   { name: 'Forest, morning', seed: 11, make: land('Taiga', 9) },
   { name: 'Evening, far sight', seed: 11, make: land('Salt', 19.2) },
   { name: 'Storm', seed: 222, make: land('(1, 1)', 13, true) },
-  { name: 'Green land, day', seed: 12, set: { land: 'temperate' }, make: land('', 14) },
+  { name: 'Green land, day', seed: 12, set: { land: 'temperate' }, make: land('', 14), parts: 'land' },
   { name: 'Green wood, rain', seed: 12, set: { land: 'temperate' }, make: thicket(11, true) },
-  { name: 'Town, day', seed: 11, make: street(13), parts: true },
+  { name: 'Town, day', seed: 11, make: street(13), parts: 'town' },
   { name: 'Town, night', seed: 11, make: street(22) },
   // on foot: at every tile what can change is put out anew, as when you play (the other scenes only glide by)
   { name: 'Town, on foot', seed: 11, make: street(13, 28), steps: true },
@@ -167,7 +167,7 @@ async function weigh(n, most) {
 }
 /* What a frame's cost is made of: the same way again, each time with one thing left out. What is then saved is what that
    thing costs. All is put back at the end. */
-async function partsOf(secs) {
+async function partsOf(secs, what) {
   const out = [],
     was = renderer.getPixelRatio(),
     size = (k) => (renderer.setPixelRatio(was * k), renderer.setSize(window.innerWidth, window.innerHeight, false)),
@@ -211,6 +211,30 @@ async function partsOf(secs) {
       () => (Q.post = false),
       () => (Q.post = keep.post),
     );
+  // in open land: without the grass, without all that stands on it, without the far country (put on no layer, so that nothing
+  // else that shows and hides them is disturbed)
+  const leave = async (name, which) => {
+    const gone = [];
+    const under = (o) => o && (o.userData.farLand || under(o.parent));
+    await without(
+      name,
+      () => {
+        for (const g of landGroups())
+          if (g)
+            g.traverse((o) => {
+              if (!(o.isMesh || o.isPoints) || !which(o, under(o))) return;
+              gone.push([o, o.layers.mask]);
+              o.layers.mask = 0;
+            });
+      },
+      () => gone.forEach(([o, m]) => (o.layers.mask = m)),
+    );
+  };
+  if (what === 'land') {
+    await leave('no grass', (o) => o.userData.turf);
+    await leave('no trees or plants', (o, far) => o.isInstancedMesh && !o.userData.turf && !far);
+    await leave('no far country', (o, far) => far || o.userData.farGround || o.userData.townGroup);
+  }
   const hidden = [];
   await without(
     'sky only',
@@ -313,7 +337,7 @@ async function fly(scene, enter, secs, say) {
   const c = await weigh(24, Math.min(1500, secs * 1000)),
     ours = part(sorted(RUN.work), 0.5),
     a = sorted(dts),
-    parts = scene.parts ? await partsOf(secs) : null;
+    parts = scene.parts ? await partsOf(secs, scene.parts) : null;
   return {
     name: scene.name,
     build,

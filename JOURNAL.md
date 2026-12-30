@@ -21,9 +21,10 @@ the people who build them.
 | C15.10 | towns in rings, crooked lanes or one long street | `townplan` (rules, new worlds) | `635750b` |
 | C15.11 | weighed against v0.26, and mended | none | `5fa700b` |
 | C15.12 | no invisible wall outside a house in god mode (Andrew's report) | none | `40cd0df` |
-| C15.13 | the green country lighter to draw, and no freeze when a far town is finished (Andrew's benchmark) | none | this commit |
+| C15.13 | the green country lighter to draw, and no freeze when a far town is finished (Andrew's benchmark) | none | `442ff45` |
+| C15.14 | grass that is not in the picture costs less; the benchmark takes the green land apart | none | this commit |
 
-**Measured**, v0.26 and now, drawn in software here (all of it in C15.11). *High on the phone: Andrew's report on C15.11 is under C15.13.*
+**Measured**, v0.26 and now, drawn in software here (all of it in C15.11). *High on the phone: Andrew's reports are under C15.13 (on C15.11) and C15.14 (on C15.13).*
 
 | | v0.26 | now |
 | --- | --- | --- |
@@ -39,7 +40,8 @@ the people who build them.
 **Asked for and not reached**: Low was to cost about what it did, and costs a tenth to an eighth more. By the sea Medium is 26% dearer, looking the dearest way; the limit was 25%.
 
 **From Andrew**: five pictures of sleepers sinking into beds and floors (C15.5); a benchmark on High (C15.13): nine of eleven scenes at the full rate, the green country and
-its wood not, and two freezes, all of which C15.13 is about; an invisible wall in god mode (C15.12). **C15.13 has not been run on the phone yet.**
+its wood not, and two freezes, all of which C15.13 is about; an invisible wall in god mode (C15.12). Then C15.13 on the phone: the freezes are gone, the green country and
+its wood are still at 25 ms where 16.7 was asked (C15.14). **C15.14 has not been run on the phone yet.**
 
 **The three best.** Walking into a wood instead of past one: it is dark, there are things underfoot, and it closes behind you. The finders, who build with pieces of whoever else lives in that
 world, so that a town tells you about people you have not met. And a town living in the grey ruins of another people's, with its washing out.
@@ -57,6 +59,42 @@ are alike when no pool is in sight. A wood's floor is dark brown nearly everywhe
 `town-plans`, `impossible-towns`.
 
 The pieces, newest first.
+
+## C15.14 Grass that is not in the picture
+
+**Andrew's report on C15.13** (Pixel 11 Pro XL, High, 1079 x 2242):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | cost in C15.11 | ours | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 33.3 | 58 | 4% | 43.6 | 38.4 | 10.0 | 399 | 2.02M |
+| Forest, morning | 16.7 | 25.0 | 58 | 1% | 37.1 | 39.3 | 8.9 | 408 | 1.59M |
+| Evening, far sight | 16.7 | 16.8 | 34 | 0% | 36.0 | 33.3 | 9.2 | 398 | 1.55M |
+| Storm | 16.7 | 25.1 | 42 | 1% | 34.5 | 32.8 | 8.9 | 359 | 1.26M |
+| Green land, day | **24.9** | 33.4 | 50 | 2% | 48.5 | 44.4 | 6.7 | 354 | 3.07M |
+| Green wood, rain | **25.0** | 33.4 | 100 | 2% | 47.8 | 48.2 | 8.8 | 362 | 2.87M |
+| Town, day | 16.7 | 41.7 | 83 | 7% | 38.1 | 37.6 | 7.3 | 471 | 2.77M |
+| Town, night | 16.7 | 25.0 | 42 | 0% | 41.6 | 43.3 | 10.1 | 593 | 3.18M |
+| Town, on foot | 16.7 | 16.8 | 42 | 1% | 43.1 | 39.9 | 10.2 | 598 | 3.36M |
+| A room | 16.7 | 16.8 | 33 | 0% | 32.4 | 26.7 | 7.4 | 136 | 758k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 19.9 | 17.5 | 2.2 | 64 | 225k |
+
+Town by day, cost: as it is 38.8, half the points 34.7, shadows not redrawn 39.7, no air 35.4, no finish or air 37.9, sky only 15.9. First scene again 44.6 (was 43.6). First picture 4.4 s. 974 models, heap 273 MB (was 905).
+
+**What it says.** The two freezes are gone (333 to 58 ms, 242 to 42). The green wood came up from 33 to 25 ms, the green land not at all. *C15.13 had the wrong cause*: it took a quarter to a third of the triangles out of the green country, and the cost
+stayed where it was. The phone was slower this time (the dungeon and the room, not touched, cost 14% and 21% more), but that does not account for it. "Shadows not redrawn" saves nothing in town either. What the dear scenes have in common is *grass*: moor 43.6,
+green land 48.5, green wood 47.8; with little or none, salt 36.0, taiga 37.1, storm 34.5. That is a guess with some grounds, not a measurement.
+
+**What was done.**
+
+- *A tuft asks first whether it is wanted.* Each corner of each blade read the land's pictures seven times or more, and only then found that its tuft stood beside the picture, or belonged to the next ring. Now both are asked before anything is read. Drawn in software, the grass alone
+  takes 60 to 38 ms, 79 to 62, 163 to 121 and 48 to 46 in four views. No blade is different: the four pictures were laid over each other.
+- *The benchmark takes the green land apart*: without grass, without trees and plants, without the far country, beside what it did for the town. The next report says which of them it is.
+
+**Against the guess**: the same lines from a short, rough run in software here: as it is 265, no grass 247, no trees or plants 136. Software is no measure of the phone's chip, but if the phone says the same, it is the trees and plants, and the grass can be left as it is.
+
+**If it is the grass**, what is left to do is to work each tuft out once and not at each of its corners (a small picture with a row for each patch, filled when the patch comes into view). That is a large change to `turf.js` for a cost that has not been measured, so it waits for the report.
+
+---
 
 ## C15.13 The green country lighter, and nothing sent all at once
 

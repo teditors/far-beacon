@@ -287,10 +287,20 @@ const STAND = `
   vec2 cs = instanceColor.x < 0.25 ? cl.xy : instanceColor.x < 0.5 ? vec2(PATCH - cl.y, cl.x) : instanceColor.x < 0.75 ? vec2(PATCH) - cl.xy : vec2(cl.y, PATCH - cl.x);
   vec2 foot = instanceMatrix[3].xz + cs;
   float d1 = fract(cl.z + instanceColor.y), d2 = fract(cl.w + instanceColor.z);
+  float away = distance(foot, tMe.xz);
+  vec3 at = vec3(foot.x, -9999.0, foot.y), bc = vec3(0.0), tn = vec3(0.0, 1.0, 0.0);
+  // This ring's turn, by the tuft's own dice; and is it in the picture at all, from side to side? Both are asked before
+  // anything is read from the land's pictures: that is what costs, at every corner of every blade.
+  // (The eye never leans over, so how far a thing is to the side does not depend on its height. How deep it lies does, when
+  // one looks up or down: hence the margin.)
+  float ring = RINGS;
+  vec2 ey = foot + modelMatrix[3].xz - cameraPosition.xz;
+  vec2 fore = -vec2(viewMatrix[0].z, viewMatrix[2].z);
+  float side = abs(dot(vec2(viewMatrix[0].x, viewMatrix[2].x), ey)) * projectionMatrix[0][0];
+  if (ring > 0.0 && side < max(0.0, dot(fore, ey)) + 4.0 + 60.0 * abs(viewMatrix[1].z)) {
   vec4 lie = lieAt(foot); vec2 guv = ((foot + tAt.x) / tAt.y + 0.5) / tAt.z;
   vec4 grow = textureLod(tGrow, guv, 0.0), sort = textureLod(tSort, guv, 0.0), mac = textureLod(tMac, foot / 168.0, 0.0);
-  float away = distance(foot, tMe.xz);
-  vec3 tn = normalize(vec3(lie.y, 1.0, lie.z));
+  tn = normalize(vec3(lie.y, 1.0, lie.z));
   vec4 trod = textureLod(tTread, (foot - tTreadAt.xy) * tTreadAt.z, 0.0);`;
 const BLADE = `
   // the sward: cropped here, deep there
@@ -299,12 +309,7 @@ const BLADE = `
   float dens = grow.a * mix(1.15, 0.92, sort.w);
   float bare = smoothstep(0.585, 0.64, mac.b); // (where bare earth shows through: soil.js)
   float keep = step(d2, dens * (1.0 - 0.93 * bare)) * smoothstep(0.15, 0.7 + d1 * 0.8, lie.w);
-  // this ring's turn, by the tuft's own dice
-  keep *= smoothstep(0.0, 1.0, (mix(RING1a, RING1b, d1) - away) / (RING1b * 0.08) + 0.5);
-  #ifdef RING0b
-    keep *= smoothstep(0.0, 1.0, (away - mix(RING0a, RING0b, d1)) / (RING0b * 0.08) + 0.5);
-  #endif
-  vec3 at = vec3(foot.x, -9999.0, foot.y), bc = vec3(0.0);
+  keep *= ring;
   if (keep > 0.01) { // (what does not grow is not worked out)
   float seed = step(0.86, fract(d1 * 7.3 + d2 * 3.1)) * step(1.0 - sort.y, deep * 0.9 + 0.1); // a tuft of seed heads
   tall *= 1.0 + 0.55 * seed;
@@ -339,15 +344,14 @@ const BLADE = `
   bc = mix(base * mix(0.97, 0.76, near), tipC, up * up * 0.35 + up * 0.65);
   bc *= mix(1.0, position.z, 0.15 + 0.85 * near) * (1.0 + 0.16 * gust * up * near);
   bc *= 1.0 - 0.2 * lWet * (1.0 - 0.5 * up);
-  }`;
+  }}`;
 const FLOWER = `
   // each sort grows in drifts of its own
   float kind = floor(cl.w * 4.0), m1 = textureLod(tMac, foot / 97.0 + kind * vec2(0.31, 0.17), 0.0).g, m2 = textureLod(tMac, foot / 41.0 + kind * 0.43, 0.0).r;
   float drift = smoothstep(0.62 - 0.24 * sort.z, 0.78 - 0.2 * sort.z, m1 * 0.65 + m2 * 0.35);
   float deep = smoothstep(0.34, 0.68, mac.g * 0.7 + mac.a * 0.3);
   float keep = step(d2, drift * step(0.02, sort.z) * smoothstep(0.1, 0.4, grow.a)) * step(1.2, lie.w) * (1.0 - trod.r);
-  keep *= smoothstep(0.0, 1.0, (mix(RING1a, RING1b, d1) - away) / 3.0);
-  vec3 at = vec3(foot.x, -9999.0, foot.y), bc = vec3(0.0);
+  keep *= ring;
   if (keep > 0.01) { // (what does not grow is not worked out)
   float gust = gustAt(foot), sc = keep * (0.8 + 0.4 * d1) * mix(0.75, 1.25, deep);
   float an = d2 * 6.283, ca = cos(an), sa = sin(an);
@@ -363,7 +367,12 @@ const FLOWER = `
     : kind < 2.5 ? vec3(0.93, 0.93, 0.86) : (pick < 0.7 ? vec3(0.86, 0.25, 0.18) : vec3(0.95, 0.55, 0.2));
   bc = bl.x < 0.5 ? grow.rgb * bl.y : bl.x < 1.5 ? pet * bl.y : (kind < 2.5 ? vec3(0.86, 0.6, 0.16) : vec3(0.18, 0.13, 0.16));
   bc *= 1.0 - 0.12 * lWet;
-  }`;
+  }}`;
+// how much of a tuft this ring draws at a distance
+const BLADE_RINGS = (inner) =>
+  '(smoothstep(0.0, 1.0, (mix(RING1a, RING1b, d1) - away) / (RING1b * 0.08) + 0.5)' +
+  (inner ? ' * smoothstep(0.0, 1.0, (away - mix(RING0a, RING0b, d1)) / (RING0b * 0.08) + 0.5))' : ')');
+const FLOWER_RINGS = 'smoothstep(0.0, 1.0, (mix(RING1a, RING1b, d1) - away) / 3.0)';
 const f1 = (v) => v.toFixed(2);
 const MATS = {};
 function turfMat(name, body, defs) {
@@ -376,7 +385,10 @@ function turfMat(name, body, defs) {
     Object.assign(sh.uniforms, SHARED, { windTime: WIND.time, windStrength: WIND.strength, lWet: LAND.wet });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec4 cl, bl; uniform float lWet;${LIE}`)
-      .replace('#include <color_vertex>', `#include <color_vertex>\n${STAND}${body}\nvColor.rgb = bc;`)
+      .replace(
+        '#include <color_vertex>',
+        `#include <color_vertex>\n${STAND.replace('RINGS', body === FLOWER ? FLOWER_RINGS : BLADE_RINGS(defs.RING0b))}${body}\nvColor.rgb = bc;`,
+      )
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = tn;')
       .replace(
         '#include <begin_vertex>',
