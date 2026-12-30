@@ -106,6 +106,26 @@ function hair(g) {
     if (half > 0.001) for (let i = k; i < p.length; i += 3) p[i] = mid + (p[i] - mid) * (1 + e / half);
   }
 }
+/* A house in pieces (commission 16). A house is some hundreds of parts, and laying them all took thirty to seventy thousandths of a second: whoever was
+   walking at the time saw the picture stand still. Within inPieces(run) the kits only write down what is to be laid, and it is then laid part by part, with a
+   pause possible after each: the same parts, in the same order, to the last number (tests/rest.test.js looks). */
+let queue = null;
+function lay() {
+  const jobs = queue;
+  queue = null;
+  for (const job of jobs.splice(0)) job();
+  queue = jobs;
+}
+function* inPieces(run) {
+  if (queue) return void run();
+  const jobs = (queue = []);
+  try {
+    run();
+  } finally {
+    queue = null;
+  }
+  for (const job of jobs) job(), yield;
+}
 /* A model being put together. add(geometry, colour, place, opts) puts in one part: opts.flat gives it cut faces,
    opts.shade(y) darkens it by height (for a crown darker underneath), opts.jitter gives each part (each face, if cut) a
    tone of its own, opts.round lights a blob as the ball it stands for, opts.gloss (0 to 1) gives it a drawn highlight, opts.ink: 0
@@ -117,147 +137,156 @@ function kit(apart) {
   let anyBone = false,
     anyBend = false,
     anyInk = false;
+  const put = (geo, color, at, opts, bent) => {
+    let g, hard;
+    if (geo.parameters) {
+      // the same part again (a block, a drum): reuse its prepared form rather than making it anew
+      const key = geo.type + JSON.stringify(geo.parameters),
+        pre = PREP.get(key) || PREP.set(key, whole(geo)).get(key);
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', pre.attributes.position.clone());
+      if (pre.attributes.normal) g.setAttribute('normal', pre.attributes.normal.clone());
+      if (linesOn() && opts.edge !== 0) hard = pre.hard || (pre.hard = hardSides(pre.attributes.position.array));
+    } else {
+      g = whole(geo);
+      if (linesOn() && opts.edge !== 0) hard = hardSides(g.attributes.position.array);
+    }
+    geo.dispose();
+    if (opts.round) {
+      // a blob lit as the ball it stands for: each point's normal points out from the middle (C6: few faces, no facets)
+      const p = g.attributes.position,
+        nn = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i),
+          y = p.getY(i),
+          z = p.getZ(i),
+          l = Math.hypot(x, y, z) || 1;
+        nn.set([x / l, y / l, z / l], i * 3);
+      }
+      g.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
+    }
+    g.applyMatrix4(at);
+    if (bent && bent(g.attributes.position.array) === false) return self;
+    if (apart) hair(g);
+    if (opts.flat || !g.attributes.normal) g.computeVertexNormals();
+    if (opts.flat) {
+      // one normal per face
+      const p = g.attributes.position,
+        n = g.attributes.normal,
+        a = new THREE.Vector3(),
+        b = new THREE.Vector3(),
+        c = new THREE.Vector3();
+      for (let i = 0; i < p.count; i += 3) {
+        a.fromBufferAttribute(p, i);
+        b.fromBufferAttribute(p, i + 1);
+        c.fromBufferAttribute(p, i + 2);
+        c.sub(b);
+        a.sub(b);
+        c.cross(a).normalize();
+        for (let k = 0; k < 3; k++) n.setXYZ(i + k, c.x, c.y, c.z);
+      }
+    }
+    const p = g.attributes.position,
+      col = new Float32Array(p.count * 3);
+    _c.set(color);
+    let lo = Infinity,
+      hi = -Infinity;
+    if (opts.shade) for (let i = 0; i < p.count; i++) (lo = Math.min(lo, p.getY(i))), (hi = Math.max(hi, p.getY(i)));
+    for (let i = 0; i < p.count; i++) {
+      let k = 1;
+      if (opts.shade) k *= opts.shade(hi > lo ? (p.getY(i) - lo) / (hi - lo) : 1);
+      if (opts.jitter)
+        k *= 1 + Math.sin((opts.flat ? Math.floor(i / 3) * 12.9898 : 0) + p.getX(0) * 78.233 + p.getZ(0) * 37.7) * opts.jitter; // a tone of its own for each part (each face, if cut)
+      col[i * 3] = _c.r * k;
+      col[i * 3 + 1] = _c.g * k;
+      col[i * 3 + 2] = _c.b * k;
+    }
+    if (geo.attributes.color && opts.own) col.set(g.attributes.color.array); // a part with colours of its own
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    // texture coordinates from where each point is, a repeat every opts.uv metres: walls take theirs across and up,
+    // floors from above, roofs (opts.slope) across and up the slope, so a texture lines up from part to part
+    let uv = new Float32Array(p.count * 2);
+    const N = g.attributes.normal.array,
+      A = p.array,
+      rep = opts.uv || 1,
+      long = opts.along ? longest(p.array) : -1; // the grain of wood runs along a part
+    for (let i = 0; i < p.count; i++) {
+      if (opts.slope) {
+        // a roof's face: across the slope and up it, so tiles run in rows and hang the right way
+        const t = i - (i % 3);
+        if (t === i) {
+          _a.fromBufferAttribute(p, t);
+          _b.fromBufferAttribute(p, t + 1).sub(_a);
+          _v.fromBufferAttribute(p, t + 2).sub(_a);
+          _n.crossVectors(_b, _v).normalize();
+          const l = Math.hypot(_n.x, _n.z);
+          if (l > 0.05) _a.set(_n.z / l, 0, -_n.x / l);
+          else _a.set(1, 0, 0);
+          _b.crossVectors(_n, _a);
+        }
+        _v.fromBufferAttribute(p, i);
+        uv[i * 2] = _v.dot(_a) / rep;
+        uv[i * 2 + 1] = _v.dot(_b) / rep;
+        continue;
+      }
+      const j = i * 3,
+        ax = Math.abs(N[j]),
+        ay = Math.abs(N[j + 1]),
+        az = Math.abs(N[j + 2]),
+        f = ay > ax && ay > az ? 1 : ax > az ? 0 : 2, // the way it faces
+        u = f === 0 ? 2 : 0,
+        v = f === 1 ? 2 : 1,
+        turn = v === long;
+      uv[i * 2] = A[j + (turn ? v : u)] / rep + (opts.skin || 0);
+      uv[i * 2 + 1] = A[j + (turn ? u : v)] / rep;
+    }
+    if (opts.ownUv) uv = g.attributes.uv.array; // a part that says itself where its surface lies
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (linesOn()) g.setAttribute('edge', new THREE.BufferAttribute(edgeOf(p.array, hard, opts.gloss, !hard), 4, true));
+    if (opts.ink !== undefined) (g.userData.ink = opts.ink), (anyInk = true);
+    // a moving part (actors.js): which joint it hangs from, and where that joint is
+    if (opts.bone !== undefined) {
+      const pv = opts.pivot || [0, 0, 0];
+      g.userData.bone = opts.bone;
+      g.userData.pivot = pv;
+      anyBone = true;
+    }
+    // a second joint down the same limb (a knee, an elbow): where it is, and how far each point turns with it
+    if (opts.bend) {
+      const kn = new Float32Array(p.count * 4);
+      for (let i = 0; i < p.count; i++) {
+        kn.set(opts.bend.pivot, i * 4);
+        kn[i * 4 + 3] = opts.bend.w(p.getX(i), p.getY(i), p.getZ(i));
+      }
+      g.setAttribute('knee', new THREE.BufferAttribute(kn, 4));
+      anyBend = true;
+    }
+    for (const k of Object.keys(g.attributes))
+      if (k !== 'position' && k !== 'normal' && k !== 'color' && k !== 'uv' && k !== 'edge' && k !== 'knee') g.deleteAttribute(k);
+    own.push(g);
+    return self;
+  };
   const self = {
     add(geo, color, place, opts) {
-      opts = opts || {};
-      let g, hard;
-      if (geo.parameters) {
-        // the same part again (a block, a drum): reuse its prepared form rather than making it anew
-        const key = geo.type + JSON.stringify(geo.parameters),
-          pre = PREP.get(key) || PREP.set(key, whole(geo)).get(key);
-        g = new THREE.BufferGeometry();
-        g.setAttribute('position', pre.attributes.position.clone());
-        if (pre.attributes.normal) g.setAttribute('normal', pre.attributes.normal.clone());
-        if (linesOn() && opts.edge !== 0) hard = pre.hard || (pre.hard = hardSides(pre.attributes.position.array));
-      } else {
-        g = whole(geo);
-        if (linesOn() && opts.edge !== 0) hard = hardSides(g.attributes.position.array);
-      }
-      geo.dispose();
-      if (opts.round) {
-        // a blob lit as the ball it stands for: each point's normal points out from the middle (C6: few faces, no facets)
-        const p = g.attributes.position,
-          nn = new Float32Array(p.count * 3);
-        for (let i = 0; i < p.count; i++) {
-          const x = p.getX(i),
-            y = p.getY(i),
-            z = p.getZ(i),
-            l = Math.hypot(x, y, z) || 1;
-          nn.set([x / l, y / l, z / l], i * 3);
-        }
-        g.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
-      }
-      g.applyMatrix4(placeMatrix(place));
-      if (warp && warp(g.attributes.position.array) === false) return;
-      if (apart) hair(g);
-      if (opts.flat || !g.attributes.normal) g.computeVertexNormals();
-      if (opts.flat) {
-        // one normal per face
-        const p = g.attributes.position,
-          n = g.attributes.normal,
-          a = new THREE.Vector3(),
-          b = new THREE.Vector3(),
-          c = new THREE.Vector3();
-        for (let i = 0; i < p.count; i += 3) {
-          a.fromBufferAttribute(p, i);
-          b.fromBufferAttribute(p, i + 1);
-          c.fromBufferAttribute(p, i + 2);
-          c.sub(b);
-          a.sub(b);
-          c.cross(a).normalize();
-          for (let k = 0; k < 3; k++) n.setXYZ(i + k, c.x, c.y, c.z);
-        }
-      }
-      const p = g.attributes.position,
-        col = new Float32Array(p.count * 3);
-      _c.set(color);
-      let lo = Infinity,
-        hi = -Infinity;
-      if (opts.shade) for (let i = 0; i < p.count; i++) (lo = Math.min(lo, p.getY(i))), (hi = Math.max(hi, p.getY(i)));
-      for (let i = 0; i < p.count; i++) {
-        let k = 1;
-        if (opts.shade) k *= opts.shade(hi > lo ? (p.getY(i) - lo) / (hi - lo) : 1);
-        if (opts.jitter)
-          k *= 1 + Math.sin((opts.flat ? Math.floor(i / 3) * 12.9898 : 0) + p.getX(0) * 78.233 + p.getZ(0) * 37.7) * opts.jitter; // a tone of its own for each part (each face, if cut)
-        col[i * 3] = _c.r * k;
-        col[i * 3 + 1] = _c.g * k;
-        col[i * 3 + 2] = _c.b * k;
-      }
-      if (geo.attributes.color && opts.own) col.set(g.attributes.color.array); // a part with colours of its own
-      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      // texture coordinates from where each point is, a repeat every opts.uv metres: walls take theirs across and up,
-      // floors from above, roofs (opts.slope) across and up the slope, so a texture lines up from part to part
-      let uv = new Float32Array(p.count * 2);
-      const N = g.attributes.normal.array,
-        A = p.array,
-        rep = opts.uv || 1,
-        long = opts.along ? longest(p.array) : -1; // the grain of wood runs along a part
-      for (let i = 0; i < p.count; i++) {
-        if (opts.slope) {
-          // a roof's face: across the slope and up it, so tiles run in rows and hang the right way
-          const t = i - (i % 3);
-          if (t === i) {
-            _a.fromBufferAttribute(p, t);
-            _b.fromBufferAttribute(p, t + 1).sub(_a);
-            _v.fromBufferAttribute(p, t + 2).sub(_a);
-            _n.crossVectors(_b, _v).normalize();
-            const l = Math.hypot(_n.x, _n.z);
-            if (l > 0.05) _a.set(_n.z / l, 0, -_n.x / l);
-            else _a.set(1, 0, 0);
-            _b.crossVectors(_n, _a);
-          }
-          _v.fromBufferAttribute(p, i);
-          uv[i * 2] = _v.dot(_a) / rep;
-          uv[i * 2 + 1] = _v.dot(_b) / rep;
-          continue;
-        }
-        const j = i * 3,
-          ax = Math.abs(N[j]),
-          ay = Math.abs(N[j + 1]),
-          az = Math.abs(N[j + 2]),
-          f = ay > ax && ay > az ? 1 : ax > az ? 0 : 2, // the way it faces
-          u = f === 0 ? 2 : 0,
-          v = f === 1 ? 2 : 1,
-          turn = v === long;
-        uv[i * 2] = A[j + (turn ? v : u)] / rep + (opts.skin || 0);
-        uv[i * 2 + 1] = A[j + (turn ? u : v)] / rep;
-      }
-      if (opts.ownUv) uv = g.attributes.uv.array; // a part that says itself where its surface lies
-      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      if (linesOn()) g.setAttribute('edge', new THREE.BufferAttribute(edgeOf(p.array, hard, opts.gloss, !hard), 4, true));
-      if (opts.ink !== undefined) (g.userData.ink = opts.ink), (anyInk = true);
-      // a moving part (actors.js): which joint it hangs from, and where that joint is
-      if (opts.bone !== undefined) {
-        const pv = opts.pivot || [0, 0, 0];
-        g.userData.bone = opts.bone;
-        g.userData.pivot = pv;
-        anyBone = true;
-      }
-      // a second joint down the same limb (a knee, an elbow): where it is, and how far each point turns with it
-      if (opts.bend) {
-        const kn = new Float32Array(p.count * 4);
-        for (let i = 0; i < p.count; i++) {
-          kn.set(opts.bend.pivot, i * 4);
-          kn[i * 4 + 3] = opts.bend.w(p.getX(i), p.getY(i), p.getZ(i));
-        }
-        g.setAttribute('knee', new THREE.BufferAttribute(kn, 4));
-        anyBend = true;
-      }
-      for (const k of Object.keys(g.attributes))
-        if (k !== 'position' && k !== 'normal' && k !== 'color' && k !== 'uv' && k !== 'edge' && k !== 'knee')
-          g.deleteAttribute(k);
-      own.push(g);
+      const at = placeMatrix(place);
+      if (!queue) return put(geo, color, at, opts || {}, warp);
+      const m = at.clone(),
+        w = warp;
+      queue.push(() => put(geo, color, m, opts || {}, w));
       return self;
     },
     get empty() {
+      if (queue) lay();
       return !own.length;
     },
     get count() {
+      if (queue) lay();
       return own.length;
     },
     /* The parts sorted by the square of ground they stand on, `size` metres wide (what is longer than that lies by itself):
        a list of lists, each to be given to build. A kit of fewer than `least` triangles stays whole. */
     lots(size, least) {
+      if (queue) lay();
       let n = 0;
       for (const g of own) n += g.attributes.position.count / 3;
       if (n < least) return [own];
@@ -281,6 +310,7 @@ function kit(apart) {
       return [...by.values()];
     },
     build(some) {
+      if (queue) lay();
       const parts = some || own;
       let n = 0;
       for (const g of parts) n += g.attributes.position.count;
@@ -433,4 +463,4 @@ function swaying(mat, amount) {
   mat.userData.sway = amount; // for its outline (outline.js), which sways with it
   return patch(mat, 'sway' + amount, (sh) => swayPatch(sh, amount));
 }
-export { P, WIND, edged, gem, kit, kitMat, linesOn, placeMatrix, raw, swayPatch, swaying, perched, warped };
+export { P, WIND, edged, gem, inPieces, kit, kitMat, linesOn, placeMatrix, raw, swayPatch, swaying, perched, warped };

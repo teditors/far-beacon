@@ -10,7 +10,7 @@ esbuild.buildSync({
     contents: `export { lay, posed, seatOf } from './src/view/rest.js'; export { heights, topOf } from './src/view/heights.js';
       export { personModel, dressOf } from './src/view/people.js'; export { geoOf, modelGeo } from './src/view/things.js';
       export { madeBy } from './src/view/folk/inside.js'; export { coloursOf, stuffOf } from './src/view/folk/colour.js';
-      export { setQuality } from './src/view/quality.js'; export { R, V } from './src/view/ctx.js';`,
+      export { inPieces, kit, P, warped } from './src/view/kit.js'; export { setQuality } from './src/view/quality.js'; export { R, V } from './src/view/ctx.js';`,
     resolveDir: ROOT,
   },
   bundle: true,
@@ -33,6 +33,10 @@ const {
   coloursOf,
   stuffOf,
   setQuality,
+  inPieces,
+  kit,
+  P,
+  warped,
   R,
   V,
 } = require(out);
@@ -159,6 +163,32 @@ for (let town = 0; town < 20; town++) {
   }
 }
 need(doubles < 4, doubles + ' doubles among 600 people of 20 towns');
+// a model laid part by part, with pauses (kit.js inPieces), is the same to the last number as one laid at once: leaning parts, left out ones, reused places
+{
+  const make = (k) => {
+      const at = { x: 0, y: 1, z: 0, ry: 0.3 };
+      for (let i = 0; i < 12; i++)
+        (at.x = i * 1.7), k.add(P.box(1, 2, 0.4 + i * 0.1), 0x808080 + i * 999, at, { uv: 1.5, jitter: 0.1 });
+      const lean = (p) => {
+        if (p[0] > 14) return false;
+        for (let i = 0; i < p.length; i += 3) p[i] += p[i + 1] * 0.1;
+      };
+      warped(lean, () => {
+        for (let i = 0; i < 12; i++) k.add(P.cyl(0.2, 0.3, 2, 8), '#7a5836', { x: i * 1.7, y: 3, rz: i * 0.1 }, { along: true });
+      });
+      k.add(P.ball(0.5, 8, 6), 0xc04030, { y: 5 }, { round: true });
+    },
+    once = kit(),
+    slow = kit();
+  make(once);
+  let pauses = 0;
+  for (const _ of inPieces(() => make(slow))) pauses++;
+  need(pauses === 25, 'laid in ' + pauses + ' pieces, not 25');
+  const a = once.build().attributes,
+    b = slow.build().attributes;
+  for (const k in a)
+    need(b[k] && Buffer.compare(Buffer.from(a[k].array.buffer), Buffer.from(b[k].array.buffer)) === 0, 'in pieces another ' + k);
+}
 if (errs.length) {
   console.log('rest problems:\n  ' + errs.slice(0, 30).join('\n  '));
   process.exit(1);

@@ -1847,9 +1847,15 @@ function openMenu() {
     // the benchmark (commission 14, benchmark.js)
     el('p', {
       cls: 'note',
-      text: 'The benchmark flies through eight fixed scenes at the level chosen above, in about a minute, and gives a report to copy. Your game waits, untouched. The long run goes on for ten minutes more, to see how a warm phone does.',
+      text:
+        'The benchmark flies through thirteen fixed scenes at the level chosen above (now ' +
+        Q.label +
+        '), in a minute or two, and gives a report to copy. Your game waits, untouched. The long run goes on for ten minutes more, to see how a warm phone does.',
     }),
-    el('div', { cls: 'row' }, [btn('Run the benchmark', () => benchmark(false)), btn('Long run', () => benchmark(true))]),
+    el('div', { cls: 'row' }, [
+      btn('Run the benchmark on ' + Q.label, () => benchmark(false)),
+      btn('Long run', () => benchmark(true)),
+    ]),
     // Super Feline Mode for this world (commission 9): words, faces, foes and sounds; the rules are untouched
     (() => {
       const cb = el('input', { type: 'checkbox', id: 'feline' });

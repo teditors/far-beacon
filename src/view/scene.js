@@ -16,7 +16,7 @@ import { fieldsGroup } from './fields.js';
 import { hamletGroup, wildWell, townGroupG, hasCommons, ownCommons, styleOf } from './buildings.js';
 import { facing, levelGroup, levelPart, usePools } from './levels.js';
 import { dk } from './furniture.js';
-import { ruinGroup } from './ruins.js';
+import { ruinG } from './ruins.js';
 import { stonesGroup } from './script.js';
 import * as FX from './fx.js';
 import { LANDMARKS } from './landmarks.js';
@@ -181,11 +181,16 @@ const BUILD = {
       return hasCommons(styleOf(S, null, at.biome)) ? g : g.add(oldWell());
     });
   },
-  ruin(s, site, at) {
-    // built as its people built, then aged (ruins.js); of cardboard in Super Feline Mode (C9)
-    return cachedModel('ruin' + s.seed + ':' + at.seed, () =>
-      feline() ? cardboard(ruinGroup(s, at.seed), at.seed) : ruinGroup(s, at.seed),
-    );
+  // built as its people built, then aged (ruins.js); of cardboard in Super Feline Mode (C9)
+  *ruin(s, site, at) {
+    const key = 'ruin' + s.seed + ':' + at.seed;
+    let made = null;
+    if (!MODELS.has(modelKey(key))) {
+      made = yield* ruinG(s, at.seed);
+      if (feline()) made = cardboard(made, at.seed);
+      yield;
+    }
+    return cachedModel(key, () => made);
   },
 };
 /* Built models of places (towns, ruins, hamlets) kept between builds: after a border is crossed most of the same places
@@ -606,7 +611,7 @@ function buildStaticSoon(rx, rz) {
 // Spend up to `budget` milliseconds on the land being built; swap it in when it is done.
 function stepBuild(budget) {
   openRoom();
-  if (!pending && late) return buildLate(budget * 2), true;
+  if (!pending && late) return buildLate(budget), true;
   if (!pending) return false;
   const t0 = performance.now();
   let r;
@@ -1166,10 +1171,12 @@ function* buildLand(S, timed) {
       return g;
     }
     if (!BUILD[st.kind]) return null; // a kind of place with no model yet is still on the map
-    const g = BUILD[st.kind](S, st, {
-      biome: land.biomes[land.biome[(site.y + MARGIN) * EW + site.x + MARGIN]],
-      seed: S.seed ^ Math.imul(site.k + 1, 2654435761) ^ (land.cx * 977 + land.cy * 131),
-    });
+    const built = BUILD[st.kind](S, st, {
+        biome: land.biomes[land.biome[(site.y + MARGIN) * EW + site.x + MARGIN]],
+        seed: S.seed ^ Math.imul(site.k + 1, 2654435761) ^ (land.cx * 977 + land.cy * 131),
+      }),
+      g = built.next ? yield* built : built; // (a ruin is built in steps)
+    yield;
     g.position.set(x, T.height(x, z), z);
     if (st.kind !== 'beacon') g.rotation.y = (site.k % 7) * 0.9;
     g.traverse((o) => o.isMesh && !o.isInstancedMesh && !Object.hasOwn(o.geometry, 'dispose') && share(o.geometry)); // (not what is kept and drawn elsewhere)

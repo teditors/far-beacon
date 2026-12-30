@@ -17,6 +17,7 @@ import { R } from './ctx.js';
 import { P, kit, kitMat, raw } from './kit.js';
 import { addOutline } from './outline.js';
 import { surface } from './paint.js';
+import { whole } from './ahead.js';
 import { Q } from './quality.js';
 import { both, dk, mix, tools } from './furniture.js';
 import { dice, drum, hash, sheet, things as gather } from './masonry.js';
@@ -256,7 +257,9 @@ function sign(k, id, color, x, y, z, s, ry) {
   });
 }
 
-function ruinGroup(S, seed) {
+// (left off now and then, when it is built while one plays)
+const ruinGroup = (S, seed) => whole(ruinG(S, seed));
+function* ruinG(S, seed) {
   const civ = S.civ,
     style = R.trait(S, 'style'),
     st = STYLE[civ.style] || STYLE.river,
@@ -1122,6 +1125,7 @@ function ruinGroup(S, seed) {
         ry: face,
       });
   }
+  yield;
   // fallen stone and what grows there
   if (!recent) {
     heap(-5.6, 2.5, 2);
@@ -1144,14 +1148,20 @@ function ruinGroup(S, seed) {
     g.add(m);
     if (line) addOutline(m, 2, 70);
   };
-  add(walls, kitMat({ map: surface(st.tex, seed >>> 3) }), true); // each ruin's stone a variant of its people's
+  yield;
+  const stone = surface(st.tex, seed >>> 3); // (painted when first asked for, which takes a while)
+  yield;
+  add(walls, kitMat({ map: stone }), true); // each ruin's stone a variant of its people's
+  yield;
   add(wood, kitMat({ map: surface('wood') }), true);
+  yield;
   add(roof, kitMat({ map: surface(rTex) }), true);
   add(paint, kitMat(), true);
   add(cloth, kitMat({ side: THREE.DoubleSide }));
   add(dark, new THREE.MeshBasicMaterial({ vertexColors: true }));
+  yield;
   const m = small.mesh();
   if (m) g.add(m);
   return g;
 }
-export { ruinGroup, sign };
+export { ruinG, ruinGroup, sign };

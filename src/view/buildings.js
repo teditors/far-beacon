@@ -7,7 +7,7 @@
    At night its windows and lamps glow (setNight, called each frame). */
 import * as THREE from 'three';
 import { R } from './ctx.js';
-import { P, WIND, kit, kitMat, raw } from './kit.js';
+import { P, WIND, inPieces, kit, kitMat, raw } from './kit.js';
 import { share } from './weld.js';
 import { patch } from './cel.js';
 import { addOutline, outlineOn, smoothNormals } from './outline.js';
@@ -1017,7 +1017,7 @@ function* townGroupG(S, townId, map, ts) {
     place = town && (R.placeOf(S, whoseTown) || R.hiddenAt(S, whoseTown));
   if (place) town.place = { x: (at(place[0].x) + at(place[1].x)) / 2, z: at(place[0].y), ry: 0 };
   const whose = own && shared(town, st, streets); // which people makes what, in a town of two
-  if (own) townOf(whose.paving.st).paving(whose.paving);
+  if (own) yield* inPieces(() => townOf(whose.paving.st).paving(whose.paving));
   else K.cobble.add(P.box(13 * ts, 0.1, 13 * ts), st.plinth, { y: 0.06 }, { uv: 3, jitter: 0.03 });
   // buildings
   const kindAt = {};
@@ -1033,7 +1033,7 @@ function* townGroupG(S, townId, map, ts) {
         cz = (edge(b.y0) + edge(b.y1 + 1)) / 2,
         // the door: the middle of its tile, along the face, from the face's middle
         off = rb.door.side === 'n' || rb.door.side === 's' ? at(rb.door.x) - cx : at(rb.door.y) - cz;
-      building(K, st, r, {
+      const house = {
         cx,
         cz,
         w: (b.x1 - b.x0 + 1) * ts - 0.5,
@@ -1045,7 +1045,8 @@ function* townGroupG(S, townId, map, ts) {
         door: rb.door.side,
         doorOff: off,
         open: true,
-      });
+      };
+      yield* inPieces(() => building(K, st, r, house));
       continue;
     }
     // which special building is this (its site is on the floor beside it), and which way its door faces
@@ -1065,79 +1066,82 @@ function* townGroupG(S, townId, map, ts) {
         dy = c - (b.y0 + b.y1) / 2;
       door = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n';
     }
-    building(K, st, r, { cx, cz, w: (b.x1 - b.x0 + 1) * ts - 0.5, d: (b.y1 - b.y0 + 1) * ts - 0.5, kind, door });
+    const house = { cx, cz, w: (b.x1 - b.x0 + 1) * ts - 0.5, d: (b.y1 - b.y0 + 1) * ts - 0.5, kind, door };
+    yield* inPieces(() => building(K, st, r, house));
   }
   yield;
   // the outer wall, and towers by each gate
   if (walled) yield* outerWall(K, st, r, map, ts, at, G, own && whose.wall, own && whose.old);
-  if (own && !Q.lite) own.square(town), yield;
-  if (own) whose.after(), yield;
+  if (own && !Q.lite) yield* inPieces(() => own.square(town));
+  if (own) yield* inPieces(() => whose.after());
   // the well
   if (own)
     for (const k in map.sites)
       if (map.sites[k].kind === 'well') commonWell(town, wallBlock(town, at(k % W), at(Math.floor(k / W)), 0));
-  if (own) landTown(town); // what the land has done to it
-  if (own) commonLand(town, S, townId || 'town'), yield; // and what lies round it
+  if (own) yield* inPieces(() => landTown(town)); // what the land has done to it
+  if (own) yield* inPieces(() => commonLand(town, S, townId || 'town')); // and what lies round it
   yield;
   // street lamps along the main streets, and the trade's things beside the houses
-  let lit = 0;
-  const step = Math.max(2, Math.round(5 / Math.max(0.3, st.lanterns))),
-    light = (x, z) => (st.folk ? folkLamp(K, own ? whose.lamp(lit++) : st, r, x, z) : lamp(K, st, x, z));
-  for (let i = G.lo + 3; i < G.hi - 2; i += step)
+  yield* inPieces(() => {
+    let lit = 0;
+    const step = Math.max(2, Math.round(5 / Math.max(0.3, st.lanterns))),
+      light = (x, z) => (st.folk ? folkLamp(K, own ? whose.lamp(lit++) : st, r, x, z) : lamp(K, st, x, z));
+    for (let i = G.lo + 3; i < G.hi - 2; i += step)
+      for (const [x, y] of [
+        [c - 2, i],
+        [c + 2, i],
+        [i, c - 2],
+        [i, c + 2],
+      ])
+        if (open(x, y) && (Math.abs(x - c) > 6 || Math.abs(y - c) > 6)) light(at(x), at(y));
     for (const [x, y] of [
-      [c - 2, i],
-      [c + 2, i],
-      [i, c - 2],
-      [i, c + 2],
+      [c - 6, c - 6],
+      [c + 6, c - 6],
+      [c - 6, c + 6],
+      [c + 6, c + 6],
     ])
-      if (open(x, y) && (Math.abs(x - c) > 6 || Math.abs(y - c) > 6)) light(at(x), at(y));
-  for (const [x, y] of [
-    [c - 6, c - 6],
-    [c + 6, c - 6],
-    [c - 6, c + 6],
-    [c + 6, c + 6],
-  ])
-    if (open(x, y)) light(at(x), at(y));
-  let placed = 0;
-  for (let tries = 0; tries < 300 && placed < (Q.lite ? 0 : 14); tries++) {
-    const x = 2 + Math.floor(r() * (W - 4)),
-      y = 2 + Math.floor(r() * (W - 4));
-    if (!open(x, y) || Math.abs(x - c) <= 1 || Math.abs(y - c) <= 1 || (Math.abs(x - c) <= 6 && Math.abs(y - c) <= 6)) continue;
-    // beside a house
-    const by = [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ].find(([dx, dy]) => T[(y + dy) * W + x + dx] === R.WALL);
-    if (!by) continue;
-    const name = st.props[placed % st.props.length];
-    if (own && placed % 3) folkThing(whose.thing(placed), placed, at(x), at(y), Math.atan2(-by[0], -by[1]));
-    else PROPS[name](K, st, r, at(x), at(y), by[0] ? Math.PI / 2 : 0);
-    placed++;
-  }
-  // standing stones round the plaza for keepers of lore
-  if (st.stones)
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + 0.3;
-      if (own) {
-        loreStone(town, at(c) + Math.cos(a) * 5 * ts, at(c) + Math.sin(a) * 5 * ts, Math.atan2(-Math.cos(a), -Math.sin(a)), i);
-        continue;
+      if (open(x, y)) light(at(x), at(y));
+    let placed = 0;
+    for (let tries = 0; tries < 300 && placed < (Q.lite ? 0 : 14); tries++) {
+      const x = 2 + Math.floor(r() * (W - 4)),
+        y = 2 + Math.floor(r() * (W - 4));
+      if (!open(x, y) || Math.abs(x - c) <= 1 || Math.abs(y - c) <= 1 || (Math.abs(x - c) <= 6 && Math.abs(y - c) <= 6)) continue;
+      // beside a house
+      const by = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ].find(([dx, dy]) => T[(y + dy) * W + x + dx] === R.WALL);
+      if (!by) continue;
+      const name = st.props[placed % st.props.length];
+      if (own && placed % 3) folkThing(whose.thing(placed), placed, at(x), at(y), Math.atan2(-by[0], -by[1]));
+      else PROPS[name](K, st, r, at(x), at(y), by[0] ? Math.PI / 2 : 0);
+      placed++;
+    }
+    // standing stones round the plaza for keepers of lore
+    if (st.stones)
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.3;
+        if (own) {
+          loreStone(town, at(c) + Math.cos(a) * 5 * ts, at(c) + Math.sin(a) * 5 * ts, Math.atan2(-Math.cos(a), -Math.sin(a)), i);
+          continue;
+        }
+        K.stone.add(
+          P.box(0.9, 2.6 + r() * 1.2, 0.6),
+          '#8a887e',
+          { x: Math.cos(a) * 5 * ts, y: 1.4, z: Math.sin(a) * 5 * ts, ry: a },
+          { uv: 1.5 },
+        );
       }
-      K.stone.add(
-        P.box(0.9, 2.6 + r() * 1.2, 0.6),
-        '#8a887e',
-        { x: Math.cos(a) * 5 * ts, y: 1.4, z: Math.sin(a) * 5 * ts, ry: a },
-        { uv: 1.5 },
-      );
-    }
-  // prayer flags on lines across the streets for pilgrims
-  if (st.flags)
-    for (let i = 0; i < 4; i++) {
-      const y0 = at(c - 9 + i * 6);
-      K.plain.add(P.box(6.4, 0.03, 0.03), '#d8d0c0', { x: at(c), y: 5.02, z: y0 }, { ink: 0 });
-      for (let f = 0; f < 8; f++) flag(K, at(c) - 2.6 + f * 0.75, 5, y0, 0.5, 0.75, st.banners[f % st.banners.length], 0);
-    }
+    // prayer flags on lines across the streets for pilgrims
+    if (st.flags)
+      for (let i = 0; i < 4; i++) {
+        const y0 = at(c - 9 + i * 6);
+        K.plain.add(P.box(6.4, 0.03, 0.03), '#d8d0c0', { x: at(c), y: 5.02, z: y0 }, { ink: 0 });
+        for (let f = 0; f < 8; f++) flag(K, at(c) - 2.6 + f * 0.75, 5, y0, 0.5, 0.75, st.banners[f % st.banners.length], 0);
+      }
+  });
   return yield* finish(K, st, group);
 }
 // A walled town's wall: stone with battlements, a log palisade, or banked mud, by climate; towers at the gates.

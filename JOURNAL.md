@@ -20,7 +20,8 @@ To one town in five something has happened, and one in twenty has something it w
 | C16.9 | breath, sparks, dust, splashes; coats, ears and tails; steps by floor | `motes`, `coats` (look) | `e99d5e1` |
 | C16.10 | wet country told from green; wooden floors that differ | `marsh` (look), `furnish` | `e99d5e1` |
 | C16.11 | feasts told of at a fire in the wilds; How to play; the whole Almanac | `customs` | `15e057b` |
-| C16.12 | nobody is anybody's double | `life` | the last one |
+| C16.12 | nobody is anybody's double | `life` | `cf0a4c7` |
+| C16.13 | fewer stops while you walk | none | the last one |
 
 **Measured**, drawn in software here, turn about on one machine.
 
@@ -41,7 +42,7 @@ a cause in the fourth.
 
 `tests/snapshot.json` has not changed: what is new is rolled beside what was there. Saves of v0.25, v0.26 and v0.27 load, and keep their towns, their peoples and their four palettes.
 
-**From Andrew**: nothing yet; the first benchmark is asked for (below).
+**From Andrew**: a benchmark on Medium: 16.7 ms everywhere, with stops in the town on foot and in the full inn, whose cause was found (C16.13). One on High is asked for (below).
 
 **The three best.** The castaways: a town hall up a tree, and nobody in a hurry to be rescued. The furniture, by which you know whose house you are in from any one thing in it. And a feast come upon after dark, with its lanterns over the square,
 which somebody at a fire told you of three days before.
@@ -95,6 +96,42 @@ It plays without a hurry: time passes when you do something. It fits in one page
 - *What it is like to hear.* All sound was made without ears.
 
 The pieces, newest first.
+
+## C16.13 Fewer stops while you walk
+
+**What it is.** Andrew's report (Pixel 11 Pro XL, **Medium**, every copy of the game starts there; the build called itself C16.7, a label nobody had changed since). The middle is 16.7 ms everywhere, and twelve of the thirteen scenes have no more than 5% of frames
+over 34. *Town, on foot* has 7%, and *A full inn* 5% with a worst of 83.
+
+| Scene | middle | 95% | worst | >34 | cost | ours | flat | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 25.0 | 58 | 2% | 18.1 | 4.7 | 9.6 | 150 | 434k |
+| Forest, morning | 16.7 | 25.0 | 83 | 1% | 18.2 | 5.9 | 9.4 | 180 | 455k |
+| Evening, far sight | 16.7 | 33.3 | 67 | 3% | 17.2 | 5.6 | 8.1 | 156 | 339k |
+| Storm | 16.7 | 24.9 | 58 | 1% | 17.3 | 6.2 | 7.8 | 119 | 385k |
+| Green land, day | 16.7 | 33.2 | 50 | 1% | 24.2 | 6.8 | 11.8 | 239 | 724k |
+| Green wood, rain | 16.7 | 33.4 | 50 | 2% | 23.5 | 6.6 | 10.9 | 188 | 635k |
+| Town, day | 16.7 | 33.4 | 67 | 4% | 20.3 | 7.1 | 10.0 | 329 | 786k |
+| Town, night | 16.7 | 33.4 | 58 | 3% | 22.5 | 7.9 | 10.1 | 338 | 795k |
+| Town, on foot | 16.7 | 41.7 | 83 | 7% | 21.1 | 6.6 | 10.5 | 327 | 835k |
+| A room | 16.7 | 25.1 | 50 | 1% | 14.7 | 5.3 | 7.1 | 166 | 329k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 8.5 | 1.5 | 4.4 | 37 | 106k |
+| A feast in the square | 16.7 | 25.0 | 42 | 2% | 24.4 | 7.7 | 11.7 | 529 | 1.40M |
+| A full inn | 16.7 | 41.6 | 83 | 5% | 18.2 | 4.5 | 8.3 | 127 | 483k |
+
+First picture 3.3 s. First scene again 21.5 (was 18.1). 387 models, 81 textures, heap 670 MB.
+
+**What it was.** Not the crowd. For some seconds after you arrive anywhere the game goes on building the towns and ruins of the land around, a little in every frame; but the least it could do at a time was a whole house, which is 30 to 70 ms. It did so in v0.27 as well.
+
+**What changes in play.** The picture stands still less often in the first seconds after arriving. What is far off comes into sight a little later.
+
+- Houses, squares and what stands in them are laid part by part (`inPieces` in `view/kit.js`); a ruin is built in steps, and its stone painted in one of its own. Fourteen towns of all six peoples are the same to the last byte as before.
+- A finished town was looked through twice for corners it could share, for nothing. Once now. Each frame gives 5 ms to building, not 10.
+- Measured here on Medium: steps of over 16 ms in the inn's world 40 before, 11 now; in the street's 21 and 6. The slowest twentieth of frames while turning in the inn, our own work: 40 ms before, 25 now.
+- The benchmark's button says which level it will measure, and its report takes the piece's name from this journal.
+
+**Left**: a barrow and a beast's den are still built in one go (30 to 45 ms, once each). **Switch**: none, as nothing looks different. **To be confirmed** by a report on High.
+
+---
 
 ## C16.12 Nobody's double
 
