@@ -2053,6 +2053,23 @@ section('The peoples of the towns', ['folk'], () => {
     ['Culture', 'Land', 'What you find'],
     F.cultures.flatMap((c) => Object.keys(c.odd).map((l) => [c.ours, l, c.odd[l].seen])),
   );
+    const P = C.townPlans;
+  line(
+    'In worlds made since commission 15 a town is laid out by the people who gave it its shapes, a hamlet with ' +
+      P.houses.hamlet +
+      ' buildings and a city with ' +
+      P.houses.city +
+      ':',
+  );
+  line();
+  table(
+    ['Culture', 'A cross of streets', 'One long street', 'A ring', 'Crooked lanes'],
+    F.cultures.map((c) => {
+      const l = P.leans[c.id],
+        all = Object.values(l).reduce((a, b) => a + b, 0);
+      return [c.ours, ...['cross', 'street', 'ring', 'lanes'].map((k) => (l[k] ? Math.round((l[k] / all) * 100) + '%' : ''))];
+    }),
+  );
   table(
     ['Palette', 'Its rule'],
     F.palettes.map((p) => [p.name, p.rule]),

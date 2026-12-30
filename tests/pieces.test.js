@@ -18,7 +18,7 @@ const findSeed = (fn, from = 1) => {
   need(
     R.SWITCHES.map(([id]) => id)
       .sort()
-      .join() === 'felineroll,mixing,morefolk', // (on trial: commission 15)
+      .join() === 'felineroll,mixing,morefolk,townplan', // (on trial: commission 15)
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
   const all = {
@@ -1432,6 +1432,54 @@ async function lookChecks() {
     }
   need(asked >= 3, 'an impossible town asked for does not come');
 }
+// The plan of a town (commission 15): each people lays out its towns as it leans to; in every plan whoever has a trade has one door
+// of their own, every door can be walked to, and the road and the gates come in by open streets. Off, or in an old world, the cross.
+{
+  const P = R.C.townPlans,
+    W = R.W,
+    plans = {};
+  for (const c of R.C.folk.cultures) need(P.leans[c.id], 'town plans: ' + c.id + ' does not say how it lays out a town');
+  for (const id in P.leans)
+    for (const k in P.leans[id]) need(k === 'cross' || P.seen[k], 'town plans: nothing is said of a town laid out as ' + k);
+  for (const z of R.C.townLife.sizes) need(P.houses[z.id], 'town plans: no number of houses for ' + z.id);
+  for (let i = 0; i < 40; i++) {
+    const s = R.newGame(52000 + i);
+    for (const t of [s.town, ...(s.towns || [])]) {
+      const id = t.id || 'town',
+        m = R.mapOf(s, id),
+        plan = s.areas[id].plan || 'cross',
+        who = 'town plans: seed ' + (52000 + i) + ' ' + id + ' (' + plan + ')',
+        bones = R.folkAt(s, t).parts.bones,
+        bs = R.buildingsOf(s, id),
+        seen = new Set([18 * W + 18]),
+        todo = [...seen];
+      plans[plan] = (plans[plan] || 0) + 1;
+      need(P.leans[bones][plan] || plan === 'cross', who + ': ' + bones + ' never lay out a town like that');
+      if (plan === 'cross') continue;
+      for (const k of ['elder', 'inn', 'shop', ...t.services])
+        need(bs.filter((b) => b.kind === k).length === 1, who + ': ' + bs.filter((b) => b.kind === k).length + ' doors of ' + k);
+      need(
+        bs.some((b) => b.kind === 'house'),
+        who + ': nobody only lives there',
+      );
+      for (let k = 1; k < W - 1; k++)
+        for (const q of [18 * W + k, k * W + 18]) need(m.terrain[q] !== R.WALL, who + ': a house in the middle of a main street');
+      while (todo.length) {
+        const q = todo.pop();
+        for (const d of [1, -1, W, -W]) {
+          const n = q + d;
+          if (n < 0 || n >= W * W || (Math.abs(d) === 1 && Math.floor(n / W) !== Math.floor(q / W))) continue;
+          if (m.terrain[n] !== R.WALL && !seen.has(n)) seen.add(n), todo.push(n);
+        }
+      }
+      for (const b of bs) need(seen.has(b.door.oy * W + b.door.ox), who + ': no way to the door of a ' + b.kind);
+    }
+    if (i > 5) continue;
+    const off = R.newGame(52000 + i, { townplan: true });
+    need(!off.world.plans && Object.values(off.areas).every((a) => !a.plan), 'town plans: laid out with the piece off');
+  }
+  for (const k of ['cross', ...Object.keys(P.seen)]) need(plans[k] > 5, 'town plans: ' + (plans[k] || 0) + ' towns laid out as ' + k);
+}
 async function scoreChecks() {
   // the beat the Afronauts' lamps swell to (commission 14): the music's own tempo, and never a flash
   const B = await import('../src/view/folk/beat.js'),
@@ -1786,6 +1834,6 @@ lookChecks()
       process.exit(1);
     }
     console.log(
-      'pieces ok: year, rolled gods, artifacts, rare regions, creature specials, exotics, towns, errands, odd weather, generated biomes, odd levels, relic natures, lairs, far finds, town life, roster, plot, hamlets, steads, tiers, world size, more towns, crafting, trade, the look, the ground, the land, strange countries, running water, countries, the commons, the score, things, interiors, rooms, theft, secrets',
+      'pieces ok: year, rolled gods, artifacts, rare regions, creature specials, exotics, towns, errands, odd weather, generated biomes, odd levels, relic natures, lairs, far finds, town life, roster, plot, hamlets, steads, tiers, world size, more towns, crafting, trade, the look, the ground, the land, strange countries, running water, countries, the commons, town plans, the score, things, interiors, rooms, theft, secrets',
     );
   });

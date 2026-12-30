@@ -435,6 +435,10 @@ the race, so it can be asked of any save.
   `shared` says which people makes the paving, the wall, the lamps and the things in the street. `view/folk/both.js` has the one new thing of each marriage, by pair: **a new people needs one with every other**,
   there and in `things` (a test checks). To see one: `python3 tools/look.py 'folk:burghers*domes=ruins:hot:earth:hall,street,plaza'`; the new things: `python3 tools/gallery.py 'both-domes*curves-hot-earth~1'`.
 
+- **The plan of a town** (commission 15): `rules/townplan.js` gives a town of a new world (`world.plans`) its lots in place of the cross that `townlife.js` lays out (`TOWN_PLANS` hook), by how its
+  builders lean (`content/townplans.js`), and writes the plan in the area record (`rec.plan`), where `houses.js` reads which way doors face (`doorScore`). The two main streets, three tiles wide, are open in every plan:
+  the paving in `view/folk/*-town.js`, the road and the gates count on them. A new plan is an entry in `PLANS` that calls `G.take(x, y, w, h)` for each house it would like; `take` refuses what does not fit.
+
 ### How to add a culture, step by step
 
 Copy the nearest one and change it a piece at a time: the game runs after every step, because a culture without its shapes gives way to the old look. Give yourself one sentence first: *what do
@@ -449,7 +453,7 @@ you see from a mile away?* If that needs an "and", think again.
    would sit and where the ears go (`perch`, `crown`).
 3. **The skin** (same file, `skin`): answer every name in `SKIN` (`frame.js`). Colours come from `B.C` (the palette) and `B.L` (the land), never written out, or the palettes stop working. `motif` is
    their sign: it goes on sails, streamers and stones.
-4. **The street** (`src/view/folk/<id>-town.js`, `town`): `paving`, `square`, `things`, `wall`, `gate`; and in `commons.js` a `WELL` and an `ARCH`. Keep clear of doors and of the middle of the streets: `T.free(x, y)` knows.
+4. **The street** (`src/view/folk/<id>-town.js`, `town`): `paving`, `square`, `things`, `wall`, `gate`; and in `commons.js` a `WELL` and an `ARCH`; and how they lay out a town in `src/content/townplans.js`. Keep clear of doors and of the middle of the streets: `T.free(x, y)` knows.
 5. **The clothes** (`src/view/folk/wear-<id>.js`): `dress` rolls who wears what, `on` builds it; hats and hair of their own go in `HATS_OF` and `HAIR_OF` in `wear.js`. Men, women, old, young, and the keepers of
    doors. Cats wear them too: what goes on the head goes through `warped(perched, ...)`.
 6. **The rooms** (`src/view/folk/inside.js` and `inside-more.js`, an entry in `INSIDE`): walls, floor, windows, doorways.

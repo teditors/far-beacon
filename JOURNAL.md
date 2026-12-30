@@ -2,6 +2,32 @@
 
 The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it. Under way. Pieces, newest first.
 
+## C15.10 The plan of a town
+
+**What it is.** Every town was the same cross of four very wide streets with ten houses scattered along it. **Now the people who build a town also lay
+it out**, in new worlds:
+
+- **One long street**, shoulder to shoulder, with whoever came late behind (the burghers mostly; sometimes the finders and the Afronauts).
+- **A ring** round the square, every door facing the well (the Afronauts and the domes mostly).
+- **Crooked lanes**, houses anyhow and close, narrow gaps between (the curve-builders and the finders mostly).
+- **The cross** as it was (the daykeepers mostly, whose canals need broad streets).
+
+The elder has a sentence for each. Main streets may be half as wide as they were. Bigger towns have a few more houses: a hamlet 8, a village 10, a market town 12
+and a city 14 (they had about 8, 9, 9 and 10). Everyone with a trade always has a door of their own; in the old cross one now and then found no room.
+
+**A change to the rules, so a piece of its own.** Old worlds, and towns already standing, keep their streets. `tests/snapshot.json` did not change.
+**Switch**: `townplan` (new worlds only). **Code**: `src/rules/townplan.js` (a hook in `townlife.js`, and which side a door is on in `houses.js`), `src/content/townplans.js`.
+
+**How it plays**: the bot wins 294 of 600 worlds with it and 283 without (49% and 47%, on four sets of worlds): within what was allowed, and about what chance does. **What it costs**: a town of the burghers', the
+curve-builders' and the domes' has 5 to 22% more triangles on Medium than with C15.9, since more of its houses stand in view; its frames take up to about a fifth longer looking along the street, and the same or
+up to a tenth longer in the square (measured with cities of 16, before they were cut to 14).
+
+**Still weak.** Beyond its houses a town still stands on a square of bare ground as large as before. That square is the same in the rules, the roads and the land
+round it, so making it smaller is a piece for another day.
+
+**With it**: *How to play* says that a town is known from how it is laid out too, and that two peoples may share one; in Super Feline Mode the cats of the six
+new impossible towns of C15.9 have words of their own; `ART.md` has a part on towns and peoples and one on the land.
+
 ## C15.9 What a town has in common, and towns that ought not to be
 
 **What it is.** Every people had the same well, the same wooden beam between its gate towers, and a wall that stood on any ground alike. **Now

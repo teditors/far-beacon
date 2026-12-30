@@ -41,6 +41,7 @@ import wayfarers from './wayfarers.js';
 import townLooks from './townlooks.js';
 import folk from './folk.js';
 import mixing from './mixing.js';
+import townplans from './townplans.js';
 import looks from './looks.js';
 import music from './music.js';
 import things from './things.js';
@@ -111,7 +112,9 @@ export const CONTENT = Object.assign(
   wayfarers,
   townLooks,
   folk,
+
   mixing,
+  townplans,
   looks,
   music,
   things,

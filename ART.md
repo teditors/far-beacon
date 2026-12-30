@@ -89,6 +89,23 @@ land in it.
 - **Rooms have a day outside**: windows show the sky of the hour and lay a patch of sun on the floor. A window never
   stands behind a hearth or a tall cupboard.
 
+## Towns and peoples
+
+- **Whose town it is, you know from the skyline.** One sentence for each: stepped gables and a clock; painted stairs; chrome domes on their feet; a
+  bubble of glass with a garden in it; a wave of broken tile; doors and wheels nailed to one another. No two may need an "and" to be told apart.
+- **Four things decide a town, and each keeps to its own part of the picture.** The people who made its *bones* give the outline (and the plan of the streets),
+  the people who made its *skin* give what everything is covered with, the *land* lies on top and against it (snow, awnings, moss, ash, streamers),
+  and the *palette* gives the few colours. If one of them starts to do another's work the mixtures turn to porridge.
+- **Two peoples in one town is a story, not a blend.** It shows how they met: two kinds of house side by side, a smooth new wall round old houses, shutters and
+  signs of another make, or people living in what somebody else left.
+- **Every people is a little too fond of one thing**, and that is where the joke is: in what they do, never in how they are drawn.
+
+## The land
+
+- **A country is known by what stands in it, not by its colour**: a shape on the horizon, a kind of tree, what lies underfoot, and one thing that is only found there.
+- **Strange things are few, large and quiet.** One of them to a view. They stand where they can be walked to, and never look like something the game wants you to use.
+- **Water goes somewhere**: it runs in steps of light the way the ground falls, is white where it drops, and still where it is wide. Under reduced motion it lies calm.
+
 ## Making new things
 
 - **A model**: the kit (`kit.js`) and the shapes in `shape.js` (turned, bent, rounded and drawn-out forms), colours in

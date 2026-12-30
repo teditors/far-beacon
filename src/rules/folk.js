@@ -222,6 +222,12 @@ SKETCHERS.push((seed, world, off, set) => {
 });
 
 /* ---------- what is told of them ---------- */
+// how the town is laid out, where that is worth a word (townplan.js)
+function laidOut(s, t) {
+  const rec = s.areas[(t || s.town).id || 'town'],
+    text = rec && rec.plan && C.townPlans.seen[rec.plan];
+  return text ? ' ' + text : '';
+}
 const seenOf = (f) => (f.mixed ? culture(f.parts.skin).seen : culture(f.parts.bones).seen);
 function tellOf(s, t) {
   const f = folkAt(s, t),
@@ -238,7 +244,8 @@ function tellOf(s, t) {
         : seenOf(f) + '. ') +
     c.manner +
     ' ' +
-    (f.odd ? f.odd.seen : c.does)
+    (f.odd ? f.odd.seen : c.does) +
+    laidOut(s, t)
   );
 }
 // The time as the clock on a hall would show it, and the day of the daykeepers' count.

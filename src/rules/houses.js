@@ -16,6 +16,7 @@ import { MOVES, NOTES, PLACES } from './hooks.js';
 import { THING_MAKERS, mergeSpec, thingKind } from './things.js';
 import { abandonSpec, doorOf, furnishByUse, planFor, survivor } from './rooms.js';
 import { godOf } from './core.js';
+import { doorScore } from './townplan.js';
 
 const HS = 3; // house tiles to a town tile
 const X = () => C.things;
@@ -105,7 +106,7 @@ function buildingsOf(s, townId) {
         const ox = x + dx,
           oy = y + dy;
         if (ox < 1 || oy < 1 || ox > W - 2 || oy > H - 2 || T[idx(ox, oy)] === WALL || map.sites[idx(ox, oy)]) continue;
-        const score = Math.min(Math.abs(ox - c), Math.abs(oy - c)) + Math.hypot(ox - c, oy - c) / 100;
+        const score = doorScore(rec.plan, ox, oy);
         if (score < best) (best = score), (door = { side, x, y, ox, oy });
       }
     }

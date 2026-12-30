@@ -73,6 +73,35 @@ cat('finders', {
     '"Look at that kettle. Somebody stopped sitting in that kettle. *Imagine.*"',
   ],
 });
+// the impossible towns, some of them: what their cats say about where they have gone and sat
+const odd = (id, land, says) => says.forEach((t, i) => pairs(of(id).odd[land].says[i], t));
+odd('burghers', 'ashen', [
+  '"We have hissed at the mountain. It has not hissed back, but it has been quieter."',
+  '"That heap is from Tuesday. You will see that nobody has rolled in it."',
+]);
+odd('daykeepers', 'ashen', [
+  '"Each has its nap. On its nap we sing to it. In between we only purr."',
+  '"The third one has a new leaf. Nobody has bitten it. There was a feast about that."',
+]);
+odd('afronauts', 'wet', [
+  '"Sinking? Baby, this is *loafing*."',
+  '"The old moon kept going behind the clouds. This one hangs on a string. You see the improvement."',
+]);
+odd('domes', 'wet', [
+  '"It came in by itself. We stared at it, and it stared at us. So now it is on the council."',
+  '"It has only ever said the one thing. It was not meow. But it was right."',
+  '"Please do not tell it what we do to the others."',
+]);
+odd('curves', 'hot', [
+  '"Is it strong? No! It is sand! And please, dig somewhere else. *Anywhere* else."',
+  '"The trick is to use only what is dry. My grandmother did not, and that is why there is no church."',
+  '"When the wind takes it we shall have the largest litter tray in the world."',
+]);
+odd('finders', 'cold', [
+  '"No two are alike. We have sniffed as far as four thousand."',
+  '"That one was *thrown*. At my uncle. You can still see where he was offended."',
+  '"In the spring we lose the whole collection. We go under the bed until it is over."',
+]);
 // towns of two peoples: what their cats say of it
 const met = (id, name, says, other) => {
   const w = mixing.mixing.ways[id];

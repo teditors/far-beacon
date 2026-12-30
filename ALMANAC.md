@@ -2517,6 +2517,17 @@ About one world in 50 has one town where no such town ought to be:
 | Finders | wet | Nobody has ever thrown anything away here: there was never anybody. In the square, behind a rope and under glass, is one spoon. |
 | Finders | cold | Nobody has ever lost anything here but snow, so they have kept the snow: all of it, in heaps by the street with a number on each, and the ten best ones under glass. |
 
+In worlds made since commission 15 a town is laid out by the people who gave it its shapes, a hamlet with 8 buildings and a city with 14:
+
+| Culture | A cross of streets | One long street | A ring | Crooked lanes |
+| --- | --- | --- | --- | --- |
+| Burghers | 33% | 50% | 17% |  |
+| Aztec-inspired | 60% |  | 40% |  |
+| Afronauts | 33% | 17% | 50% |  |
+| Dome people | 17% |  | 50% | 33% |
+| Curve-builders |  |  | 33% | 67% |
+| Finders |  | 20% |  | 80% |
+
 | Palette | Its rule |
 | --- | --- |
 | Earth | the colours that come out of the ground hereabouts |
@@ -2528,7 +2539,7 @@ Days of the count: numbers 1 to 13, and Heron (fishing), Wind (letting go), Hous
 
 ## Themes: Super Feline Mode
 
-**Super Feline Mode** (`feline`): the same rules, every word in its own. Rolled by itself in about 1 world in 50 (switch `felineroll`). 1840 whole texts, 139 phrases and 923 words are renamed; names built from content get a name in its style ({n}paws, Mew{l}, {n}whiskers, {n}kins, Purr{l}, {n}fluff, {n}mittens, Sir {n}, {n}-Meow); a text with nothing renamed gets a flourish (Mrrp. Purr. (meow) Mew! *tail flick* Prrrt? *slow blink* Nya.).
+**Super Feline Mode** (`feline`): the same rules, every word in its own. Rolled by itself in about 1 world in 50 (switch `felineroll`). 1855 whole texts, 139 phrases and 923 words are renamed; names built from content get a name in its style ({n}paws, Mew{l}, {n}whiskers, {n}kins, Purr{l}, {n}fluff, {n}mittens, Sir {n}, {n}-Meow); a text with nothing renamed gets a flourish (Mrrp. Purr. (meow) Mew! *tail flick* Prrrt? *slow blink* Nya.).
 
 | Race | As a cat |
 | --- | --- |
@@ -4386,6 +4397,21 @@ Days of the count: numbers 1 to 13, and Heron (fishing), Wind (letting go), Hous
 | "I found a key once with no lock. It took me nine years to find the lock." | "I found a cat flap once with no door. It took me nine years to find the door." |
 | "The other peoples come here to see their old things. We let them. We even let them touch." | "The other peoples come here to scratch their old things. We let them. We even let them sniff them." |
 | "Look at that kettle. Somebody stopped wanting that kettle. *Imagine.*" | "Look at that kettle. Somebody stopped sitting in that kettle. *Imagine.*" |
+| "We have written to the mountain. It has not replied, but it has been quieter." | "We have hissed at the mountain. It has not hissed back, but it has been quieter." |
+| "That heap is from Tuesday. You will see that it is quite a different grey." | "That heap is from Tuesday. You will see that nobody has rolled in it." |
+| "Each has its day. On its day we sing to it. On the other days we only hum." | "Each has its nap. On its nap we sing to it. In between we only purr." |
+| "The third one has a new leaf. There was a feast. There were speeches." | "The third one has a new leaf. Nobody has bitten it. There was a feast about that." |
+| "Sinking? Baby, this is *docking*." | "Sinking? Baby, this is *loafing*." |
+| "The old moon kept going behind the clouds. This one knows how to stay on a stage." | "The old moon kept going behind the clouds. This one hangs on a string. You see the improvement." |
+| "It came in by itself. We asked it to leave, and it looked at us. So now it is on the council." | "It came in by itself. We stared at it, and it stared at us. So now it is on the council." |
+| "It has only ever said the one thing. But it was right." | "It has only ever said the one thing. It was not meow. But it was right." |
+| "Please do not tell it about the others." | "Please do not tell it what we do to the others." |
+| "Is it strong? No! It is sand! Please do not lean on the bank." | "Is it strong? No! It is sand! And please, dig somewhere else. *Anywhere* else." |
+| "The trick is the water. Not too much. My grandmother used too much, and that is why there is no church." | "The trick is to use only what is dry. My grandmother did not, and that is why there is no church." |
+| "When the wind takes it we shall have so much more to build with." | "When the wind takes it we shall have the largest litter tray in the world." |
+| "No two are alike. We have checked as far as four thousand." | "No two are alike. We have sniffed as far as four thousand." |
+| "That one was *thrown*. At my uncle. You can still see where it was surprised." | "That one was *thrown*. At my uncle. You can still see where he was offended." |
+| "In the spring we lose the whole collection. We try not to talk about the spring." | "In the spring we lose the whole collection. We go under the bed until it is over." |
 | a marriage | two litters in one basket |
 | "My mother's people drew the house. My father's people made it. The two of them are still discussing the stairs." | "My mother's side chose the box. My father's side scratched it. The two of them are still discussing the shelf." |
 | "You are looking at the thing in the square. We are the only ones who have it. We are very fond of it." | "You are looking at the thing in the square. We are the only ones who have it. We have all sat on it." |
@@ -6137,7 +6163,7 @@ Days of the count: numbers 1 to 13, and Heron (fishing), Wind (letting go), Hous
 | `Your goal is on the top panel, with a direction when you know one\..*` | Your current obsession is on the top panel, with the way to it when you can be bothered to know it. It begins with finding the colony, whose kettle steam you can smell from far off. Phone: left paw prowls, right paw looks about disdainfully. Computer: W A S D to prowl, drag the view or use Q and E to turn your nose up at things. |
 | `Time only passes when you walk or act, so stop whenever you want to think\..*` | Time only passes when you prowl or do something, so you may sit and stare at a wall for as long as you like (you will). Critters are rare and usually seen before they pounce; a scrap is swat by swat, and scarpering is often the dignified choice. A critter's eyes tell its mood: red hunts you, orange guards its patch, yellow wants to be left alone (relatable). Kibble runs down as you prowl. Chill drains purr at night and in hissy fits. Pep keeps you going when either runs out. You have nine lives. The game will only give you a few of them. This is an injustice. |
 | `You cannot carry enough water to cross in one go\..*` | You cannot carry enough kibble to cross in one go, no matter how sad your face. Look for green carpet and milk bowls, rummage in cardboard ruins and cupboards, leave kibble and catnip in stashes from the Toy box screen, and drag your cat bed forward to a cupboard or a ruin. Sit in every box you pass. This is not a rule. It is simply correct. |
-| `Each world has a few peoples in it, and each builds its towns its own way.*` | Each litter has a few breeds in it, and each builds its colonies its own way: you will soon know whose colony it is from its ears, long before you reach it. Each has its own outfits (undignified), its own rooms, and one thing it cares for more than is quite reasonable, which is the correct amount. Ask them about their ways, and when they are at it, wander in and sit down in the middle. What you know of them is in your Notebook, under your paw. |
+| `Each world has a few peoples in it, and each builds its towns its own way.*` | Each litter has a few breeds in it, and each builds its colonies its own way: you will soon know whose colony it is from its ears, long before you reach it. In some colonies two breeds share the boxes: it shows, and everybody has an opinion about whose sofa it was. Each has its own outfits (undignified), its own rooms, and one thing it cares for more than is quite reasonable, which is the correct amount. Ask them about their ways, and when they are at it, wander in and sit down in the middle. What you know of them is in your Notebook, under your paw. |
 | `The ground matters\..*` | The carpet matters. Each patch has its own cat trees, dripping taps and odd ground: some hide you, some give kibble or catnip, some are quick and some are wet (unacceptable). The line under the meters says what is under your paws. |
 | `There is more than the land\..*` | There is more than the territory. Cat flaps in cupboards, ruins and colony cellars go down under the sofa, harder and richer the deeper you go; it is dark, which is fine, you are a cat, but take a glow-mouse anyway. Something may float on the top shelf over a shadow with no fluff cloud to cast it: you need a way to leap, and leaping is quick but tiring, chilly and grounded by hissy fits. Deep bathwater needs a cardboard boat or a way to breathe it (why would you). And rarely a cat flap of old pebble leads to another litter. The obsession line always points the next step: a cat flap, a shadow, a door that you will want to be on the other side of, and then on this side of, and then the other. |
 
@@ -6167,4 +6193,4 @@ Days of the count: numbers 1 to 13, and Heron (fishing), Wind (letting go), Hous
 
 ## Not yet catalogued
 
-These content menus have no section in tools/almanac.js yet: roomsByUse, carvings, book.
+These content menus have no section in tools/almanac.js yet: townPlans, roomsByUse, carvings, book.
