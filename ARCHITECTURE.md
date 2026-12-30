@@ -537,6 +537,7 @@ moving to another version of Three.js**, compare before and after: `python3 tool
 | `rocks.js` | rocks and spires in three details, and the scatter of small things near the traveller (`LANDS`: what each climate has) |
 | `masonry.js` | what ruins and landmarks are built with: a wall as a sheet of stones, round stones, crags, small things gathered into one mesh |
 | `land/strange.js`, `wonders.js`, `farwonders.js` | what stands only in a strange country or another world: `HERE` says which trait has what, `WONDERS` has the models; `python3 tools/strange.py` photographs them (C15.6) |
+| `land/country.js` | which country a biome is drawn as: its climate, or one of the three written by hand (salt, moor, taiga); `rowOf` finds its row in a table of the look (C15.8) |
 | `land/streams.js` | running water: which way each river goes, its falls and pools, the stones in it and the white water round them (C15.7) |
 | `land/oddplaces.js` | what the new land adds to places in the sky and under the sea: `MORE` says which place has what more, the rest is grass, drifting isles and shoals (C15.6) |
 | `heights.js`, `rest.js` | how high any model's upper side is, and people lying and sitting on it without sinking (C15.5) |

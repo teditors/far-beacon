@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { farLand } from './farland.js';
 import { farCaster, nearCaster, freshShadows, hillShade, initShadows, setShadows } from './shadows.js';
 import { makeRenderer } from './engine.js';
-import { $, FR, G, HALF, P, R, TOWN_TS, TS, V, clamp, setGeometry } from './ctx.js';
+import { smooth, $, FR, G, HALF, P, R, TOWN_TS, TS, V, clamp, setGeometry } from './ctx.js';
 const clampI = (i, n) => (i < 0 ? 0 : i > n ? n : i);
 import { EW, MARGIN, PAD, SINK, makeTerrainG } from './terrain.js';
 import { Q, SET, lookOn } from './quality.js';
@@ -24,6 +24,7 @@ import { makeGrass } from './grass.js';
 import { makeTurf, tread } from './land/turf.js';
 import { plantWoods } from './land/woods.js';
 import { plantStones, stoneMat, stoneModel } from './land/stones.js';
+import { HEATHER, STRAW, barren, groundColours } from './land/country.js';
 import { streamGroup } from './land/streams.js';
 import { besides, plantWonders, reachOf, wonderModel } from './land/strange.js';
 import { soilMaterial, soilTextures } from './land/soil.js';
@@ -610,7 +611,10 @@ function* buildLand(S, timed) {
     pal = land.biomes.map((b) => ({
       spec: specialKind(b),
       cold: /cold|polar|tundra/.test(climateOf(b)),
-      cols: b.colors.map((c) => new THREE.Color(c)),
+      cols: groundColours(b),
+      barren: barren(b),
+      straw: climateOf(b) === 'steppe',
+      heath: b.id === 'moor' && lookOn('land') && !Q.lite,
       lush: new THREE.Color(b.lush !== undefined ? b.lush : b.id === 'taiga' ? 0x5d7a78 : 0x5f8a45),
     })),
     newLand = lookOn('land') && !Q.lite, // (commission 15: src/view/land/)
@@ -630,7 +634,9 @@ function* buildLand(S, timed) {
         (springsNear[k] = springsNear[k] || []).push(sp);
       }
   for (const k in springsNear) springsNear[k] = [...new Set(springsNear[k])];
-  if (newLand) for (const p of pal) if (!p.cold) p.cols[3].lerp(cb.copy(p.lush).multiplyScalar(0.62), 0.65); // a wood's floor is green, whatever its trees
+  if (newLand)
+    for (const p of pal)
+      if (!p.cold && !p.barren) p.straw ? p.cols[3].lerp(STRAW, 0.8) : p.cols[3].lerp(cb.copy(p.lush).multiplyScalar(0.62), 0.65); // a wood's floor is green, whatever its trees
   const bed = new THREE.Color(),
     MUD = new THREE.Color(0x3a3226);
   // The colour of the ground at a point: each biome's own palette, mixed where two biomes meet.
@@ -651,11 +657,14 @@ function* buildLand(S, timed) {
       const cols = pal[b].cols;
       if (l <= 1) cb.copy(cols[0]).lerp(cols[1], Math.max(0, l));
       else cb.copy(cols[1]).lerp(cols[2], Math.min(1, l - 1));
+      if (pal[b].heath) cb.lerp(HEATHER, 0.85 * smooth(clamp((T.tint(x * 2.3 + 311, z * 2.3) - 0.38) * 9, 0, 1)));
       for (let mi = 0; mi < 3; mi++)
         if (mv[mi] > 0)
           // under real water the bed is dark mud, the water itself drawn over it (water.js)
           cb.lerp(
-            mi === 1 && T.water ? bed.copy(cols[4]).multiplyScalar(0.3).lerp(MUD, 0.5) : cols[3 + mi],
+            mi === 1 && T.water && (!newLand || T.water.mask(x, z) > 0.01)
+              ? bed.copy(cols[4]).multiplyScalar(0.3).lerp(MUD, 0.5)
+              : cols[3 + mi],
             mv[mi] * (mi === 0 ? 0.7 : 1),
           );
       c.r += cb.r * w;
@@ -748,6 +757,7 @@ function* buildLand(S, timed) {
           k8[4] -= e;
           k8[0] += e;
         }
+        if (newLand && here.water > 0 && !(T.water && T.water.mask(x, z) > 0.01)) (k8[1] += k8[6]), (k8[6] = 0); // a dry wash is sand, not mud
         if (LY) countryAt(T, x, z, here.forest, k8);
         if (Q.lite) {
           // Fallback: the kinds' tints go into the colour here, and how grassy it is beside it

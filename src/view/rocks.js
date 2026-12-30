@@ -6,6 +6,7 @@
    - THE SCATTER is what grows and lies within a few dozen metres of the traveller besides grass (grass.js): stones,
      shrubs, flowers, ferns, stumps and fallen logs, toadstools, cactus, driftwood. Which of them, and how many, is the
      land's own (LANDS). Placed from where each patch is in the world, so nothing moves as you walk; only a picture. */
+import { countryOf, rowOf } from './land/country.js';
 import * as THREE from 'three';
 import { R, mulberry } from './ctx.js';
 import { P, gem, kit, kitMat, raw } from './kit.js';
@@ -470,12 +471,21 @@ const LANDS = {
   ashen: { open: { stones: 0.12, charred: 0.08, dry: 0.04 }, wood: { charred: 0.14, stones: 0.1 } },
   cold: { open: { stones: 0.08, drift: 0.13 }, wood: { drift: 0.1, stump: 0.06, log: 0.05, stones: 0.05 } },
 };
-const LEAF = { temperate: 0x5f9440, wet: 0x4f8a4c, steppe: 0x98984a, hot: 0x9a9448, ashen: 0x6a6a4a, cold: 0x5a7a5e };
+const LEAF = {
+  temperate: 0x5f9440,
+  wet: 0x4f8a4c,
+  steppe: 0x98984a,
+  hot: 0x9a9448,
+  ashen: 0x6a6a4a,
+  cold: 0x5a7a5e,
+  salt: 0x9a9a7c,
+  moor: 0x6b7a40,
+};
 const REACH_AT = { Low: [34, 0.75], Medium: [46, 1], High: [70, 1] }; // metres round the traveller, and the share of it all
 const OPTS = (c) => ({
-  leaf: LEAF[c],
-  grass: LEAF[c],
-  stone: { hot: 0xb89a74, cold: 0x98a4b0, ashen: 0x5c5860, steppe: 0xa89a80 }[c] || 0x98948a,
+  leaf: rowOf(LEAF, c),
+  grass: rowOf(LEAF, c),
+  stone: { hot: 0xb89a74, cold: 0x98a4b0, ashen: 0x5c5860, steppe: 0xa89a80, salt: 0xc8bca4, taiga: 0x98a4b0 }[c] || 0x98948a,
   c: 0x98948a,
 });
 const scatterModel = (name, c) =>
@@ -492,6 +502,7 @@ const EXTRA = {}; // what land/small.js adds
 const landsNow = () => {
   if (!lookOn('land') || Q.lite) return LANDS;
   const out = {};
+  for (const c of ['salt', 'moor', 'taiga']) if (EXTRA[c]) out[c] = { open: { ...EXTRA[c].open }, wood: { ...EXTRA[c].wood } };
   for (const c in LANDS) {
     out[c] = {};
     for (const w of ['open', 'wood']) {
@@ -513,9 +524,9 @@ function makeScatter(group, T, seed, ok) {
   const LANDS = landsNow(),
     [rad, share] = rs,
     CELL = 6,
-    lands = T.land.biomes.map((b) => climate(b)),
+    lands = T.land.biomes.map((b) => (LANDS[countryOf(b)] ? countryOf(b) : climate(b))),
     sets = {},
-    most = 150;
+    cells = (Math.PI * rad * rad) / (CELL * CELL); // room for as many as could ever lie in sight
   for (const c of new Set(lands))
     for (const where of ['open', 'wood'])
       for (const name in LANDS[c][where]) {
@@ -524,6 +535,8 @@ function makeScatter(group, T, seed, ok) {
         LANDS[c].keys[name] = key;
         if (sets[key]) continue;
         const g = scatterModel(name, c),
+          often = Math.max(...Object.values(LANDS).map((l) => Math.max(l.open[name] || 0, l.wood[name] || 0))),
+          most = Math.ceil(24 + cells * often * share * 1.7 * 1.3),
           m = new THREE.InstancedMesh(g, stuffMat(), most);
         m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3);
         m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -568,7 +581,7 @@ function makeScatter(group, T, seed, ok) {
             }
           if (!name || !ok(x, z)) continue;
           const m = sets[LANDS[c].keys[name]];
-          if (m.count >= most) continue;
+          if (m.count >= m.instanceMatrix.count) continue;
           // the farthest shrink into the ground rather than stop
           const s = (0.8 + r() * 0.55) * Math.min(1, (rad - d) / (rad * 0.18));
           const y = T.height(x, z);

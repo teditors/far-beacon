@@ -13,6 +13,7 @@ import { celMat, patch } from '../cel.js';
 import { dice } from '../plants.js';
 import { LAND } from './now.js';
 import { stonesIn } from './streams.js';
+import { countryOf, rowOf } from './country.js';
 
 /* A slab standing on y = 0: n sides, r across, h high, its outline and its worn upper edge its own. top: how much of its width the top
    keeps; lean: how far the top is shifted (x, z). */
@@ -206,6 +207,7 @@ const CAPS = {
   steppe: [0x9a9450, 0.9],
   hot: [0, 2],
   ashen: [0x3a3838, 0.86],
+  moor: [0x77803c, 0.8],
   stream: [0x4d5a3a, 0.96], // (standing in a river: wet, with a little weed)
 };
 const MATS = {};
@@ -217,7 +219,7 @@ function stoneMat(climate) {
   if (hi) m.defines = Object.assign(m.defines || {}, { STONE_HI: '' }); // (its cracks and flecks: High only)
   m.dispose = () => {};
   return (MATS[key] = patch(m, 'stone' + (hi ? '-hi' : ''), (sh) => {
-    const c = CAPS[climate] || CAPS.temperate;
+    const c = rowOf(CAPS, climate);
     Object.assign(sh.uniforms, {
       stCap: { value: new THREE.Color(c[0]) },
       stE: { value: c[1] },
@@ -323,8 +325,25 @@ const LIE = {
       ['tor', 7, 3.4],
     ],
   },
+  salt: {
+    loose: 0.1,
+    mark: 0.01,
+    marks: [
+      ['outcrop', 3.5, 6],
+      ['hoodoo', 6, 2.6],
+    ],
+  },
+  moor: {
+    loose: 0.55,
+    mark: 0.05,
+    marks: [
+      ['tor', 8, 4],
+      ['tor', 5.5, 3.2],
+      ['boulder', 3.4, 3.8],
+    ],
+  },
 };
-const climateOf = (b) => (b.parts && b.parts.climate) || { salt: 'hot', moor: 'wet', taiga: 'cold' }[b.id] || 'temperate';
+
 /* Puts out the stones of the land; colours: each biome's own stone. Returns a Map: key -> { name, v, climate, list, tint }. */
 function* plantStones({ T, EW, MARGIN, land, colours, ok, arrive }) {
   const lists = new Map(),
@@ -334,10 +353,10 @@ function* plantStones({ T, EW, MARGIN, land, colours, ok, arrive }) {
     v = new THREE.Vector3(),
     sc = new THREE.Vector3(),
     tone = colours.map((c) => new THREE.Color(c)),
-    cl = land.biomes.map(climateOf);
+    cl = land.biomes.map(countryOf);
   const lay = (bi, name, r, px, pz, w, h, ry, sink, wet) => {
     const va = r() < 0.5 || Q.outline < 3 ? 0 : 1, // (two of each form on High, one below)
-      kind = wet && cl[bi] !== 'cold' ? 'stream' : cl[bi],
+      kind = wet && cl[bi] !== 'cold' && cl[bi] !== 'taiga' ? 'stream' : cl[bi],
       key = name + va + kind;
     let L = lists.get(key);
     if (!L) lists.set(key, (L = { name, v: va, climate: kind, list: [], tint: [] }));
@@ -365,7 +384,7 @@ function* plantStones({ T, EW, MARGIN, land, colours, ok, arrive }) {
         en = ey * EW + ex,
         t = land.terrain[en],
         bi = land.biome[en],
-        o = LIE[cl[bi]] || LIE.temperate;
+        o = rowOf(LIE, cl[bi]);
       if (t === R.DEEP) continue;
       if (t === 4) {
         if (T.water && T.water.streams)

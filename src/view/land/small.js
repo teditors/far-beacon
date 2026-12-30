@@ -1,5 +1,6 @@
 /* What lies about in each country (commission 15): the small things that say where one is, added to those of rocks.js, with how often
    each lies in a land of each climate. T: the tools of furniture.js; r: a die; o: the land's own colours. */
+import * as THREE from 'three';
 import { P, raw } from '../kit.js';
 import { sculpt, tube } from '../shape.js';
 import { dk } from '../furniture.js';
@@ -190,14 +191,114 @@ Object.assign(SCATTER, {
     }
   },
 });
+Object.assign(SCATTER, {
+  // heather in flower: a low cushion of wiry stems, purple to the tips
+  heather(T, r) {
+    for (let i = 0; i < 6; i++) {
+      const a = i * 2.4,
+        d = 0.24 * Math.sqrt(i),
+        s = 0.27 - 0.018 * i;
+      T.p(
+        sculpt(6, 3, (p, q, e) => [p * s * (1 + 0.12 * Math.sin(e * 9 + i)), Math.max(-0.2, q) * s * 0.7, e * s]),
+        [0x5c4a3c, 0x64503f][i % 2],
+        { x: Math.cos(a) * d, y: 0.06, z: Math.sin(a) * d },
+        none,
+      );
+      for (let k = 0; k < 6; k++) {
+        const b = k * 2.4 + i,
+          t = Math.sqrt((k + 0.5) / 6),
+          h = 0.2 + 0.1 * r();
+        T.p(
+          raw(new THREE.ConeGeometry(0.065, h, 3, 1, true)),
+          [0x9a5c94, 0xae72a4, 0x844a80][(k + i) % 3],
+          {
+            x: Math.cos(a) * d + Math.cos(b) * t * s,
+            y: 0.06 + s * 0.7 * Math.sqrt(1 - t * t * 0.8) + h * 0.3,
+            z: Math.sin(a) * d + Math.sin(b) * t * s,
+            rz: -Math.cos(b) * t * 0.6,
+            rx: Math.sin(b) * t * 0.6,
+          },
+          bare,
+        );
+      }
+    }
+  },
+  // bog cotton: white tufts nodding on thin stalks
+  cotton(T, r) {
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4,
+        d = 0.13 * Math.sqrt(i),
+        h = 0.42 + 0.22 * r(),
+        x = Math.cos(a) * d,
+        z = Math.sin(a) * d;
+      T.p(
+        tube(
+          [
+            [x, -0.05, z, 0.012],
+            [x * 1.3, h, z * 1.3, 0.008],
+          ],
+          { seg: 3 },
+        ),
+        0x8a8a50,
+        {},
+        bare,
+      );
+      T.p(
+        sculpt(6, 4, (p, q, e) => [p * 0.055, q * 0.075, e * 0.055]),
+        0xe6e2d8,
+        { x: x * 1.3 + 0.02, y: h + 0.02, z: z * 1.3 },
+        bare,
+      );
+    }
+  },
+  // salt, grown into blocks where a pool dried
+  saltcrust(T, r) {
+    for (let i = 0; i < 8; i++) {
+      const a = i * 2.4,
+        d = i ? 0.16 + 0.07 * i : 0,
+        s = 0.3 - 0.024 * i;
+      T.p(
+        P.box(s, s * (0.7 + 0.5 * r()), s * 0.9),
+        [0xe8e2d8, 0xd8d0c4, 0xe4d2c8][i % 3],
+        { x: Math.cos(a) * d, y: s * 0.2, z: Math.sin(a) * d, ry: a, rz: 0.35 * Math.sin(i * 2.1), rx: 0.3 * Math.cos(i * 1.7) },
+        none,
+      );
+    }
+  },
+  // glasswort: the one plant that likes it, red and jointed
+  glasswort(T, r) {
+    for (let i = 0; i < 13; i++) {
+      const a = i * 2.4,
+        d = 0.09 * Math.sqrt(i),
+        h = 0.2 + 0.14 * r();
+      T.p(
+        tube(
+          [
+            [Math.cos(a) * d, -0.03, Math.sin(a) * d, 0.028],
+            [Math.cos(a) * d * 1.5, h * 0.6, Math.sin(a) * d * 1.5, 0.034],
+            [Math.cos(a) * d * 1.8, h, Math.sin(a) * d * 1.8, 0.012],
+          ],
+          { seg: 4 },
+        ),
+        [0xa84438, 0xbc5a40, 0x8c8a4c][i % 3],
+        {},
+        bare,
+      );
+    }
+  },
+});
 // names, and how often: as LANDS in rocks.js. 0 takes one of those away.
 Object.assign(EXTRA, {
   hot: {
     open: { cactus: 0, saguaro: 0.022, barrel: 0.03, century: 0.018, termites: 0.008, tumbleweed: 0.02 },
-    wood: { cactus: 0, saguaro: 0.012, barrel: 0.03, century: 0.03, termites: 0.025 },
+    wood: { cactus: 0, saguaro: 0.07, barrel: 0.06, century: 0.03, termites: 0.012 },
   },
   steppe: { open: { tumbleweed: 0.025, century: 0 }, wood: { tumbleweed: 0.03 } },
   ashen: { open: { cinders: 0.05, obsidian: 0.045 }, wood: { cinders: 0.07, obsidian: 0.02 } },
   cold: { open: { tundra: 0.05, icefins: 0.026 }, wood: { tundra: 0.07 } },
   wet: { open: { umbrellas: 0.03 }, wood: { umbrellas: 0.1 } },
+  // the three written by hand have all they have from here
+  salt: { open: { saltcrust: 0.09, glasswort: 0.09, dry: 0.02 }, wood: { dry: 0.16, glasswort: 0.08, saltcrust: 0.06 } },
+  moor: { open: { heather: 0.34, cotton: 0.05 }, wood: { heather: 0.34, fern: 0.06, stump: 0.04, log: 0.04 } },
+  taiga: { open: { drift: 0.06, stump: 0.02, log: 0.015 }, wood: { drift: 0.06, stump: 0.08, log: 0.08 } },
 });

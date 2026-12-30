@@ -11,6 +11,7 @@ import { HALF, R, TS, WORLD, clamp, mulberry, smooth } from './ctx.js';
 import { EHALF } from './terrain.js';
 import { celMat } from './cel.js';
 import { climateOf } from './look.js';
+import { groundColours } from './land/country.js';
 
 const REACH = 5200, // metres from the middle of the region to the last of it
   CELL = 56,
@@ -166,7 +167,7 @@ function* farLand(S, base) {
       const g = forms[iz * N1 + ix],
         b = g.biome,
         h = heightAt(x, z, g),
-        pal = cols[b.id] || (cols[b.id] = b.colors.map((q) => new THREE.Color(q)));
+        pal = cols[b.id] || (cols[b.id] = groundColours(b));
       P[k + 1] = h;
       if (g.l < 0) c.copy(pal[4]);
       else if (g.l <= 1) c.copy(pal[0]).lerp(pal[1], g.l);

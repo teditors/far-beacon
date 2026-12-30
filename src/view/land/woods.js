@@ -2,6 +2,7 @@
    that tree has company: other kinds, old ones and young, dead ones and fallen ones, more of them in the thick of it and fewer
    in its clearings; and outside, bushes at the wood's edge, copses, willows by the water, now and then one great tree alone in a
    meadow. All of it is thrown with the tile's own dice, so it is there from whichever side one comes. */
+import { climateOf, countryOf, rowOf } from './country.js';
 import * as THREE from 'three';
 import { HALF, R, TS, clamp } from '../ctx.js';
 import { Q } from '../quality.js';
@@ -102,9 +103,9 @@ const ELSEWHERE = {
     more: 1.5,
     great: 9,
     kinds: [
-      ['acacia', 0.3, 2.9, 3.6, 0x7f8c42, 0.8],
-      [null, 0.36, 1.25, 1.3, 0x8a8450, 0.4],
-      ['candelabra', 0.1, 2.3, 1.9, 0x5f8a4e, 0.9],
+      ['acacia', 0.08, 2.9, 3.6, 0x7f8c42, 0.8],
+      [null, 0.4, 1.25, 1.3, 0x8a8450, 0.4],
+      ['candelabra', 0.28, 2.3, 1.9, 0x5f8a4e, 0.9],
       ['bush', 0.12, 0.7, 1.4, 0x8c8a4c, 0.7],
       ['snag', 0.06, 1.8, 0.7],
       ['windfall', 0.06, 0.3, 3],
@@ -152,7 +153,7 @@ const ELSEWHERE = {
     great: 9,
     kinds: [
       [null, 0.5, 1.3, 1.5, 0xc0b098, 0.75],
-      ['acacia', 0.12, 1.1, 5.6, 0x8a8c48, 0.9],
+      ['candelabra', 0.12, 0.8, 2.6, 0x5f8a4e, 0.9],
       ['snag', 0.18, 0.9, 1.5],
       ['bush', 0.08, 0.3, 1.6, 0x8c8a4c, 0.8],
       ['windfall', 0.12, 0.16, 5.5],
@@ -164,15 +165,14 @@ const ELSEWHERE = {
     more: 2.7,
     great: 9,
     kinds: [
-      [null, 0.44, 1.4, 1.5, 0x8a8580, 0.45],
-      ['snowfir', 0.2, 0.95, 2.2, 0x3c5c50, 0.9],
-      ['firling', 0.12, 0.34, 1.7, 0x47705a, 0.9],
+      [null, 0.62, 1.4, 1.5, 0xb9b2aa, 0.8],
+      ['windbent', 0.14, 0.7, 2.6, 0x55705c, 0.9],
       ['snag', 0.14, 0.9, 1.5],
       ['windfall', 0.1, 0.16, 5.5],
     ],
-    old: ['snowfir', 2.4, 6.2, 0x35544a, 0.9],
+    old: ['dead', 2.2, 3.6, 0xb9b2aa, 0.8],
   },
-  'conifer cold': {
+  'conifer taiga': {
     more: 1.55,
     great: 8,
     kinds: [
@@ -185,6 +185,32 @@ const ELSEWHERE = {
     ],
     old: ['snowfir', 2.1, 2, 0x2c4a3c, 0.6],
   },
+};
+// birches on a moor: small, and always in autumn, with thorn and wind-bent things between
+ELSEWHERE['birch moor'] = {
+  more: 1.5,
+  great: 18,
+  kinds: [
+    [null, 0.5, 0.95, 1.05, 0xa88a3c, 0.8],
+    ['windbent', 0.22, 0.6, 1.7, 0x7a7440, 0.9],
+    ['sapling', 0.12, 0.42, 0.6, 0xb0903e, 0.9],
+    ['bush', 0.1, 0.2, 0.9, 0x6b6a3c, 0.8],
+    ['snag', 0.06, 0.6, 0.9],
+  ],
+  old: ['windbent', 1.1, 3.2, 0x6e6c3e, 0.9],
+};
+// at the edge of where trees can live: low, bent and bare, with the wind always from one side
+ELSEWHERE['conifer cold'] = {
+  more: 1.2,
+  great: 14,
+  kinds: [
+    ['dead', 0.3, 0.42, 0.42, 0xb9b2aa, 0.9],
+    ['windbent', 0.3, 0.3, 0.8, 0x55705c, 0.8],
+    ['firling', 0.2, 0.2, 0.5, 0x47705a, 0.5],
+    ['snag', 0.14, 0.34, 0.45, 0xa8a29a, 0.8],
+    ['windfall', 0.06, 0.09, 2.3],
+  ],
+  old: ['dead', 0.8, 1, 0xb9b2aa, 0.9],
 };
 const LEANS = 0.9; // which way the wind has bent the trees that it bends (radians)
 /* What stands outside the woods, by climate: edge: bushes at a wood's border, to a tile; copse and lone: the chance that a tile has a few
@@ -221,12 +247,38 @@ const OUTSIDE = {
     copse: 0.022,
     lone: 0.012,
     bank: 0,
+    lonely: ['dead', 6, 1.6, 0xb9b2aa],
+    few: ['snag', 'windbent', 'dead'],
+  },
+  salt: { edge: 0.3, copse: 0.006, lone: 0.008, bank: 0, lonely: ['dead', 5.5, 1.8, 0xc9c0b0], few: ['snag', 'thorn', 'dead'] },
+  moor: {
+    edge: 0.6,
+    copse: 0.012,
+    lone: 0.016,
+    bank: 0.05,
+    lonely: ['windbent', 4.6, 3, 0x6b7448],
+    few: ['windbent', 'thorn', 'birch'],
+  },
+  taiga: {
+    edge: 1.2,
+    copse: 0.3,
+    lone: 0.12,
+    bank: 0,
     lonely: ['snowfir', 14, 4, 0x35544a],
     few: ['snowfir', 'conifer', 'firling'],
   },
 };
-const climateOf = (b) => (b.parts && b.parts.climate) || { salt: 'hot', moor: 'wet', taiga: 'cold' }[b.id] || 'temperate';
-const GREEN = { temperate: 0x6a9440, wet: 0x5c8848, steppe: 0x96964a, hot: 0x8c8450, ashen: 0x4a4038, cold: 0x3c5c4c };
+
+const GREEN = {
+  temperate: 0x6a9440,
+  wet: 0x5c8848,
+  steppe: 0x96964a,
+  hot: 0x8c8450,
+  ashen: 0x4a4038,
+  cold: 0x3c5c4c,
+  salt: 0x9a8f70,
+  moor: 0x6b7448,
+};
 const SIZE = {
   birch: [7, 1.7],
   broad: [6.5, 2.5],
@@ -276,7 +328,7 @@ function* plantWoods({ T, EW, MARGIN, land, ok, arrive }) {
       const f = b.forest,
         chief = feline() ? shapeOf(f) : shapeOf(f),
         kind = chief === 'cattree' ? 'broad' : chief,
-        w = ELSEWHERE[kind + ' ' + climateOf(b)] || WOODS[kind] || WOODS.broad,
+        w = ELSEWHERE[kind + ' ' + countryOf(b)] || ELSEWHERE[kind + ' ' + climateOf(b)] || WOODS[kind] || WOODS.broad,
         tone = (hex, k) => (hex === undefined ? f.tree.color : a.set(f.tree.color).lerp(new THREE.Color(hex), k).getHex());
       return {
         tree: f.tree,
@@ -292,15 +344,16 @@ function* plantWoods({ T, EW, MARGIN, land, ok, arrive }) {
       };
     }),
     outs = land.biomes.map((b) => {
-      const c = climateOf(b),
-        o = OUTSIDE[c] || OUTSIDE.temperate;
+      const c = countryOf(b),
+        o = rowOf(OUTSIDE, c),
+        green = rowOf(GREEN, c);
       return {
         o,
         c,
         lonely: listOf(o.lonely[0], o.lonely[3]),
-        few: o.few.map((s) => ({ s, L: listOf(s, GREEN[c]) })),
-        willow: listOf('willow', GREEN[c]),
-        bush: listOf('bush', GREEN[c]),
+        few: o.few.map((s) => ({ s, L: listOf(s, green) })),
+        willow: listOf('willow', green),
+        bush: listOf('bush', green),
       };
     });
   const stand = (L, near, r, px, pz, h, w, lean) => {

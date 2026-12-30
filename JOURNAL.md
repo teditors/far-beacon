@@ -2,6 +2,32 @@
 
 The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it. Under way. Pieces, newest first.
 
+## C15.8 Nine countries, not six
+
+**What it is.** The naming test for the land: someone who has seen nothing but pictures says which of nine kinds of country each shows. The first
+round got **15 of 27**. The six climates did well, but the three countries written by hand, where most worlds begin, were drawn as copies: the
+salt flats as desert, the high moor as wet country, the taiga as tundra. **Each is now its own land:**
+
+- **The salt flats** are white and flat, cracked into plates, with crusts of salt and red glasswort, and dead trees far apart.
+- **The high moor** is heather: purple hillsides, rough gold grass, bog cotton, tors, and small birches in autumn colour.
+- **The taiga** has firs everywhere, not only in the woods.
+- To set them apart, **the open cold** has almost no firs: bare dead trees, dwarf ones bent by the wind, snow in the lee of things. **Desert woods** are
+  cactus and dead wood instead of acacias, and **a steppe's woods** stand on straw.
+
+**Put right on the way**: dry river beds were painted as wet mud where any water lay near (dark smears under the mesas); pale ground in warm
+countries was taken for snow; fallen logs were mossy in deserts and ash.
+
+**The test**: 15 of 27, then 22, then **25 of 27 (93%)**, each time on new worlds, on Medium, by someone new. Before the last round two of
+the descriptions they were given were made clearer (cold: "nearly treeless"; green: "some conifers"), which may have helped a little.
+The two missed: a birch wood under a mauve sky (a rare look) taken for ash, and a bare hill in the taiga.
+
+Only the picture changes. **Switch**: `land`. **Code**: `src/view/land/country.js` says which country a biome is; the tables in `form.js`, `turf.js`,
+`stones.js`, `woods.js` and `small.js` may have a row for it. **What it costs**: less on High
+(the moor 324 to 273 ms a frame on the test machine, the taiga 258 to 211), and on Medium and Low the same within the noise, which is wide (Medium's taiga
+gave 95, 105 and 134 against 104 to 108). After the last round the heather was thinned by a third, and room was made for all of it on High, where it had been running out.
+
+**Still weak.** Green and wet countries are close when no pool is in sight. A wood's floor is dark brown in most countries.
+
 ## C15.7 Running water
 
 **What it is.** Rivers stood as still as ponds. **Now they run**: the ripples go down the river, faster where it drops more, and white water breaks

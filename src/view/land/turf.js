@@ -20,6 +20,7 @@ import { WIND } from '../kit.js';
 import { celMat, patch } from '../cel.js';
 import { SEEN, inView } from '../plants.js';
 import { LAND } from './now.js';
+import { countryOf, rowOf } from './country.js';
 import { latticeOf } from './lay.js';
 
 const TREAD = 64; // points across the picture of what has been trodden, one to a metre
@@ -35,8 +36,10 @@ const SWARD = {
   hot: { n: 0.34, tall: 0.4, tip: 0xdcc084, dry: 1.5, seeds: 0.3, flowers: 0.06 },
   ashen: { n: 0.2, tall: 0.26, tip: 0x5c5452, dry: 1.7, seeds: 0.1, flowers: 0 },
   cold: { n: 0.16, tall: 0.36, tip: 0xcdbb8c, dry: 1.2, seeds: 0.2, flowers: 0 },
+  salt: { n: 0.14, tall: 0.3, tip: 0xc9b98c, dry: 1.4, seeds: 0.2, flowers: 0 },
+  moor: { n: 1, tall: 0.5, tip: 0xa8925c, dry: 0.5, seeds: 0.7, flowers: 0 },
 };
-const climate = (b) => (b.parts && b.parts.climate) || { salt: 'hot', moor: 'wet', taiga: 'cold' }[b.id] || 'temperate';
+const climate = countryOf;
 /* lie: height, slope (x, z), metres clear of anything that keeps grass off. grow: the blades' own colour, and how much grows.
    sort: how tall, seed heads, flowers, under trees.   lay(x, z, i): what scene.js has already worked out for a point. */
 function* landPictures(T, ask) {
@@ -45,7 +48,7 @@ function* landPictures(T, ask) {
     grow = new Uint8Array(n * n * 4),
     sort = new Uint8Array(n * n * 4),
     H = new Float32Array(n * n),
-    sward = T.land.biomes.map((b) => SWARD[climate(b)]),
+    sward = T.land.biomes.map((b) => rowOf(SWARD, countryOf(b))),
     tips = sward.map((s) => new THREE.Color(s.tip)),
     c = new THREE.Color();
   for (let j = 0, k = 0; j < n; j++) {

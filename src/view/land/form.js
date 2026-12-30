@@ -8,6 +8,7 @@
    - DUNES and snow drifts: long ridges with a gentle side to the wind and a steep one away from it.
    - HUMMOCKS where it is wet; long swells on the steppe.
    Everything comes from noise that repeats with the world, so there is no seam anywhere. */
+import { countryOf, rowOf } from './country.js';
 import { clamp, smooth } from '../ctx.js';
 
 // how much of each a climate has: ledges, how tall a step is (m), gullies (m deep), knolls (m), dunes (m), hummocks (m)
@@ -18,9 +19,11 @@ const FORMS = {
   hot: { ledge: 1, step: 14, gully: 8, knoll: 0.8, dune: 2.6, hum: 0 },
   ashen: { ledge: 0.8, step: 7, gully: 12, knoll: 2.4, dune: 0, hum: 0.5 },
   cold: { ledge: 0.7, step: 11, gully: 10, knoll: 1.2, dune: 1.3, hum: 0 },
+  salt: { ledge: 1, step: 13, gully: 4, knoll: 0.3, dune: 0, hum: 0 },
+  moor: { ledge: 0.5, step: 7, gully: 9, knoll: 3.8, dune: 0, hum: 0.7 },
+  taiga: { ledge: 0.7, step: 8, gully: 10, knoll: 2.4, dune: 0.3, hum: 0 },
 };
 const KEYS = ['ledge', 'step', 'gully', 'knoll', 'dune', 'hum'];
-const climateOf = (b) => (b.parts && b.parts.climate) || { salt: 'hot', moor: 'wet', taiga: 'cold' }[b.id] || 'temperate';
 
 /* o: { land, EW, noise(per, salt), field(grid, ease) } from terrain.js. Returns form(x, z, l, h): the shaped height at a point whose
    level is l and plain height h. */
@@ -43,7 +46,7 @@ function* landForm({ land, EW, noise, field }) {
         }
       return out;
     },
-    kinds = land.biomes.map((b) => FORMS[climateOf(b)] || FORMS.temperate),
+    kinds = land.biomes.map((b) => rowOf(FORMS, countryOf(b))),
     one = kinds.every((k) => k === kinds[0]),
     P = {};
   for (const k of KEYS) {

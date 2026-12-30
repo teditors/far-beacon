@@ -1703,6 +1703,31 @@ async function streamChecks() {
   const run = st.run(f.x, f.z + 60, [0, 0, 0]);
   need(run[1] > 0.1 && Math.abs(run[0]) < 0.05, 'running water: the current does not go down the river: ' + run);
 }
+// Countries (C15.8, view only): every biome is drawn as a country, and the three written by hand each as their own.
+async function countryChecks() {
+  const path = require('path'),
+    out = path.join(__dirname, '../build/country.cjs');
+  require('esbuild').buildSync({
+    entryPoints: [path.join(__dirname, '../src/view/land/country.js')],
+    bundle: true,
+    format: 'cjs',
+    platform: 'node',
+    outfile: out,
+    logLevel: 'error',
+  });
+  const { climateOf, countryOf, rowOf } = require(out),
+    own = ['salt', 'moor', 'taiga'];
+  for (const id of own) {
+    const b = R.byId(R.C.biomes, id);
+    need(b && countryOf(b) === id, 'countries: ' + id + ' is drawn as ' + (b && countryOf(b)));
+    need(rowOf({ temperate: 1, [climateOf(b)]: 2 }, id) === 2, 'countries: ' + id + ' has nothing to stand in for it');
+    need(rowOf({ temperate: 1, [climateOf(b)]: 2, [id]: 3 }, id) === 3, 'countries: ' + id + ' does not use its own row');
+  }
+  for (const c of R.C.biomeGen.climates) {
+    need(countryOf({ id: 'g1_1', parts: { climate: c.id } }) === c.id, 'countries: a made biome is not drawn by its climate');
+    need(!own.includes(c.id), 'countries: a climate shares its name with a country: ' + c.id);
+  }
+}
 lookChecks()
   .catch((e) => errs.push('the look: ' + (e.stack || e)))
   .then(() => groundChecks())
@@ -1711,6 +1736,8 @@ lookChecks()
   .catch((e) => errs.push('the land: ' + (e.stack || e)))
   .then(() => strangeChecks())
   .catch((e) => errs.push('the strange countries: ' + (e.stack || e)))
+  .then(() => countryChecks())
+  .catch((e) => errs.push('countries: ' + (e.stack || e)))
   .then(() => streamChecks())
   .catch((e) => errs.push('running water: ' + (e.stack || e)))
   .then(() => scoreChecks())
@@ -1721,6 +1748,6 @@ lookChecks()
       process.exit(1);
     }
     console.log(
-      'pieces ok: year, rolled gods, artifacts, rare regions, creature specials, exotics, towns, errands, odd weather, generated biomes, odd levels, relic natures, lairs, far finds, town life, roster, plot, hamlets, steads, tiers, world size, more towns, crafting, trade, the look, the ground, the land, strange countries, running water, the score, things, interiors, rooms, theft, secrets',
+      'pieces ok: year, rolled gods, artifacts, rare regions, creature specials, exotics, towns, errands, odd weather, generated biomes, odd levels, relic natures, lairs, far finds, town life, roster, plot, hamlets, steads, tiers, world size, more towns, crafting, trade, the look, the ground, the land, strange countries, running water, countries, the score, things, interiors, rooms, theft, secrets',
     );
   });

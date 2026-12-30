@@ -2,6 +2,7 @@
    ground's paint (soil.js), by the grass (turf.js), and by whatever must know where things may grow. */
 import { HALF, R, TS, clamp, smooth } from '../ctx.js';
 import { PAD } from '../terrain.js';
+import { countryOf } from './country.js';
 
 const BEYOND = 112; // metres of the neighbours' land that grass is known for
 /* The lattice: the fine ground's own corners, and as many again beyond its edges as grass can be seen. */
@@ -53,18 +54,19 @@ function layAt(T, road, x, z, out, o) {
 /* What country it is, as far as the ground's paint must know: from 0 (green) up to 1 where it is dry, down to -1 where it is
    burnt; taken a few metres to each side, so that one country turns into the next. And what a wood's floor and the open
    ground are made of there: k, the eight kinds of grounds.js. */
-const OF = { steppe: 0.4, hot: 1, ashen: -1 },
-  DRY = { now: 0, map: null, list: [], cold: [], steppe: [] };
+const OF = { steppe: 0.62, hot: 1, salt: 0.8, moor: 0.16, ashen: -1 },
+  DRY = { now: 0, map: null, list: [], cold: [], steppe: [], salt: [], moor: [], hot: [] };
 function countryAt(T, x, z, forest, k) {
   const land = T.land;
   if (DRY.map !== land.biomes) {
-    const c = land.biomes.map(
-      (b) => (b.parts && b.parts.climate) || { salt: 'hot', moor: 'wet', taiga: 'cold' }[b.id] || 'temperate',
-    );
+    const c = land.biomes.map(countryOf);
     DRY.map = land.biomes;
     DRY.list = c.map((n) => OF[n] || 0);
-    DRY.cold = c.map((n) => n === 'cold');
+    DRY.cold = c.map((n) => n === 'cold' || n === 'taiga');
     DRY.steppe = c.map((n) => n === 'steppe');
+    DRY.salt = c.map((n) => n === 'salt');
+    DRY.moor = c.map((n) => n === 'moor');
+    DRY.hot = c.map((n) => n === 'hot');
   }
   let v = 0;
   for (const [i, j] of [[-9, -9], [9, -9], [-9, 9], [9, 9]]) v += DRY.list[land.biome[T.etile(x + i, z + j)]] || 0; // prettier-ignore
@@ -72,7 +74,16 @@ function countryAt(T, x, z, forest, k) {
   const b = land.biome[T.etile(x, z)];
   // snow lies in a cold wood too, between the boles; and a steppe is grass where another dry country would be sand
   const move = (from, to, share) => ((k[to] += k[from] * share), (k[from] -= k[from] * share));
-  if (DRY.cold[b] && forest > 0) move(4, 3, 0.62), move(0, 3, 0.4);
+  if (DRY.cold[b] && forest > 0) move(4, 3, 0.88), move(0, 3, 0.8);
+  if (DRY.cold[b]) {
+    // where the ground of a cold country is bare, snow still lies in the lee of things
+    const lies = 0.92 * smooth(clamp((T.tint(x * 1.9 + 77, z * 1.9) - 0.27) * 8, 0, 1));
+    move(0, 3, lies), move(4, 3, lies), move(5, 3, lies);
+  }
+  if (!DRY.cold[b]) move(3, 0, 0.9); // pale ground is not snow where it is never cold
+  if (DRY.hot[b]) move(4, 1, 0.75), move(0, 1, 0.6), move(5, 1, 0.4);
+  if (DRY.salt[b]) move(1, 7, 0.9), move(4, 7, 0.9), move(5, 7, 0.8), move(0, 7, 0.8);
+  if (DRY.moor[b]) move(4, 0, 0.85), move(5, 0, 0.85), move(1, 0, 0.9);
   if (DRY.steppe[b]) move(1, 0, 0.7), move(5, 0, 0.35), move(4, 0, 0.35);
 }
 /* How many metres a point is from whatever keeps grass off: the made road, water, a town, a field, a home, the trodden ground

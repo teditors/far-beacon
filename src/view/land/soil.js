@@ -240,10 +240,12 @@ diffuseColor.rgb *= tint;
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), 0.2 * w1.x); // grass is never neon
 diffuseColor.r *= 1.0 - 0.07 * w1.x;
 diffuseColor.b = max(diffuseColor.b, 0.3 * min(diffuseColor.r, diffuseColor.g) * w1.x);
+float white = smoothstep(0.5, 0.66, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * w2.w; // salt, not ash
 float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
 float knee = mix(0.5, 0.34, w1.x);
 if (lum > knee) diffuseColor.rgb *= (knee + (lum - knee) * 0.4) / lum;
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.665, 0.73), 0.72 * w1.w);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.72, 0.73) * (0.94 + 0.1 * p2), 0.9 * white);
 // under trees: fallen leaves in drifts over moss and earth
 float open = 1.0 - w1.w;
 float dry = clamp(vLay.w * 2.0 - 1.02, 0.0, 1.0), burnt = clamp(1.0 - vLay.w * 2.0, 0.0, 1.0);
