@@ -298,18 +298,26 @@ function spotsOf(L) {
         const a = Math.abs(t.x + t.px - x) * TS,
           b = Math.abs(t.y + t.pz - y) * TS;
         return a < (along ? 1.25 : 0.75) && b < (along ? 0.75 : 1.25);
-      });
-  for (const [k, q] of open)
-    for (const [dx, dy] of [
-      [0, 1],
-      [1, 0],
-    ]) {
-      const e = k + dx + dy * W,
-        r = open.get(e);
-      if (laid.has(k) || laid.has(e) || !r || r.room !== q.room || !clear(q.x + dx / 2, q.y + dy / 2, dx)) continue;
-      laid.add(k).add(e);
-      out.pallets.push({ x: q.x, y: q.y, px: dx / 2, pz: dy / 2, h: 0, ry: dx ? Math.PI / 2 : 0, pose: 'lie', pallet: 1 });
-    }
+      }),
+    // nor where somebody stands to warm their hands before they go to bed themselves (unless there is nowhere else)
+    warm = out.hearth.filter((h) => h.pose === 'warm'),
+    trod = (x, y, along) =>
+      warm.some(
+        (h) => Math.abs(h.x + h.px - x) * TS < (along ? 1.25 : 0.7) && Math.abs(h.y + h.pz - y) * TS < (along ? 0.7 : 1.25),
+      );
+  for (const again of [false, true])
+    for (const [k, q] of again && out.pallets.length ? [] : open)
+      for (const [dx, dy] of [
+        [0, 1],
+        [1, 0],
+      ]) {
+        const e = k + dx + dy * W,
+          r = open.get(e);
+        if (laid.has(k) || laid.has(e) || !r || r.room !== q.room || !clear(q.x + dx / 2, q.y + dy / 2, dx)) continue;
+        if (!again && trod(q.x + dx / 2, q.y + dy / 2, dx)) continue;
+        laid.add(k).add(e);
+        out.pallets.push({ x: q.x, y: q.y, px: dx / 2, pz: dy / 2, h: 0, ry: dx ? Math.PI / 2 : 0, pose: 'lie', pallet: 1 });
+      }
   SPOTS.set(L, out);
   return out;
 }

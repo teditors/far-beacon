@@ -105,8 +105,8 @@ land in it.
 - **Every people is a little too fond of one thing**, and that is where the joke is: in what they do, never in how they are drawn.
 - **What has happened to a town shows from the gate** (commission 16): one or two large signs (a tail fin over the roofs, a hall gilded to half its height, one street swept), and small ones for whoever walks
   in. It bends the colours and what stands about, and leaves the bones alone: one still knows whose town it is. No town is a joke at the cost of those who live there.
-- **A chair says whose room it is.** Each people joins wood in its own way: turned and carved, painted flat on boards, chrome tube and a bright cushion, a grown thing in a pot, one bent line, three other things
-  nailed together. Table, bed, chest and lamp follow the chair. (`view/folk/`)
+- **A chair says whose room it is.** Each people makes a chair in its own way: turned legs and a heart cut in the back; laid in courses like their stairs; a white shell on one foot; a thin white
+  frame with something growing under it; grown rather than joined; a ladder, a barrel and a door. Table, bed, chest and lamp follow the chair. (`view/folk/furniture.js`)
 
 ## People and animals up close
 

@@ -10,7 +10,7 @@ esbuild.buildSync({
     contents: `export { lay, posed, seatOf } from './src/view/rest.js'; export { heights, topOf } from './src/view/heights.js';
       export { personModel, dressOf } from './src/view/people.js'; export { geoOf, modelGeo } from './src/view/things.js';
       export { madeBy } from './src/view/folk/inside.js'; export { coloursOf, stuffOf } from './src/view/folk/colour.js';
-      export { setQuality } from './src/view/quality.js'; export { R } from './src/view/ctx.js';`,
+      export { setQuality } from './src/view/quality.js'; export { R, V } from './src/view/ctx.js';`,
     resolveDir: ROOT,
   },
   bundle: true,
@@ -34,6 +34,7 @@ const {
   stuffOf,
   setQuality,
   R,
+  V,
 } = require(out);
 const errs = [],
   s = R.newGame(11);
@@ -145,6 +146,19 @@ for (const b of R.C.folk.cultures) {
         }
       }
 }
+// nobody in a town is the double of somebody else (commission 16): thirty people, by bones and face, hair, skin and dress
+let doubles = 0;
+V.S = s;
+for (let town = 0; town < 20; town++) {
+  const seen = new Set();
+  for (let i = 0; i < 30; i++) {
+    const L = dressOf(0x6a6a5a, 0, (town * 977 + i * 3571 + 13) % 99991, null, undefined, 'mild').look,
+      key = [L.bust, L.skin, L.hair, L.hairdo, L.beard, L.outfit, L.nose, L.bones && L.bones.w].join();
+    if (seen.has(key)) doubles++;
+    seen.add(key);
+  }
+}
+need(doubles < 4, doubles + ' doubles among 600 people of 20 towns');
 if (errs.length) {
   console.log('rest problems:\n  ' + errs.slice(0, 30).join('\n  '));
   process.exit(1);

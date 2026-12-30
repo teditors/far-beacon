@@ -1,8 +1,118 @@
 # Commission 16
 
-The brief (`COMMISSION.md`): life, and what became of the peoples. On the branch `commission/16`; under way.
+The brief (`COMMISSION.md`): life, and what became of the peoples. On the branch `commission/16`; ready to be tried, and then merged.
+
+## Summary of commission 16
+
+The towns are lived in. People have faces, moods and things to do, and stand together; every fourth day is market day, and the inn is full after five. Each people has its own furniture, food, music, feasts and way with its dead.
+To one town in five something has happened, and one in twenty has something it would rather not mention.
+
+| Piece | What you see | Switch | Commit |
+| --- | --- | --- | --- |
+| C16.1 | Low and the memory given back | none | `8b39d90` |
+| C16.2 | people up close, market day, a full inn, animals of the town | `life` (look), `customs` (rules) | `9a6521a` |
+| C16.3 | whose chair is this: furniture of each people, rooms lived in | `furnish` (look), `customs` | `d141719` |
+| C16.4 | what has befallen them: castaways, exiles, gone rich, the last families, expecting somebody | `conditions` (new worlds) | `451eb1c` |
+| C16.5 | five more palettes, each a rule | none (new worlds) | `451eb1c` |
+| C16.6 | what a town hides | `hidden` (new worlds) | `451eb1c` |
+| C16.7 | food, music, feasts, mourning | `customs` | `c1a28d7` |
+| C16.8 | a hamlet small and a city large, with a common | `ground` (new worlds) | `e99d5e1` |
+| C16.9 | breath, sparks, dust, splashes; coats, ears and tails; steps by floor | `motes`, `coats` (look) | `e99d5e1` |
+| C16.10 | wet country told from green; wooden floors that differ | `marsh` (look), `furnish` | `e99d5e1` |
+| C16.11 | feasts told of at a fire in the wilds; How to play; the whole Almanac | `customs` | `15e057b` |
+| C16.12 | nobody is anybody's double | `life` | the last one |
+
+**Measured**, drawn in software here, turn about on one machine.
+
+| | v0.26 | v0.27 | now |
+| --- | --- | --- | --- |
+| Medium, the land / a street | | 137 / 162 ms | 127 / 160 ms |
+| Low, the land / a street | 115 / 138 ms | | 117 / 136 ms |
+| Fallback, the land / a street | | 28 / 38 ms | 29 / 38 ms |
+| Medium, what the people add to a feast / a full inn | | | 7 / 13% |
+| High, the same | | | 0 / 27% |
+| Memory, High: first world, its town / third world, its town | | 377 / 592 MB | 326 / 329 MB |
+| The page | 2.5 MB | 2.8 MB | 3.1 MB |
+| The bot, 600 worlds, four sets | | 278 wins | 269 wins |
+| Doubles in a town of thirty | | 12 | 0 |
+
+The bot by set, v0.27 and now: 69 and 70, 74 and 72, 70 and 71, 65 and 56. That is 46.3 and 44.8 in a hundred, a point and a half less, nearly all of it in the last set. Three sets of four say nothing has changed; I have not looked for
+a cause in the fourth.
+
+`tests/snapshot.json` has not changed: what is new is rolled beside what was there. Saves of v0.25, v0.26 and v0.27 load, and keep their towns, their peoples and their four palettes.
+
+**From Andrew**: nothing yet; the first benchmark is asked for (below).
+
+**The three best.** The castaways: a town hall up a tree, and nobody in a hurry to be rescued. The furniture, by which you know whose house you are in from any one thing in it. And a feast come upon after dark, with its lanterns over the square,
+which somebody at a fire told you of three days before.
+
+**Still weak.**
+- The naming tests (whose chair, which condition, which mood) have not been held by anybody who has not seen the game. I made the pictures, so my own eyes do not count; `docs/look/c16/` has what is needed.
+- I have measured the music and the sounds, and not heard them.
+- A stranger in the crowd is simply there when the clock moves on, or gone.
+- Nobody carries a table through a door, or quarrels out loud. What stands on the shelves is still everybody's.
+- The town of the last families is quiet rather than sad.
+- The beacon's light is as it was, and there are no spells in the game to draw.
+
+**What I would do next.**
+1. The end of the game: the beacon, and what the land looks like when it is lit. It is the one great moment that has never had a piece of its own.
+2. Strangers who arrive by the road and leave by it.
+3. Conditions and secrets that touch each other's towns: exiles whose old home you can visit; a caravan between two feasts.
+4. Ears: an hour of Andrew's listening, and then the instruments again.
+
+**A row for the CHANGELOG** when it is merged:
+
+> | v0.28 | Commission 16: what became of them. People have faces, moods and things to do, and nobody is anybody's double; every fourth day is market day and the inn is full after five. Each of the six peoples has its own furniture, food, music, two feasts and a way of burying its dead, and you can join in. To one new town in five something has happened: wrecked, exiled, gone rich, nearly empty, or expecting somebody; and one in twenty has a secret that can be worked out. Hamlets are small and cities large, with a herd on the common. Animals tell you their mood with ears and tail; breath, sparks, dust and splashes; your steps sound like the floor. Wet country looks wet. Low costs what it did in v0.26, and memory no longer grows from world to world |
+
+**Pictures** in `docs/look/c16/`, on High: `people-then-and-now`, `rooms-then-and-now`, `whose-chair`, `conditions`, `palettes`, `feasts`, `animals-moods`, `green-and-wet`.
+
+**Please run the benchmark** on High, with the phone cool (Menu, Settings, *Run the benchmark*). It has two new scenes: a feast in a square, and a full inn.
+
+## The whole game, as it is now
+
+*Commissions 14 to 16 were one thing in three parts, so here is a page on the whole.*
+
+**What it is.** You walk, in the first person, through a country that has never existed before, looking for what was lost and carrying it to where it belongs. Water is what you think about first. The land is worked out from a number: two to seven lands
+across, nine kinds of country, about seven towns, a great trouble and some smaller ones, and a vanished people whose 36 signs can really be read. When you die the world stays, and somebody else sets out in it and finds what you left.
+It plays without a hurry: time passes when you do something. It fits in one page of three megabytes that asks for nothing from anywhere.
+
+**A new player's first hour.**
+- *Five minutes*: choose somebody to be. A field, a wind, smoke on the horizon. A meter that says water.
+- *Fifteen*: the first animal. It has seen you, and its ears say what it thinks of it. You find out that backing away is an answer.
+- *Twenty-five*: a town, known by its roofs before one is in it. Somebody tells you what is wrong with the land; somebody else will not stop talking about clocks. With luck it is market day.
+- *Forty*: night, a fire, a sign over a spring that you have now seen twice, and a guess at what it means.
+- *Sixty*: too little water and one hill too many; or a cellar with a stair in it. Most first travellers do not come back. The second one starts with the first one's map, and that is when it takes hold.
+
+**What holds it together.** Everything is a story one may leave alone. The peoples are each a little too fond of one thing. Trouble can be seen coming, and there is more than one way out. What one learns stays learned.
+
+**Where it is still thin.**
+- *The ending.* The relic is carried home, the beacon is lit, there is a page to read; the land itself hardly notices.
+- *The first ten minutes* explain by a page of text under Menu, and not by what happens. That page has grown long (twenty paragraphs, two more in this commission).
+- *Below ground* there is less than above: levels have looks, but nobody lives in them, and the peoples have not been down there.
+- *The sea and the other worlds* are rare, and had their last care in commission 4 and 10.
+- *Fights* that do come to blows are plainer than the meetings before them.
+- *Numbers*: hides, trade goods, relics, coin. There is more to carry than there are reasons to choose.
+- *What it is like to hear.* All sound was made without ears.
 
 The pieces, newest first.
+
+## C16.12 Nobody's double
+
+**What it is.** In a town of thirty people, twelve were the doubles of somebody else: the same face, skin, hair, coat and all. It had been so since the people of v0.21, and nobody had counted. A person's look
+is worked out by asking their number many questions, and the way it was asked made all the answers hang together. Now each question has an answer of its own: no doubles.
+
+**What changes in play.**
+
+- **New worlds**: everyone is somebody. A white beard under a fur hat, a hooked nose, a square jaw, one who frowns and one who is pleased.
+- **Older worlds**: the people you know keep their colours, hair and clothes, and get faces of their own.
+- Faces differ more than in C16.2: how broad and how long, the jaw from pointed to square, hollow cheeks or full ones, eyes nearer or further apart, heavy brows, wide mouths and small ones, and not everybody smiles.
+- **A mistake put right**: a child's straw bed on the floor could lie where the parents stand to warm their hands.
+
+**Where.** `dressOf` and `faceOf` in `view/people.js` (`die`), `spotsOf` in `rules/residents.js`. `tests/rest.test.js` counts doubles in twenty towns. **Switch**: with `life`.
+
+**Verdict.** Three lines of arithmetic did more for the faces than all the modelling. Look at `docs/look/c16/people-then-and-now.jpg`.
+
+---
 
 ## C16.11 Told on the road, and kept in the book
 

@@ -104,6 +104,19 @@ Any other: `python3 tools/look.py folk:<peoples>:<lands>:<palettes>:<views> high
 troubles of the journey: `dark-ice` and `thin-ice-moment` (before and after stepping on it), `grass-fire`, `flood`, `who-follows`,
 `cart-in-the-mud`, `lost-map` (the broken ring is where you think you are) and `raccoon` (the same follower in Super Feline Mode).
 
+**Commission 16** (`c16/`, all on High):
+
+| Picture | What it shows |
+| --- | --- |
+| `people-then-and-now` | sixteen people as the dice give them, v0.27 above and now below: bones, brows, mouths, hair and builds of their own |
+| `rooms-then-and-now` | the inn of each of the six peoples at half past seven in the evening, v0.27 above and now below it |
+| `whose-chair` | chair, table, bed, chest and lamp (rows) of each of the six peoples (columns) |
+| `conditions` | what has befallen a town: castaways, exiles, gone rich, the last families, expecting somebody (columns) on three peoples (rows) |
+| `palettes` | five more palettes, each a rule: one plant, the hour of founding, two that never touch, deeper inward, painted this year; on two peoples |
+| `feasts` | a feast in the square of each people |
+| `animals-moods` | hound, fox and boar: unaware, wary, curious, warning, angry, afraid, asleep |
+| `green-and-wet` | a green country above, a wet one below, from the same three places |
+
 **Commission 15** (`c15/`, all on High):
 
 | Picture | What it shows |

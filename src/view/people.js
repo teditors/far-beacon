@@ -8,6 +8,7 @@
    1 short, 2 full, 3 long; hatKind: straw, cap, hood, wrap, helm, beret, fur; build: broad, slim or plain; and bits:
    cloak, scarf, satchel, pack, staff, hammer, quill... Which people wear what: dressOf. */
 import * as THREE from 'three';
+import { V } from './ctx.js';
 import { P as PT, kit, perched, raw, warped } from './kit.js';
 import { fine, loft, sculpt, soften, sstep, tube } from './shape.js';
 import { catHead, catTail } from './catkit.js';
@@ -1690,6 +1691,7 @@ if (vFace.z > 0.0) {
 // what the face's drawing is told, for each person: see FACE. All vary a little by seed.
 function faceOf(L, r) {
   const col = (h) => new THREE.Color(h);
+  const d = L.bones ? r.own : r;
   const IRIS = [0x4a2e1a, 0x6a4424, 0x3a5a6e, 0x5a6a3a, 0x7a5a2a, 0x4a4a5a];
   return {
     aBlink: { value: 0 },
@@ -1698,19 +1700,23 @@ function faceOf(L, r) {
     // the shape of this head, so that the features sit where its bones are: how wide, how long below the eyes and above
     aShape: { value: L.bones ? new THREE.Vector3(L.bones.w, L.bones.lo, L.bones.hi) : new THREE.Vector3(1, 1, 1) },
     // how far apart the eyes, how large; how wide the mouth, how high it stands
-    aSet: { value: L.bones ? new THREE.Vector4((r(60) - 0.5) * 0.075, 0.84 + r(61) * 0.34 + (L.bones.cheek === 1.5 ? 0.12 : 0), 0.82 + r(62) * 0.42, (r(63) - 0.5) * 0.09) : new THREE.Vector4(0, 1, 1, 0) }, // prettier-ignore
+    aSet: { value: L.bones ? new THREE.Vector4((d(60) - 0.5) * 0.1, 0.8 + d(61) * 0.4 + (L.bones.cheek === 1.5 ? 0.12 : 0), 0.76 + d(62) * 0.54, (d(63) - 0.5) * 0.1) : new THREE.Vector4(0, 1, 1, 0) }, // prettier-ignore
     aMarks: { value: new THREE.Vector4(...(L.marks || [0, 0, 0, 0])) }, // years, freckles, a scar and where, which freckles
     aGaze: { value: new THREE.Vector2() },
     aIris: { value: col(L.eyes || IRIS[Math.floor(r(21) * (L.skin < 0xa08000 ? 2 : 6))]) },
     aHairC: { value: col(L.hair).lerp(col(0x2a1c16), 0.3) },
     // how open the eyes, the mouth's curve, the brows' slant (and the eyes'), how high the brows
-    aLook: { value: new THREE.Vector4(0.86 + r(22) * 0.26, -0.2 + r(23) * 1.5, (r(24) - 0.5) * 1.1, r(25) * 0.028) },
+    aLook: {
+      value: L.bones
+        ? new THREE.Vector4(0.74 + d(22) * 0.42, -0.45 + d(23) * 1.65, (d(24) - 0.5) * 1.15, d(25) * 0.036)
+        : new THREE.Vector4(0.86 + r(22) * 0.26, -0.2 + r(23) * 1.5, (r(24) - 0.5) * 1.1, r(25) * 0.028),
+    },
     // how rosy, how stubbly, how heavy the brows, how full the lips
     aCheek: {
       value: new THREE.Vector4(
         0.35 + r(26) * 0.65,
         L.stubble ? 0.6 : 0,
-        L.bust ? 0.62 : 0.85 + r(27) * 0.45,
+        L.bones ? (L.bust ? 0.45 + d(27) * 0.55 : 0.7 + d(27) * 0.95) : L.bust ? 0.62 : 0.85 + r(27) * 0.45,
         L.bust ? 0.55 + r(28) * 0.45 : r(28) * 0.2,
       ),
     },
@@ -1725,11 +1731,22 @@ const SKIN = [0xf0c8a4, 0xe0b088, 0xc68d62, 0x9c6843, 0x6e4630, 0xf4d2b4, 0xd29c
    what: their part (elder, inn, shop, trader, a service's id, or folk) and climate, which put them in the right clothes; folk:
    { body, palette }, if their people has clothes of its own (folk/wear.js); hair: its colour, if it is not left to the seed. */
 function dressOf(cloth, hat, seed, outfit, what, climate, folk, hair) {
+  /* The dice of a person: a number for each question k. The old ones (first) all hang together, so that in a town of thirty a dozen were the doubles of
+     somebody else, face, hair, coat and all. New worlds have proper ones, and so have the bones of everybody; in a world from before
+     commission 16 the people one knows keep their colours and their clothes. */
   const s = Math.abs(seed | 0),
-    r = (k) => ((Math.imul(s + 1, 2654435761) ^ Math.imul(k + 7, 1597334677)) >>> 8) / 16777216,
+    mul = (k) => Math.imul(s + 1, 2654435761) ^ Math.imul(k + 7, 1597334677),
+    die = (k) => {
+      let h = mul(k);
+      h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+      h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+      return ((h ^ (h >>> 16)) >>> 8) / 16777216;
+    },
+    r = V.S && V.S.world && V.S.world.folk >= 3 ? (k) => die(k) : (k) => (mul(k) >>> 8) / 16777216,
     pick = (k, list) => list[Math.floor(r(k) * list.length) % list.length],
     bust = r(1) < 0.5,
     old = r(2) < 0.2;
+  r.own = die;
   const L = {
     cloth,
     trim: pick(3, TRIMS),
@@ -1830,25 +1847,28 @@ function dressOf(cloth, hat, seed, outfit, what, climate, folk, hair) {
     L.bones = young
       ? { w: q(40, 1.02, 1.09, 3), lo: q(41, 0.82, 0.9, 3), hi: 1.03, hook: -0.4, cheek: 1.5, brow: 0.2, chin: 0.5, tip: 1.05 }
       : {
-          w: q(40, 0.88, 1.12),
-          lo: q(41, bust ? 0.85 : 0.9, bust ? 1.12 : 1.2),
-          hi: q(42, 0.92, 1.12, 4),
+          w: q(40, 0.85, 1.15),
+          lo: q(41, bust ? 0.82 : 0.87, bust ? 1.16 : 1.26),
+          hi: q(42, 0.9, 1.14, 5),
           hook: q(43, -0.6, aged ? 1.7 : 1.3),
-          cheek: q(44, 0, 3.2),
-          brow: q(45, bust ? 0.1 : 0.6, bust ? 1.2 : 2.5),
-          chin: q(46, 0, bust ? 1.9 : 3.4),
+          cheek: q(44, -1.6, 4),
+          brow: q(45, bust ? 0 : 0.5, bust ? 1.6 : 3),
+          chin: q(46, -0.6, bust ? 2.4 : 4),
           tip: q(47, 0.75, 1.75),
         };
-    L.nose = young ? 0.62 : q(48, 0.6, aged ? 1.8 : 1.65, 7);
+    L.nose = young ? 0.62 : q(48, 0.55, aged ? 1.95 : 1.8, 7);
+    if (!young) L.jaw = q(39, bust ? 0.86 : 0.9, bust ? 1.05 : 1.17, 5); // from a point to a square
     if (!set || !set.build) {
       if (!young)
-        L.build = pick(49, bust ? ['plain', 'slim', 'slim', 'stout', 'heavy', 'lanky'] : ['plain', 'plain', 'broad', 'burly', 'slim', 'lanky', 'stout', 'heavy']); // prettier-ignore
+        L.build = ((l) => l[Math.floor(die(49) * l.length)])(bust ? ['plain', 'slim', 'slim', 'stout', 'heavy', 'lanky'] : ['plain', 'plain', 'broad', 'burly', 'slim', 'lanky', 'stout', 'heavy']); // prettier-ignore
     }
     L.marks = [
-      aged ? 0.75 + 0.25 * r(50) : young ? 0 : Math.max(0, r(50) - 0.45) * 0.9,
-      L.skin >= 0xc00000 && r(51) < (young ? 0.45 : 0.24) ? 0.5 + r(52) * 0.5 : 0,
-      !young && r(53) < (what === 'trainer' || what === 'foe' ? 0.5 : 0.08) ? (r(54) < 0.5 ? -1 : 1) * (r(55) < 0.4 ? 2 : 1) : 0,
-      Math.floor(r(56) * 60),
+      aged ? 0.75 + 0.25 * die(50) : young ? 0 : Math.max(0, die(50) - 0.45) * 0.9,
+      L.skin >= 0xc00000 && die(51) < (young ? 0.45 : 0.24) ? 0.5 + die(52) * 0.5 : 0,
+      !young && die(53) < (what === 'trainer' || what === 'foe' ? 0.5 : 0.08)
+        ? (die(54) < 0.5 ? -1 : 1) * (die(55) < 0.4 ? 2 : 1)
+        : 0,
+      Math.floor(die(56) * 60),
     ];
   }
   if (folk) wear(L, r, what, folk.body, folk.palette);
