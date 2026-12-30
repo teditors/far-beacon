@@ -1,7 +1,7 @@
 /* Turns the rules map into a continuous height field: the region the player is in at full detail, and a wide margin
    of the regions around it at half detail, so the land can be seen running on across every border. */
 import { HALF, R, TS, WORLD, clamp, lerp, mulberry, smooth } from './ctx.js';
-import { Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { landForm } from './land/form.js';
 import { streamsOf } from './land/streams.js';
 import { homesAt } from './homestead.js';
@@ -187,7 +187,7 @@ function* makeTerrainG(s) {
     return field(g, false);
   });
   yield;
-  const newLand = lookOn('land') && !Q.lite,
+  const newLand = !Q.lite,
     form = newLand ? yield* landForm({ land, EW, noise, field }) : null; // (commission 15)
   const raw = (x, z) => {
     const l = level(x, z);

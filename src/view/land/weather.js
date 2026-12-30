@@ -4,10 +4,8 @@
    opened has already wetted it. */
 import { R, V, clamp } from '../ctx.js';
 import { kindOf } from '../sky.js';
-import { lookOn } from '../quality.js';
 import { LAND } from './now.js';
 
-const landOn = () => lookOn('land');
 const DAMP = { wet: 0.3 }; // lands that never quite dry
 const climateNow = () => {
   const b = R.biomeOf(V.S);
@@ -16,7 +14,7 @@ const climateNow = () => {
 let world = null;
 function landWeather(dt) {
   const S = V.S;
-  if (!S || !landOn()) return (LAND.wet.value = LAND.rain.value = LAND.snow.value = 0);
+  if (!S) return (LAND.wet.value = LAND.rain.value = LAND.snow.value = 0);
   const storm = S.weather.storm ? kindOf((R.stormOfNow(S) || {}).name) : null,
     rain = storm === 'rain' || storm === 'hail' ? 1 : 0,
     snow = storm === 'snow' ? 1 : 0,
@@ -33,4 +31,4 @@ function landWeather(dt) {
   to(LAND.snow, snow, 30, 120);
   to(LAND.gale, storm ? 1 : 0, 4, 6);
 }
-export { landOn, landWeather, climateNow };
+export { landWeather, climateNow };

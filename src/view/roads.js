@@ -17,7 +17,7 @@
    `roadNear` tells the grass where not to grow. */
 import * as THREE from 'three';
 import { HALF, R, TS, mulberry } from './ctx.js';
-import { Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { LAND } from './land/now.js';
 import { UNITS as U, board, courses, dataTexture, heights, noiseField, stones, toByte } from './paint.js';
 import { celMat, patch } from './cel.js';
@@ -212,7 +212,7 @@ function roadsGroup(S, T, colourAt) {
       .filter((q) => q.st.kind === 'town')
       .map((q) => ({ x: (q.x + 0.5) * TS - HALF, z: (q.y + 0.5) * TS - HALF })),
     lines = roadLines(T),
-    bareRoad = lookOn('land') && !Q.lite,
+    bareRoad = !Q.lite,
     hi = Q.ratio > 2,
     step = hi ? 1.2 : 2.2,
     edgeReach = hi ? 900 : 480, // edge stones and posts only this far from the middle of the player's region
@@ -452,7 +452,7 @@ const smooth01 = (t) => t * t * (3 - 2 * t);
 // buried stretches, a strip of grass between a track's ruts, and the verge fading into the ground.
 const MATS = {};
 function roadMaterial(kind, tex) {
-  const bare = lookOn('land') && !Q.lite,
+  const bare = !Q.lite,
     key = kind + (bare ? '-bare' : '');
   if (MATS[key]) return MATS[key];
   const K = KINDS[kind],

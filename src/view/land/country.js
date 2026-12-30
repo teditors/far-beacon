@@ -2,7 +2,7 @@
    content/biomes.js (the salt flats, the high moor, the snowbound taiga) are countries of their own: each table of the look may
    have a row for one of them, and where it has none, the climate nearest to it stands in. */
 import * as THREE from 'three';
-import { lookOn, Q } from '../quality.js';
+import { Q } from '../quality.js';
 
 const NEAREST = { salt: 'hot', moor: 'wet', taiga: 'cold' };
 const climateOf = (b) => (b.parts && b.parts.climate) || NEAREST[b.id] || 'temperate';
@@ -16,7 +16,7 @@ const GROUND = {
 };
 const HEATHER = new THREE.Color(0x75507c);
 function groundColours(b) {
-  const own = lookOn('land') && !Q.lite && GROUND[b.id];
+  const own = !Q.lite && GROUND[b.id];
   return b.colors.map((c, i) => new THREE.Color((own && own[i]) || c));
 }
 const barren = (b) => b.id === 'salt' || b.id === 'moor'; // nothing lush under its trees

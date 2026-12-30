@@ -13,7 +13,7 @@ import { P, gem, kit, kitMat, raw } from './kit.js';
 import { patch } from './cel.js';
 import { linesOn } from './edges.js';
 import { surface } from './paint.js';
-import { Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { grid, sculpt, tube } from './shape.js';
 import { dk, tools } from './furniture.js';
 import { crag, dice } from './masonry.js';
@@ -501,7 +501,7 @@ const scatterModel = (name, c) =>
 const FEWER = { flowers: 0, stones: 0, shrub: 0.35, berries: 0.7 };
 const EXTRA = {}; // what land/small.js adds
 const landsNow = () => {
-  if (!lookOn('land') || Q.lite) return LANDS;
+  if (Q.lite) return LANDS;
   const out = {};
   for (const c of ['salt', 'moor', 'taiga']) if (EXTRA[c]) out[c] = { open: { ...EXTRA[c].open }, wood: { ...EXTRA[c].wood } };
   for (const c in LANDS) {

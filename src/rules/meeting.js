@@ -5,7 +5,7 @@
      folkAt(s, t).how and .two { id, name, palette }   what the view builds from (view/folk/meeting.js)
    People speak of it when asked about their ways, by turns with their own few things; the elder tells how it came about. */
 import { C, byId, on, stream } from './core.js';
-import { FOLK_MORE, SETTLERS, SKETCHERS, SWITCHES, TALK_MORE, TOWN_MAKERS } from './hooks.js';
+import { FOLK_MORE, SETTLERS, SKETCHERS, TALK_MORE, TOWN_MAKERS } from './hooks.js';
 import { townById } from './areas.js';
 import { cultureFits, folkAt, landOf, townLand, worldFolk } from './folk.js';
 import { makeItem } from './items.js';
@@ -14,10 +14,7 @@ const M = () => C.mixing;
 const WAYS = ['marriage', 'conquest', 'trade', 'ruins'];
 const pickOf = (r, a) => a[Math.floor(r() * a.length) % a.length];
 
-SWITCHES.push(['mixing', 'Towns of two peoples: marriages of any two, conquests, markets, ruins (new worlds only)']);
-SKETCHERS.push((seed, world, off) => {
-  if (!(off && off.mixing) && world.folk > 1) world.mixed = 1;
-});
+SKETCHERS.push((seed, world) => (world.mixed = 1)); // (a world made before has none written)
 
 /* ---------- which towns ---------- */
 SETTLERS.push((s, t) => {

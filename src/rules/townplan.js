@@ -6,15 +6,12 @@
    round, so every tile of street can be walked to; and the tile before a door keeps clear of every other house, as whoever's door it
    stands by is whose house it is (houses.js). */
 import { C, W, H, byId, idx, stream } from './core.js';
-import { TOWN_PLANS, SKETCHERS, SWITCHES } from './hooks.js';
+import { TOWN_PLANS, SKETCHERS } from './hooks.js';
 import { townSfx } from './areas.js';
 import { folkAt } from './folk.js';
 
 const c = 18;
-SWITCHES.push(['townplan', 'Towns laid out in rings, lanes or one long street (new worlds only)']);
-SKETCHERS.push((seed, world, off) => {
-  if (!(off && off.townplan)) world.plans = 1;
-});
+SKETCHERS.push((seed, world) => (world.plans = 1));
 
 /* How gladly a door is set where the tile before it is (x, y); the least is best. */
 function doorScore(plan, x, y) {

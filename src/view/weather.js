@@ -4,7 +4,7 @@
    nothing. A card never gets thinner than a pixel or so: it fades instead, so nothing glitters. */
 import * as THREE from 'three';
 import { P, V } from './ctx.js';
-import { Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { camera, scene } from './scene.js';
 import { feline } from './themeflag.js';
 
@@ -195,7 +195,7 @@ const drop = (m) => {
 };
 /* Every frame out of doors. kind: what falls ('' for nothing); light: the colour of the light it falls through. */
 function updateFall(kind, light, dt) {
-  const f = (feline() && CAT[kind]) || (lookOn('land') && !Q.lite && TRUE[kind]) || FALL[kind],
+  const f = (feline() && CAT[kind]) || (!Q.lite && TRUE[kind]) || FALL[kind],
     n = f ? Math.round(Q.weather * f.n) : 0,
     k = n ? kind + n + (feline() ? 'c' : '') : '';
   if (k !== key) {

@@ -62,7 +62,7 @@ const findSeed = (fn, from = 1) => {
   need(
     R.SWITCHES.map(([id]) => id)
       .sort()
-      .join() === 'felineroll,mixing,morefolk,townplan', // (on trial: commission 15)
+      .join() === 'felineroll',
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
   const all = {
@@ -88,6 +88,9 @@ const findSeed = (fn, from = 1) => {
       company: true,
       stay: true,
       peoples: true,
+      morefolk: true,
+      mixing: true,
+      townplan: true,
       felineroll: true,
     },
     s = R.newGame(5, all);
@@ -182,10 +185,6 @@ const findSeed = (fn, from = 1) => {
       l = R.worldFolk(s).list;
     need(l.length >= 3 && l.length <= 6, 'seed ' + i + ': ' + l.length + ' peoples in one world');
     if (l.some((id) => R.byId(F.cultures, id).since)) more++;
-    need(
-      !R.worldFolk(R.newGame(i, { morefolk: true })).list.some((id) => R.byId(F.cultures, id).since),
-      'morefolk is off, and they came',
-    );
   }
   need(more > 25, 'the new peoples are in only ' + more + ' of 60 worlds');
   // towns of two peoples: about one in eight, both of them living in that world, and what is said fits how they met
@@ -209,15 +208,6 @@ const findSeed = (fn, from = 1) => {
   }
   const share = Object.values(met).reduce((a, b) => a + b, 0) / all;
   need(share > 0.07 && share < 0.19 && Object.values(met).every((n) => n > all * 0.004), 'towns of two peoples: ' + JSON.stringify(met) + ' of ' + all); // prettier-ignore
-  for (let i = 1; i <= 6; i++)
-    for (const [off, was] of [
-      [{ mixing: true }, 0],
-      [{ morefolk: true }, 0],
-    ]) {
-      // prettier-ignore
-      const s = R.newGame(i * 13, off);
-      need(!R.allTowns(s).some((t) => t.how || R.folkAt(s, t).how) || was, 'mixing is off, and two peoples met');
-    }
   for (const how of ['conquest', 'trade', 'ruins']) {
     const w = R.newGame(5, {}, { folk: 'domes*curves', how }),
       g = R.folkAt(w, w.town),
@@ -1518,9 +1508,6 @@ async function lookChecks() {
       }
       for (const b of bs) need(seen.has(b.door.oy * W + b.door.ox), who + ': no way to the door of a ' + b.kind);
     }
-    if (i > 5) continue;
-    const off = R.newGame(52000 + i, { townplan: true });
-    need(!off.world.plans && Object.values(off.areas).every((a) => !a.plan), 'town plans: laid out with the piece off');
   }
   for (const k of ['cross', ...Object.keys(P.seen)])
     need(plans[k] > 5, 'town plans: ' + (plans[k] || 0) + ' towns laid out as ' + k);

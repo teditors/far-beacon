@@ -6,7 +6,7 @@
    In new worlds a town's race is one of those the world offers, and one whose culture would live in that land (SETTLERS).
    In old ones the race stays, and a culture that would never live there gives way to another of the world's. */
 import { C, byId, on, say, stream } from './core.js';
-import { FOLK_MORE, HABITS, NOTES, SETTLERS, SKETCHERS, STRANGERS, SWITCHES, TALK_MORE } from './hooks.js';
+import { FOLK_MORE, HABITS, NOTES, SETTLERS, SKETCHERS, STRANGERS, TALK_MORE } from './hooks.js';
 import { allTowns, curTown, inTown, regionId, townArea, townById, withTown } from './areas.js';
 import { offerOf } from './roster.js';
 import { ensureBiomes } from './biomegen.js';
@@ -40,10 +40,7 @@ const fits = (c, land) => (c.home.includes(land) ? 2 : c.no.includes(land) ? 0 :
 /* ---------- the peoples of one world ---------- */
 /* Which roll of peoples a world was made with is written in it (world.folk): 2 since commission 15. A world made before has none
    written, and keeps the peoples it had: only those without a `since`. */
-SWITCHES.push(['morefolk', 'Three more peoples, 3 to 5 in a world (new worlds only)']);
-SKETCHERS.push((seed, world, off) => {
-  if (!(off && off.morefolk)) world.folk = 2;
-});
+SKETCHERS.push((seed, world) => (world.folk = 2));
 let kept = { key: null };
 function worldFolk(s) {
   const gen = s.gen || {},

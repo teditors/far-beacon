@@ -12,7 +12,7 @@ import { share } from './weld.js';
 import { patch } from './cel.js';
 import { addOutline, outlineOn, smoothNormals } from './outline.js';
 import { surface } from './paint.js';
-import { Q, lookOn } from './quality.js';
+import { Q } from './quality.js';
 import { feline } from './themeflag.js';
 import { roofCat, roofEars } from './catworld.js';
 import { FURS } from './catkit.js';
@@ -1053,7 +1053,7 @@ function* townGroupG(S, townId, map, ts) {
   if (own && !Q.lite) own.square(town), yield;
   if (own) whose.after(), yield;
   // the well
-  if (own && lookOn('commons'))
+  if (own)
     for (const k in map.sites)
       if (map.sites[k].kind === 'well') commonWell(town, wallBlock(town, at(k % W), at(Math.floor(k / W)), 0));
   if (own) landTown(town); // what the land has done to it
@@ -1134,7 +1134,7 @@ function* outerWall(K, st, r, map, ts, at, town, old) {
     if (T[i] !== R.WALL) {
       // an arch over each gate (folk/commons.js)
       const s = map.sites[i];
-      if (!town || !lookOn('commons') || !s || s.kind !== 'gate') continue;
+      if (!town || !s || s.kind !== 'gate') continue;
       const B = wallBlock(town, at(x), at(y), y === 0 ? Math.PI : y === W - 1 ? 0 : x ? Math.PI / 2 : -Math.PI / 2);
       if (old) fallen(at(x), at(y), () => commonArch(town, B, ts));
       else commonArch(town, B, ts);
@@ -1162,7 +1162,7 @@ function* outerWall(K, st, r, map, ts, at, town, old) {
         run = () => (nearGate || corner ? theirs.gate(town, B, ts * 1.1, nearGate) : theirs.wall(town, B, ts));
       if (old) fallen(px, pz, run);
       else run();
-      if (lookOn('commons') && !nearGate && !corner) commonBank(town, B, ts);
+      if (!nearGate && !corner) commonBank(town, B, ts);
       continue;
     }
     if (st.outer === 'palisade') {
@@ -1267,7 +1267,7 @@ function alone(K, st, r, fn) {
   fn(streets(K, st, r, { ts: 4, c: 0, W: 1, at: () => 0, open: () => true, free: () => true }));
 }
 // Whether a town (or a hamlet, with its style) has a well and gates of its own people's making (folk/commons.js).
-const hasCommons = (st) => !!(st.folk && lookOn('commons'));
+const hasCommons = (st) => !!st.folk;
 // The well where a journey begins, made by the people who live in that land; null if they have no wells of their own.
 function wildWell(S, biome) {
   const st = styleOf(S, null, biome),

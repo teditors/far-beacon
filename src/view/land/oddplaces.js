@@ -7,7 +7,7 @@ import { patch } from '../cel.js';
 import { dk, mix, tools } from '../furniture.js';
 import { P, WIND, kit, kitMat, raw } from '../kit.js';
 import { PARTS, lathe } from '../levelparts.js';
-import { lookOn, Q } from '../quality.js';
+import { Q } from '../quality.js';
 import { grid, sculpt, tube } from '../shape.js';
 import { asThing, stuffMat } from '../things.js';
 import { wonderModel } from './strange.js';
@@ -22,7 +22,7 @@ const MORE = {
   wreck: { fuller: 1.6, props: [['reef', 4, 'corner'], ['anemones', 6, 'any'], ['tallkelp', 3, 'corner']] },
   drowned: { fuller: 2, props: [['reef', 5, 'corner'], ['tallkelp', 5, 'corner'], ['anemones', 5, 'any']] },
 }; // prettier-ignore
-const on = () => lookOn('land') && !Q.lite;
+const on = () => !Q.lite;
 const DRESSED = new Map();
 function moreOf(D, place) {
   const m = on() && MORE[place];

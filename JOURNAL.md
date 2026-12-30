@@ -1,6 +1,9 @@
 # Commission 15
 
-The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it.
+**On merging (v0.27):** Andrew merged all of it. The five switches (`morefolk`, `mixing`, `townplan` in new worlds, `land`, `commons` in the look) went, with every check of them. An old save keeps
+the peoples and the town plans it was made with, as what a world was made with is written in it; the land it sees is the new one. Low still draws the older, lighter land. The brief itself (`COMMISSION.md`) can be had from the commit `f5848bd`.
+
+The brief (`COMMISSION.md`): a land worth leaving the road for, and three more peoples in it. Finished and merged.
 
 ## Summary of commission 15
 
@@ -9,16 +12,16 @@ the people who build them.
 
 | Piece | What you see | Switch | Commit |
 | --- | --- | --- | --- |
-| C15.1 | the land, a first slice: grass, woods, weather that lies on the ground | `land` (look) | `29e7b14` |
-| C15.2 | three more peoples: glass gardens, broken tile, nothing thrown away | `morefolk` (rules, new worlds) | `f506af5` |
-| C15.3 | towns of two peoples: married, conquered, trading, or living in what was left | `mixing` (rules, new worlds) | `dc0e16e` |
-| C15.4 | the other five countries, each its own | `land` | `0fd0fa2` |
+| C15.1 | the land, a first slice: grass, woods, weather that lies on the ground | `land` (look), merged in v0.27 | `29e7b14` |
+| C15.2 | three more peoples: glass gardens, broken tile, nothing thrown away | `morefolk` (rules, new worlds), merged in v0.27 | `f506af5` |
+| C15.3 | towns of two peoples: married, conquered, trading, or living in what was left | `mixing` (rules, new worlds), merged in v0.27 | `dc0e16e` |
+| C15.4 | the other five countries, each its own | `land`, merged in v0.27 | `0fd0fa2` |
 | C15.5 | nobody sinks into the bed (Andrew's pictures) | none | `50d9621` |
-| C15.6 | strange countries that are strange; isles, sea caves and reefs | `land` | `24ccdb3` |
-| C15.7 | rivers run, and fall | `land` | `d949f72` |
-| C15.8 | the salt flats, the high moor and the taiga, their own lands | `land` | `4c6d174` |
-| C15.9 | a well and a gate to each people, drifts against the walls, six more impossible towns | `commons` (look) | `77af668` |
-| C15.10 | towns in rings, crooked lanes or one long street | `townplan` (rules, new worlds) | `635750b` |
+| C15.6 | strange countries that are strange; isles, sea caves and reefs | `land`, merged in v0.27 | `24ccdb3` |
+| C15.7 | rivers run, and fall | `land`, merged in v0.27 | `d949f72` |
+| C15.8 | the salt flats, the high moor and the taiga, their own lands | `land`, merged in v0.27 | `4c6d174` |
+| C15.9 | a well and a gate to each people, drifts against the walls, six more impossible towns | `commons` (look), merged in v0.27 | `77af668` |
+| C15.10 | towns in rings, crooked lanes or one long street | `townplan` (rules, new worlds), merged in v0.27 | `635750b` |
 | C15.11 | weighed against v0.26, and mended | none | `5fa700b` |
 | C15.12 | no invisible wall outside a house in god mode (Andrew's report) | none | `40cd0df` |
 | C15.13 | the green country lighter to draw, and no freeze when a far town is finished (Andrew's benchmark) | none | `442ff45` |

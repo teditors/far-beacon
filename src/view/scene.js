@@ -6,7 +6,7 @@ import { makeRenderer } from './engine.js';
 import { smooth, $, FR, G, HALF, P, R, TOWN_TS, TS, V, clamp, setGeometry } from './ctx.js';
 const clampI = (i, n) => (i < 0 ? 0 : i > n ? n : i);
 import { EW, MARGIN, PAD, SINK, makeTerrainG } from './terrain.js';
-import { Q, SET, lookOn } from './quality.js';
+import { Q, SET } from './quality.js';
 import { PF, perfBuild } from './perf.js';
 import { surface } from './paint.js';
 import { groundsMaterial, kindsOf, plainTint, specialKind } from './grounds.js';
@@ -164,13 +164,13 @@ const BUILD = {
   // the well at the start (a town's is made with the town: folk/commons.js)
   well(S, st, at) {
     return cachedModel(
-      'well' + S.seed + ':' + (at.biome && at.biome.id) + JSON.stringify([S.gen, S.off, lookOn('commons')]),
+      'well' + S.seed + ':' + (at.biome && at.biome.id) + JSON.stringify([S.gen, S.off]),
       () => wildWell(S, at.biome) || oldWell(),
     );
   },
   // a few small houses round a well, in the region's own style (buildings.js)
   hamlet(S, st, at) {
-    return cachedModel('hamlet' + S.seed + ':' + at.seed + JSON.stringify([S.gen, S.off, lookOn('commons')]), () => {
+    return cachedModel('hamlet' + S.seed + ':' + at.seed + JSON.stringify([S.gen, S.off]), () => {
       const g = hamletGroup(S, at.biome, at.seed);
       return hasCommons(styleOf(S, null, at.biome)) ? g : g.add(oldWell());
     });
@@ -636,10 +636,10 @@ function* buildLand(S, timed) {
       cols: groundColours(b),
       barren: barren(b),
       straw: climateOf(b) === 'steppe',
-      heath: b.id === 'moor' && lookOn('land') && !Q.lite,
+      heath: b.id === 'moor' && !Q.lite,
       lush: new THREE.Color(b.lush !== undefined ? b.lush : b.id === 'taiga' ? 0x5d7a78 : 0x5f8a45),
     })),
-    newLand = lookOn('land') && !Q.lite, // (commission 15: src/view/land/)
+    newLand = !Q.lite, // (src/view/land/; on Low the older, lighter one)
     paved = new THREE.Color(0x8c8a86),
     c = new THREE.Color(),
     cb = new THREE.Color(),
