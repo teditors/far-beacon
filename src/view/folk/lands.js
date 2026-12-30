@@ -29,8 +29,8 @@ function yards(T, col, kit, uv) {
   for (const s of [-1, 1])
     for (const t of [-1, 1]) {
       const m = at(c), // the middle of the streets
-        e = (W * ts) / 2 - s * m, // and from there to the town's edge, on this side
-        f = (W * ts) / 2 - t * m;
+        e = T.span / 2 - s * m, // and from there to the town's edge, on this side
+        f = T.span / 2 - t * m;
       for (const [x0, x1, z0, z1] of [
         [a, b, b, f],
         [b, e, a, f],
@@ -48,7 +48,7 @@ function yards(T, col, kit, uv) {
 function along(T, from, step, off, fn) {
   const { c, at, W, ts, free } = T;
   let i = 0;
-  for (let q = from; q < W / 2 - 1; q += step)
+  for (let q = from; q < T.span / ts / 2 - 1; q += step)
     for (const e of [-1, 1])
       for (const s of [-1, 1])
         for (const turned of [false, true]) {
@@ -159,7 +159,7 @@ const LAND = {
     const { K, L, ts, c, at, W } = T;
     yards(T, YARD.wet);
     // plank walks down both sides of the streets, clear of the mud
-    const far = (W * ts) / 2,
+    const far = T.span / 2,
       near = 6.6 * ts,
       len = far - near - 1;
     for (const s of [-1, 1])
@@ -328,4 +328,4 @@ function landTown(T) {
   if (f) f(T);
   befallenTown(T, { along, about, palm, sail });
 }
-export { landTown };
+export { landTown, palm, tree, YARD };

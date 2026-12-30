@@ -4,6 +4,72 @@ The brief (`COMMISSION.md`): life, and what became of the peoples. On the branch
 
 The pieces, newest first.
 
+## C16.10 Left from 15: wet country, and floors
+
+**What changes in play.** (All of it look only, so old worlds have it too, on Low and up.)
+
+- **A wet country is not a green one with pools any more.** Dark green in the hollows, russet with sedge on the rises; tufts of cotton grass and brown rushes; irises, loosestrife and marsh marigolds where a green
+  country has poppies. You can tell which you are in with your back to the water.
+- **Wooden floors differ.** Among the burghers: boards, a herringbone, or squares painted on and worn off again. Among the finders no two boards were the same thing before.
+
+**Where.** `view/land/country.js` (`marshy`, `SEDGE`), `view/land/turf.js` (`bog`: carried with "under trees" in one channel, so nothing more is read from the land's pictures), `view/folk/inside.js` (`herring`, `squares`), `inside-more.js`.
+
+**Switches** (look): `marsh`; the floors go with `furnish`.
+
+**Verdict.** The two countries were the oldest complaint on the list and took forty lines. The high moor, which is a country of its own, is as it was.
+
+---
+
+## C16.9 Breath, sparks, dust, and what an animal thinks of you
+
+**What changes in play.**
+
+- **In the cold you see breath**: theirs, the dogs', and your own under your eyes. An animal that means it blows, whatever the weather.
+- **Sparks fly when the hammer meets the anvil.** The broom moves dust, the spade earth. A dish on the table steams. Feet throw up snow and sand, and splash in water, with a ring on it. Dust turns in the sun that
+  falls through a window. All drawn shapes with an edge and two tones; they tear or shrink away, nothing is a blur.
+- **Your steps sound like what you walk on**: cobbles, the daykeepers' slabs, the afronauts' plates, the domes' moss, the curve-builders' tile, the finders' boards; and indoors each people's own floor.
+- **Animals have coats**: strokes of fur combed back, feathers, scales, in ink on their own colour.
+- **Their ears and tails talk.** Pricked and forward: it has noticed you. Laid flat, tail up: it is warning you. Flat, and the tail tucked under: it is afraid. Pricked, with the tail high and going: it is only curious.
+  An ear flicks now and then for no reason.
+- The smith does not bring his hammer to supper, nor the innkeeper a tankard to bed.
+
+**Cost.** All that flies is one mesh of 240 cards (90 on Low, none on Fallback). Whoever sends one up writes it once and the shader does the rest; with nothing in the air it is not drawn. The coats are a few lines in the
+shader of the animal itself, on Medium and High.
+
+**Where.** `view/motes.js`, `view/underfoot.js`, `view/actors.js` (`COAT`, `aMien`), `view/beasts.js` (`ears`, `lift`, `snort` in STANCE). To see the moods of a creature side by side: `tools/film.py` with `"mood"`.
+
+**Switches** (look): `motes`, `coats`. With reduced motion nothing flies.
+
+**Choices.** There are no spells in this game to draw, so there are none here. The beacon keeps its beam.
+
+**A mistake put right.** A town built in another people's ruins did not know its new size, and its paving came out as nothing at all. The benchmark's own test found it.
+
+**Verdict.** The ears do more than the fur.
+
+---
+
+## C16.8 A hamlet is small and a city large
+
+**What it is.** Every town used to fill the same square of a hundred and forty metres, wall and all, so that a hamlet was a city with gaps in it. Now each takes up as much ground as its size asks for, and the land comes up to the last house.
+
+**What changes in play.**
+
+- A hamlet is about 90 metres across with eight small houses, a village 105, a town 125 with thirteen, and a city all of 140 with seventeen. If there is a wall, it goes round the houses.
+- You come to a small town over its common, by a track with grass between the ruts, past haystacks, hives and fruit trees; in other lands firs and firewood, reeds, palms and jars, dead trees.
+- A herd grazes out there, in another place each day, and lies close under the houses at night: sheep, geese where it is wet, goats where it is hot. One sheep in seven is black.
+
+**Numbers.** 90 worlds: mean width 23, 27, 32 and 36 tiles. The test walks to every door and every free tile of every town and finds a way. Nobody lives, stands or strolls out on the common except the herd.
+
+**Where.** `content/townplans.js` (`ground`), `rules/townplan.js`, `rules/ground.js`, `view/folk/common.js`, `view/yard.js` (sheep, geese). `tests/ground.test.js`.
+
+**Switch**: `ground` (new worlds only: `world.ground`). Older worlds keep the towns they have.
+
+**Choices.** The block of land a town stands on stays as large as it was, because the roads, the borders and the way in from the open land all count on it; only what is inside it changed. A town on the old cross plan is now laid out by the same rules as the others.
+
+**Verdict.** Coming up the track to a walled hamlet is one of the best views in the game. A town and a city still look much alike in size: the block is the limit.
+
+---
+
 ## C16.7 How they live
 
 **What it is.** Food, music, feasts and mourning, for all six peoples, made up for them and nobody else's. Eighteen dishes, six instruments with a tune and a dance each, twelve feasts, and six ways of burying the dead. Where two peoples have married, it

@@ -1498,7 +1498,8 @@ async function lookChecks() {
         bs.some((b) => b.kind === 'house'),
         who + ': nobody only lives there',
       );
-      for (let k = 1; k < W - 1; k++)
+      const G = R.groundOf(s.areas[id]); // (a wall goes round its ground: C16.8)
+      for (let k = Math.max(1, G.lo + 1); k < Math.min(W - 1, G.hi); k++)
         for (const q of [18 * W + k, k * W + 18]) need(m.terrain[q] !== R.WALL, who + ': a house in the middle of a main street');
       while (todo.length) {
         const q = todo.pop();

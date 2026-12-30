@@ -108,7 +108,7 @@ const town = {
   things,
   paving(T) {
     const { ts, c, W, at, K, L, B, lite } = T,
-      size = W * ts,
+      size = T.span,
       floor = mix(L.stone, pale(B), 0.6),
       wet = WET.includes(T.st.folk.land);
     pave(T, 13 * ts, 0.09, floor, 'pave', 3.4);

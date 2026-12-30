@@ -67,7 +67,11 @@ function coloursOf(st, r, b) {
     west = st.span ? b.cx / st.span + 0.5 : r(),
     great = b.kind === 'elder';
   if (p.apart) return bent(st.folk, apart(p, r));
-  if (p.deep) return bent(st.folk, deeper(p, r, st.span && b.cz !== undefined ? (Math.hypot(b.cx, b.cz) - 20) / 38 : west));
+  if (p.deep)
+    return bent(
+      st.folk,
+      deeper(p, r, st.span && b.cz !== undefined ? (Math.hypot(b.cx, b.cz) - 20) / Math.max(18, st.span / 2 - 32) : west),
+    );
   if (p.fresh) return bent(st.folk, fresh(p, r));
   return bent(st.folk, {
     id: p.id,

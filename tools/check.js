@@ -31,6 +31,7 @@ const steps = [
   ['company', 'node', ['tests/company.test.js']],
   ['customs', 'node', ['tests/customs.test.js']],
   ['feasts', 'node', ['tests/feasts.test.js']],
+  ['ground', 'node', ['tests/ground.test.js']],
   ['befallen', 'node', ['tests/conditions.test.js']],
   ['hidden', 'node', ['tests/hidden.test.js']],
   ['homepart', 'node', ['tests/homeparts.test.js']],

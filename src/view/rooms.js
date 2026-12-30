@@ -141,6 +141,7 @@ function* houseG(S, id, L) {
     glow = kit(),
     ks = { wood, cloth, pane, glow },
     sunny = [],
+    sunSpots = [], // (motes.js)
     dice = rnd((S.seed ^ (id.length * 7919) ^ (L.ox * 131 + L.oy * 17)) >>> 0),
     curtain =
       L.empty || L.grade === 0 || L.kind === 'temple' || L.kind === 'smith' || (own && !own.curtain)
@@ -257,6 +258,11 @@ function* houseG(S, id, L) {
     }
     // on the sunny side, its light on the floor: each of the four panes, as far in as the sun carries it
     if ((horiz ? SUN.z * s : SUN.x * s) <= 0) return;
+    sunSpots.push(
+      horiz
+        ? [q, WY, at + s * 0.15, q + SUN.x * WY, at + s * 0.1 + SUN.z * WY]
+        : [at + s * 0.15, WY, q, at + s * 0.1 + SUN.x * WY, q + SUN.z * WY],
+    );
     const cell = (x, z) => cells[Math.floor((z + HH) / HT) * W + Math.floor((x + HH) / HT)],
       land = (u, y) => (horiz ? [q + u + SUN.x * y, at + s * 0.1 + SUN.z * y] : [at + s * 0.1 + SUN.x * y, q + u + SUN.z * y]),
       home = horiz ? cell(q, at + s * 0.4) : cell(at + s * 0.4, q);
@@ -416,6 +422,7 @@ function* houseG(S, id, L) {
   yield;
   add(glow, new THREE.MeshBasicMaterial({ vertexColors: true }));
   yield;
+  g.userData.sunSpots = sunSpots;
   if (sunny.length) {
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.Float32BufferAttribute(sunny, 3));

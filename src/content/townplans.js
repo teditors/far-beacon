@@ -13,6 +13,22 @@ export default {
       street: 'It is one long street, and everybody lives on it, so as to be able to see everybody else.',
       ring: 'The houses stand in a ring with their faces to the well, so that everybody knows who has been for water.',
     },
+    /* How much ground a town takes up (commission 16; rules/ground.js, switch `ground`): half its width in tiles, of the 36 there are, by its size; more houses to
+       a city than it had; and what stands on the common round the smaller ones, by the land: { kind: how often }, one to about `room` tiles of it. */
+    ground: {
+      half: { hamlet: 9, village: 12, town: 15, city: 18 },
+      wide: { hamlet: 1, village: 2, town: 3, city: 3 }, // how much its houses differ in size: from three tiles a side, one, two or three sizes of them
+      houses: { hamlet: 8, village: 10, town: 13, city: 17 },
+      room: 17,
+      common: {
+        temperate: { tree: 5, fruit: 3, hay: 2, hives: 1, cart: 1 },
+        steppe: { hay: 5, tree: 1, cart: 1, rock: 1 },
+        cold: { fir: 5, wood: 2, rock: 1, cart: 1 },
+        wet: { tree: 4, reeds: 4, wood: 1, rock: 1 },
+        hot: { palm: 4, rock: 3, jars: 1, cart: 1 },
+        ashen: { snag: 4, rock: 4, cart: 1 },
+      },
+    },
     houses: { hamlet: 8, village: 10, town: 12, city: 14 },
     wide: ['daykeepers'], // whose canals run beside the main streets, so that no house may stand right on them
     leans: {

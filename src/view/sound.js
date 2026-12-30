@@ -9,6 +9,7 @@
    Sound starts only after the player's first tap or key (phones demand it), stops when the page is hidden, and is one
    look switch ('sound') with music and effects volumes and a mute in Menu, Settings. It costs a few oscillators and
    filtered noise at any one time. */
+import { underfoot } from './underfoot.js';
 import { BAR, SPB, beatOn, setTune, until } from './folk/beat.js';
 import { P, R, V } from './ctx.js';
 import { SET, saveSettings } from './quality.js';
@@ -756,18 +757,7 @@ function strikes(S, rec, now) {
     bell(now + 0.1 + i * 1.25, 52, 0.09, sfxBus), bell(now + 0.1 + i * 1.25, 59, 0.03, sfxBus);
 }
 function step(t, S, look) {
-  const ti = S.player.y * R.W + S.player.x,
-    ter = S.terrain[ti],
-    b = R.biomeOf(S),
-    climate = (b.parts && b.parts.climate) || { salt: 'hot', taiga: 'cold', moor: 'wet' }[b.id] || 'temperate',
-    kind = R.areaRec(S).kind;
-  let ground = 'grass';
-  if (look) ground = look.kit === 'planks' ? 'wood' : look.void && !look.kit ? 'grass' : 'stone';
-  else if (kind === 'town') ground = 'stone';
-  else if (ter === 4 || ter === R.DEEP) ground = 'water';
-  else if (climate === 'cold') ground = 'snow';
-  else if (climate === 'hot' || climate === 'ashen' || climate === 'steppe') ground = 'sand';
-  else if (ter === 2) ground = 'stone';
+  const ground = underfoot(S, look);
   const v = 0.05 + Math.random() * 0.02;
   if (ground === 'grass') noiseHit(t, v, 500 + Math.random() * 200, 0.09, sfxBus, 'lowpass');
   else if (ground === 'sand') noiseHit(t, v, 2200 + Math.random() * 800, 0.1, sfxBus, 'bandpass', 0.8);
@@ -776,7 +766,15 @@ function step(t, S, look) {
     noiseHit(t + 0.03, v * 0.6, 3500, 0.06, sfxBus, 'highpass');
   } else if (ground === 'water') noiseHit(t, v * 1.3, 900 + Math.random() * 400, 0.18, sfxBus, 'bandpass', 3);
   else if (ground === 'wood') drum(t, v * 0.8, sfxBus, 180 + Math.random() * 30);
-  else noiseHit(t, v * 1.1, 3000 + Math.random() * 1500, 0.04, sfxBus, 'bandpass', 4);
+  else if (ground === 'moss') noiseHit(t, v * 0.8, 320 + Math.random() * 120, 0.11, sfxBus, 'lowpass');
+  else if (ground === 'tile') {
+    // a small bright tap, and the little pieces answering
+    noiseHit(t, v * 0.9, 4600 + Math.random() * 900, 0.03, sfxBus, 'bandpass', 5);
+    noiseHit(t + 0.035, v * 0.35, 6200 + Math.random() * 1200, 0.03, sfxBus, 'bandpass', 7);
+  } else if (ground === 'plates') {
+    noiseHit(t, v * 0.7, 1500 + Math.random() * 300, 0.05, sfxBus, 'bandpass', 9);
+    drum(t, v * 0.5, sfxBus, 260 + Math.random() * 40);
+  } else noiseHit(t, v * 1.1, 3000 + Math.random() * 1500, 0.04, sfxBus, 'bandpass', 4);
 }
 // C12: the sound of the land being trouble. Each is heard when you are warned of it, softly, and again when it happens.
 const LAND = {

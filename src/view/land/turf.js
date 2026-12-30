@@ -20,7 +20,7 @@ import { WIND } from '../kit.js';
 import { celMat, patch } from '../cel.js';
 import { SEEN, inView } from '../plants.js';
 import { LAND } from './now.js';
-import { countryOf, rowOf } from './country.js';
+import { countryOf, marshy, rowOf } from './country.js';
 import { latticeOf } from './lay.js';
 
 const TREAD = 64; // points across the picture of what has been trodden, one to a metre
@@ -49,6 +49,7 @@ function* landPictures(T, ask) {
     sort = new Uint8Array(n * n * 4),
     H = new Float32Array(n * n),
     sward = T.land.biomes.map((b) => rowOf(SWARD, countryOf(b))),
+    bog = T.land.biomes.map(marshy),
     tips = sward.map((s) => new THREE.Color(s.tip)),
     c = new THREE.Color();
   for (let j = 0, k = 0; j < n; j++) {
@@ -75,7 +76,7 @@ function* landPictures(T, ask) {
       sort[k * 4] = clamp(s.tall * (1 + 0.8 * q.damp), 0, 1) * 255;
       sort[k * 4 + 1] = s.seeds * (1 - q.wood) * 255;
       sort[k * 4 + 2] = clamp(s.flowers * (q.special === 'grass' ? 2.2 : 1) * (1 - 0.6 * q.wood), 0, 1) * 255;
-      sort[k * 4 + 3] = q.wood * 255;
+      sort[k * 4 + 3] = (q.wood * 0.45 + (bog[q.b] ? 0.55 : 0)) * 255; // (under trees, and whether it is a wet country's)
     }
     if ((j & 7) === 7) yield;
   }
@@ -301,6 +302,7 @@ const STAND = `
   vec4 lie = lieAt(foot); vec2 guv = ((foot + tAt.x) / tAt.y + 0.5) / tAt.z;
   vec4 grow = textureLod(tGrow, guv, 0.0), sort = textureLod(tSort, guv, 0.0), mac = textureLod(tMac, foot / 168.0, 0.0);
   tn = normalize(vec3(lie.y, 1.0, lie.z));
+  float bog = step(0.52, sort.w); sort.w = (sort.w - 0.55 * bog) / 0.45;
   vec4 trod = textureLod(tTread, (foot - tTreadAt.xy) * tTreadAt.z, 0.0);`;
 const BLADE = `
   // the sward: cropped here, deep there
@@ -311,10 +313,11 @@ const BLADE = `
   float keep = step(d2, dens * (1.0 - 0.93 * bare)) * smoothstep(0.15, 0.7 + d1 * 0.8, lie.w);
   keep *= ring;
   if (keep > 0.01) { // (what does not grow is not worked out)
-  float seed = step(0.86, fract(d1 * 7.3 + d2 * 3.1)) * step(1.0 - sort.y, deep * 0.9 + 0.1); // a tuft of seed heads
+  float seed = step(0.86, fract(d1 * 7.3 + d2 * 3.1)) * step(1.0 - max(sort.y, bog * 0.8), deep * 0.9 + 0.1); // a tuft of seed heads
+  float cotton = bog * seed * step(d1, 0.62); // (in a wet country: cotton grass, and rushes)
   tall *= 1.0 + 0.55 * seed;
   tall *= keep * mix(1.0, 0.22, trod.r) * mix(1.0, 0.62, smoothstep(1.6, 0.4, lie.w));
-  float up = position.y, len = bl.z * tall, wide = bl.w * mix(1.0, 0.62, seed);
+  float up = position.y, len = bl.z * tall, wide = bl.w * mix(1.0, 0.62, seed) * (1.0 + 2.2 * cotton * step(0.6, up));
   float ang = bl.x + d2 * 6.283; vec2 dir = vec2(cos(ang), sin(ang));
   // the wind's wave bends it over, and it shivers
   float gust = gustAt(foot), str = 0.32 + 0.3 * windStrength;
@@ -340,8 +343,11 @@ const BLADE = `
   float bl0 = dot(base, vec3(0.3, 0.59, 0.11)); if (bl0 > 0.34) base *= (0.34 + (bl0 - 0.34) * 0.4) / bl0;
   float near = 1.0 - smoothstep(FADE0, FADE1, far);
   vec3 tipC = mix(base * 1.09, base * vec3(1.34, 1.3, 1.08) + vec3(0.035, 0.035, 0.012), 0.15 + 0.85 * near);
-  tipC = mix(tipC, vec3(0.86, 0.74, 0.46), seed * (0.4 + 0.3 * near));
+  tipC = mix(tipC, mix(vec3(0.86, 0.74, 0.46), mix(vec3(0.42, 0.27, 0.16), vec3(0.95, 0.95, 0.9), cotton), bog), seed * (0.4 + 0.3 * near + 0.3 * bog));
+  float sedge = bog * (1.0 - seed) * smoothstep(0.4, 0.56, mac.g * 0.6 + mac.r * 0.4); // sedge, in drifts
+  tipC = mix(tipC, vec3(0.62, 0.45, 0.2), sedge * 0.62); base = mix(base, vec3(0.34, 0.29, 0.15), sedge * 0.4);
   bc = mix(base * mix(0.97, 0.76, near), tipC, up * up * 0.35 + up * 0.65);
+  if (cotton > 0.5 && up < 0.6) bc = base * 0.92;
   bc *= mix(1.0, position.z, 0.15 + 0.85 * near) * (1.0 + 0.16 * gust * up * near);
   bc *= 1.0 - 0.2 * lWet * (1.0 - 0.5 * up);
   }}`;
@@ -365,6 +371,8 @@ const FLOWER = `
   vec3 pet = kind < 0.5 ? (pick < 0.45 ? vec3(0.95, 0.94, 0.9) : pick < 0.8 ? vec3(0.96, 0.8, 0.25) : vec3(0.92, 0.66, 0.78))
     : kind < 1.5 ? (pick < 0.4 ? vec3(0.5, 0.42, 0.82) : pick < 0.75 ? vec3(0.78, 0.42, 0.68) : vec3(0.38, 0.5, 0.86))
     : kind < 2.5 ? vec3(0.93, 0.93, 0.86) : (pick < 0.7 ? vec3(0.86, 0.25, 0.18) : vec3(0.95, 0.55, 0.2));
+  // irises and loosestrife where poppies would be
+  if (bog > 0.5) pet = kind < 0.5 ? vec3(0.97, 0.8, 0.2) : kind < 1.5 ? vec3(0.72, 0.34, 0.66) : kind < 2.5 ? pet : pick < 0.6 ? vec3(0.42, 0.38, 0.8) : vec3(0.95, 0.82, 0.3);
   bc = bl.x < 0.5 ? grow.rgb * bl.y : bl.x < 1.5 ? pet * bl.y : (kind < 2.5 ? vec3(0.86, 0.6, 0.16) : vec3(0.18, 0.13, 0.16));
   bc *= 1.0 - 0.12 * lWet;
   }}`;

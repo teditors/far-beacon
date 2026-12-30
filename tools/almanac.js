@@ -2112,6 +2112,36 @@ section('What has befallen a people', ['conditions'], () => {
     X.list.map((c) => [c.name].concat(C.folk.cultures.map((q) => c.by[q.id]))),
   );
 });
+section('The ground of a town', ['townPlans', 'crowds'], () => {
+  const X = C.townPlans,
+    G = X.ground,
+    Y = C.crowds.yard,
+    sizes = Object.keys(G.half),
+    lands = Object.keys(G.common);
+  return [
+    'How a people lays out its towns is told above. Since commission 16 a hamlet is small and a city large (switch `ground`, new worlds): the wall goes round the houses, and what is left of the land the town stands on is common.',
+    '',
+    table(
+      ['Size', 'Tiles across, at least', 'Houses', 'At a feast', 'At the inn, at most', 'Strangers on a market day', 'Stalls'],
+      sizes.map((z) => [z, 2 * G.half[z], G.houses[z], C.customs.sizes[z], C.crowds.inn.sizes[z], ...C.crowds.market.sizes[z]]),
+    ),
+    '',
+    table(
+      ['Land', 'On the common', 'Grazing there'],
+      lands.map((l) => [l, Object.keys(G.common[l]).join(', '), Y.herds[l][1] + ' ' + Y.herds[l][0]]),
+    ),
+    '',
+    table(
+      ['People', 'Animals about the house'],
+      C.folk.cultures.map((c) => [
+        c.ours,
+        Object.entries(Y.keeps[c.id] || Y.keeps.other)
+          .map(([k, n]) => k + ' ' + n)
+          .join(', '),
+      ]),
+    ),
+  ];
+});
 section('How they live', ['customs'], () => {
   const X = C.customs,
     of = C.folk.cultures.map((c) => [c, X.of[c.id]]);

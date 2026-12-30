@@ -248,6 +248,12 @@ chance. The rules only say which theme a world wears and turn text into it; the 
   there and what is really cut round it, from a stream of its own; `USE[kind]` is what happens when you talk of it, through
   `TALK_MORE`. Kept: `s.ties[id]`, a few flags each. `MORE_LINES` (script.js) adds a line to a stone that already stands,
   worked out when it is looked at, because a town is made after the marks of its country.
+- **What flies about** (`view/motes.js`): breath, steam, dust, sparks, drops, rings, specks in the sun: one instanced mesh, a ring of places. `send(kind, x, y, z, vx, vy, vz, { life, size, c })` puts one in the air;
+  `steams(mesh, y)` makes a thing steam while it is in the scene. `view/underfoot.js` says what is walked on, for this and for the sound of a step: a new people adds its paving and its floor to `PAVED`.
+- **An animal's coat and mien** (`view/actors.js`): `COAT` says fur, feather or scale for each kind of model. A part added to a model with `bend: { pivot, w: () => -1 }` is an ear; `ears` and `lift` in a stance (beasts.js) move ears and tail.
+- **The ground of a town** (`rules/townplan.js`, `rules/ground.js`, content `townPlans.ground`, drawn by `view/folk/common.js`): a town's map always fills the same block of land, but the town takes up only as much of it as its size asks
+  for. `rec.ground` is half its width in tiles and `groundOf(rec)` gives its first and last tile; everything that used to mean the edge of the map (the wall, the paving, the lamps) asks that. Outside it lies the common, with
+  things to walk round (`commonOf`, through `STANDS`) and a herd (`herdOf` in crowds.js). A town without a `ground` (older worlds) fills its map.
 - **How they live** (`rules/customs.js`, content `content/customs.js`, drawn by `view/folk/customs.js`): nothing about a feast is kept but what you did there. `feastDay(s, t, day)` and `burialNow(s, area)` are rolled from the
   town and the day, and put their people into the square through `CROWDS`, like a market. The section `custom` of the actions (`customInfo`, `customUse`) is everything one can do: contest, table, procession, music, standing at a grave.
   The dancers follow the tune: `sound.js` tells `folk/beat.js` when each bar begins.

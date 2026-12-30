@@ -11,7 +11,7 @@
    unless you put something down there. What a room holds follows from the building, its trade, the town's culture,
    size and climate, the year, and its wealth; now and then a house stands empty, its things old and free to take. */
 import { C, W, H, WALL, FLOOR, VOID, byId, idx, say, stream } from './core.js';
-import { GENERATORS, enterArea, leaveArea, mapOf, townById, areaRec } from './areas.js';
+import { GENERATORS, enterArea, groundOf, leaveArea, mapOf, onEdge, townById, areaRec } from './areas.js';
 import { EMPTIES, MOVES, NOTES, PLACES } from './hooks.js';
 import { THING_MAKERS, mergeSpec, thingKind } from './things.js';
 import { abandonSpec, doorOf, furnishByUse, planFor, survivor } from './rooms.js';
@@ -45,7 +45,8 @@ function buildingsOf(s, townId) {
   const T = map.terrain;
   if (BUILT.has(T)) return BUILT.get(T);
   const walled = !!rec.walled,
-    ring = (x, y) => walled && (x === 0 || y === 0 || x === W - 1 || y === H - 1),
+    edge = groundOf(rec),
+    ring = (x, y) => walled && onEdge(edge, x, y),
     seen = new Uint8Array(W * H),
     out = [],
     c = 18;

@@ -11,9 +11,10 @@
 
    Nobody is ever in the way. In a town all this stands where four tiles meet, while those who live there keep to the middles of
    the tiles; and in a house only on seats that nobody of the town will want that evening, or on the floor out of every way. */
-import { C, on, say } from './core.js';
+import { C, FLOOR, H, W, idx, on, say } from './core.js';
 import { SWITCHES } from './hooks.js';
-import { areaRec, curTown, inTown, townById } from './areas.js';
+import { areaRec, curTown, groundOf, inTown, mapOf, townById } from './areas.js';
+import { standsIn } from './stands.js';
 import { buildingsOf, houseLayout } from './houses.js';
 import { folkAt } from './folk.js';
 import { lonely } from './conditions.js';
@@ -177,6 +178,42 @@ CROWDS.push((s, area, out) => {
    animalsIn(s, town): [{ kind, n, seed, x, y, px, pz, ry, mood, with }]: where each is now. mood: 'asleep' | 'lies' | 'scratch' |
    'graze' | 'about' | 'sits'; with: the person it goes with. How many of what each people keeps: content/crowds.js, yard. */
 let HERD = null;
+/* The herd on the common (commission 16; ground.js): together, by day somewhere out on the grass and another place tomorrow, by night asleep close under the houses;
+   never on the ways in, nor where something stands. */
+function herdOf(s, rec, town) {
+  if (!rec.ground || rec.ground > 14 || (s.off && s.off.ground)) return [];
+  const t = townById(s, town),
+    [kind, most] = X().yard.herds[folkAt(s, t).land] || X().yard.herds.temperate,
+    { lo, hi } = groundOf(rec),
+    T = mapOf(s, town),
+    solid = standsIn(s, town),
+    h = clockHour(s.time),
+    night = h < 6.5 || h >= 19.5,
+    day = clockDay(s.time) - (h < 6.5 ? 1 : 0),
+    clear = (x, y) => x > 0 && y > 0 && x < W - 1 && y < H - 1 && T.terrain[idx(x, y)] === FLOOR && !T.sites[idx(x, y)] && !solid.has(idx(x, y)) && Math.min(Math.abs(x - 18), Math.abs(y - 18)) > 1; // prettier-ignore
+  let best = null;
+  for (let y = 1; y < H - 2; y++)
+    for (let x = 1; x < W - 2; x++) {
+      const out = Math.max(lo - x - 1, x - hi, lo - y - 1, y - hi); // how far out: the two tiles by two of a herd must all be outside
+      if (out < 1 || (night && out > 1)) continue;
+      if (![0, 1].every((a) => [0, 1].every((b) => clear(x + a, y + b)))) continue;
+      const v = hashOf(s.seed, town, 'herd', night ? 'n' : day, x, y);
+      if (!best || v > best.v) best = { v, x, y };
+    }
+  if (!best) return [];
+  const out = [];
+  for (let i = 0; i < most; i++) {
+    const k = hashOf(s.seed, town, 'herd', i),
+      a = i * 2.4 + k,
+      r = (night ? 0.17 : 0.27) * Math.sqrt(i + 0.6), // in tiles, from where the four meet
+      gx = best.x + 0.5 + Math.sin(a) * r,
+      gy = best.y + 0.5 + Math.cos(a) * r,
+      x = Math.min(best.x + 1, Math.max(best.x, Math.round(gx))),
+      y = Math.min(best.y + 1, Math.max(best.y, Math.round(gy)));
+    out.push({ kind, n: 100 + i, seed: Math.floor(k * 9973) * 4 + (i % 7 === 5 ? 3 : i % 3), x, y, px: gx - x, pz: gy - y, ry: k * 6.283 + Math.floor(s.time / 40) * 0.7, mood: night ? 'asleep' : hashOf(k, Math.floor(s.time / 12)) < 0.75 ? 'graze' : 'about' }); // prettier-ignore
+  }
+  return out;
+}
 function animalsIn(s, town) {
   const rec = s.areas[town];
   if (!rec || rec.kind !== 'town' || (s.off && s.off.customs)) return [];
@@ -253,6 +290,7 @@ function animalsIn(s, town) {
       if (kind === 'goat') c += Math.ceil(n / 2);
     }
   }
+  if (F && !storm) out.push(...herdOf(s, rec, town));
   HERD = { key, areas: s.areas, out };
   return out;
 }

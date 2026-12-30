@@ -82,7 +82,7 @@ const ears = (k, c, H, pts, r, flat) => {
       ),
       c,
       {},
-      H,
+      Object.assign({}, H, { bend: { pivot: [s * pts[0][0], pts[0][1], pts[0][2]], w: () => -1 } }), // (they move: actors.js, aMien)
     );
 };
 
@@ -466,8 +466,9 @@ function fox(k, c, eye, v) {
       { y: hy + 0.05 + 0.06 * e, rx: 0.02 * Math.sqrt(e) * kk, rz: 0.008, x: s * (0.046 + 0.012 * e), z: hz + q },
       { y: hy + 0.045, rx: 0.028 * Math.sqrt(e) * kk, rz: 0.012, x: s * 0.045, z: hz + q },
     ];
-    k.add(loft(ring(1, 0), { seg: 9 }), v === 0 ? sock : coat, {}, H);
-    k.add(loft(ring(0.68, 0.009), { seg: 7 }), pale, {}, put({ ink: 0 }, H));
+    const E = put({ bend: { pivot: [s * 0.045, hy + 0.05, hz], w: () => -1 } }, H); // (they move: actors.js, aMien)
+    k.add(loft(ring(1, 0), { seg: 9 }), v === 0 ? sock : coat, {}, E);
+    k.add(loft(ring(0.68, 0.009), { seg: 7 }), pale, {}, put({ ink: 0 }, E));
   }
   // the brush
   k.add(

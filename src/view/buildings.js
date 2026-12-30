@@ -39,6 +39,7 @@ import { bubbleMat } from './folk/bubble.js';
 import { combMat, patchMat, tileMat } from './folk/broken.js';
 import { landFor } from './folk/conditions.js';
 import { landTown } from './folk/lands.js';
+import { commonLand } from './folk/common.js';
 import { fallen, marry, shared } from './folk/meeting.js';
 import { folkThing, streets, townOf, wallBlock, loreStone } from './folk/street.js';
 
@@ -934,13 +935,13 @@ function dress(K, st, r, b, wallH, roofCol) {
 }
 
 // The blocks of wall in a town's grid (the outer ring apart): each is a building.
-function blocks(map, walled) {
+function blocks(map, walled, G) {
   const W = R.W,
     H = R.H,
     T = map.terrain,
     seen = new Uint8Array(W * H),
     out = [],
-    ring = (x, y) => walled && (x === 0 || y === 0 || x === W - 1 || y === H - 1);
+    ring = (x, y) => walled && R.onEdge(G, x, y);
   for (let i = 0; i < W * H; i++) {
     const x0 = i % W,
       y0 = Math.floor(i / W);
@@ -984,23 +985,33 @@ function* townGroupG(S, townId, map, ts) {
     group = new THREE.Group(),
     W = R.W,
     size = W * ts,
+    G = R.groundOf(S.areas[townId || 'town']), // how much of the map the town takes up (commission 16)
+    span = (G.hi - G.lo + 1) * ts,
     at = (t) => (t + 0.5) * ts - size / 2,
     edge = (t) => t * ts - size / 2,
     T = map.terrain,
     walled = !!(S.areas[townId] && S.areas[townId].walled),
     c = 18;
-  st.span = size;
+  st.span = span;
   st.seed = S.seed + ':' + (townId || 'town');
   // the ground: streets of packed earth, the plaza paved
-  K.ground.add(P.box(size, 0.1, size), st.ground, { y: 0.03 }, { uv: 2.5, jitter: 0.04 });
+  K.ground.add(P.box(span, 0.1, span), st.ground, { y: 0.03 }, { uv: 2.5, jitter: 0.04 });
   // buildings you can walk into (C7): the rules say where each one's door is
   const ruled = R.interiorsOn && R.interiorsOn(S, townId || 'town') ? R.buildingsOf(S, townId || 'town') : [];
   const sills = new Set(ruled.map((b) => b.door.oy * W + b.door.ox));
   const own = townOf(st), // what this people puts between its houses, if it has its own (folk/street.js)
     stands = R.standsIn(S, townId || 'town'),
     open = (x, y) =>
-      x >= 0 && y >= 0 && x < W && y < W && T[y * W + x] !== R.WALL && !map.sites[y * W + x] && !stands.has(y * W + x),
-    town = own && streets(K, st, r, { ts, c, W, at, open, free: (x, y) => open(x, y) && !sills.has(y * W + x) });
+      x >= G.lo &&
+      y >= G.lo &&
+      x <= G.hi &&
+      y <= G.hi &&
+      T[y * W + x] !== R.WALL &&
+      !map.sites[y * W + x] &&
+      !stands.has(y * W + x),
+    town =
+      own &&
+      streets(K, st, r, { ts, c, W, lo: G.lo, hi: G.hi, span, at, open, free: (x, y) => open(x, y) && !sills.has(y * W + x) });
   // what has befallen them stands on two tiles of the square (rules/conditions.js)
   const whoseTown = S.town.id === townId || !townId ? S.town : R.townById(S, townId),
     place = town && (R.placeOf(S, whoseTown) || R.hiddenAt(S, whoseTown));
@@ -1014,7 +1025,7 @@ function* townGroupG(S, townId, map, ts) {
     const s = map.sites[k];
     if (s.kind === 'elder' || s.kind === 'inn' || s.kind === 'shop') kindAt[k] = s.kind;
   }
-  for (const b of blocks(map, walled)) {
+  for (const b of blocks(map, walled, G)) {
     yield;
     const rb = ruled.find((x) => x.x0 === b.x0 && x.y0 === b.y0);
     if (rb) {
@@ -1058,7 +1069,7 @@ function* townGroupG(S, townId, map, ts) {
   }
   yield;
   // the outer wall, and towers by each gate
-  if (walled) yield* outerWall(K, st, r, map, ts, at, own && whose.wall, own && whose.old);
+  if (walled) yield* outerWall(K, st, r, map, ts, at, G, own && whose.wall, own && whose.old);
   if (own && !Q.lite) own.square(town), yield;
   if (own) whose.after(), yield;
   // the well
@@ -1066,12 +1077,13 @@ function* townGroupG(S, townId, map, ts) {
     for (const k in map.sites)
       if (map.sites[k].kind === 'well') commonWell(town, wallBlock(town, at(k % W), at(Math.floor(k / W)), 0));
   if (own) landTown(town); // what the land has done to it
+  if (own) commonLand(town, S, townId || 'town'), yield; // and what lies round it
   yield;
   // street lamps along the main streets, and the trade's things beside the houses
   let lit = 0;
   const step = Math.max(2, Math.round(5 / Math.max(0.3, st.lanterns))),
     light = (x, z) => (st.folk ? folkLamp(K, own ? whose.lamp(lit++) : st, r, x, z) : lamp(K, st, x, z));
-  for (let i = 3; i < W - 3; i += step)
+  for (let i = G.lo + 3; i < G.hi - 2; i += step)
     for (const [x, y] of [
       [c - 2, i],
       [c + 2, i],
@@ -1129,12 +1141,13 @@ function* townGroupG(S, townId, map, ts) {
   return yield* finish(K, st, group);
 }
 // A walled town's wall: stone with battlements, a log palisade, or banked mud, by climate; towers at the gates.
-function* outerWall(K, st, r, map, ts, at, town, old) {
+function* outerWall(K, st, r, map, ts, at, G, town, old) {
   K.wall.cur = (st.outer === 'mud' ? 'adobe' : st.walls) + ':0';
   K.roof.cur = st.roofTex + ':0';
   const W = R.W,
     T = map.terrain,
-    onRing = (x, y) => x === 0 || y === 0 || x === W - 1 || y === W - 1,
+    { lo, hi } = G,
+    onRing = (x, y) => R.onEdge(G, x, y),
     cloth = st.banners.length ? st.banners[0] : '#8a3a2a';
   for (let i = 0; i < W * W; i++) {
     const x = i % W,
@@ -1144,7 +1157,7 @@ function* outerWall(K, st, r, map, ts, at, town, old) {
       // an arch over each gate (folk/commons.js)
       const s = map.sites[i];
       if (!town || !s || s.kind !== 'gate') continue;
-      const B = wallBlock(town, at(x), at(y), y === 0 ? Math.PI : y === W - 1 ? 0 : x ? Math.PI / 2 : -Math.PI / 2);
+      const B = wallBlock(town, at(x), at(y), y === lo ? Math.PI : y === hi ? 0 : x > lo ? Math.PI / 2 : -Math.PI / 2);
       if (old) fallen(at(x), at(y), () => commonArch(town, B, ts));
       else commonArch(town, B, ts);
       continue;
@@ -1162,11 +1175,11 @@ function* outerWall(K, st, r, map, ts, at, town, old) {
           ny = y + dy;
         return nx >= 0 && ny >= 0 && nx < W && ny < W && onRing(nx, ny) && T[ny * W + nx] !== R.WALL;
       }),
-      lies = y === 0 || y === W - 1, // the wall runs along x here
-      out = lies ? [0, y ? 1 : -1] : [x ? 1 : -1, 0]; // away from the town
+      lies = y === lo || y === hi, // the wall runs along x here
+      out = lies ? [0, y > lo ? 1 : -1] : [x > lo ? 1 : -1, 0]; // away from the town
     if (town) {
       const B = wallBlock(town, px, pz, Math.atan2(out[0], out[1])),
-        corner = (x === 0 || x === W - 1) && lies;
+        corner = (x === lo || x === hi) && lies;
       const theirs = townOf(town.st),
         run = () => (nearGate || corner ? theirs.gate(town, B, ts * 1.1, nearGate) : theirs.wall(town, B, ts));
       if (old) fallen(px, pz, run);

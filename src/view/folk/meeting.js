@@ -252,8 +252,8 @@ function shared(T, st, streets) {
     return all;
   }
   const s = second(st, how === 'ruins'),
-    { K, r, ts, c, W, at, open, free } = T,
-    T2 = streets(K, s, r, { ts, c, W, at, open, free });
+    { K, r, ts, c, W, at, open, free, span, lo, hi } = T,
+    T2 = streets(K, s, r, { ts, c, W, at, open, free, span, lo, hi });
   if (how === 'conquest') Object.assign(all, { wall: T2, after: () => ruled(T, T2) });
   if (how === 'trade')
     Object.assign(all, { lamp: (i) => (i % 2 ? s : st), thing: (i) => (i % 2 ? T2 : T), after: () => bargain(T, T2) });

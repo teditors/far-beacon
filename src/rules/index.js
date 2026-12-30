@@ -72,6 +72,8 @@ import {
   inTownBlock,
   TOWN_GATE,
   TOWN_R,
+  groundOf,
+  onEdge,
   campHere,
   wrap,
   mapOf,
@@ -189,6 +191,7 @@ import { hashOf } from './residents.js';
 import { CROWDS, animalsIn, crowdIn, isMarket, marketOn } from './crowds.js'; // who is about besides those who live here
 import { holdsWithTwo, pairOf } from './meeting.js'; // towns of two peoples: after folk.js, which settles them
 import { standsIn } from './stands.js';
+import { commonOf } from './ground.js'; // the common land round a small town
 import { hiddenAt, hidesOf } from './hidden.js'; // what a town hides
 import { conditionOf, deedsNow, livedAt, placeOf } from './conditions.js'; // what has befallen a town's people
 import './kin.js'; // after the sky and the sea: the kin come with them
@@ -656,6 +659,7 @@ const api = {
   hidesOf,
   livedAt,
   standsIn,
+  commonOf,
   mapOf,
   ensureAround,
   ensureRegion,
@@ -667,6 +671,8 @@ const api = {
   inTownBlock,
   TOWN_GATE,
   TOWN_R,
+  groundOf,
+  onEdge,
   leaveTown,
   campHere,
   regionId,

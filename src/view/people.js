@@ -1864,9 +1864,12 @@ function dressOf(cloth, hat, seed, outfit, what, climate, folk) {
     L.glasses = undefined;
     L.abed = 1;
   }
+  // sitting down to eat, or among friends: the tools of the trade stay at work
+  if (climate === 'rest') for (const k of TOOLS) L[k] = 0;
   if (L.hatKind && L.hairdo === 'bun') L.hairdo = 'braid';
   return { look: L, r };
 }
+const TOOLS = ['hammer', 'fork', 'scales', 'broom', 'tankard', 'map', 'staff', 'starstaff', 'scrolls', 'grip'];
 // what nobody takes to bed: a new thing to carry or wear on the back is named here
 const IN_BED_NO =
   'hatKind cloak pack scrolls staff satchel sword broom starstaff hammer fork scales tankard map scarf wide grip'.split(' ');

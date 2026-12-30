@@ -62,7 +62,7 @@ const town = {
   things,
   paving(T) {
     const { K, C, L, ts, c, W, at, lite } = T,
-      size = W * ts,
+      size = T.span,
       stone = mix(L.stone, pale(T.B), 0.55),
       moss = mix(leaves(T.B, 0), L.earth, 0.35);
     K.ground.add(P.box(size, 0.1, size), mix(L.stone, moss, 0.35), { y: 0.05 }, { uv: 3, jitter: 0.02 });

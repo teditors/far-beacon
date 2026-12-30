@@ -14,7 +14,7 @@ import { kit, linesOn } from './kit.js';
 import { celMat, patch } from './cel.js';
 import { addOutline, outlineMat, outlineOn } from './outline.js';
 import { feline } from './themeflag.js';
-import { Q } from './quality.js';
+import { LOOK_SWITCHES, Q, lookOn } from './quality.js';
 import { creatureInto, finish } from './creatures.js';
 import { eyeOf, furOf } from './catkit.js';
 import { catCreature } from './catfoes.js';
@@ -24,6 +24,8 @@ import { TOIL, act, carryHeld, holdIn, gait, isPerson, pairUp } from './life.js'
 import { V } from './ctx.js';
 import { store } from './stores.js';
 import { farther } from './coarse.js';
+
+LOOK_SWITCHES.push(['coats', 'Animals: fur, feather and scale, ears and tails that tell']);
 
 /* ---------- the shader ---------- */
 const COMMON = (bend, face) => `
@@ -44,7 +46,7 @@ uniform vec4 aBody;  // the trunk turned, leant aside, stooped; the weight on on
 uniform vec4 aBend;  // each elbow bent more; the head put aside
 uniform vec4 aCloth; // which way hems and cloaks trail, how much they stir, the time
 `
-    : ''
+    : 'uniform vec3 aMien; // an animal: its ears laid back (-) or pricked (+), its tail up or down, its ears spread (C16)\n'
 }uniform vec4 aPose; // sitting, the left arm and the right raised, both bent (C11: people at home)
 varying float vGlow;
 ${face === 2 ? 'varying vec3 vFace; uniform vec3 aShape;' : ''}
@@ -122,7 +124,9 @@ vec3 joint(vec3 p) {
   }`
       : ''
   }
+  ${bend && !face ? 'if (knee.w < -0.5) p = rotZ(rotX(p - knee.xyz, aMien.x), -sign(knee.x) * aMien.z) + knee.xyz;' : ''}
   p -= pivot;
+  ${face ? '' : 'if (bone > 5.5 && bone < 6.5 && aMien.y != 0.0) p = rotX(p, aMien.y);'}
   if (bone > 6.5 && bone < 7.5) p.x += sin(aPhase * 0.8 + pivot.z * 1.3) * (0.1 + aSwing * 0.4) * pivot.y;
   if (a.x != 0.0) p = rotX(p, a.x);
   if (aNod != 0.0 && ((bone > 4.5 && bone < 5.5) || (bone > 7.5 && bone < 8.5) || bone > 12.5)) p = rotX(p, aNod);
@@ -149,7 +153,7 @@ vec3 jointN(vec3 n) {
     return rotX(n, st.x + st.y);
   }
   vec2 a = swingOf(bone);
-  float x = a.x${bend ? ' + a.y * knee.w' : ''};
+  float x = a.x${bend ? ' + a.y * max(knee.w, 0.0)' : ''};
   if (x != 0.0) n = rotX(n, x);
   if (aNod != 0.0 && ((bone > 4.5 && bone < 5.5) || bone > 12.5)) n = rotX(n, aNod);
   float y = yawOf(bone);
@@ -169,7 +173,8 @@ vec3 jointN(vec3 n) {
 // how: { bend: its limbs bend at a knee, face: it has a drawn face (people.js) }
 function joints(sh, u, how, own) {
   Object.assign(sh.uniforms, u);
-  let common = COMMON(how.bend, how.person ? (own && how.face ? 2 : 1) : 0);
+  let common =
+    COMMON(how.bend, how.person ? (own && how.face ? 2 : 1) : 0) + (own && how.coat ? 'varying vec3 vCoat, vCoatN;\n' : '');
   // a crowd (crowd.js) has no numbers of its own for each: they are worked out here, from who it is and the time
   if (how.crowd) common = common.replace(/uniform (float|vec2|vec4) (a[A-Z]\w*);/g, '$1 $2;') + how.crowd;
   if (how.crowd) sh.vertexShader = sh.vertexShader.replace('void main() {', 'void main() {\n  crowd();');
@@ -185,6 +190,7 @@ ${
 vFace.xy /= vec2(aShape.x, vFace.y < 0.0 ? aShape.y : aShape.z);`
     : ''
 }
+${own && how.coat ? 'vCoat = position; vCoatN = normal;' : ''}
 transformed = joint(transformed);
 vGlow = bone > 7.5 && bone < 8.5 ? 1.0 : 0.0;`,
     );
@@ -206,9 +212,9 @@ vGlow = bone > 7.5 && bone < 8.5 ? 1.0 : 0.0;`,
       '#include <common>',
       `#include <common>
 varying float vGlow;
-${how.face ? '#define FACE\nvarying vec3 vFace;' + (how.crowd ? 'varying vec4 vMood; varying float vBlink;\n#define aMood vMood\n#define aBlink vBlink\n' : 'uniform vec4 aMood; uniform float aBlink;') + ' uniform vec2 aGaze; uniform vec3 aIris; uniform vec3 aHairC; uniform vec4 aLook; uniform vec4 aCheek; uniform vec4 aMarks; uniform vec4 aSet;' : ''}`,
+${how.coat ? 'varying vec3 vCoat, vCoatN;\n' : ''}${how.face ? '#define FACE\nvarying vec3 vFace;' + (how.crowd ? 'varying vec4 vMood; varying float vBlink;\n#define aMood vMood\n#define aBlink vBlink\n' : 'uniform vec4 aMood; uniform float aBlink;') + ' uniform vec2 aGaze; uniform vec3 aIris; uniform vec3 aHairC; uniform vec4 aLook; uniform vec4 aCheek; uniform vec4 aMarks; uniform vec4 aSet;' : ''}`,
     )
-    .replace('#include <color_fragment>', '#include <color_fragment>\n' + (how.face ? FACE : ''))
+    .replace('#include <color_fragment>', '#include <color_fragment>\n' + (how.face ? FACE : how.coat ? coatOf(how.coat) : ''))
     .replace(
       '#include <fog_fragment>',
       'gl_FragColor.rgb = mix(gl_FragColor.rgb, vColor.rgb, vGlow);\ncelShine = vGlow;\n#include <fog_fragment>',
@@ -243,14 +249,38 @@ function actorMat(opts, how, more) {
       aWing: { value: new THREE.Vector2() },
       aPose: { value: new THREE.Vector4() },
     };
+  if (!how.person) u.aMien = { value: new THREE.Vector3() };
   if (how.person) for (const n of ['aOut', 'aBody', 'aBend', 'aCloth']) u[n] = { value: new THREE.Vector4(0, 0, 0, 0) }; // (three's own fourth number is 1)
   Object.assign(u, more || {});
   m.userData.u = u;
   m.userData.how = how;
-  return patch(m, 'actor' + (how.bend ? 'b' : '') + (how.person ? 'p' : '') + (how.face ? 'f' : ''), (sh) =>
+  return patch(m, 'actor' + (how.bend ? 'b' : '') + (how.person ? 'p' : '') + (how.face ? 'f' : '') + (how.coat || ''), (sh) =>
     joints(sh, u, how, true),
   );
 }
+
+/* What an animal wears (commission 16), drawn on it in its own frame, so that it goes with every joint: 'fur', short strokes combed back and down; 'feather' and 'scale',
+   rows of rounds that overlap. Ink on the coat's own colour, gone before the strokes would run together. */
+const COAT = { hound: 'fur', fox: 'fur', grazer: 'fur', boar: 'fur', mule: 'fur', dog: 'fur', cat: 'fur', goat: 'fur', housecat: 'fur', bird: 'feather', hen: 'feather', goose: 'feather', serpent: 'scale' }; // prettier-ignore
+const coatFor = (kind) => (Q.outline >= 2 && lookOn('coats') && COAT[kind]) || '';
+const coatOf = (what) => `{
+  vec3 an = abs(vCoatN);
+  vec2 q = an.x > max(an.y, an.z) ? vec2(vCoat.z + vCoat.y * 0.35, vCoat.y - vCoat.z * 0.2) : an.y > an.z ? vCoat.zx : vec2(vCoat.y, vCoat.x);
+${
+  what === 'fur'
+    ? `  q *= vec2(8.5, 30.0);
+  float row = floor(q.y); q.x += fract(sin(row * 91.7) * 4375.5) * 5.0;
+  vec2 f = fract(q);
+  float h = fract(sin(dot(vec2(floor(q.x), row), vec2(127.1, 311.7))) * 43758.5), l = f.x / (0.45 + 0.5 * h), w = fwidth(q.y);
+  float ink = step(h, 0.55) * step(l, 1.0) * (1.0 - smoothstep(-w, w, abs(f.y - 0.5 + 0.22 * l * l) - 0.24 * l * (1.35 - l)));
+  diffuseColor.rgb *= 1.0 - 0.3 * ink * (1.0 - smoothstep(0.22, 0.5, w));`
+    : `  q *= ${what === 'scale' ? 'vec2(17.0, 17.0)' : 'vec2(15.0, 19.0)'};
+  float row = floor(q.x), w = fwidth(q.x) + fwidth(q.y);
+  vec2 f = vec2(fract(q.x), fract(q.y + 0.5 * mod(row, 2.0)) - 0.5);
+  float d = length(vec2(f.x, f.y * 1.5)), ink = 1.0 - smoothstep(0.0, w, abs(d - 0.74) - 0.05);
+  diffuseColor.rgb *= 1.0 - ${what === 'scale' ? '0.34' : '0.24'} * ink * (1.0 - smoothstep(0.25, 0.7, w));`
+}
+}`;
 
 /* ---------- models ---------- */
 const MODELS = store('creatures', 90);
@@ -309,7 +339,7 @@ function creatureActor(form, color, eye, rare, seed, cut) {
   }
   const mesh = new THREE.Mesh(
     creatureModel(form, color, eye, n % 4, cat),
-    actorMat(null, { bend: !cat && !['wight', 'serpent', 'bird', 'hill'].includes(form) }),
+    actorMat(null, { bend: !cat && !['wight', 'serpent', 'bird', 'hill'].includes(form), coat: cat ? '' : coatFor(form) }),
   );
   mesh.userData.actor = { kind: form };
   outlineActor(mesh);
@@ -318,7 +348,7 @@ function creatureActor(form, color, eye, rare, seed, cut) {
 
 // Any other animal, from a model of its own (yard.js). bend: its limbs bend at a knee.
 function animalActor(geo, kind, bend) {
-  const mesh = new THREE.Mesh(geo, actorMat(null, { bend: !!bend }));
+  const mesh = new THREE.Mesh(geo, actorMat(null, { bend: !!bend, coat: coatFor(kind) }));
   mesh.userData.actor = { kind };
   outlineActor(mesh);
   return mesh;
@@ -348,6 +378,7 @@ const POSES = {
   breathe: { v: [0, 0.22, 0.22, 0.25], move: ['z', 0.12, 0.8] }, // hands a little open, in and out
   lie: { v: [0, 0.1, 0.1, 0.06], lie: 1 }, // (rest.js counts with the same)
 };
+const NOMOOD = {};
 const NOPOSE = { v: [0, 0, 0, 0] };
 /* Where each tracked actor was last drawn, so a rebuild of the scene can walk it on from there. key: a creature's id,
    or for townsfolk (who have no lasting id) 'folk:<area>' with the nearest one taken.
@@ -406,6 +437,8 @@ function track(g, mesh, o) {
       base: o.speed || 3,
       fight: !!o.fight,
       stance: o.stance || null, // how a living creature stands (view/beasts.js)
+      craft: o.craft || '', // what they are, if it shows in how the work flies about (motes.js)
+      busy: !!o.busy, // it has its own affairs (grazing), and does not turn to look at you
       watch: !!o.watch, // it keeps its eyes on you, and stays put
       leap: o.leap ? { t: 0, kind: o.leap, reach: o.reach || 5 } : null, // it has just come at you
       pose: POSES[o.pose] || null,
@@ -555,7 +588,8 @@ function animateActors(dt, px, pz, still) {
       if (d > 0) g.position.copy(a.to);
       if (a.ground && d > 0) g.position.y = a.ground(g.position.x, g.position.z);
       if (!a.roam || a.fight || a.watch || Math.hypot(px - g.position.x, pz - g.position.z) < 12)
-        a.yaw += angDiff(a.yaw, a.roam ? Math.atan2(px - g.position.x, pz - g.position.z) : a.face) * Math.min(1, dt * 3);
+        a.yaw +=
+          angDiff(a.yaw, a.roam && !a.busy ? Math.atan2(px - g.position.x, pz - g.position.z) : a.face) * Math.min(1, dt * 3);
       a.speed = Math.max(a.base * 0.4, a.speed * 0.98);
     }
     g.rotation.y = a.yaw;
@@ -636,6 +670,16 @@ function animateActors(dt, px, pz, still) {
       lean += l * 0.25;
       u.aArm.value = 0.6 + l * 1.2;
     } else if (!st || moving) u.aArm.value += (0 - u.aArm.value) * Math.min(1, dt * 4);
+    if (u.aMien) {
+      // what the ears and the tail say; and an ear flicks now and then, whatever they say
+      const m = u.aMien.value,
+        q = Math.min(1, dt * 4),
+        on = st && lookOn('coats') ? st : NOMOOD,
+        flick = !still && !on.ears && Math.sin(t * 0.9) > 0.93 ? 0.5 * Math.sin(t * 24) : 0;
+      m.x += ((on.ears || 0) + flick - m.x) * q;
+      m.y += ((on.lift || 0) * (moving ? 0.5 : 1) - m.y) * q;
+      m.z += ((on.ears || 0) < -0.4 ? 0.45 - m.z : -m.z) * q;
+    }
     // a head down in the grass; wings, and how high they carry it (C12)
     if (st) {
       const q = Math.min(1, dt * 2.5),

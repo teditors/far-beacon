@@ -18,6 +18,7 @@ import {
   worldPos,
   homePos,
   outdoorRec,
+  groundOf,
 } from './areas.js';
 import { AXES, learn, traitText } from './civ.js';
 import { dirFrom, siteHere, SITE_NAME } from './map.js';
@@ -93,15 +94,6 @@ function lifeTown(s, rec) {
     ring = (x, y) => big && Math.max(Math.abs(x - c), Math.abs(y - c)) === 12,
     street = (x, y) => Math.abs(x - c) <= 1 || Math.abs(y - c) <= 1 || ring(x, y),
     used = new Array(W * H).fill(0);
-  if (walled)
-    for (let i = 0; i < W; i++)
-      for (const [x, y] of [
-        [i, 0],
-        [i, H - 1],
-        [0, i],
-        [W - 1, i],
-      ])
-        terrain[idx(x, y)] = WALL;
   // building lots along the four main streets, on both sides, stepping out from the square
   let lots = [];
   for (const [ax, ay] of [
@@ -141,6 +133,17 @@ function lifeTown(s, rec) {
     }
   // a town of a new world may be laid out in another way, by the people who build it (townplan.js)
   for (const f of TOWN_PLANS) lots = f(s, rec, plaza) || lots;
+  // the wall goes round the town's own ground, which may be less than all of its map (townplan.js)
+  const { lo, hi } = groundOf(rec);
+  if (walled)
+    for (let i = lo; i <= hi; i++)
+      for (const [x, y] of [
+        [i, lo],
+        [i, hi],
+        [lo, i],
+        [hi, i],
+      ])
+        terrain[idx(x, y)] = WALL;
   lots.sort((a, b) => a.dist - b.dist || (a.arm === 'N' ? -1 : 0));
   const names = byId(C.races, s.town.race).names.slice(),
     taken = new Set([s.town.elder, s.town.merchant]),
@@ -190,6 +193,7 @@ function lifeTown(s, rec) {
     const x = 2 + Math.floor(r() * (W - 4)),
       y = 2 + Math.floor(r() * (H - 4)),
       k = idx(x, y);
+    if (Math.min(x, y) <= lo || Math.max(x, y) >= hi) continue; // (out on the common)
     if (terrain[k] !== FLOOR || sites[k] || (Math.abs(x - c) <= 1 && Math.abs(y - c) <= 1)) continue;
     let nearDoor = false;
     for (const key in sites) if (Math.abs((key % W) - x) + Math.abs(Math.floor(key / W) - y) <= 1) nearDoor = true;
@@ -199,10 +203,10 @@ function lifeTown(s, rec) {
   }
   if (walled) {
     const ends = [
-        [c, H - 1],
-        [c, 0],
-        [0, c],
-        [W - 1, c],
+        [c, hi],
+        [c, lo],
+        [lo, c],
+        [hi, c],
       ],
       n = 2 + Math.floor(rw() * 3);
     for (let k = 0; k < n; k++) {

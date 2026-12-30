@@ -25,6 +25,31 @@ import { ROOMS as MORE } from './inside-more.js';
 LOOK_SWITCHES.push(['furnish', 'Furniture of each people’s own making']);
 const flat = { edge: 0, ink: 0 };
 const CEIL = 2.9;
+const FLOOR = 0.0912; // (the top of the bare floor is at 0.09)
+const lying = (w, d) => raw(new THREE.PlaneGeometry(w, d)).rotateX(-Math.PI / 2);
+// short boards laid slantwise in rows, each row the other way
+function herring(k, w, d, cx, cz, cols) {
+  const l = 0.62,
+    row = l * Math.SQRT1_2 + 0.075;
+  let i = 0;
+  for (let r = 0; (r + 1) * row < w - 0.05; r++)
+    for (let z = 0.3; z < d - 0.3; z += 0.212) {
+      i++;
+      k.add(lying(0.142, l), cols[(i * 7 + r * 3 + (i >> 2)) % cols.length], { x: cx - w / 2 + (r + 0.5) * row, y: FLOOR, z: cz - d / 2 + z, ry: r % 2 ? 0.785 : -0.785 }, { uv: 0.8, edge: 0, ink: 0 }); // prettier-ignore
+    }
+}
+// squares of two colours, a border left bare round them, some of them worn away
+function squares(k, w, d, cx, cz, a, b) {
+  const n = Math.max(3, Math.round((w - 0.6) / 0.52)),
+    m = Math.max(3, Math.round((d - 0.6) / 0.52)),
+    p = (w - 0.6) / n,
+    q = (d - 0.6) / m;
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < m; j++) {
+      if ((i * 5 + j * 11 + i * j) % 17 === 3) continue;
+      k.add(lying(p * 0.985, q * 0.985), tone((i + j) % 2 ? a : b, 0.96 + ((i * 3 + j * 5) % 4) * 0.02), { x: cx + (i + 0.5 - n / 2) * p, y: FLOOR, z: cz + (j + 0.5 - m / 2) * q }, flat); // prettier-ignore
+    }
+}
 const INSIDE = {
   // panelled to the elbow, whitewashed above, scrubbed below
   burghers(I) {
@@ -41,6 +66,14 @@ const INSIDE = {
       beam: C.frame,
       frame: wood,
       trim: C.frame,
+      // (commission 16) boards as they come, or laid in a herringbone, or painted in squares and worn by the door
+      below(k, w, d, cx, cz) {
+        const how = Math.round(w * 10 + d * 13) % 3,
+          c = '#c49a68';
+        if (great || !how || Q.lite || !lookOn('furnish')) return;
+        if (how === 1) herring(k.wood, w, d, cx, cz, [c, tone(c, 0.88), tone(c, 1.08), mix(c, C.frame, 0.22)]);
+        else squares(k.cloth, w, d, cx, cz, mix(C.door, c, 0.45), mix('#f2e6cc', c, 0.3));
+      },
       curtain: C.cloth[1],
       wallOn(put, k, len, low) {
         if (low && len > 0.3) {

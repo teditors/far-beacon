@@ -14,7 +14,7 @@
    Where they are: { area (the town, a house, or null: out of sight), x, y (tile), px, pz (from its middle, in tiles),
    h (height), ry, pose, doing, awake, walking }. Nobody ever stands in anyone's way: people are not walls. */
 import { C, FLOOR, H, W, WALL, byId, emit, idx, on, say, srand, stream } from './core.js';
-import { allTowns, areaRec, curTown, inTown, mapOf, townById } from './areas.js';
+import { allTowns, areaRec, curTown, groundOf, inTown, mapOf, townById } from './areas.js';
 import { buildingsOf, houseLayout, interiorsOn } from './houses.js';
 import { ABSENT, ACTIONS, LAST_ACTIONS, NOTES, TALK_MORE, HABITS, EMPTIES } from './hooks.js';
 import { itemName } from './items.js';
@@ -319,9 +319,11 @@ function yardOf(s, F) {
   const m = mapOf(s, F.town),
     taken = standsIn(s, F.town),
     c = 18,
+    G = groundOf(s.areas[F.town]), // (nobody idles out on the common)
     clear = (x, y) => {
       const k = idx(x, y);
-      if (x < 1 || y < 1 || x > W - 2 || y > H - 2 || m.terrain[k] !== FLOOR) return false;
+      if (x < 1 || y < 1 || x > W - 2 || y > H - 2 || Math.min(x, y) < G.lo || Math.max(x, y) > G.hi || m.terrain[k] !== FLOOR)
+        return false;
       const st = m.sites[k];
       if ((st && st.kind !== 'folk') || taken.has(k)) return false;
       for (const [dx, dy] of [

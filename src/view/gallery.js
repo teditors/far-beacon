@@ -9,6 +9,7 @@ import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
 import { setBands, setCel } from './cel.js';
 import { setOutline } from './outline.js';
 import { animateActors, creatureActor, forgetActors, personActor, track } from './actors.js';
+import { STANCE } from './beasts.js';
 import { held } from './residents.js';
 import { SHAPES, treeModel, treeMat } from './plants.js';
 import { LANDMARKS } from './landmarks.js';
@@ -336,7 +337,7 @@ function show(name, view) {
   camera.updateProjectionMatrix();
   return url;
 }
-/* People (and creatures) as they move, for tools/film.py: who: [{ name, x, z, ry, pose, gesture, walk: [x, z], held }], times: seconds at
+/* People (and creatures) as they move, for tools/film.py: who: [{ name, x, z, ry, pose, gesture, walk: [x, z], held, mood }], times: seconds at
    which a picture is wanted; view as in show(). Returns the pictures. */
 function film(who, times, view) {
   show(who[0].name, view); // (sets the stage up)
@@ -354,7 +355,7 @@ function film(who, times, view) {
     stage.add(g);
     m.traverse((o) => o.isMesh && !o.userData.outline && (o.castShadow = o.receiveShadow = true));
     if (/^(own|thing)-/.test(w.name)) continue; // (furniture stands still)
-    const a = track(g, m, { pose: w.pose, high: w.pose === 'sit' || w.pose === 'eat' ? 0.47 : 0, held: w.thing, roam: w.roam || 0, speed: w.speed || 1.5, rise: false }); // prettier-ignore
+    const a = track(g, m, { pose: w.pose, high: w.pose === 'sit' || w.pose === 'eat' ? 0.47 : 0, held: w.thing, roam: w.roam || 0, speed: w.speed || 1.5, rise: false, stance: w.mood && (STANCE[w.name.replace(/^creature-|\d+$/g, '') + ':' + w.mood] || STANCE[w.mood]) }); // prettier-ignore
     if (w.walk) a.to.set(w.walk[0], 0, w.walk[1]);
     if (w.gesture) a.life = { v: {}, n: 0, until: 1e9, from: 0, what: w.gesture, mood: [], met: 1, ax: 0, az: 0, yaw: a.yaw };
   }

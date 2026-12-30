@@ -1,6 +1,7 @@
 /* The people of the towns, drawn where their day has them (commission 11, rules/residents.js): asleep in their beds, at
    the table, by the fire, at the forge, walking to the well with a bucket, on watch with a lamp. Each is an actor
    (actors.js) with a pose. Only so many are drawn at once, the nearest first: no more than the town ever had. */
+import { steams } from './motes.js';
 import { twos } from './folk/meeting.js';
 import * as THREE from 'three';
 import { R, V } from './ctx.js';
@@ -105,6 +106,7 @@ function bodyOnRoad(name) {
   const f = R.folkOfStranger(V.S, name);
   return f ? { body: f.id, palette: R.paletteOf(f.palette) } : null;
 }
+const RESTS = ['eat', 'sit', 'groove', 'feast', 'breathe', 'warm'];
 function figure(p, w, climate) {
   const kp = KEEP[p.keeper],
     sv = p.keeper && !kp && R.byId(R.C.townLife.services, p.keeper),
@@ -116,7 +118,7 @@ function figure(p, w, climate) {
       p.seed % 99991,
       kp ? kp[2] : null,
       what,
-      w.pose === 'lie' ? 'bed' : climate,
+      w.pose === 'lie' ? 'bed' : living() && RESTS.includes(w.pose) ? 'rest' : climate,
       bodyOf(p.town, p),
     );
   if (p.age === 'child') m.scale.multiplyScalar(0.6 + (p.seed % 5) * 0.035);
@@ -212,6 +214,7 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
       roam: w.walking || still ? 0 : w.pose === 'play' ? ts * 0.42 : ts > 2 ? ts * 0.14 : 0,
       rise: false,
       pose,
+      craft: trade,
       held: living() && hand,
       high,
       laid,
@@ -267,7 +270,7 @@ function suppers(group, area, ts, at, list) {
     m.position.set(x, y + high, z);
     m.rotation.y = T.ry;
     m.scale.setScalar(Math.max(0.55, Math.min(1, best.v / 0.27)));
-    group.add(m);
+    group.add(steams(m, 0.12));
   }
 }
 export { held, bodyOf, bodyOnRoad, figure, drawPeople };

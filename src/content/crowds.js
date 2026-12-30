@@ -26,6 +26,15 @@ export default {
     // how many of each animal a people keeps in a market town; a hamlet has half, a city more
     yard: {
       sizes: { hamlet: 0.5, village: 0.8, town: 1, city: 1.4 },
+      // on the common of a town that has one (C16.8): what grazes there by day, by the land, and how many to a herd
+      herds: {
+        temperate: ['sheep', 8],
+        cold: ['sheep', 6],
+        steppe: ['sheep', 10],
+        wet: ['goose', 9],
+        hot: ['goat', 6],
+        ashen: ['goat', 4],
+      },
       keeps: {
         burghers: { hen: 7, dog: 2, cat: 2, goat: 2 },
         daykeepers: { hen: 9, dog: 3 },

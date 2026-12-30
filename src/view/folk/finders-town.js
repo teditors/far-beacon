@@ -134,7 +134,7 @@ const town = {
   things,
   paving(T) {
     const { K, B, L, ts, c, W, lite } = T,
-      size = W * ts,
+      size = T.span,
       o = T.at(c),
       dirt = mix(L.earth, board(B), 0.25);
     K.ground.add(P.box(size, 0.1, size), dirt, { y: 0.05 }, { uv: 3, jitter: 0.02 });
