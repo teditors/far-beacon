@@ -182,10 +182,14 @@ import {
   tellOf,
   worldFolk,
 } from './folk.js';
+import { paletteOf, palettesOf } from './palettes.js';
 import { stream as randomStream } from './core.js';
 import { hashOf } from './residents.js';
 import { CROWDS, animalsIn, crowdIn, isMarket, marketOn } from './crowds.js'; // who is about besides those who live here
 import { holdsWithTwo, pairOf } from './meeting.js'; // towns of two peoples: after folk.js, which settles them
+import { standsIn } from './stands.js';
+import { hiddenAt, hidesOf } from './hidden.js'; // what a town hides
+import { conditionOf, deedsNow, livedAt, placeOf } from './conditions.js'; // what has befallen a town's people
 import './kin.js'; // after the sky and the sea: the kin come with them
 import { nearestUnknown } from './wayfarers.js';
 import './deepen.js';
@@ -640,6 +644,15 @@ const api = {
   raceFolk,
   tellOf,
   worldFolk,
+  conditionOf,
+  deedsNow,
+  paletteOf,
+  palettesOf,
+  placeOf,
+  hiddenAt,
+  hidesOf,
+  livedAt,
+  standsIn,
   mapOf,
   ensureAround,
   ensureRegion,

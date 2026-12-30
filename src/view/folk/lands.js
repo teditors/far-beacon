@@ -9,6 +9,7 @@ import { P, raw } from '../kit.js';
 import { Q } from '../quality.js';
 import { grid, sculpt } from '../shape.js';
 import { mix } from './colour.js';
+import { befallenTown } from './conditions.js';
 import { oddTown } from './odd.js';
 
 const flat = { edge: 0, ink: 0 };
@@ -60,7 +61,7 @@ function along(T, from, step, off, fn) {
           fn(T.stand(turned ? a : o, turned ? o : a, turned ? (s > 0 ? Math.PI : 0) : (-s * Math.PI) / 2), i);
         }
 }
-/* fn(put, i) at up to n free places of the yards; near: beside a wall, with z looking away from it. */
+/* fn(put, i, x, z) at up to n free places of the yards; near: beside a wall, with z looking away from it. */
 function about(T, n, near, fn) {
   const { r, at, c, W, ts, free, open } = T;
   let placed = 0;
@@ -79,12 +80,15 @@ function about(T, n, near, fn) {
     ].find(([dx, dy]) => !open(x + dx, y + dy));
     if (near ? !by : by) continue;
     if (near) {
-      const k = ts * 0.36;
-      fn(
-        T.stand(at(x) + by[0] * k + (by[0] ? 0 : j * ts), at(y) + by[1] * k + (by[0] ? j * ts : 0), Math.atan2(-by[0], -by[1])),
-        placed,
-      );
-    } else fn(T.stand(at(x) + j * 2, at(y) + (r() - 0.5) * 2, a), placed);
+      const k = ts * 0.36,
+        X = at(x) + by[0] * k + (by[0] ? 0 : j * ts),
+        Z = at(y) + by[1] * k + (by[0] ? j * ts : 0);
+      fn(T.stand(X, Z, Math.atan2(-by[0], -by[1])), placed, X, Z);
+    } else {
+      const X = at(x) + j * 2,
+        Z = at(y) + (r() - 0.5) * 2;
+      fn(T.stand(X, Z, a), placed, X, Z);
+    }
     placed++;
   }
 }
@@ -322,5 +326,6 @@ function landTown(T) {
   if (T.st.folk.odd && oddTown(T, { along, about, yards, YARD })) return;
   const f = LAND[T.st.folk.land];
   if (f) f(T);
+  befallenTown(T, { along, about, palm, sail });
 }
 export { landTown };

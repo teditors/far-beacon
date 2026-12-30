@@ -91,7 +91,7 @@ function bodyOf(town, p) {
   if (bodies[town] === undefined) {
     const t = R.townById(V.S, town),
       f = t && R.folkAt(V.S, t);
-    bodies[town] = f && { f, one: { body: f.parts.body, palette: R.byId(R.C.folk.palettes, f.palette) }, two: f.two && { body: f.two.id, palette: R.byId(R.C.folk.palettes, f.two.palette) } }; // prettier-ignore
+    bodies[town] = f && { f, one: { body: f.parts.body, palette: R.paletteOf(f.palette) }, two: f.two && { body: f.two.id, palette: R.paletteOf(f.two.palette) } }; // prettier-ignore
   }
   const b = bodies[town];
   if (!b) return null;
@@ -102,7 +102,7 @@ function bodyOf(town, p) {
 // ...and of someone met on the road
 function bodyOnRoad(name) {
   const f = R.folkOfStranger(V.S, name);
-  return f ? { body: f.id, palette: R.byId(R.C.folk.palettes, f.palette) } : null;
+  return f ? { body: f.id, palette: R.paletteOf(f.palette) } : null;
 }
 function figure(p, w, climate) {
   const kp = KEEP[p.keeper],

@@ -4,6 +4,82 @@ The brief (`COMMISSION.md`): life, and what became of the peoples. On the branch
 
 The pieces, newest first.
 
+## C16.6 They are such nice people
+
+(What they hide is not told here. It is at the end of this entry, under a heading that says so.)
+
+**What it is.** About one town in twenty hides something, and nobody says it. It shows in small wrong things: in the square, in the street, at the inn, in the hall, and in how people answer when you say that something is a little odd. There are eight
+different secrets. Most are harmless.
+
+**What changes in play.**
+
+- Nothing tells you that a town has a secret. You notice something odd, and the journal keeps it. Never more than two things a day, so it pays to come back.
+- With three, you may say to anybody what you think they are hiding. There are three guesses, one of them right, and one a day.
+- Found out, it is yours to settle: two ways, worth the same, and what you chose stands in the square from the next day. Other towns have a rumour about it before, and gossip afterwards.
+- A town with no secret never shows a clue.
+
+**Numbers.** 51 of 1115 towns. The test finds out and settles every one of them on all the peoples that may have it, checks that each can be worked out by looking alone, and that nobody can come to harm without having been warned, or die of it at all.
+
+**Where.** `content/hidden.js`, `rules/hidden.js`, `view/folk/hidden.js`, `content/felinehidden.js` (cats have secrets too, and they are other ones), `tests/hidden.test.js`.
+
+**Switch**: `hidden`.
+
+**Choices.** The grim one is never given to the Daykeepers or the Afronauts, nor to anyone married to them; never to the town you begin in; no children in it, and nobody dies.
+
+**Verdict.** The best thing in the commission so far, I think, and the cheapest.
+
+### SPOILERS: what they hide
+
+They eat their guests (they can be talked into beans); they are all one woman's children; none can read; the elder has been dead for years and they take turns; the well is dry and they carry water at night; they hide a tax collector in a crate marked
+turnips; none of them is from there; they worship you, and are embarrassed. In Super Feline Mode they eat your *dinner*, there is a dog in the box, and you are taken for the one with the tin opener.
+
+---
+
+## C16.5 Colours that follow a rule
+
+**What it is.** Five more palettes, and each one is a rule you can work out by walking about. **One plant**: everything dyed with it, once, twice or ten times over (blue, red, yellow or violet, the same in all the towns of that people).
+**The hour of founding**: first light, noon, late afternoon or midnight, and each town has its own. **Two that never touch**: always something white between. **Deeper inward**: nearly white at the edge of town, and darker with each house toward
+the square. **Painted this year**: all faded to dust, except one house in five, and a few doors.
+
+**What changes in play.** What one is told on coming in says the rule, and people have a word to say about it. In a town that grows deeper inward the colours tell you the way to the square. What has befallen a town bends its palette further: gilt for the
+rich, bleached for castaways, dusty where the last families live.
+
+**Where.** `content/palettes.js`, `rules/palettes.js`, `coloursOf` in `view/folk/colour.js`. New worlds only (`world.folk` 3); an old one keeps the four it could have. Tests in `tests/conditions.test.js`.
+
+**Switch**: none; choose one on the new world screen (*Their colours*).
+
+**Verdict.** Two that never touch is the best of them, on stepped gables above all. Weak: gardeners under glass show little of any palette.
+
+---
+
+## C16.4 What has befallen them
+
+**What it is.** Something has happened to the people of about one town in five. Five things can: they were **shipwrecked** here and have made themselves comfortable, with hulls for roofs and the hall up a tree; they are **in exile**, build as
+one builds at home, and have painted the horizon of home on canvas round the town; they have **suddenly grown rich**, and nothing they ordered is finished; they are **the last three families** in a town built for a hundred; or they
+are **expecting somebody**, with the carpet out and a chair that nobody may sit in, and have been for years. Every one works on all six peoples and on any two of them married.
+
+**What changes in play.**
+
+- You see it from the gate, everyone in town talks about it in the manner of their own people, and other towns tell of it.
+- The elder has a question they cannot settle alone: finish the boat, or turn it over and eat under it? There are always two answers and they are worth the same. Some take an afternoon's work, some a walk to another town and back.
+- What you chose stands in the square from the next day or the day after, and they speak of it. In the last families' town, one of the ways brings people back.
+- **A mistake put right**: on the new world screen, choosing a people, a land or a palette did nothing. It does now, and there is a new choice, *What has befallen them*.
+
+**Numbers.** Of 787 towns in 110 worlds nothing had befallen 80%; castaways 44, exiles 37, expecting 29, rich 28, last families 18. The test does every deed on nine peoples and follows the townsfolk round what stands in the square, for twenty
+days on three of them. Drawn in software, a town costs what it did, within about a tenth on Medium: ordinary 160 ms, castaway 164, expecting 168, rich 176.
+
+**Worlds made before** have none of it: this belongs to `world.folk` 3. Saves of v0.26 and v0.27 are tested for having the same peoples as they had.
+
+**Where.** `content/conditions.js`, `rules/conditions.js`, `rules/stands.js` (solid things in a square), `view/folk/conditions.js` and a file for each; "How to add a condition" in ARCHITECTURE.md. `tests/conditions.test.js`.
+
+**Switch**: `conditions`.
+
+**Choices.** What an exile's town is drawn as standing in is the land they came from, so its gardens are of there. The carpet and the canvas are never in a doorway or on a road out. The people who never fell have none.
+
+**Verdict.** The castaways and the painted horizon are the best of it. Weak: the last families' town is quiet more than it is sad, and wants sound.
+
+---
+
 ## C16.3 Whose chair is this? Rooms people live in
 
 **What it is.** Every people makes its own furniture: chair, stool, bench, table, bed, chest, counter, shelf, hearth and rug, and a lamp that hangs over the table. Hearts are cut in the boards of one, another sits in shells on one leg, a third has

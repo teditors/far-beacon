@@ -1422,6 +1422,15 @@ function openNewWorld() {
         ],
         cur('how'),
       ),
+      choose(
+        'cond',
+        'What has befallen them',
+        [
+          ['', 'Rolled'],
+          ['none', 'Nothing'],
+        ].concat(R.C.conditions.list.map((c) => [c.id, c.name])),
+        cur('cond'),
+      ),
       choose('palette', 'Their colours', [['', 'Rolled']].concat(R.C.folk.palettes.map((p) => [p.id, p.name])), cur('palette')),
       choose('land', 'The land', lands, cur('land')),
       choose('odd', 'A town where it ought not to be', M.odd, cur('odd')),
@@ -1441,8 +1450,7 @@ function openNewWorld() {
           for (const k in fields) {
             const f = fields[k];
             if (f.multiple) set[k] = [...f.options].filter((o) => o.selected).map((o) => o.value);
-            else if (k === 'size' || k === 'trouble') set[k] = f.value;
-            else set[k] = parseFloat(f.value);
+            else set[k] = f.value !== '' && !isNaN(f.value) ? parseFloat(f.value) : f.value; // (a number, or the id of something)
           }
           set.feline = felineIn.checked;
           lastSet = set;

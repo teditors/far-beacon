@@ -16,11 +16,12 @@
 import { C, FLOOR, H, W, WALL, byId, emit, idx, on, say, srand, stream } from './core.js';
 import { allTowns, areaRec, curTown, inTown, mapOf, townById } from './areas.js';
 import { buildingsOf, houseLayout, interiorsOn } from './houses.js';
-import { ABSENT, ACTIONS, LAST_ACTIONS, NOTES, TALK_MORE, HABITS } from './hooks.js';
+import { ABSENT, ACTIONS, LAST_ACTIONS, NOTES, TALK_MORE, HABITS, EMPTIES } from './hooks.js';
 import { itemName } from './items.js';
 import { gainXp } from './progress.js';
 import { advance } from './systems.js';
 import { rumour } from './townlife.js';
+import { standsIn } from './stands.js';
 import { thingKind } from './things.js';
 import { isKnown, met, signChar, tellSigns, wordOf } from './script.js';
 
@@ -44,7 +45,7 @@ function townFolk(s, townId) {
   const t = townById(s, townId),
     map = t && s.areas[townId] && mapOf(s, townId);
   if (!map || !map.terrain) return null;
-  const key = [s.seed, s.realm || '', townId].join('|'),
+  const key = [s.seed, s.realm || '', townId].concat(EMPTIES.map((e) => e.key(s, townId))).join('|'),
     have = TOWNS.get(key);
   if (have && have.T === map.terrain) return have;
   const r = stream(s.seed, 'residents:' + townId),
@@ -57,6 +58,7 @@ function townFolk(s, townId) {
       homes: {},
       keeper: {},
       paths: new Map(),
+      stands: standsIn(s, townId),
       indoors: interiorsOn(s, townId),
     },
     bs = buildingsOf(s, townId),
@@ -89,7 +91,9 @@ function townFolk(s, townId) {
     return p;
   };
   // the keepers of doors live over their work, or in one of the town's houses if there is one free
-  const lived = bs.filter((b) => b.kind === 'house' && (!F.indoors || !houseLayout(s, townId, b).empty)),
+  const lived = bs.filter(
+      (b) => b.kind === 'house' && (F.indoors ? !houseLayout(s, townId, b).empty : !EMPTIES.some((e) => e.of(s, townId, b))),
+    ),
     free = lived.slice(),
     ROOMY = ['elder', 'inn', 'healer', 'shop', 'trainer'];
   for (const b of bs) {
@@ -313,12 +317,13 @@ function spotsOf(L) {
 function yardOf(s, F) {
   if (F.yard) return F.yard;
   const m = mapOf(s, F.town),
+    taken = standsIn(s, F.town),
     c = 18,
     clear = (x, y) => {
       const k = idx(x, y);
       if (x < 1 || y < 1 || x > W - 2 || y > H - 2 || m.terrain[k] !== FLOOR) return false;
       const st = m.sites[k];
-      if (st && st.kind !== 'folk') return false;
+      if ((st && st.kind !== 'folk') || taken.has(k)) return false;
       for (const [dx, dy] of [
         [1, 0],
         [-1, 0],
@@ -373,7 +378,7 @@ function pathOf(F, a, b) {
       const k = q[i],
         x = k % W;
       for (const n of [x > 0 ? k - 1 : -1, x < W - 1 ? k + 1 : -1, k - W, k + W])
-        if (n >= 0 && n < W * H && D[n] < 0 && F.T[n] !== WALL) (D[n] = D[k] + 1), q.push(n);
+        if (n >= 0 && n < W * H && D[n] < 0 && F.T[n] !== WALL && !F.stands.has(n)) (D[n] = D[k] + 1), q.push(n);
     }
     F.fields.set(b, D);
   }

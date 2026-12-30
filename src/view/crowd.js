@@ -192,7 +192,7 @@ const lookFor = (seed, age, body, climate, cup) => {
 };
 function bodyFor(i, body, climate, cup, seed) {
   const age = i === 0 ? 'child' : i === 1 ? 'old' : 'grown',
-    key = [i, body ? JSON.stringify(body).length + body.body + (body.palette && body.palette.id) : '', climate, cup ? 1 : 0, seed, feline() ? 'cat' : '', Q.label].join(); // prettier-ignore
+    key = [i, body ? JSON.stringify(body).length + body.body + (body.palette && (body.palette.key || body.palette.id)) : '', climate, cup ? 1 : 0, seed, feline() ? 'cat' : '', Q.label].join(); // prettier-ignore
   let e = BODIES.get(key);
   if (e) return e;
   const { look, r } = lookFor(seed * 31 + i * 977 + 5, age, body, climate, cup);
@@ -340,7 +340,7 @@ function crowdGroup(area, at, ts, body, climate, frame, now) {
     if (old) old.drop(), HERE.delete(area);
     return null;
   }
-  const key = [frame, Q.label, feline(), V.S.seed, V.S.realm, c.folk.map((q) => q.n + q.act).join(' '), c.kind, body && body.palette && body.palette.id].join(); // prettier-ignore
+  const key = [frame, Q.label, feline(), V.S.seed, V.S.realm, c.folk.map((q) => q.n + q.act).join(' '), c.kind, body && body.palette && (body.palette.key || body.palette.id)].join(); // prettier-ignore
   if (old && old.key === key) return old.group;
   if (old) old.drop();
   const list = c.folk.map((q) => {

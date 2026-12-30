@@ -19,7 +19,7 @@ import { stick } from './stick.js';
 const flat = { edge: 0, ink: 0 };
 const soft = { edge: 0 };
 const pure = (id) => ({ bones: id, skin: id, body: id, habits: id });
-const clothOf = (palette) => R.byId(R.C.folk.palettes, palette).cloth;
+const clothOf = (palette) => R.paletteOf(palette).cloth;
 // the town's style as the second people would have it; old: as they left it
 function second(st, old) {
   const key = old ? 'theirsOld' : 'theirs';

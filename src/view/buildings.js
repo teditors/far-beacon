@@ -37,6 +37,7 @@ import { drawn, folkBuilding, folkLamp } from './folk/frame.js';
 import { commonArch, commonBank, commonWell } from './folk/commons.js';
 import { bubbleMat } from './folk/bubble.js';
 import { combMat, patchMat, tileMat } from './folk/broken.js';
+import { landFor } from './folk/conditions.js';
 import { landTown } from './folk/lands.js';
 import { fallen, marry, shared } from './folk/meeting.js';
 import { folkThing, streets, townOf, wallBlock, loreStone } from './folk/street.js';
@@ -102,7 +103,8 @@ function styleOf(S, townId, biome) {
   // the people who live there, if they have a culture that can be drawn (commission 14): see folk/frame.js
   if ((t || !townId) && !ra.lost) {
     const f = t ? R.folkAt(S, t) : R.folkOfLand(S, biome); // (a hamlet is of the people who like that land best)
-    if (drawn(f.parts)) (st.folk = f), (st.banners = R.byId(R.C.folk.palettes, f.palette).cloth);
+    landFor(f);
+    if (drawn(f.parts)) (st.folk = f), (st.banners = R.paletteOf(f.palette).cloth);
   }
   return st;
 }
@@ -995,8 +997,14 @@ function* townGroupG(S, townId, map, ts) {
   const ruled = R.interiorsOn && R.interiorsOn(S, townId || 'town') ? R.buildingsOf(S, townId || 'town') : [];
   const sills = new Set(ruled.map((b) => b.door.oy * W + b.door.ox));
   const own = townOf(st), // what this people puts between its houses, if it has its own (folk/street.js)
-    open = (x, y) => x >= 0 && y >= 0 && x < W && y < W && T[y * W + x] !== R.WALL && !map.sites[y * W + x],
+    stands = R.standsIn(S, townId || 'town'),
+    open = (x, y) =>
+      x >= 0 && y >= 0 && x < W && y < W && T[y * W + x] !== R.WALL && !map.sites[y * W + x] && !stands.has(y * W + x),
     town = own && streets(K, st, r, { ts, c, W, at, open, free: (x, y) => open(x, y) && !sills.has(y * W + x) });
+  // what has befallen them stands on two tiles of the square (rules/conditions.js)
+  const whoseTown = S.town.id === townId || !townId ? S.town : R.townById(S, townId),
+    place = town && (R.placeOf(S, whoseTown) || R.hiddenAt(S, whoseTown));
+  if (place) town.place = { x: (at(place[0].x) + at(place[1].x)) / 2, z: at(place[0].y), ry: 0 };
   const whose = own && shared(town, st, streets); // which people makes what, in a town of two
   if (own) townOf(whose.paving.st).paving(whose.paving);
   else K.cobble.add(P.box(13 * ts, 0.1, 13 * ts), st.plinth, { y: 0.06 }, { uv: 3, jitter: 0.03 });
@@ -1022,6 +1030,7 @@ function* townGroupG(S, townId, map, ts) {
         kind: ['elder', 'inn', 'shop'].includes(rb.kind) ? rb.kind : null,
         sign: rb.kind,
         home: rb.id,
+        dark: !R.livedAt(S, townId || 'town', rb.id),
         door: rb.door.side,
         doorOff: off,
         open: true,

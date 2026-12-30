@@ -30,6 +30,8 @@ const steps = [
   ['home', 'node', ['tests/home.test.js']],
   ['company', 'node', ['tests/company.test.js']],
   ['customs', 'node', ['tests/customs.test.js']],
+  ['befallen', 'node', ['tests/conditions.test.js']],
+  ['hidden', 'node', ['tests/hidden.test.js']],
   ['homepart', 'node', ['tests/homeparts.test.js']],
   ['stay', 'node', ['tests/stay.test.js']],
   ['greats', 'node', ['tests/greats.js', '240', '--check']],
@@ -37,7 +39,14 @@ const steps = [
   ['classes', 'node', ['tests/meets.js', '3000', '--classes', '--check']],
   ['almanac', 'node', ['tools/almanac.js', '--check']],
 ];
-if (!quick) steps.push(['playtest', 'node', ['tests/playtest.js', '40']], ['bench', 'python3', ['tests/benchmark.py']], ['unseen', 'python3', ['tools/unseen.py']], ['shared', 'python3', ['tools/shared.py']], ['browser', 'python3', ['tests/smoke.py']]);
+if (!quick)
+  steps.push(
+    ['playtest', 'node', ['tests/playtest.js', '40']],
+    ['bench', 'python3', ['tests/benchmark.py']],
+    ['unseen', 'python3', ['tools/unseen.py']],
+    ['shared', 'python3', ['tools/shared.py']],
+    ['browser', 'python3', ['tests/smoke.py']],
+  );
 let failed = 0;
 // The rules are built once, by the first step: BUILT tells tests/lib.js not to build them again under another test's feet.
 const run = ([name, cmd, args]) =>

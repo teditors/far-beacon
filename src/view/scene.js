@@ -276,7 +276,18 @@ function folkKey(id) {
     f = t && R.folkAt(V.S, t);
   return f
     ? ':' +
-        [f.parts.bones, f.parts.skin, f.palette, f.land, f.tiles || 0, f.how || '', f.two ? f.two.id + f.two.palette : ''].join()
+        [
+          f.parts.bones,
+          f.parts.skin,
+          f.palette,
+          f.land,
+          f.tiles || 0,
+          f.how || '',
+          f.two ? f.two.id + f.two.palette : '',
+          f.condition,
+          f.after || '',
+          f.hides || '',
+        ].join()
     : '';
 }
 function* townG(map, id, ts) {

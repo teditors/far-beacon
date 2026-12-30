@@ -223,7 +223,7 @@ function make(name) {
       own = PEOPLE[k];
     return personActor(own ? own[0] : FOLK[n % 8], own ? own[1] : 0, 101 + n * 37, own ? own[2] : null, k, 'mild', {
       body: who,
-      palette: R.byId(R.C.folk.palettes, palette),
+      palette: R.paletteOf(palette),
     });
   }
   // folk-<culture, or bones*skin>-<land>-<palette>[-<elder, inn, shop, or a trade>][~n]: a people's building, n another throw

@@ -71,7 +71,7 @@ const WARES = [
 ];
 const MADE = store('stalls', 40);
 function stallModel(n, pal, seed) {
-  const key = [n, pal && pal.id, seed, Q.label].join();
+  const key = [n, pal && (pal.key || pal.id), seed, Q.label].join();
   if (MADE.has(key)) return MADE.get(key);
   const k = kit(),
     r = R.randomStream(seed, 'stall:' + n),

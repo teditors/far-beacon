@@ -471,6 +471,29 @@ you see from a mile away?* If that needs an "and", think again.
     not the detail. Then the other palettes, `<id>*burghers` and `burghers*<id>`, `FELINE=1`, the four ways of meeting (`<id>*burghers=conquest`, `=trade`, `=ruins`), the views `room`, `elder` and `inn`, a `!` after a land for the impossible town, and `low` and `fallback`.
 12. **Weigh it**: `python3 tools/townbench.py`. On Low it should cost what the others do. Then `node tools/almanac.js` and `node tools/check.js`.
 
+- **Palettes** (`content/folk.js`, `content/palettes.js`, commission 16): each a rule. One that has `kinds` is written with its kind, `dye~red`; `R.paletteOf(id)` (`rules/palettes.js`) is the whole of it, so never look one up in the
+  list. A rule that is more than a choice from lists (`deep`, `apart`, `fresh`) is a function in `view/folk/colour.js`. A new one needs `since`: the next roll of peoples.
+
+### How to add a condition
+
+A condition is what has happened to a people. It must work on every culture and on every marriage of two, so it is made of what they all have: walls, roofs, doors, a square. Say in one sentence *what do
+you see from the gate?* and *what can they not settle by themselves?*
+
+1. **The words** (an entry in `list` in `src/content/conditions.js`; the comment at its top says what each field is): what is `seen`; one line `by` each culture, which only they would say; four that anybody may
+   `say`; a `rumour`; and the `deed`, with two `ways` out of it that are equally good. A way may take hours and materials, or send the traveller to another town with something to carry and perhaps back.
+   The rules (`rules/conditions.js`) do the rest: which towns, the talk with the elder, what is carried, the reward, the note in the journal, what they say afterwards.
+2. **The look** (`src/view/folk/<id>.js`, entered in `COND` in `folk/conditions.js`, whose top comment lists the hooks): `bend` their colours, `building` round what their own people would build, `town` for the
+   streets, `centre` for the thing in the square, in three states: before, and after each of the ways. Take colours from `B.C` and `B.L`, and shared shapes from `folk/bits.js`. The ground storey stays as it was.
+3. **Run** `node tests/conditions.test.js`: it walks both ways of it on nine peoples and follows the townsfolk round the thing in the square. Then `node tools/almanac.js`, and look at it on three peoples at least
+   (Menu, new world, *What has befallen them*).
+
+Things to know: `conditionOf(s, t)` gives `{ c, way, done, seen }` and `folkAt(s, t)` has `.condition`, `.after`, `.befell`. **`STANDS`** (`rules/stands.js`) is anything solid in a square that is not a house: nobody walks through it, you
+neither. **`EMPTIES`** (`hooks.js`) is a rule for houses that nobody lives in. A town with a story already (impossible, or of two peoples who met) has no condition, nor do the people who never fell.
+
+**What a town hides** works much the same way: `content/hidden.js` (it gives them away), `rules/hidden.js` (`t.secret`, `t.hid`, `hidesOf(s, t)`; switch `hidden`), `HIDE` in `view/folk/hidden.js` for the thing in the square, `tests/hidden.test.js`.
+A new one needs a clue in the square, the street, the inn and the hall, three that are said, a guess, an answer, and two ways to settle it. Every clue must be true, and none may be the kind of thing any town might show.
+(`rules/secrets.js` is something else and older: old things that are worth more than they look.)
+
 ## The look (commission 6)
 
 The art direction is in `ART.md`. What a place looks like is content (`content/looks.js`): layers of palette and style

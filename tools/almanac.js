@@ -2072,7 +2072,7 @@ section('The peoples of the towns', ['folk'], () => {
   );
   table(
     ['Palette', 'Its rule'],
-    F.palettes.map((p) => [p.name, p.rule]),
+    F.palettes.map((p) => [p.name + (p.kinds ? ' (' + p.kinds.map((k) => k.id).join(', ') + ')' : ''), p.rule]),
   );
   line(
     'Days of the count: numbers 1 to ' +
@@ -2082,6 +2082,54 @@ section('The peoples of the towns', ['folk'], () => {
       '.',
   );
   line();
+});
+section('What has befallen a people', ['conditions'], () => {
+  const X = C.conditions,
+    all = X.list.reduce((a, c) => a + c.w, 0);
+  line(
+    'In worlds made since commission 16, something has happened to the people of about one town in ' +
+      Math.round(1 / X.chance) +
+      ' (switch `conditions`). It works on every people and every marriage of two, shows in their houses and their square, and leaves them something they cannot settle alone. ' +
+      'There are two ways out, worth the same: ' +
+      X.gain.xp +
+      ' xp, a better name in that town (+' +
+      X.gain.name +
+      ') and one of these: ' +
+      X.gain.gifts.join(', ') +
+      '. What was settled is there to be seen from the next day or the day after.',
+  );
+  line();
+  table(
+    ['Condition', 'Of these', 'What you see', 'What is told elsewhere'],
+    X.list.map((c) => [c.name, Math.round((c.w / all) * 100) + '%', c.seen, c.rumour]),
+  );
+  table(
+    ['Condition', 'Way out', 'What it takes', 'Afterwards'],
+    X.list.flatMap((c) => c.deed.ways.map((w) => [c.name, w.label, w.note, w.seen])),
+  );
+  table(
+    ['Condition'].concat(C.folk.cultures.map((c) => c.ours)),
+    X.list.map((c) => [c.name].concat(C.folk.cultures.map((q) => c.by[q.id]))),
+  );
+});
+section('What towns hide (this gives them away)', ['hidden'], () => {
+  const X = C.hidden;
+  line(
+    'In worlds made since commission 16, about one town in twenty hides something (switch `hidden`; a town that has another story hides nothing). It shows in small wrong things, all true, at most two in a day; ' +
+      X.need +
+      ' of them, and one may say what one thinks: three guesses, one a day. Found out, it is settled in one of two ways, worth the same as the ways out of what has befallen a people. ' +
+      'The journal keeps what one has noticed. **If you would rather find them, read no further in this section.**',
+  );
+  line();
+  table(
+    ['What they hide', 'Never of', 'Clues', 'Ways'],
+    X.list.map((c) => [
+      c.name,
+      (c.never || []).map((id) => C.folk.cultures.find((q) => q.id === id).ours).join(', '),
+      c.clues.length,
+      c.ways.map((w) => w.label).join('; '),
+    ]),
+  );
 });
 section('Themes: Super Feline Mode', ['themes'], () => {
   for (const t of C.themes) {

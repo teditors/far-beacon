@@ -46,8 +46,13 @@ function settings(set) {
   const F = C.folk,
     known = (id) => byId(F.cultures, id);
   out.folk = typeof set.folk === 'string' && set.folk && set.folk.split(/[+*]/).every(known) ? set.folk : '';
-  out.palette = byId(F.palettes, set.palette) ? set.palette : '';
+  out.palette =
+    typeof set.palette === 'string' && byId(F.palettes, set.palette.split('~')[0])
+      ? set.palette
+      : '' /* ('dye', or one kind of it: 'dye~red') */;
   if (out.folk && ['conquest', 'trade', 'ruins'].includes(set.how)) out.how = set.how; // (how the two peoples of 'a*b' met: meeting.js)
+  out.cond = set.cond === 'none' || (C.conditions && byId(C.conditions.list, set.cond)) ? set.cond : '';
+  out.hid = set.hid === 'none' || (C.hidden && byId(C.hidden.list, set.hid)) ? set.hid : '';
   out.land = typeof set.land === 'string' && F.lands[set.land] ? set.land : '';
   out.odd = num(set.odd, -1, 1, d.odd);
   return out;

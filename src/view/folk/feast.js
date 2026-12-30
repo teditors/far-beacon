@@ -18,7 +18,7 @@ function feastOf(S, id) {
   const today = R.dayCount(S).i,
     key = [S.seed, JSON.stringify(S.gen || 0), id, today, Q.label].join();
   if (made.key === key) return made.mesh;
-  const pal = R.byId(R.C.folk.palettes, f.palette),
+  const pal = R.paletteOf(f.palette),
     num = (c) => parseInt(c.slice(1), 16),
     cloth = pal.cloth.map(num),
     petals = pal.one ? [0xf6f4ee, num(pal.one), 0xd8d8dc] : [0xf09a28, 0xf4c838, 0xd84a5a, 0xf6eede],

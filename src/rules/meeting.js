@@ -8,6 +8,7 @@ import { C, byId, on, stream } from './core.js';
 import { FOLK_MORE, SETTLERS, SKETCHERS, TALK_MORE, TOWN_MAKERS } from './hooks.js';
 import { townById } from './areas.js';
 import { cultureFits, folkAt, landOf, townLand, worldFolk } from './folk.js';
+import { bare, forPeople, forTown, palettesOf } from './palettes.js';
 import { makeItem } from './items.js';
 
 const M = () => C.mixing;
@@ -41,11 +42,11 @@ FOLK_MORE.push((s, t, f, W) => {
     id = f.mixed ? f.parts.skin : t.other;
   if (!how || !id || !W.of[id]) return;
   f.how = how;
-  f.two = { id, name: 'the ' + W.of[id].name, palette: gen.palette || W.of[id].palette };
-  if (!f.mixed && f.two.palette === f.palette && how !== 'marriage') {
+  f.two = { id, name: 'the ' + W.of[id].name, palette: forTown(s, forPeople(s, gen.palette || W.of[id].palette, id), t) };
+  if (!f.mixed && bare(f.two.palette) === bare(f.palette) && how !== 'marriage') {
     // two peoples of one palette would be hard to tell apart: the second wears its next one
-    const P = C.folk.palettes.map((p) => p.id);
-    f.two.palette = P[(P.indexOf(f.palette) + 1) % P.length];
+    const P = palettesOf(s).map((p) => p.id);
+    f.two.palette = forTown(s, forPeople(s, P[(P.indexOf(bare(f.palette)) + 1) % P.length], id), t);
   }
   f.one = 'the ' + W.of[f.parts.bones].name;
   f.seen = filled(f, M().ways[how].seen);

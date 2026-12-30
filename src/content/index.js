@@ -69,6 +69,8 @@ import company from './company.js';
 import after from './after.js';
 import stay from './stay.js';
 import crowds from './crowds.js';
+import conditions from './conditions.js';
+import hidden from './hidden.js';
 import feline from './feline.js';
 
 export const CONTENT = Object.assign(
@@ -143,6 +145,8 @@ export const CONTENT = Object.assign(
   after,
   stay,
   crowds,
+  conditions,
+  hidden,
   feline,
 );
 // Rooms by use (C8.5) adds its furniture, small things and rooms to the things' own lists, so every piece sees them.

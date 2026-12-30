@@ -16,6 +16,7 @@ import { SWITCHES } from './hooks.js';
 import { areaRec, curTown, inTown, townById } from './areas.js';
 import { buildingsOf, houseLayout } from './houses.js';
 import { folkAt } from './folk.js';
+import { lonely } from './conditions.js';
 import { clockDay, clockHour, hashOf, nowAt, peopleOf, spotsOf, townFolk, whereIs, yardOf } from './residents.js';
 
 const CROWDS = [];
@@ -32,7 +33,9 @@ const marketOn = (s, town, day) => {
 const marketNow = (s, town) => {
   const h = clockHour(s.time),
     [from, to] = X().market.hours;
-  return marketOn(s, town, clockDay(s.time)) && h >= from && h < to && !(s.weather && s.weather.storm);
+  return (
+    !lonely(s, townById(s, town)) && marketOn(s, town, clockDay(s.time)) && h >= from && h < to && !(s.weather && s.weather.storm)
+  );
 };
 // where four free tiles meet, the nearest to the middle first: [{ x, y }], the tile up and left of the meeting
 function corners(s, town) {
@@ -133,7 +136,7 @@ const place = (q) => [q.x + q.px, q.y + q.pz].map((v) => Math.round(v * 20)).joi
 const HOUSE = 1.3; // metres to a tile of a house
 CROWDS.push((s, area, out) => {
   const rec = s.areas[area];
-  if (!rec || rec.kind !== 'house' || !rec.b || rec.b.kind !== 'inn') return false;
+  if (!rec || rec.kind !== 'house' || !rec.b || rec.b.kind !== 'inn' || lonely(s, townById(s, rec.town))) return false;
   const h = clockHour(s.time),
     [from, to] = X().inn.hours;
   if (h < from || h >= to) return false;
