@@ -23,9 +23,10 @@ the people who build them.
 | C15.12 | no invisible wall outside a house in god mode (Andrew's report) | none | `40cd0df` |
 | C15.13 | the green country lighter to draw, and no freeze when a far town is finished (Andrew's benchmark) | none | `442ff45` |
 | C15.14 | grass that is not in the picture costs less; the benchmark takes the green land apart | none | `775866a` |
-| C15.15 | nothing drawn behind one's back, and cheaper air | none | this commit |
+| C15.15 | nothing drawn behind one's back, and cheaper air | none | `0fe28a6` |
+| C15.16 | the benchmark says truly what a frame is made of | none | this commit |
 
-**Measured**, v0.26 and now, drawn in software here (all of it in C15.11). *High on the phone: Andrew's reports are under C15.13 (on C15.11), C15.14 (on C15.13) and C15.15 (on C15.14).*
+**Measured**, v0.26 and now, drawn in software here (all of it in C15.11). *High on the phone: Andrew's reports are under C15.13 (on C15.11), C15.14 (on C15.13), C15.15 (on C15.14) and C15.16 (on C15.15).*
 
 | | v0.26 | now |
 | --- | --- | --- |
@@ -43,7 +44,8 @@ the people who build them.
 **From Andrew**: five pictures of sleepers sinking into beds and floors (C15.5); a benchmark on High (C15.13): nine of eleven scenes at the full rate, the green country and
 its wood not, and two freezes, all of which C15.13 is about; an invisible wall in god mode (C15.12). Then C15.13 on the phone: the freezes are gone, the green country and
 its wood are still at 25 ms where 16.7 was asked (C15.14). C15.14 changed little; what the green land
-is made of is known since (C15.15). **C15.15 has not been run on the phone yet.**
+is made of is known since (C15.15). With C15.15 ten scenes of eleven
+are at the full rate; the green wood is at 25 ms, and green land and the town by day have 6 and 7% of slow frames where 5 was asked (C15.16).
 
 **The three best.** Walking into a wood instead of past one: it is dark, there are things underfoot, and it closes behind you. The finders, who build with pieces of whoever else lives in that
 world, so that a town tells you about people you have not met. And a town living in the grey ruins of another people's, with its washing out.
@@ -61,6 +63,39 @@ are alike when no pool is in sight. A wood's floor is dark brown nearly everywhe
 `town-plans`, `impossible-towns`.
 
 The pieces, newest first.
+
+## C15.16 A benchmark that tells the truth about parts
+
+**Andrew's report on C15.15** (Pixel 11 Pro XL, High, 1079 x 2242, as the first report on C15.14):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | cost in C15.14 | ours | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 25.0 | 58 | 2% | 35.8 | 39.8 | 8.4 | 415 | 1.83M |
+| Forest, morning | 16.7 | 25.0 | 67 | 1% | 35.9 | 37.8 | 9.1 | 420 | 1.41M |
+| Evening, far sight | 16.7 | 16.8 | 25 | 0% | 36.5 | 35.2 | 8.9 | 375 | 1.26M |
+| Storm | 16.7 | 25.0 | 42 | 0% | 32.4 | 39.3 | 8.6 | 360 | 1.09M |
+| Green land, day | 16.7 | 41.7 | 75 | 6% | 42.8 | 47.4 | 7.4 | 372 | 2.46M |
+| Green wood, rain | **25.0** | 25.1 | 92 | 1% | 43.2 | 42.9 | 8.7 | 371 | 2.25M |
+| Town, day | 16.7 | 41.6 | 58 | 7% | 33.9 | 37.6 | 7.1 | 487 | 2.49M |
+| Town, night | 16.7 | 16.8 | 42 | 0% | 44.9 | 44.6 | 11.4 | 629 | 3.00M |
+| Town, on foot | 16.7 | 16.8 | 42 | 0% | 41.0 | 44.6 | 10.0 | 601 | 3.06M |
+| A room | 16.7 | 16.8 | 25 | 0% | 30.3 | 36.2 | 7.3 | 138 | 664k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 18.8 | 17.6 | 1.7 | 64 | 225k |
+
+Mean cost 36.0 (was 38.5). First scene again 39.2 (was 35.8). First picture 5.3 s. 984 models, heap 670 MB.
+Andrew ran C15.14 a second time too, in a window a tenth lower (1079 x 2018): green land 16.7 at a cost of 44.2, green wood 25.0 at 43.8, mean cost 36.6. So the same game differs by some 2 or 3 ms from one run to the next, and the green land stands at the very edge.
+
+**What it says.** Most scenes outdoors came down by 2 to 7 ms, the green wood not at all. That is about what two runs can differ by, but it is the same way in most of them.
+
+**The parts were not to be believed.** What leaving a thing out of the green land saved, in the three reports: grass 3.6, -0.9, -4.0; trees and plants 6.3, -4.4, 0.7; air 6.7, 0.7, -1.0. What C15.15 says of them, that they are good to 2 or 3 ms and that there is no one culprit, does not hold. Two reasons:
+
+- *Trees came back.* They were hidden by their layers, and the game sets those anew whenever the view turns, which it did all through the measuring.
+- *A phone at rest is a slow phone* (likely, not proven). Each frame was waited for by itself, with a pause before the next. With less to do the chip can run slower, and takes as long as before.
+
+**What was done.** Frames are drawn *flat out*, six at a time with no pause, and the time is shared among them. There is a column for it, `flat`: under 16.7 means that the full rate can be held. In the green wood and in the town by day each part is left out in turn, five times over, between two turns of the
+whole picture, and the report gives what was saved and how far the turns lie apart. Rain is one of the parts now. What is hidden stays hidden. The benchmark takes about a minute longer. The game itself is as it was in C15.15.
+
+---
 
 ## C15.15 Nothing behind one's back, and cheaper air
 

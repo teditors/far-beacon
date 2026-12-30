@@ -56,6 +56,7 @@ const put = (geo, mat) => {
   const m = new THREE.Mesh(geo, mat);
   m.frustumCulled = false;
   m.renderOrder = 75; // before the sky and everything else
+  m.name = 'falling'; // (benchmark.js)
   scene.add(m);
   return m;
 };

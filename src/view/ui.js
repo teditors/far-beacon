@@ -2067,6 +2067,7 @@ function benchmark(long) {
     {
       enter,
       refresh: window.__g.refresh,
+      draw: frame,
       restore(S, at) {
         enter(S);
         Object.assign(P, at); // where you stood and looked

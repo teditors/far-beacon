@@ -8,7 +8,8 @@
      the level that was chosen.
    - Each scene is flown through twice. First as the game runs, frame by frame, as fast as the screen asks for them: the
      smoothness you see. Then a few frames are each waited for until the graphics chip has truly finished: the whole
-     cost of a frame, which shows how much room is left when the screen itself is the limit.
+     cost of a frame, which shows how much room is left when the screen itself is the limit. Last some are drawn flat out
+     (`flat`), and in two scenes that is done again with one part of the picture after another left out.
    - The first scene is flown again at the end: slower then means the phone grew warm. The long run goes round for ten
      minutes and says how each round did.
    To add a scene: an entry in SCENES. Changing one makes old reports hard to compare, so add rather than change. */
@@ -16,9 +17,9 @@ import * as THREE from 'three';
 import { EYE, P, R, TOWN_TS, V, el } from './ctx.js';
 import { autoQuality, PF } from './perf.js';
 import { Q, SET } from './quality.js';
-import { buildDynamic, landGroups, renderer } from './scene.js';
+import { buildDynamic, renderer, scene } from './scene.js';
 
-const MARK = 'C15.15'; // which state of the picture this measures: change it whenever a milestone changes the picture
+const MARK = 'C15.16'; // which state of the picture this measures: change it whenever a milestone changes the picture
 const at = (h) => h * 60 - 360; // the hour of the day as the rules count it
 /* Where to stand and look: of a ring of spots near the traveller and sixteen ways to look from each, the one with the
    longest clear sight over dry land. */
@@ -101,9 +102,9 @@ const SCENES = [
   { name: 'Forest, morning', seed: 11, make: land('Taiga', 9) },
   { name: 'Evening, far sight', seed: 11, make: land('Salt', 19.2) },
   { name: 'Storm', seed: 222, make: land('(1, 1)', 13, true) },
-  { name: 'Green land, day', seed: 12, set: { land: 'temperate' }, make: land('', 14), parts: 'land' },
-  { name: 'Green wood, rain', seed: 12, set: { land: 'temperate' }, make: thicket(11, true) },
-  { name: 'Town, day', seed: 11, make: street(13), parts: 'town' },
+  { name: 'Green land, day', seed: 12, set: { land: 'temperate' }, make: land('', 14) },
+  { name: 'Green wood, rain', seed: 12, set: { land: 'temperate' }, make: thicket(11, true), parts: true },
+  { name: 'Town, day', seed: 11, make: street(13), parts: true },
   { name: 'Town, night', seed: 11, make: street(22) },
   // on foot: at every tile what can change is put out anew, as when you play (the other scenes only glide by)
   { name: 'Town, on foot', seed: 11, make: street(13, 28), steps: true },
@@ -165,85 +166,87 @@ async function weigh(n, most) {
   RUN.sync = false;
   return sorted(RUN.cost);
 }
-/* What a frame's cost is made of: the same way again, each time with one thing left out. What is then saved is what that
-   thing costs. All is put back at the end. */
-async function partsOf(secs, what) {
-  const out = [],
+/* FLAT OUT: so many frames drawn one after the other with no wait between, then waited for once: the time each takes when phone and
+   graphics chip both work as hard as they can. Between frames that are waited for one by one a phone finds time to rest, and lets
+   its chip run slower: less to draw is then not less time, and what a part costs cannot be seen. */
+const VIEWS = [0.15, 0.5, 0.85]; // where along the way
+function flatOut(n) {
+  const t0 = performance.now();
+  for (let i = 0; i < n; i++) {
+    RUN.t = VIEWS[Math.floor((i / n) * VIEWS.length)];
+    benchBefore();
+    RUN.draw();
+  }
+  settle();
+  return (performance.now() - t0) / n;
+}
+const middle = (a) => part(sorted(a), 0.5);
+/* What a frame's cost is made of: flat out, with one thing left out at a time. What is then saved is what that thing costs. All
+   the ways are gone through in turn, several times over, each beside the whole picture, so that a phone growing warm weighs on
+   all alike; how far the middle turns lie apart says how much to believe. Gives { whole, parts: [[name, saved, give or take]] }. */
+async function partsOf(secs) {
+  const hurried = secs < 1, // (the test)
+    turns = hurried ? 1 : 5,
+    each = hurried ? 3 : 6, // (six: once round for all three boxes of shadow, shadows.js)
+    map = renderer.shadowMap,
     was = renderer.getPixelRatio(),
     size = (k) => (renderer.setPixelRatio(was * k), renderer.setSize(window.innerWidth, window.innerHeight, false)),
-    without = async (name, off, on) => {
-      if (RUN.stop) return;
-      try {
-        off();
-        for (let i = 0; i < 4; i++) await frame(); // (new shaders are made here, not in what is timed)
-        settle();
-        out.push([name, part(await weigh(12, Math.min(900, secs * 1000)), 0.5)]);
-      } finally {
-        on();
-      }
-    };
-  const map = renderer.shadowMap,
-    keep = { air: Q.air, post: Q.post, auto: map.autoUpdate };
-  await without(
-    'as it is',
-    () => {},
-    () => {},
-  );
-  await without(
-    'half the points',
-    () => size(0.707),
-    () => size(1),
-  );
-  await without(
-    'shadows not redrawn',
-    () => ((map.autoUpdate = false), (map.needsUpdate = false)),
-    () => (map.autoUpdate = keep.auto),
-  );
-  if (keep.air)
-    await without(
-      'no air',
-      () => (Q.air = false),
-      () => (Q.air = keep.air),
-    );
-  if (keep.post)
-    await without(
-      'no finish or air',
-      () => (Q.post = false),
-      () => (Q.post = keep.post),
-    );
-  // in open land: without the grass, without all that stands on it, without the far country (put on no layer, so that nothing
-  // else that shows and hides them is disturbed)
-  const leave = async (name, which) => {
+    keep = { air: Q.air, auto: map.autoUpdate },
+    never = () => false;
+  // Put out of the picture by what the drawing asks of each model, as `visible` and the layers are set anew by the game itself
+  // whenever the view turns.
+  const leave = (which) => {
     const gone = [];
-    const under = (o) => o && (o.userData.farLand || under(o.parent));
-    await without(
-      name,
+    return [
       () => {
-        for (const g of landGroups())
-          if (g)
-            g.traverse((o) => {
-              if (!(o.isMesh || o.isPoints) || !which(o, under(o))) return;
-              gone.push([o, o.layers.mask]);
-              o.layers.mask = 0;
-            });
+        const far = (o) => !!o && (!!o.userData.farLand || far(o.parent));
+        scene.traverse((o) => {
+          if ((o.isMesh || o.isPoints || o.isSprite) && which(o, far(o))) (o.layers.test = never), gone.push(o);
+        });
       },
-      () => gone.forEach(([o, m]) => (o.layers.mask = m)),
-    );
+      () => {
+        for (const o of gone.splice(0)) delete o.layers.test;
+      },
+    ];
   };
-  if (what === 'land') {
-    await leave('no grass', (o) => o.userData.turf);
-    await leave('no trees or plants', (o, far) => o.isInstancedMesh && !o.userData.turf && !far);
-    await leave('no far country', (o, far) => far || o.userData.farGround || o.userData.townGroup);
-  }
-  const hidden = [];
-  await without(
-    'sky only',
-    () => {
-      for (const g of landGroups()) if (g && g.visible) (g.visible = false), hidden.push(g);
-    },
-    () => hidden.forEach((g) => (g.visible = true)),
-  );
-  return out;
+  const ways = [
+    ['half the points', () => size(0.707), () => size(1)],
+    ['shadows', () => ((map.autoUpdate = false), (map.needsUpdate = false)), () => (map.autoUpdate = keep.auto)],
+    ['grass', ...leave((o) => o.userData.turf)],
+    ['trees and plants', ...leave((o, far) => o.isInstancedMesh && !o.userData.turf && !o.userData.roadEdge && !far)],
+    ['far country', ...leave((o, far) => far || o.userData.farGround)],
+  ];
+  if (keep.air) ways.push(['air', () => (Q.air = false), () => (Q.air = keep.air)]);
+  if (V.S.weather.storm) ways.push(['what falls', ...leave((o) => o.name === 'falling')]);
+  const whole = [],
+    saved = ways.map(() => []);
+  const weighed = async (off, on) => {
+    try {
+      if (off) off();
+      flatOut(1); // (pictures of a new size and new shaders are made here, not in what is timed)
+      await frame();
+      return flatOut(each);
+    } finally {
+      if (on) on();
+    }
+  };
+  let before = await weighed(); // (the whole picture between any two ways serves both)
+  for (let k = 0; k < turns && !RUN.stop; k++)
+    for (let i = 0; i < ways.length && !RUN.stop; i++) {
+      const w = (i + k) % ways.length,
+        without = await weighed(ways[w][1], ways[w][2]),
+        after = await weighed();
+      whole.push(after);
+      saved[w].push((before + after) / 2 - without);
+      before = after;
+    }
+  return {
+    whole: middle(whole),
+    parts: ways.map(([name], i) => {
+      const a = sorted(saved[i]);
+      return [name, part(a, 0.5), (part(a, 0.75) - part(a, 0.25)) / 2]; // (give or take: the middle half of the turns)
+    }),
+  };
 }
 /* What held the picture up, when it stood still for long: our own drawing, something else that kept the page busy (the
    browser tidying its memory, say), new shaders, or the page being out of sight; none of these: the phone or its graphics. */
@@ -336,8 +339,11 @@ async function fly(scene, enter, secs, say) {
   }
   const c = await weigh(24, Math.min(1500, secs * 1000)),
     ours = part(sorted(RUN.work), 0.5),
+    flat = [],
     a = sorted(dts),
-    parts = scene.parts ? await partsOf(secs, scene.parts) : null;
+    turns = secs < 1 ? 1 : 5;
+  for (let i = 0; i < turns && !RUN.stop; i++) flat.push(flatOut(6)), await frame();
+  const parts = scene.parts && !RUN.stop ? await partsOf(secs) : null;
   return {
     name: scene.name,
     build,
@@ -348,6 +354,7 @@ async function fly(scene, enter, secs, say) {
     slow: a.length ? dts.filter((d) => d > 34).length / a.length : 0,
     cost: part(c, 0.5),
     ours,
+    flat: middle(flat),
     parts,
     held: held && (await whyHeld(held)),
     costWorst: part(c, 0.95),
@@ -417,6 +424,7 @@ const line = (r) =>
   (Math.round(r.slow * 100) + '%').padStart(6) +
   (ms(r.cost) + '').padStart(8) +
   (ms(r.ours) + '').padStart(6) +
+  (ms(r.flat) + '').padStart(7) +
   (r.calls + '').padStart(7) +
   kilo(r.tris).padStart(8) +
   (Math.round(r.build) + '').padStart(7);
@@ -448,6 +456,7 @@ function report(head, rate, list, again, rounds, stopped) {
         '>34ms'.padStart(6) +
         'cost'.padStart(8) +
         'ours'.padStart(6) +
+        'flat'.padStart(7) +
         'draws'.padStart(7) +
         'tris'.padStart(8) +
         'build'.padStart(7),
@@ -468,7 +477,14 @@ function report(head, rate, list, again, rounds, stopped) {
     );
   }
   for (const r of list)
-    if (r.parts && r.parts.length) out.push(r.name + ', cost ms: ' + r.parts.map(([n, v]) => n + ' ' + ms(v)).join(', '));
+    if (r.parts)
+      out.push(
+        r.name +
+          ', flat out ' +
+          ms(r.parts.whole) +
+          ' ms a frame; saved by leaving out: ' +
+          r.parts.parts.map(([n, v, d]) => n + ' ' + ms(v) + ' (+-' + ms(d) + ')').join(', '),
+      );
   for (const r of list) if (r.held) out.push('Held up in ' + r.name + ': ' + r.held);
   if (again && list[0])
     out.push(
@@ -489,7 +505,7 @@ const CSS =
 /* hooks: { enter, refresh, restore } from ui.js, which may know both this and the run. long: the ten minutes' run. */
 async function runBenchmark(hooks, long) {
   if (RUN.on) return;
-  Object.assign(RUN, { on: true, stop: false, way: null, sync: false, refresh: hooks.refresh });
+  Object.assign(RUN, { on: true, stop: false, way: null, sync: false, refresh: hooks.refresh, draw: hooks.draw });
   const mine = { S: V.S, P: Object.assign({}, P) },
     label = el('span', { text: 'Benchmark' }),
     stop = el('button', { type: 'button', text: 'Stop' }),
