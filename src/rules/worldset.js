@@ -54,6 +54,7 @@ function settings(set) {
   out.cond = set.cond === 'none' || (C.conditions && byId(C.conditions.list, set.cond)) ? set.cond : '';
   out.hid = set.hid === 'none' || (C.hidden && byId(C.hidden.list, set.hid)) ? set.hid : '';
   out.land = typeof set.land === 'string' && F.lands[set.land] ? set.land : '';
+  out.wander = set.wander && set.wander !== '0' ? 1 : 0;
   out.odd = num(set.odd, -1, 1, d.odd);
   return out;
 }

@@ -31,6 +31,8 @@ import { perfBuild, perfFrame, perfSave, perfWork } from './perf.js';
 import { hideSky, kindOf, skyBand, updateSky } from './sky.js';
 import { guard } from './oops.js';
 import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
+import { dayInside } from './folk/halls/light.js';
+import { turnAll } from './folk/halls/turning.js';
 import { WIND } from './kit.js';
 import { setClocks, setNight } from './buildings.js';
 import { setBeat } from './folk/beat.js';
@@ -178,6 +180,7 @@ const randomSeed = () => 10000 + Math.floor(Math.random() * 90000),
   };
 // After anything that might move the player into another area, rebuild the scene for where they are now.
 function sync() {
+  if (shown.area !== V.S.area && R.houseBase(shown.area || '') === R.houseBase(V.S.area)) shown.area = V.S.area; // up or down a stair: nothing moves but the floor underfoot (commission 17)
   if (shown.area !== V.S.area) {
     if (shown.land !== landKey()) buildStatic();
     else applyFrame(); // in or out of the town: the same scene, seen from the other origin
@@ -283,9 +286,13 @@ function tick(dt, now) {
   const inHouse = R.areaRec(V.S).kind === 'house',
     pad = inHouse ? 0.35 : indoor ? 0.6 : 0,
     // a building's door (C7) is a wall to everything but the traveller walking through it
-    open1 = (tx, tz) => R.passable(V.S, tx, tz) || R.doorAt(V.S, tx, tz),
+    open1 = (tx, tz) => (inHouse && R.canStep(V.S, tx, tz)) || (!inHouse && R.passable(V.S, tx, tz)) || R.doorAt(V.S, tx, tz),
     blocked = (x, z) =>
-      !open1(toTile(x + Math.sign(x - P.x) * pad), toTile(z)) || !open1(toTile(x), toTile(z + Math.sign(z - P.z) * pad));
+      inHouse
+        ? !open1(toTile(x + Math.sign(x - P.x) * pad), toTile(P.z)) ||
+          !open1(toTile(P.x), toTile(z + Math.sign(z - P.z) * pad)) ||
+          !open1(toTile(x), toTile(z))
+        : !open1(toTile(x + Math.sign(x - P.x) * pad), toTile(z)) || !open1(toTile(x), toTile(z + Math.sign(z - P.z) * pad));
   if (indoor && blocked(nx, nz)) {
     if (!blocked(nx, P.z)) nz = P.z;
     else if (!blocked(P.x, nz)) nx = P.x;
@@ -369,7 +376,7 @@ const airSun = new THREE.Color(),
   airMist = new THREE.Color();
 let mistY = null;
 function airNow(h, day, dusk, storm, foggy, lk) {
-  const house = R.areaRec(V.S).kind === 'house',
+  const house = R.underRoof(V.S),
     // the low ground hereabouts: a little above the lowest of a ring of points, followed slowly
     T = V.base;
   let low = 1e9;
@@ -488,7 +495,8 @@ function frame() {
   else setBands(3, 0.2);
   setOutline(lk, window.innerHeight);
   lightOutdoors(h, day, dusk, !!storm, sight, lk);
-  if (R.areaRec(V.S).kind === 'house') lightRoom(day);
+  if (R.underRoof(V.S)) dayInside(sun.position, day, !!storm), lightRoom(day);
+  if (V.S && R.areaRec(V.S).kind === 'house') turnAll(R.houseBase(V.S.area), performance.now() / 1000);
   setCel(lk ? lk.ink : null, sun.position);
   // the sun shines the same way from wherever the player is, so its shadows follow them
   aimSun(true);
@@ -502,7 +510,7 @@ function frame() {
   sunDir.set(-Math.cos(sa) * 300, Math.max(20, Math.sin(sa) * 300), 120);
   lamp.intensity = sight && day < 0.5 ? (Q.lampShade ? 0.5 : 0.8) * (1 - day * 2) : 0;
   lamp.position.set(P.x, P.y + 0.3, P.z);
-  if (R.areaRec(V.S).kind === 'house') {
+  if (R.underRoof(V.S)) {
     // indoors (C7, C10): the sky's light comes in at the windows and the door; the lamp stands where a fire burns
     // nearest, wavering a little, or if the house has none goes with the traveller
     let f = null,
@@ -529,7 +537,7 @@ function frame() {
       .setHex(parseInt(String(b.colors[0]).slice(1), 16))
       .multiply(sun.color)
       .multiplyScalar(0.55 * day);
-  const house = R.areaRec(V.S).kind === 'house';
+  const house = R.underRoof(V.S);
   if (house && Q.lampShade) noLamps(lamp, lamp.distance === 8.5); // (the room's own fire: below)
   cloudShade(storm || foggy || house ? 0 : 0.8 * smooth(clamp((day - 0.2) / 0.6, 0, 1)), still ? 0 : performance.now() / 1000);
   if (Q.lampShade && !house) lampsNow(landGroups(), nightNow, lamp, frameDt, performance.now() / 1000, still, sight);
@@ -540,7 +548,12 @@ function frame() {
   finishFrame();
 }
 function finishFrame() {
-  indoorView(R.areaRec(V.S).kind === 'house');
+  const within = R.areaRec(V.S).kind === 'house',
+    from = within && R.houseOf(V.S, V.S.area);
+  indoorView(
+    within && !from.out && !from.sky,
+    !within || !from.great ? '' : from.sky ? 'roof' : from.under ? 'under' : from.glass ? 'glass' : from.out ? 'stair' : 'in',
+  );
   treesNear();
   if (!still) guard('company', () => (mateFrame(frameDt), followFrame(frameDt))); // who walks with you, and behind you (commission 13)
   animateActors(frameDt, P.x, P.z, still);

@@ -13,6 +13,8 @@ import { P, kit, kitMat, raw } from './kit.js';
 import { surface } from './paint.js';
 import { NIGHT, face } from './houseparts.js';
 import { insideOf } from './folk/inside.js';
+import { hallG, hallReady } from './folk/halls/room.js';
+import { hallFor } from './folk/halls/index.js';
 import { patch } from './cel.js';
 import { grid, sculpt } from './shape.js';
 import { rnd } from './paint.js';
@@ -124,10 +126,12 @@ const CURTAINS = ['#b0483c', '#4a6e96', '#c89a3c', '#5f8a52', '#8a4a6a'];
 const BUILT = store('rooms', 12);
 /* A house's room, as a group in the house's own frame (its grid's middle at the origin). */
 const keyOf = (S, id, own) => [id, S.seed, Q.label, own ? JSON.stringify(own) : ''].join('|');
-const houseReady = (S, id, L) => BUILT.has(keyOf(S, id, insideOf(S, id, L)));
+const isHall = (L) => L.great && hallFor(L.great);
+const houseReady = (S, id, L) => (isHall(L) ? hallReady(S, id) : BUILT.has(keyOf(S, id, insideOf(S, id, L))));
 const houseGroup = (S, id, L) => whole(houseG(S, id, L));
 // (a little at a time, for a house come upon in walking: scene.js, openRoom)
 function* houseG(S, id, L) {
+  if (isHall(L)) return yield* hallG(S, id, L); // (commission 17)
   const own = insideOf(S, id, L), // walls, floor and windows in the manner of the people whose house it is (folk/inside.js)
     key = keyOf(S, id, own);
   if (BUILT.has(key)) return BUILT.get(key);

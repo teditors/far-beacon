@@ -465,7 +465,7 @@ function updateSky(skyColor, sunPos, day, storm, dt) {
     .setRGB(1, 1, 1)
     .lerp(skyColor, 0.4)
     .multiplyScalar(0.3 + 0.7 * day);
-  updateFall(storm && !R.indoors(V.S) ? kindOf(storm.name) : '', air, dt);
+  updateFall(storm && (!R.indoors(V.S) || R.onRoof(V.S)) ? kindOf(storm.name) : '', air, dt);
 }
 const air = new THREE.Color();
 function hideSky() {

@@ -1,7 +1,7 @@
 /* Creatures and turn-based combat. */
 import { depotHere } from './actions.js';
 import { scores } from './character.js';
-import { C, H, byId, clamp, emit, idx, say, srand, stream } from './core.js';
+import { byId, C, clamp, emit, H, idx, say, srand, stream, wandering } from './core.js';
 import { aOrAn, theName } from './core.js';
 import { genItem, isCursed, itemName, makeItem } from './items.js';
 import { dirTo, lineOfSight, passable, sightRadius } from './map.js';
@@ -112,6 +112,7 @@ function clog(s, msg, tone) {
   say(s, msg, tone);
 }
 function startCombat(s, c, enemyFirst) {
+  if (wandering(s) && enemyFirst !== 'calm') return;
   if (s.moment) return; // the beasts keep out of it while the ice breaks (moments.js)
   if (MEETINGS.some((m) => m.start(s, c, enemyFirst))) return;
   const sp = spOf(s, c);
@@ -238,6 +239,7 @@ function enemyBlow(s, c) {
     s.combat.ward = 0;
   }
   if (s.combat && s.combat.spare) dmg = Math.min(dmg, Math.max(0, Math.ceil(p.hp) - 1)); // (encounters.js)
+  if (wandering(s)) dmg = 0; // (a beast one went up to may still snap)
   p.hp -= dmg;
   emit(s, 'struck', { dmg }); // (companions.js: somebody may have been in the way of it)
   let extra = '';
@@ -418,13 +420,13 @@ function stepCreatures(s) {
           ': ' +
           aOrAn(sp.name) +
           '. ' +
-          (sp.rare === 'docile' ? 'It watches you without interest.' : byId(C.creature.tempers, sp.temper).text) +
+          (sp.rare === 'docile' || wandering(s) ? 'It watches you without interest.' : byId(C.creature.tempers, sp.temper).text) +
           (specialOf(s, sp).text ? ' ' + specialOf(s, sp).text : ''),
-        sp.rare === 'docile' ? '' : 'bad',
+        sp.rare === 'docile' || wandering(s) ? '' : 'bad',
       );
     }
     if (d === 0 && !s.combat && c.cool === 0 && !s.godMode && !p.aloft) {
-      if (sp.rare === 'docile') {
+      if (sp.rare === 'docile' || wandering(s)) {
         if (!c.greeted) {
           c.greeted = true;
           say(s, theName(sp.name, true) + " lets you pass within arm's reach.");

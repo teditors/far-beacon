@@ -460,6 +460,13 @@ function interiorSite(st, ts, inTown, k) {
   }
   return g;
 }
+// The sheet of the building one is on (rules/storeys.js), and how high the floor of a sheet is at a point of the house's own frame
+let sheetOf = { area: null };
+function sheetHere() {
+  if (sheetOf.area !== V.S.area || sheetOf.S !== V.S) sheetOf = { S: V.S, area: V.S.area, L: R.houseOf(V.S, V.S.area) };
+  return sheetOf.L;
+}
+const floorUnder = (L, x, z) => (L && (L.lift || L.y) ? R.floorAt(L, x / HOUSE_TS + R.W / 2, z / HOUSE_TS + R.H / 2) : 0);
 // Which frame the player is in: the region's own, or (inside the town) one centred on the town. Nothing is rebuilt
 // when this changes; the same scene is simply looked at from the other origin.
 function applyFrame() {
@@ -476,7 +483,9 @@ function applyFrame() {
   if (was.x !== FR.x || was.y !== FR.y || was.z !== FR.z) shiftActors(was.x - FR.x, was.z - FR.z, was.y - FR.y);
   const sh = V.shift || { x: 0, z: 0 };
   staticGroup.position.set(-FR.x - sh.x, -FR.y, -FR.z - sh.z);
-  V.terrain = inTown ? { height: (x, z) => V.base.height(x + FR.x, z + FR.z) - FR.y } : V.base;
+  V.terrain = !inTown
+    ? V.base
+    : { height: (x, z) => V.base.height(x + FR.x, z + FR.z) - FR.y + (house ? floorUnder(sheetHere(), x, z) : 0) }; // (up on a gallery one stands as high as it is)
   freshShadows();
 }
 // all: with the far places too, rather than a little later (buildLate)
@@ -551,15 +560,35 @@ function buildLate(budget) {
 /* Inside a building (C7), only the town is drawn of the land: through the door you see the street and the houses
    across it, and nothing of the land behind the walls costs anything. */
 let shut = false;
-function indoorView(on) {
-  if (!staticGroup || on === shut) return;
+/* how: '' out of doors; 'in' a room; 'stair' or 'high' where one sees out over the land from within a great building (commission 17); 'roof' on top of it */
+let hallView = '';
+function indoorView(on, how) {
+  if (!staticGroup) return;
+  if (hallView !== how) drawHall((hallView = how));
+  if (on === shut) return;
   shut = on;
   for (const o of staticGroup.children) o.visible = !on || o.userData.townGroup === V.townId;
+}
+/* A great building's outside is put away while one is in its rooms, and its rooms while one is on its roof */
+function drawHall(how) {
+  const base = R.houseBase(V.S.area || '');
+  if (staticGroup)
+    staticGroup.traverse((o) => {
+      if (!o.userData.great) return;
+      const mine = how && o.userData.great === base;
+      o.visible = !mine || how === 'roof' || how === 'stair' || how === 'under';
+      // (from within the lines round it would be seen from behind)
+      o.traverse((q) => {
+        if (q.userData.outline) (q.visible = !(mine && how === 'stair')), (q.userData.kept = mine && how === 'stair');
+      });
+    });
+  for (const g of dynGroup ? dynGroup.children : []) if (g.userData.hall && g.userData.room === base) for (const q of g.children) if (q.userData.within) q.visible = how !== 'roof'; // prettier-ignore
 }
 // Put a finished land on screen in place of the old one.
 function install(res) {
   late = null;
   shut = false;
+  hallView = '?';
   dispose(staticGroup);
   staticGroup = res.group;
   scene.add(staticGroup);
@@ -1247,7 +1276,7 @@ function seenOnly(px, pz) {
     if (g)
       g.traverse((o) => {
         const far = o.userData.seen;
-        if (!far) return;
+        if (!far || o.userData.kept) return;
         const ball = o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere);
         _at.copy(ball.center).applyMatrix4(o.matrixWorld);
         o.visible = Math.hypot(_at.x - px, _at.z - pz) - ball.radius < far + 4;
@@ -1275,8 +1304,10 @@ const REEDS = { name: 'reeds', tree: { color: 0x6f8f48 } }; // round a spring, d
 // walking: called for a step taken, so that what is dear and new may come a few frames later.
 function buildDynamic(walking) {
   // indoors the shadows out in the street are drawn once and kept, not made again each frame
-  renderer.shadowMap.autoUpdate = R.areaRec(V.S).kind !== 'house';
+  renderer.shadowMap.autoUpdate = !R.underRoof(V.S);
+  hallView = '?';
   renderer.shadowMap.needsUpdate = true;
+  sheetOf = { area: null };
   clearActors();
   dispose(dynGroup);
   dynGroup = new THREE.Group();
@@ -1340,27 +1371,32 @@ function drawHouses(walking) {
     inHouse = here.kind === 'house',
     list = [];
   V.fires = [];
+  const base = R.houseBase(S.area); // (whichever floor of it one is on)
   if (inHouse) {
-    const L = R.houseOf(S, S.area),
+    const here = R.houseOf(S, S.area),
+      L = here && here.floors ? here.floors[0] : here,
       o = L && houseOrigin(L),
       hh = (R.W * HOUSE_TS) / 2;
-    list.push({ id: S.area, L });
+    list.push({ id: base, L });
     // where a fire burns in this house: the room's light comes from there (run.js)
-    for (const t of (L && !L.empty && L.things) || []) {
-      const h = { hearth: 0.75, forge: 1.2, stove: 0.6, candlestand: 1.6, altar: 1.5 }[t.k];
-      if (h)
-        V.fires.push({
-          x: (t.x + 0.5 + (t.px || 0)) * HOUSE_TS - hh + V.townAt.x + o.x - FR.x + Math.sin(t.ry || 0) * 0.55,
-          y: h + V.townAt.y + 0.08 + BOARDS - FR.y,
-          z: (t.y + 0.5 + (t.pz || 0)) * HOUSE_TS - hh + V.townAt.z + o.z - FR.z + Math.cos(t.ry || 0) * 0.55,
-        });
-    }
+    for (const F of L ? Object.values(L.floors || { 0: L }) : [])
+      for (const t of (!F.empty && F.things) || []) {
+        const h = { hearth: 0.75, forge: 1.2, stove: 0.6, candlestand: 1.6, altar: 1.5 }[t.k];
+        if (h)
+          V.fires.push({
+            x: (t.x + 0.5 + (t.px || 0)) * HOUSE_TS - hh + V.townAt.x + o.x - FR.x + Math.sin(t.ry || 0) * 0.55,
+            y: h + V.townAt.y + 0.08 + BOARDS - FR.y + (F.y || 0),
+            z: (t.y + 0.5 + (t.pz || 0)) * HOUSE_TS - hh + V.townAt.z + o.z - FR.z + Math.cos(t.ry || 0) * 0.55,
+          });
+      }
   }
   if (R.interiorsOn(S, V.townId)) {
     const tsz = TOWN_TS,
       th = (R.W * tsz) / 2;
     for (const b of R.buildingsOf(S, V.townId)) {
-      if (inHouse && b.id === S.area) continue;
+      if (inHouse && b.id === base) continue;
+      // whoever is up on the roof of a great building is seen from everywhere
+      if (b.great && !inHouse) drawRoof(b);
       const dx = (b.door.x + 0.5) * tsz - th + V.townAt.x - FR.x - P.x,
         dz = (b.door.y + 0.5) * tsz - th + V.townAt.z - FR.z - P.z;
       if (dx * dx + dz * dz < (inHouse ? 14 * 14 : 22 * 22)) list.push({ id: b.id, L: R.houseLayout(S, V.townId, b) });
@@ -1369,10 +1405,10 @@ function drawHouses(walking) {
   for (const { id, L } of list.slice(0, 4)) {
     if (!L) continue;
     // a room not seen yet, come upon in walking: made ready over the next frames (openRoom)
-    if (walking && id !== S.area && !S.areas[id] && !houseReady(S, id, L)) rooms.push([id, L]);
+    if (walking && id !== base && !S.areas[id] && !houseReady(S, id, L)) rooms.push([id, L]);
     else putRoom(id, L, inHouse);
   }
-  if (inHouse) for (const c of dynGroup.children) if (c.userData.things === S.area) c.renderOrder = -6;
+  if (inHouse) for (const c of dynGroup.children) if (c.userData.things === base) c.renderOrder = -6;
 }
 // the rooms come upon in walking: made ready out of sight, a few milliseconds each frame, and put in their houses when done
 let rooms = [],
@@ -1409,29 +1445,48 @@ function putRoom(id, L, inHouse) {
   if (g.parent) g.parent.remove(g);
   dynGroup.add(g);
   // the room you are in is drawn first, its furniture before its walls: what they hide need not be coloured
-  g.renderOrder = id === S.area ? -5 : 0;
-  if ((inHouse || Q.lite) && id !== S.area) return; // from across a street you see the room, not the cups on its table
-  if (S.areas[id]) drawArea(id, 'house', null, L);
-  else {
-    const tg = thingsGroup(...roomThings(id, L));
-    if (tg) dynGroup.add(tg);
+  const mine = id === R.houseBase(S.area);
+  g.renderOrder = mine ? -5 : 0;
+  if ((inHouse || Q.lite) && !mine) return; // from across a street you see the room, not the cups on its table
+  // every floor of it that can be seen from here: on the roof that is the roof, in the rooms all of them, from the street the lowest
+  const here = mine && R.houseOf(S, S.area);
+  for (const F of Object.values(L.floors || { 0: L })) {
+    if (!mine && F.n) continue;
+    if (mine && here.sky ? !F.sky : F.sky && !here.out) continue;
+    drawFloor(R.sheetId(id, F.n), F);
   }
 }
+function drawFloor(id, L) {
+  if (V.S.areas[id]) return drawArea(id, 'house', null, L);
+  const tg = L.things.length && thingsGroup(...roomThings(id, L));
+  if (tg) dynGroup.add(tg);
+  if (L.n) drawPeople(dynGroup, id, HOUSE_TS, floorPoint(L), blob, climateOf(R.biomeOf(V.S)), 6, P);
+}
+// the roof of a great building as it is seen from the town
+function drawRoof(b) {
+  if (Q.lite) return;
+  for (const F of Object.values(R.floorsOf(V.S, V.townId, b))) if (F.sky) drawFloor(R.sheetId(b.id, F.n), F);
+}
+// a tile of a floor (and an offset in metres) as a point in the frame the player is in
+const floorPoint = (L) => {
+  const o = houseOrigin(L),
+    hh = (R.W * HOUSE_TS) / 2;
+  return (k, dx, dz) => {
+    const x = ((k % R.W) + 0.5) * HOUSE_TS - hh + (dx || 0),
+      z = (Math.floor(k / R.W) + 0.5) * HOUSE_TS - hh + (dz || 0);
+    return [x + V.townAt.x + o.x - FR.x, V.townAt.y + 0.08 + BOARDS + floorUnder(L, x, z) - FR.y, z + V.townAt.z + o.z - FR.z];
+  };
+};
 // a house not walked into: its things straight from its layout, less any taken before
 function roomThings(id, L) {
   const S = V.S,
-    o = houseOrigin(L),
-    gone = new Set((S.taken && S.taken[id]) || []),
-    hh = (R.W * HOUSE_TS) / 2;
+    at = floorPoint(L),
+    gone = new Set((S.taken && S.taken[id]) || []);
   return [
     S,
     id,
     HOUSE_TS,
-    (t) => [
-      (t.x + 0.5 + t.px) * HOUSE_TS - hh + V.townAt.x + o.x - FR.x,
-      V.townAt.y + 0.08 + BOARDS - FR.y,
-      (t.y + 0.5 + t.pz) * HOUSE_TS - hh + V.townAt.z + o.z - FR.z,
-    ],
+    (t) => at(t.y * R.W + t.x, t.px * HOUSE_TS, t.pz * HOUSE_TS),
     [FR.x, FR.y, FR.z].join(),
     L.things.filter((t) => !gone.has(t.id)),
   ];
@@ -1458,29 +1513,27 @@ function drawArea(id, kind, nb, L) {
     half = (R.W * ts) / 2,
     off = indoor ? ts / 28 : 1;
   // a tile of this area, plus an offset in metres, as a point in the frame the player is in
-  const at = (k, dx, dz) => {
-    let x = ((k % R.W) + 0.5) * ts - half + (dx || 0) + (nb ? nb.x : 0),
-      z = (Math.floor(k / R.W) + 0.5) * ts - half + (dz || 0) + (nb ? nb.z : 0),
-      y = 0;
-    if (kind === 'town') {
-      x += V.townAt.x;
-      z += V.townAt.z;
-      y = V.townAt.y + 0.08;
-    } else if (kind === 'house') {
-      const o = houseOrigin(L);
-      x += V.townAt.x + o.x;
-      z += V.townAt.z + o.z;
-      y = V.townAt.y + 0.08 + BOARDS;
-    } else if (kind === 'region') y = Math.max(V.base.height(x, z), V.base.deck ? V.base.deck(x, z) : -Infinity);
-    return [x - FR.x, y - FR.y, z - FR.z];
-  };
+  const at =
+    kind === 'house'
+      ? floorPoint(L)
+      : (k, dx, dz) => {
+          let x = ((k % R.W) + 0.5) * ts - half + (dx || 0) + (nb ? nb.x : 0),
+            z = (Math.floor(k / R.W) + 0.5) * ts - half + (dz || 0) + (nb ? nb.z : 0),
+            y = 0;
+          if (kind === 'town') {
+            x += V.townAt.x;
+            z += V.townAt.z;
+            y = V.townAt.y + 0.08;
+          } else if (kind === 'region') y = Math.max(V.base.height(x, z), V.base.deck ? V.base.deck(x, z) : -Infinity);
+          return [x - FR.x, y - FR.y, z - FR.z];
+        };
   const ground = (x, z) => V.terrain.height(x, z);
   // where a creature's feet are: on the ground, on a bridge, on ice, or wading (as you do: run.js)
   const land = V.base && V.terrain === V.base ? V.base : {},
     wade = R.biomeOf(V.S).river.wet ? 0.5 : 0.03,
     footing = indoor
       ? kind === 'house'
-        ? (x, z) => ground(x, z) + 0.08 + BOARDS
+        ? (x, z) => ground(x, z) - floorUnder(sheetHere(), x, z) + 0.08 + BOARDS + floorUnder(L, x, z)
         : ground
       : (x, z) =>
           Math.max(ground(x, z), land.waterAt ? land.waterAt(x, z) - wade : -Infinity, land.deck ? land.deck(x, z) : -Infinity);
@@ -1526,6 +1579,7 @@ function drawArea(id, kind, nb, L) {
       for (const k in map.sites) if (map.sites[k].kind === 'folk' || R.byId(R.C.townLife.services, map.sites[k].kind)) cap++;
       if (living()) cap = Q.outline ? 24 : 12; // (far ones are drawn from few triangles)
     }
+    if (L && L.great) cap = 12;
     drawPeople(dynGroup, id, ts, at, blob, climateOf(R.biomeOf(V.S)), cap, P);
     // and who is about besides (C16): the market, the guests of the inn
     const own = bodyOf(kind === 'town' ? id : R.areaRec(V.S).town);

@@ -322,6 +322,32 @@
         min-height: 38px;
         padding: 4px 10px;
       }
+      /* a wanderer has no meters (commission 17) */
+      .wandering .meters,
+      .wandering #fuel,
+      .wandering #load:not(.bad) {
+        display: none;
+      }
+      .ways {
+        display: grid;
+        gap: 8px;
+        margin: 4px 0 12px;
+      }
+      .way {
+        display: grid;
+        gap: 3px;
+        text-align: left;
+        padding: 10px 12px;
+        line-height: 1.35;
+        font-weight: 400;
+      }
+      .way strong {
+        font-size: 1.05em;
+      }
+      .way.sel {
+        outline: 2px solid currentColor;
+        outline-offset: -2px;
+      }
       button.sel {
         border-color: var(--accent);
         color: var(--accent);

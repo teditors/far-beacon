@@ -168,7 +168,7 @@ const at = new THREE.Vector3();
 let trod = 0,
   mine = 0;
 const cold = (S, rec) => {
-  if (rec.kind === 'house' || R.levelLook(S)) return false;
+  if ((R.indoors(S) && !R.onRoof(S)) || R.levelLook(S)) return false;
   const b = R.biomeOf(S),
     climate = (b.parts && b.parts.climate) || { salt: 'hot', taiga: 'cold', moor: 'wet' }[b.id] || 'temperate',
     h = R.clockHour(S.time);
@@ -187,7 +187,7 @@ function moteFrame(dt, t, still) {
   if (!mesh || !S) return;
   if (mesh.parent !== scene) scene.add(mesh);
   const rec = R.areaRec(S),
-    inside = rec.kind === 'house',
+    inside = R.underRoof(S),
     look = R.levelLook(S),
     chill = cold(S, rec),
     T = V.terrain,

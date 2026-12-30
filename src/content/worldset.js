@@ -4,6 +4,7 @@
 export default {
   worldSet: {
     defaults: {
+      wander: 0, // 1: a world for wandering (rules/wander.js)
       cols: 0, // regions across; 0 rolls the size from the seed (with rows)
       rows: 0,
       races: null, // ids of the races that may be offered; null for any

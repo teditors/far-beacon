@@ -158,7 +158,7 @@ function lifeTown(s, rec) {
     if (site) sites[idx(lot.door.x, lot.door.y)] = Object.assign({ seen: true }, site);
   };
   // the elder's hall on the north street, then the inn, the shop and the services nearest the square
-  const north = lots.findIndex((l) => l.arm === 'N');
+  const north = lots.some((l) => l.hall) ? lots.findIndex((l) => l.hall) : lots.findIndex((l) => l.arm === 'N');
   const order = [lots.splice(north >= 0 ? north : 0, 1)[0], ...lots.splice(0)];
   const queue = [
     { kind: 'elder' },

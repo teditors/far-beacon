@@ -41,7 +41,7 @@ const fits = (c, land) => (c.home.includes(land) ? 2 : c.no.includes(land) ? 0 :
 /* ---------- the peoples of one world ---------- */
 /* Which roll of peoples a world was made with is written in it (world.folk): 2 since commission 15. A world made before has none
    written, and keeps the peoples it had: only those without a `since`. */
-SKETCHERS.push((seed, world) => (world.folk = 3)); // (3: since commission 16, when things began to befall them: conditions.js)
+SKETCHERS.push((seed, world) => (world.folk = 4)); // (3: since commission 16, when things began to befall them: conditions.js; 4: since commission 17, with great buildings one can climb: storeys.js)
 let kept = { key: null };
 function worldFolk(s) {
   const gen = s.gen || {},

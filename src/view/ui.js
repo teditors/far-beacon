@@ -22,6 +22,7 @@ import {
   settle,
   start,
   sync,
+  tick,
 } from './run.js';
 import { box, buildDynamic, buildStatic, renderer, resize, scene, treesNear } from './scene.js';
 import { LOOK_SWITCHES, ORDER, Q, QUALITY, SET, lookChanged, lookOn, saveSettings, setQuality } from './quality.js';
@@ -58,6 +59,15 @@ function aimAt(gap, panel) {
     Math.atan((h / 2 - room) / focal)
   );
 }
+// Where a wanderer is, in a few words: the house, the town, or the land and its towns
+function whereNow() {
+  const S = V.S,
+    rec = R.areaRec(S),
+    town = R.curTown(S),
+    land = S.areas[R.outdoorRec(S).id],
+    b = land && R.byId(R.C.biomes, land.biome);
+  return [rec.kind === 'house' || !town ? rec.name : '', town && town.name, !town && b && b.name].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) || 'Far from anywhere'; // prettier-ignore
+}
 function render() {
   if (!V.S) return;
   const c = R.clock(V.S),
@@ -89,6 +99,10 @@ function render() {
   if (wf && !lost) b += ' · Spring ' + wf;
   const sb = R.shrineBearing(V.S);
   if (sb && !lost) b += ' · Shrine ' + sb;
+  // a wanderer is told where they are, and what might be done here only by the Notebook
+  const free = R.wandering(V.S);
+  document.body.classList.toggle('wandering', free);
+  if (free) b = whereNow();
   $('bearing').textContent = b;
   meter('m-hp', p.hp, p.hpMax, Math.ceil(p.hp) + '/' + p.hpMax);
   $('m-mana').style.visibility = p.manaMax ? 'visible' : 'hidden';
@@ -860,7 +874,7 @@ function showEnd() {
   const ways = el('div', { cls: 'row' }, [
     btn('New world', () => openNewWorld(), 'primary'),
     R.canStay(V.S) ? btn('Stay in this world', stayHere, 'primary') : null,
-    btn('Same world again', () => start(V.S.seed)),
+    btn('Same world again', () => start(V.S.seed, V.S.wander ? Object.assign({}, V.S.gen, { wander: 1 }) : undefined)),
   ]);
   if (won)
     openModal(
@@ -945,12 +959,31 @@ const INDOOR_COLS = { 6: '#3a3631', 7: '#9a948a', 8: '#9cc4ec' };
 // The map screen. Indoors: the town or the level you are on. Outdoors: the whole world as one continuous map, drawn from
 // every region you have seen, centred on you; it wraps around like the world. Drag to pan, + and - to zoom.
 const mapView = { zoom: 54, dx: 0, dy: 0 }; // tiles across the canvas, and how far it has been panned from you
+// For a wanderer: straight to any town one has been to (rules/wander.js)
+function goTo() {
+  if (!R.wandering(V.S)) return null;
+  const towns = R.roadsHome(V.S);
+  if (!towns.length) return el('p', { cls: 'note', text: 'Every town you have been to will be offered here, one tap away.' });
+  return el(
+    'div',
+    { cls: 'row', id: 'go-to' },
+    [el('span', { cls: 'note', text: 'Go straight to' })].concat(
+      towns.map((t) =>
+        btn(t.name, () => {
+          closeModal();
+          act(() => R.goToTown(V.S, t.id));
+        }),
+      ),
+    ),
+  );
+}
 function openMap() {
   const rec = R.areaRec(V.S),
     indoor = R.indoors(V.S);
   if (!indoor) return openWorldMap();
   const cv = el('canvas', { id: 'mapcv', 'aria-label': 'Your map so far' });
   openModal(rec.kind === 'town' ? R.curTown(V.S).name : R.levelTitle(V.S), [
+    goTo(),
     cv,
     el('p', {
       cls: 'note',
@@ -1064,6 +1097,7 @@ function openWorldMap() {
     drawWorldMap(cv);
   };
   openModal('Map', [
+    goTo(),
     cv,
     el('div', { cls: 'row' }, [
       btn('+', zoom(1 / 1.5)),
@@ -1437,9 +1471,28 @@ function openNewWorld() {
       choose('odd', 'A town where it ought not to be', M.odd, cur('odd')),
     ]),
   ]);
+  // the two ways to play, side by side (commission 17)
+  const ways = Object.entries(R.C.wander.choice).map(([k, w]) => {
+      const b = el('button', { type: 'button', id: 'nw-way-' + k, cls: 'way', on: () => pick(k) }, [
+        el('strong', { text: w.name }),
+        el('span', { text: w.text }),
+      ]);
+      return [k, b];
+    }),
+    pick = (k) => {
+      wander = k === 'wander';
+      for (const [id, b] of ways) b.classList.toggle('sel', id === k), b.setAttribute('aria-pressed', String(id === k));
+    };
+  let wander = !!lastSet.wander;
+  pick(wander ? 'wander' : 'ordinary');
   const felineIn = el('input', { type: 'checkbox', id: 'nw-feline' });
   felineIn.checked = !!lastSet.feline;
   openModal('A new world', [
+    el(
+      'div',
+      { cls: 'ways' },
+      ways.map(([, b]) => b),
+    ),
     el('div', { cls: 'row' }, [el('label', { for: 'nw-seed', text: 'Seed' }), seedIn]),
     el('div', { cls: 'row' }, [el('label', { for: 'nw-feline', text: 'Super Feline Mode (everything is cats)' }), felineIn]),
     details,
@@ -1454,6 +1507,7 @@ function openNewWorld() {
             else set[k] = f.value !== '' && !isNaN(f.value) ? parseFloat(f.value) : f.value; // (a number, or the id of something)
           }
           set.feline = felineIn.checked;
+          if (wander) set.wander = 1;
           lastSet = set;
           start(parseInt(seedIn.value, 10) || 1, set);
         },
@@ -1494,6 +1548,12 @@ function openMenu() {
     el('h3', { text: 'How to play' }),
     el('p', {
       text: 'Your goal is on the top panel, with a direction when you know one. It begins with finding the town, whose smoke you can see from far off. Phone: left thumb walks, right thumb looks. Computer: W A S D to walk, drag the view or use Q and E to turn.',
+    }),
+    el('p', {
+      text: 'If you would rather look at things than look out for them, choose Wandering when you make a world, or turn this one to it under Settings: nothing harms you, nothing is late, and the map takes you straight to any town you have been to.',
+    }),
+    el('p', {
+      text: 'Some buildings can be climbed. Walk at a stair and you go up it; there is no button. The greatest building of a town may have a gallery, and a roof with the whole country under it.',
     }),
     el('p', {
       text: "Time only passes when you walk or act, so stop whenever you want to think. Creatures are rare and usually visible before they reach you; a fight is turn by turn, and fleeing is often the right call. A creature's eyes tell its temper: red hunts you, orange guards its ground, yellow keeps to itself. So do its ears and its tail: laid flat is a warning, a tail tucked under is fear, and ears up with the tail going is only curiosity. Water drains as you travel. Cold drains warmth at night and in storms. Stamina keeps you alive when either runs out.",
@@ -1848,7 +1908,7 @@ function openMenu() {
     el('p', {
       cls: 'note',
       text:
-        'The benchmark flies through thirteen fixed scenes at the level chosen above (now ' +
+        'The benchmark flies through fifteen fixed scenes at the level chosen above (now ' +
         Q.label +
         '), in a minute or two, and gives a report to copy. Your game waits, untouched. The long run goes on for ten minutes more, to see how a warm phone does.',
     }),
@@ -1856,6 +1916,20 @@ function openMenu() {
       btn('Run the benchmark on ' + Q.label, () => benchmark(false)),
       btn('Long run', () => benchmark(true)),
     ]),
+    // from a journey to wandering, for good (commission 17)
+    R.wandering(V.S)
+      ? null
+      : (() => {
+          const say = el('p', { cls: 'note', text: R.C.wander.settings }),
+            yes = btn('Turn it, for good', () => {
+              closeModal();
+              act(() => R.turnToWandering(V.S));
+            }),
+            ask = btn('Turn this world to wandering', () => ask.replaceWith(yes));
+          yes.id = 'wander-yes';
+          ask.id = 'wander-ask';
+          return el('div', null, [say, el('div', { cls: 'row' }, [ask])]);
+        })(),
     // Super Feline Mode for this world (commission 9): words, faces, foes and sounds; the rules are untouched
     (() => {
       const cb = el('input', { type: 'checkbox', id: 'feline' });
@@ -2192,6 +2266,7 @@ window.__g = {
   buildStatic: () => buildStatic(true), // every place at once, for the tools
   turned: treesNear, // what is sorted anew when one turns
   settle,
+  stride: (dt) => tick(dt, performance.now()), // one stride, as each frame takes one (tests/climb.py)
   // one picture, with what is behind the eye drawn too (wide) or left out as in play: they must be the same (tools/unseen.py)
   drawOnce(wide) {
     SEEN.wide = wide;

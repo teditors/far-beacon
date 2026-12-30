@@ -72,6 +72,8 @@ import crowds from './crowds.js';
 import conditions from './conditions.js';
 import customs from './customs.js';
 import hidden from './hidden.js';
+import halls from './halls.js';
+import wander from './wander.js';
 import feline from './feline.js';
 
 export const CONTENT = Object.assign(
@@ -149,6 +151,8 @@ export const CONTENT = Object.assign(
   conditions,
   customs,
   hidden,
+  halls,
+  wander,
   feline,
 );
 // Rooms by use (C8.5) adds its furniture, small things and rooms to the things' own lists, so every piece sees them.

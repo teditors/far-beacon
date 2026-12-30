@@ -7,7 +7,7 @@
    Fly over the shadow and up. Their levels are areas of kind 'sky' (ids '<sky id>.<level>'), built when first reached
    (GENERATORS.sky); the open air around them is terrain VOID, which nothing walks on.
    A world with sky places always has one way to fly within reach: in a town's shop, or with the deepest dungeon's prize. */
-import { C, H, W, WALL, FLOOR, VOID, byId, clamp, emit, idx, on, say, srand, stream } from './core.js';
+import { byId, C, clamp, emit, FLOOR, H, idx, on, say, spared, srand, stream, VOID, W, WALL, wandering } from './core.js';
 import './worldgen.js';
 import {
   GENERATORS,
@@ -109,7 +109,7 @@ SYSTEMS.push({
     if (!aloft(s) || s.over) return;
     const p = s.player;
     if (!canFly(s)) land(s, 'Whatever held you up lets go. You come down hard.');
-    else if (s.weather.storm && !s.godMode) {
+    else if (s.weather.storm && !spared(s)) {
       const n = roll(s, K().fall[0], K().fall[1]);
       p.hp = Math.max(1, p.hp - n);
       land(s, 'The storm takes you and throws you down: ' + n + ' damage.');
@@ -447,7 +447,8 @@ function flyDown(s) {
   if (flying) {
     s.player.aloft = true;
     say(s, 'You step off the edge and the air takes you. The land swings up below.', 'good');
-  } else {
+  } else if (wandering(s)) say(s, 'You step off the edge, and come down as slowly as a leaf.', 'good');
+  else {
     const n = Math.round(s.player.hpMax * 0.6);
     s.player.hp = Math.max(1, s.player.hp - n);
     say(s, 'With nothing to hold you up, you jump. The fall is long, and the landing breaks something: ' + n + ' damage.', 'bad');

@@ -217,6 +217,21 @@ import { jumpMap, jumpTo, places, rescue, setGodMode } from './godmode.js';
 import { genOf, parseSet, settings } from './worldset.js';
 import { takeThing, thingKind, thingsIn, thingsInReach, thingsLeft } from './things.js'; // commission 7
 import { HOUSE_SCALE, buildingsOf, doorAt, houseLayout, houseOf, interiorsOn, outOfWalls, strayed } from './houses.js';
+import {
+  canStep,
+  climb,
+  floorAt,
+  floorsOf,
+  reach as floorsReached,
+  onRoof,
+  seesOut,
+  stepOn,
+  underRoof,
+  baseOf as houseBase,
+  sheetId,
+} from './storeys.js'; // commission 17
+import { goToTown, roadsHome, turnToWandering } from './wander.js';
+import { wandering } from './core.js';
 import './theft.js';
 import { secretOf } from './secrets.js';
 import { steadAll } from './steads.js'; // last: hamlets become towns once every other town has its place
@@ -309,6 +324,10 @@ import { callerInfo, callerOf, callerUse, rollCaller, sendCaller, townOfHome, wo
 import { wantInfo, wantOf, wantUse } from './living.js'; // and what the towns lack
 
 const api = {
+  goToTown,
+  roadsHome,
+  turnToWandering,
+  wandering,
   teachMe: teach,
   suckRoots,
   answerMoment,
@@ -774,6 +793,17 @@ const api = {
   homeUse,
   lightSeen,
   SWITCHES,
+  canStep,
+  floorsReached,
+  floorAt,
+  floorsOf,
+  onRoof,
+  seesOut,
+  underRoof,
+  houseBase,
+  stepOn,
+  climb, // (for the tools: straight to a floor of the building one is in)
+  sheetId,
   CROWDS,
   animalsIn,
   randomStream,
@@ -783,6 +813,7 @@ const api = {
   marketOn,
 };
 const ACTIONS = [
+  'goToTown',
   'move',
   'survey',
   'rest',

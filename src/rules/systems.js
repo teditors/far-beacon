@@ -1,6 +1,6 @@
 /* Systems that run as time passes (Lego rule 4). */
 import { indoors, isDark } from './areas.js';
-import { biomeOf, clamp, clock, say, srand, stormOf } from './core.js';
+import { biomeOf, clamp, clock, say, srand, stormOf, wandering } from './core.js';
 import { aOrAn } from './core.js';
 import { active } from './equipment.js';
 import { isCursed, itemName } from './items.js';
@@ -34,6 +34,7 @@ const SYSTEMS = [
   },
   {
     id: 'thirst',
+    harm: true, // (left out for wanderers: wander.js)
     fn(s, dt, ctx) {
       let rate = stat(s, 'waterDrain', s.tun.waterPerHour);
       if (ctx.activity !== 'move') rate *= s.tun.restWaterFactor;
@@ -47,6 +48,7 @@ const SYSTEMS = [
   },
   {
     id: 'warmth',
+    harm: true, // (left out for wanderers: wander.js)
     fn(s, dt) {
       const cold =
         stat(s, 'cold', phase(s).cold * s.tun.coldScale) +
@@ -61,6 +63,7 @@ const SYSTEMS = [
   },
   {
     id: 'lantern',
+    harm: true, // (left out for wanderers: wander.js)
     fn(s, dt, ctx) {
       if ((clock(s).isDay && !isDark(s)) || ctx.activity !== 'move' || s.player.fuel <= 0) return;
       if (!s.player.items.some((it) => it.base === 'lantern' && it.eq)) return;
@@ -83,6 +86,7 @@ const SYSTEMS = [
   },
   {
     id: 'vitals',
+    harm: true,
     fn(s) {
       const p = s.player,
         w = s.warn;
@@ -115,7 +119,7 @@ function advance(s, minutes, activity) {
     const step = Math.min(15, left);
     left -= step;
     s.time += step;
-    for (const sys of SYSTEMS) if (!s.off[sys.id]) sys.fn(s, step / 60, { activity });
+    for (const sys of SYSTEMS) if (!s.off[sys.id] && !(sys.harm && wandering(s))) sys.fn(s, step / 60, { activity });
   }
 }
 

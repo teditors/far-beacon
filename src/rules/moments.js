@@ -4,7 +4,7 @@
    says what happens after.
 
    s.moment = { id, n: the stage it is at, used: { answer: times }, lines: [...], d: what the piece wants to remember } */
-import { C, clamp, clock, emit, on, say, srand } from './core.js';
+import { C, clamp, clock, emit, on, say, srand, wandering } from './core.js';
 import { inOverworld } from './areas.js';
 import { scores } from './character.js';
 import { inTheDark, spareOf } from './encounters.js';
@@ -85,7 +85,7 @@ function chanceOf(s, a, f) {
   return clamp(p, 0.06, 0.96);
 }
 function startMoment(s, id, d) {
-  if (s.moment || s.combat || s.over) return false;
+  if (s.moment || s.combat || s.over || wandering(s)) return false;
   s.moment = { id, n: 0, used: {}, lines: [], d: d || {} };
   const M = momentOf(id);
   if (M.opens) say(s, fill(M.opens, s, flagsOf(s)), 'bad');

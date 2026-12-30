@@ -18,6 +18,7 @@ import { abandonSpec, doorOf, furnishByUse, planFor, survivor } from './rooms.js
 import { cosy } from './cosy.js';
 import { godOf } from './core.js';
 import { doorScore } from './townplan.js';
+import { baseOf, floorsOf, hallFloors, hallOf, storeysOn } from './storeys.js';
 
 const HS = 3; // house tiles to a town tile
 const X = () => C.things;
@@ -26,8 +27,9 @@ const CLIMATE = (biome) =>
   (biome && biome.parts && biome.parts.climate) || (biome && C.townLooks.biomeClimate[biome.id]) || 'temperate';
 const townOf = (s, townId) => townById(s, townId) || s.town;
 const cultureOf = (s, t) => (t === s.town ? s.townCulture : t && t.culture) || {};
-// Tents (a steppe town) are round and light: no rooms to walk into.
+// Tents (a steppe town) are round and light: no rooms to walk into. In worlds made since commission 17 the peoples there live in houses like any others.
 const tents = (s, townId) => {
+  if (s.world && s.world.folk >= 4) return false;
   const t = townOf(s, townId),
     rec = t && s.areas[t.area || 'overworld'],
     biome = rec ? byId(C.biomes, rec.biome) : null,
@@ -116,6 +118,7 @@ function buildingsOf(s, townId) {
     b.kind = kind || 'house';
     b.door = door;
     b.id = 'h:' + townId + ':' + b.x0 + '_' + b.y0;
+    if (rec.great && b.kind === 'elder' && hallOf(rec.great)) b.great = rec.great; // (commission 17: storeys.js)
     out.push(b);
   }
   BUILT.set(T, out);
@@ -137,7 +140,23 @@ const kindBonus = { elder: 0.8, inn: 0.3, shop: 0.4, temple: 0.5, mapmaker: 0.4,
    wall: [tile, dx, dy]), entry, exit (the tile outside the door), things, grade, empty, ox, oy (the town tile at the
    house map's corner), side }. Made from the seed, the same every time. */
 function layoutOf(s, rec) {
-  const key = rec.id + '|' + s.seed + '|' + (s.realm || '') + '|' + EMPTIES.map((e) => e.key(s, rec.town)).join();
+  if (rec.floor) {
+    // an upper floor, or a cellar: with the ground floor it stands on (storeys.js)
+    const base = s.areas[baseOf(rec.id)] || { id: baseOf(rec.id), town: rec.town, b: rec.b };
+    return floorsOf(s, base.town, Object.assign({ id: base.id }, base.b))[rec.floor] || layoutOf(s, base);
+  }
+  const key =
+    rec.id +
+    '|' +
+    s.seed +
+    '|' +
+    (s.realm || '') +
+    '|' +
+    ((s.gen && s.gen.folk) || '') + // (the same seed, asked for with another people in it)
+    ((s.world && s.world.folk) || 1) +
+    '|' +
+    (storeysOn(s) ? '' : 'flat|') +
+    EMPTIES.map((e) => e.key(s, rec.town)).join();
   if (LAYOUTS.has(key)) return LAYOUTS.get(key);
   const b = buildingsOf(s, rec.town).find((x) => x.id === rec.id) || rec.b,
     r = stream(s.seed, 'house:' + rec.id),
@@ -151,6 +170,14 @@ function layoutOf(s, rec) {
     fy1 = (b.y1 + 1 - oy) * HS - 1,
     terrain = new Array(W * H).fill(WALL),
     cells = new Array(W * H).fill(-1);
+  if (b.great && storeysOn(s)) {
+    // the great building of the town, floor by floor as it is drawn (content/halls.js)
+    const a = s.areas[t.area || 'overworld'],
+      floors = hallFloors(s, rec.town, b, { grade: 2, empty: false, climate: CLIMATE(a && byId(C.biomes, a.biome)) });
+    if (LAYOUTS.size > 32) LAYOUTS.delete(LAYOUTS.keys().next().value);
+    LAYOUTS.set(key, floors[0]);
+    return floors[0];
+  }
   // the room's ring and inside
   for (let y = fy0; y <= fy1; y++)
     for (let x = fx0; x <= fx1; x++) {
@@ -397,6 +424,7 @@ const NAMES = {
 function enterHouse(s, b) {
   const townId = s.area,
     id = b.id,
+    hall = b.great && storeysOn(s) && hallOf(b.great),
     first = !s.areas[id];
   enterArea(
     s,
@@ -405,8 +433,11 @@ function enterHouse(s, b) {
       kind: 'house',
       indoor: true,
       town: townId,
-      b: { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, kind: b.kind, door: b.door },
-      name: NAMES[b.kind] || 'a house',
+      b: Object.assign(
+        { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, kind: b.kind, door: b.door },
+        b.great ? { great: b.great } : null,
+      ),
+      name: hall ? hall.name : NAMES[b.kind] || 'a house',
     },
     null,
   );
@@ -417,27 +448,29 @@ function enterHouse(s, b) {
   if (first)
     say(
       s,
-      L.empty
-        ? 'You step into ' + NAMES[b.kind] + '. Nobody has lived here for a long while; dust lies on everything.'
-        : 'You step into ' + NAMES[b.kind] + '.',
+      hall
+        ? hall.says
+        : L.empty
+          ? 'You step into ' + NAMES[b.kind] + '. Nobody has lived here for a long while; dust lies on everything.'
+          : 'You step into ' + NAMES[b.kind] + '.',
     );
   return true;
 }
+const empties = (a) => !a.map || !a.map.depots || !Object.keys(a.map.depots).length; // nothing was put down there
 function leaveHouse(s) {
-  const id = s.area;
-  leaveArea(s);
-  // nothing of a house is kept unless something was put down there
-  const rec = s.areas[id];
-  if (rec && (!rec.map || !rec.map.depots || !Object.keys(rec.map.depots).length)) delete s.areas[id];
+  while (areaRec(s).kind === 'house' && leaveArea(s)); // (from an upper floor, down through the ground floor)
+  forgetHouses(s);
   return true;
 }
 // Forget every house the traveller is not in, unless something was put down in it (they may have left by any road:
 // a jump, a new traveller setting out).
 function forgetHouses(s) {
+  const kept = new Set([baseOf(s.area)]);
+  for (const id in s.areas) if (s.areas[id].floor && !empties(s.areas[id])) kept.add(baseOf(id));
   for (const id in s.areas) {
     const a = s.areas[id];
-    if (a.kind !== 'house' || id === s.area) continue;
-    if (!a.map || !a.map.depots || !Object.keys(a.map.depots).length) delete s.areas[id];
+    if (a.kind !== 'house' || id === s.area || kept.has(id) || (a.floor && baseOf(id) === baseOf(s.area))) continue;
+    if (empties(a)) delete s.areas[id];
   }
 }
 MOVES.push((s, nx, ny) => {
@@ -531,4 +564,15 @@ PLACES.push((s, out) => {
   }
 });
 
-export { buildingsOf, doorAt, strayed, outOfWalls, houseOf, houseLayout, layoutOf, HS as HOUSE_SCALE, interiorsOn };
+export {
+  NAMES as HOUSE_NAMES,
+  buildingsOf,
+  doorAt,
+  strayed,
+  outOfWalls,
+  houseOf,
+  houseLayout,
+  layoutOf,
+  HS as HOUSE_SCALE,
+  interiorsOn,
+};

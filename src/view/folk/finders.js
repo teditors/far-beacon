@@ -182,7 +182,7 @@ function boat(B, y, w, d, h) {
     const t = r / n,
       a = (q / m) * Math.PI,
       k = half(t);
-    return [(t - 0.5) * w, y + Math.max(0, Math.sin(a)) ** 0.8 * h * (0.55 + 0.45 * k) * (t < 0.02 || t > 0.98 ? 0.75 : 1), -Math.cos(a) * (d / 2) * k];
+    return [(t - 0.5) * w, y + Math.max(0, Math.sin(a)) ** 0.8 * h * (0.55 + 0.45 * k) * (t < 0.02 || t > 0.98 ? 0.75 : 1), Math.cos(a) * (d / 2) * k];
   }), c, 0, 0, 0, null, { uv: 1.6, edge: 0 }); // prettier-ignore
   // a stripe along each side, the keel, and its name still on it (nobody can read it upside down)
   for (const s of [-1, 1]) B.put(B.K.plain, tube(Array.from({ length: 9 }, (_, i) => {

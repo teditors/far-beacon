@@ -12,7 +12,7 @@
    and in s.wild (it belongs to the world, so the next traveller has it):
      know  by species name: { seen, water, den, day, fear, n }     marks  prints you have read, for the map
      told  what was last said about whom, and when                 rain   when a storm last washed the ground clean */
-import { C, H, W, WALL, biomeOf, clock, idx, on, say, srand, stream } from './core.js';
+import { biomeOf, C, cheb, clock, H, idx, on, say, srand, stream, W, WALL, wandering } from './core.js';
 import { aOrAn } from './core.js';
 import { areaRec, inOverworld, mapOf, nearIds, townInRegion, TOWN_R } from './areas.js';
 import { formOf, spOf, startCombat } from './combat.js';
@@ -22,12 +22,12 @@ import { specialOf } from './specials.js';
 import { carryCap, stat } from './stats.js';
 import { weight } from './items.js';
 import { SYSTEMS, advance } from './systems.js';
+import { letBe } from './wander.js';
 
 const X = () => C.beasts;
 const HM = 60;
 const hourOf = (t) => ((((t + 6 * HM) % 1440) + 1440) % 1440) / HM; // the clock starts at six in the morning
 const dayOf = (t) => Math.floor((t + 6 * HM) / 1440);
-const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 const wild = (s) => (s.wild = s.wild || { know: {}, marks: [], told: {} });
 const peekWild = (s) => s.wild || { know: {}, marks: [], told: {} };
 
@@ -436,6 +436,10 @@ function noticeAll(s) {
     let d = cheb(c, p);
     if (c.friend) {
       TAMELY.friend(s, c, d);
+      continue;
+    }
+    if (wandering(s)) {
+      letBe(s, c, { canSee, told, letGo, seenKind, where: (s, c) => cap(howMany(s, c)) + ' to the ' + dirTo(s, c.x, c.y) + '.' });
       continue;
     }
     if (c.on) {

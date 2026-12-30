@@ -9,6 +9,7 @@ import { C, W, H, byId, idx, stream } from './core.js';
 import { TOWN_PLANS, SKETCHERS } from './hooks.js';
 import { groundOf, townSfx } from './areas.js';
 import { folkAt } from './folk.js';
+import { hallOf, storeysOn } from './storeys.js';
 
 const c = 18;
 SKETCHERS.push((seed, world) => (world.plans = 1));
@@ -68,6 +69,30 @@ function ground(plan, plaza, way, lo, hi) {
     });
     return true;
   }
+  /* The great building of a people (commission 17; content/halls.js): in the north of the town beside the way there, its door toward the square, a little
+     nearer in if the town is small; side: 1 east of the way, -1 west. */
+  function hall([w, h], side) {
+    for (let y1 = c - plaza - 1; y1 <= c - way - 2; y1++)
+      for (const gap of [1, 0, 2]) {
+        const x0 = side > 0 ? c + way + 1 + gap : c - way - gap - w,
+          y0 = y1 - h + 1,
+          mx = x0 + (w - 1) / 2;
+        if (y0 < lo + 2 || x0 < lo + 2 || x0 + w > hi - 1) continue;
+        const cells = [];
+        each(x0, y0, x0 + w - 1, y1, (x, y) => (cells.push([x, y]), (used[idx(x, y)] = 1), true));
+        each(mx - 2, y1 + 1, mx + 2, y1 + 3, (x, y) => ((kept[idx(x, y)] = 1), true)); // (room before it to look up at it)
+        lots.push({
+          sure: true,
+          hall: true,
+          cells,
+          door: { x: mx, y: y1 + 1 },
+          dist: Math.hypot(mx - c, (y0 + y1) / 2 - c),
+          arm: 'N',
+        });
+        return true;
+      }
+    return false;
+  }
   // how closely a house there would stand to others: how many of its neighbours' tiles are just across a lane from it
   const near = (x0, y0, w, h) => {
     let k = 0;
@@ -82,7 +107,7 @@ function ground(plan, plaza, way, lo, hi) {
   };
   // ...and whether it would stand right on a main street
   const on = (x0, y0, w, h) => [x0 - c, c - x0 - w + 1, y0 - c, c - y0 - h + 1].includes(way + 1);
-  return { lots, take, near, on, way, lo, hi, plaza };
+  return { lots, take, hall, near, on, way, lo, hi, plaza };
 }
 const PLANS = {
   // four streets out of the square, with houses along both sides of each (since commission 16 drawn here too; before, the plain layout of townlife.js)
@@ -164,11 +189,21 @@ TOWN_PLANS.push((s, rec, plaza) => {
   if (!PLANS[plan] || (plan === 'cross' && whole)) return null;
   // a square that a few houses can stand about: no smaller than people need for a dance, no larger than they can fill
   const f = folkAt(s, s.town),
-    wide = [f.parts.bones, f.two && f.two.id].some((id) => C.townPlans.wide.includes(id));
+    wide = [f.parts.bones, f.two && f.two.id].some((id) => C.townPlans.wide.includes(id)),
+    // a hamlet has no great building, only a house where the elder lives; nor has any town of a world made before, or of the people who never fell (they
+    // build in a stone of their own)
+    great =
+      s.world.folk >= 4 &&
+      (s.townCulture || {}).rare !== 'unfallen' &&
+      storeysOn(s) &&
+      s.town.size !== 'hamlet' &&
+      f.how !== 'ruins' &&
+      hallOf(f.parts.bones),
+    east = stream(s.seed, 'hall' + townSfx(s))() < 0.5 ? 1 : -1;
   let G = null;
   for (
     let half = whole ? 18 : C.townPlans.ground.half[s.town.size];
-    half < (whole ? 18.1 : 19) && !(G && G.lots.length >= n);
+    half < (whole ? 18.1 : 19) && !(G && G.lots.length >= n && (!great || G.lots[0].hall));
     half += 0.25
   ) {
     if (whole) delete rec.ground;
@@ -176,10 +211,12 @@ TOWN_PLANS.push((s, rec, plaza) => {
     const { lo, hi } = groundOf(rec);
     G = ground(plan, plan === 'street' ? 3 : Math.min(plaza, plan === 'lanes' ? 4 : 5), wide ? 2 : 1, lo, hi);
     G.wide = whole ? 3 : C.townPlans.ground.wide[s.town.size]; // how many sizes of house
+    if (great) G.hall(great.size, east);
     PLANS[plan](G, r, n);
   }
   if (!G.lots.some((l) => l.arm === 'N') || G.lots.length < need) return void delete rec.ground;
   rec.plan = plan;
+  if (great && G.lots[0].hall) rec.great = f.parts.bones;
   return G.lots;
 });
 export { doorScore };

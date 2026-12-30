@@ -260,10 +260,11 @@ const skin = {
         B.put(B.K.panes, raw(new THREE.CylinderGeometry(1, 1, o.drum * 0.56, B.lite ? 10 : 22, 1, true)).scale(rx * 0.985, 1, rz * 0.985), leaves(B, 0), x, o.y - o.drum * 0.46, z, null, { edge: 0 }); // prettier-ignore
     }
     const out = Math.sqrt(1 - cut * cut),
-      foot = o.y; // the garden's floor
+      foot = o.y, // the garden's floor
+      ball = bubble(rx * 0.99, h, rz * 0.99, cut, detail, foot, h * (1 - cut) * (o.great ? 0.62 : 0.55));
     B.put(
       B.K.bubble,
-      bubble(rx * 0.99, h, rz * 0.99, cut, detail, foot, h * (1 - cut) * (o.great ? 0.62 : 0.55)),
+      o.hole ? holed(ball, o.hole) : ball,
       leaves(B, o.i || (o.great ? 0 : Math.floor(Math.abs(x) * 3 + B.b.cx + 200))),
       x,
       o.y - cut * h,
@@ -379,6 +380,23 @@ const skin = {
     put(B.K.plain, pipe(1.06, 0.1, 26), pale(B), 0, B.H0 + 0.75, 0.02, null, { edge: 0 });
   },
 };
+// a bubble without its triangles nearer than r to the line down its middle, at the top
+function holed(g, r) {
+  const at = g.attributes,
+    keep = [];
+  for (let i = 0; i < at.position.count; i += 3) {
+    let x = 0,
+      y = 0,
+      z = 0;
+    for (let k = 0; k < 3; k++) (x += at.position.getX(i + k) / 3), (y += at.position.getY(i + k) / 3), (z += at.position.getZ(i + k) / 3); // prettier-ignore
+    if (y < 0 || Math.hypot(x, z) > r) keep.push(i, i + 1, i + 2);
+  }
+  for (const k in at) {
+    const a = at[k];
+    g.setAttribute(k, new THREE.Float32BufferAttribute(keep.flatMap((i) => Array.from({ length: a.itemSize }, (_, j) => a.array[i * a.itemSize + j])), a.itemSize)); // prettier-ignore
+  }
+  return g;
+}
 // a small lamp over the outer door: steady while the air between is good
 function lantern(B, put, x, y, z) {
   put(B.K.glow, P.ball(0.11, 8, 6), mix('#d8f8c0', B.C.light, 0.25), x, y, z + 0.1, null, flat);

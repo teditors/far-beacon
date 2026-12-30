@@ -53,6 +53,7 @@ const shaded = (s) => inShelter(s) || s.terrain[s.player.y * 36 + s.player.x] ==
 const BITES = ['leg', 'arm', 'ribs'];
 SYSTEMS.push({
   id: 'ills',
+  harm: true,
   fn(s, dt, ctx) {
     const p = s.player,
       m = dt * 60,

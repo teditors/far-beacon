@@ -619,4 +619,4 @@ function daySign(B, put, x, y, z) {
   glyph(put, B.K.plain, pale(B), i, x, y, z + 0.11, s, none);
 }
 export { town } from './daykeepers-town.js';
-export { bones, daySign, paint, pale, plumes, second, serpent, skin };
+export { bones, daySign, feather, flat, paint, pale, plumes, ring, second, serpent, skin };

@@ -1,3 +1,38 @@
+# Commission 17
+
+The brief (`COMMISSION.md`): go inside, and look up. Newest first.
+
+## C17.2 Wandering
+
+**What it is.** A second way to play, offered beside the first when a world is made ("A journey" or "Wandering"), and in Settings for a world already begun, for good. Nothing harms and nothing hurries: no thirst, cold, wounds, illness, fights, bad ground, no one
+following, no losing your way. Beasts look up and let you be. The meters are gone from the screen, and where the goal was it says where you are. The map has a row of the towns you have been to: one tap, and you are there, whether you stand in a house, down a stair or on a roof.
+Everything else is as it is, the great trouble too, for whoever cares to mend it. It is not god mode: walls are walls, and the world is not marked.
+
+**Choices.** A wanderer can hold their breath for as long as they like, so that the floor of the sea is one more place to look at. One steps off an edge of the sky and comes down like a leaf. A beast one goes up to of one's own will may still snap, and it does nothing.
+The goal is still in the Notebook.
+
+**How.** `wandering(s)` and `spared(s)` in `core.js`; everything that would do harm asks one of them where it begins, and systems that only harm say `harm: true`. `rules/wander.js`, words in `content/wander.js`. `tests/wander.test.js` sends sixty wanderers about at random.
+
+**Switch** `wander` (rules). State `s.wander`; old saves have none and are journeys.
+
+## C17.1 A thin slice: the cathedral one can climb
+
+**What it is.** The curve-builders' great building has the inside its outside promised: a wood of stone columns that branch into a vault of leaves fourteen metres up, light in every colour through broken glass, a gallery among the branches,
+a winding stair in one of the towers, and a roof one walks about on, with a bench round its edge and the whole land beneath. The window at the far end has no glass in it yet, so what one sees through it is what is there. Where the sun really is, the glass
+burns, and its colours lie on the floor and creep across it through the day: cold ones of a morning, warm ones of an evening.
+
+**What it changes in play.** Nothing is easier or harder. In worlds made from now on (`world.folk` 4) the curve-builders' towns, but not their hamlets, have it, north of the square. Its masons go up to work on the last tower, some of the town stand in the gallery, and
+of an evening some go up to look at the view. In worlds made from now on the towns of the steppe can also be walked into; they had been tents, then houses with no door.
+
+**How floors work** (`rules/storeys.js`; read this before building anything with a stair). Each floor is a sheet: an area of its own over the very same grid as the ground floor, so nothing moves when one climbs but the height. There is one rule for walking, for halls, stairs, ramps
+and steps alike: from a tile one may step to the next, on whatever floor, if the two are at the same height where they meet. So there is no button for stairs and nobody can fall: an edge that does not meet is an edge one does not cross. A great building is a drawing in letters
+(`content/halls.js`), and the outside, the inside, the townsfolk and the test all read that one drawing. A floor that turns out unreachable fails the test (`tests/storeys.test.js`); `tests/climb.py` walks up and down each of them in the real game, then anywhere at all.
+
+**Choices.** A sheet for each floor, rather than one map with a height in it, because two floors lie over each other. Walls of the inside and outside are drawn apart, with the building's outside put away while one is in it, so neither pays for the other. In a town of two peoples where the old ones left ruins, the hall is the old broken one, as before.
+There is no separate `insides` switch: what is drawn and what is walked on are one plan, and showing one without the other would put people in walls.
+
+**Switch** `storeys` (rules). **Old saves** keep every town and every ground floor tile for tile (fixtures of v0.28).
+
 # Commission 16
 
 **On merging (v0.28):** Andrew merged all of it. The nine switches (`customs`, `conditions`, `hidden`, `ground` in the rules, `life`, `furnish`, `motes`, `coats`, `marsh` in the look) went, with every check of them. An old save keeps its towns as they were founded, with nothing befallen and

@@ -34,6 +34,8 @@ import {
 import { PROPS, flag, lamp } from './props.js';
 import { pulse } from './folk/beat.js';
 import { drawn, folkBuilding, folkLamp } from './folk/frame.js';
+import { hallFor } from './folk/halls/index.js';
+import { stainMat, vaultMat } from './folk/halls/light.js';
 import { commonArch, commonBank, commonWell } from './folk/commons.js';
 import { bubbleMat } from './folk/bubble.js';
 import { combMat, patchMat, tileMat } from './folk/broken.js';
@@ -358,6 +360,8 @@ function kits(st) {
     wood: two(),
     stone: two(),
     cloth: kit(true),
+    vault: kit(true), // what is overhead indoors, lit from below by the floor (the same)
+    stain: kit(true), // coloured glass seen from within (folk/halls/light.js)
     plain: st.folk ? paintKit(two(), decal) : kit(true), // flat colour: paint, iron, snow, flowers, fruit
     glass: kit(true), // window panes
     bubble: kit(true), // glass with a garden painted behind it, in triangles (folk/bubble.js)
@@ -433,6 +437,8 @@ function* finish(K, st, group) {
   yield* add(K.cats, kitMat(), true);
   yield;
   yield* add(K.glass, glassMat());
+  if (!K.vault.empty) yield* add(K.vault, vaultMat());
+  if (!K.stain.empty) yield* add(K.stain, stainMat());
   if (!K.bubble.empty) yield* add(K.bubble, bubbleMat(false), true);
   if (!K.panes.empty) yield* add(K.panes, bubbleMat(true));
   if (!K.tiles.empty) yield* add(K.tiles, tileMat(), true);
@@ -1046,6 +1052,19 @@ function* townGroupG(S, townId, map, ts) {
         doorOff: off,
         open: true,
       };
+      if (rb.great && st.folk && hallFor(rb.great)) {
+        // the great building, in a group of its own, as it is put away while one is inside it (folk/halls)
+        const own = kits(st),
+          its = new THREE.Group();
+        for (const k of ['lamps', 'smoke', 'signs', 'clocks']) own[k] = K[k];
+        Object.assign(house, { great: rb.great, floors: R.floorsOf(S, townId || 'town', rb) });
+        yield* inPieces(() => folkBuilding(own, st, diceOfHall(S, rb.id), house));
+        for (const k of ['lamps', 'smoke', 'signs', 'clocks']) own[k] = [];
+        yield* finish(own, st, its);
+        its.userData.great = rb.id;
+        group.add(its);
+        continue;
+      }
       yield* inPieces(() => building(K, st, r, house));
       continue;
     }
@@ -1238,6 +1257,8 @@ function* outerWall(K, st, r, map, ts, at, G, town, old) {
   }
 }
 
+// a great building's dice: the same for its outside and its inside, or they would not be of a colour
+const diceOfHall = (S, id) => dice(hash(id + ':' + S.seed));
 // all of it at once
 const now = (gen) => {
   let q;
@@ -1350,4 +1371,4 @@ export {
   buildingModel,
 };
 // for a house put together elsewhere (homestead.js)
-export { corners, dice, finish, kits, now, roof };
+export { corners, dice, diceOfHall, finish, kits, now, roof };
