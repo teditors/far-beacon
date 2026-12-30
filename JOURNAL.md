@@ -25,29 +25,31 @@ the people who build them.
 | C15.14 | grass that is not in the picture costs less; the benchmark takes the green land apart | none | `775866a` |
 | C15.15 | nothing drawn behind one's back, and cheaper air | none | `0fe28a6` |
 | C15.16 | the benchmark says truly what a frame is made of | none | `3841132` |
-| C15.17 | in a wood, leaves hidden behind leaves need no painting | none | this commit |
+| C15.17 | in a wood, leaves hidden behind leaves need no painting | none | `1797b16` |
 
-**Measured**, v0.26 and now, drawn in software here (all of it in C15.11). *High on the phone: Andrew's reports are under C15.13 (on C15.11), C15.14 (on C15.13), C15.15 (on C15.14), C15.16 (on C15.15) and C15.17 (on C15.16).*
+**Measured**, v0.26 and now, drawn in software here (all of it in C15.11). *High on the phone: Andrew's reports are under C15.13 (on C15.11), C15.14 (on C15.13), C15.15 (on C15.14), C15.16 (on C15.15) and C15.17 (on C15.16, and on itself at its end).*
 
 | | v0.26 | now |
 | --- | --- | --- |
 | A frame across the land, Low / Medium / High | 134 / 150 / 366 ms | 150 / 170 / 418 ms |
 | A frame in a street, Low / Medium / High | 146 / 182 / 397 ms | 162 / 198 / 433 ms |
 | Memory of the page at its most, two worlds, High | 450 MB | 396 MB |
+| Memory kept, eight places in four worlds, High (C15.17) | 554 MB, at most 739 | 576 MB, at most 713 |
 | The page | 2.5 MB | 2.8 MB |
 | The bot, 600 worlds, four sets | 283 wins | 294 wins (283 without `townplan`, the same in each set) |
 | Whose town is it? near to, on the skyline | 36 of 36, 12 of 12 (three peoples) | 72 of 72, 22 of 24 (six) |
 | Which two peoples, and how did they meet? | | 12 of 12, 12 of 12 |
 | Which of nine countries is it? | | 25 of 27 |
 
-**Asked for and not reached**: Low was to cost about what it did, and costs a tenth to an eighth more. By the sea Medium is 26% dearer, looking the dearest way; the limit was 25%.
+**Asked for and not reached**: on the phone the open land had 6% of slow frames in the last report where about 5 was asked (2 and 4% in the two before). Low was to cost about what it did, and costs a tenth to an eighth more. By the sea Medium is 26% dearer, looking the dearest way; the limit was 25%.
 
 **From Andrew**: five pictures of sleepers sinking into beds and floors (C15.5); a benchmark on High (C15.13): nine of eleven scenes at the full rate, the green country and
 its wood not, and two freezes, all of which C15.13 is about; an invisible wall in god mode (C15.12). Then C15.13 on the phone: the freezes are gone, the green country and
 its wood are still at 25 ms where 16.7 was asked (C15.14). C15.14 changed little; what the green land
 is made of is known since (C15.15). With C15.15 ten scenes of eleven
 are at the full rate; the green wood is at 25 ms, and green land and the town by day have 6 and 7% of slow frames where 5 was asked (C15.16).
-With C15.16, the same game, the green wood is at 16.8 with 6% of slow frames; it is the trees that cost there (C15.17, not yet run on the phone).
+With C15.16, the same game, the green wood is at 16.8 with 6% of slow frames; it is the trees that cost there.
+With C15.17 every scene is at the full rate, and the green wood has no slow frames to speak of.
 
 **The three best.** Walking into a wood instead of past one: it is dark, there are things underfoot, and it closes behind you. The finders, who build with pieces of whoever else lives in that
 world, so that a town tells you about people you have not met. And a town living in the grey ruins of another people's, with its washing out.
@@ -96,6 +98,30 @@ had it for their outlines too, though leaves part only within a few metres of th
 It costs up to eight more draws.
 
 **Measured here.** Old and new side by side at 24 steps of that walk, at every fifth looking up into the crowns: they differ no more than the old one does from itself. What it saves only the phone can tell.
+
+**Andrew's report on C15.17** (the same phone, level and size):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | ours | flat | flat in C15.16 | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 41.6 | 58 | 6% | 40.1 | 7.5 | 24.4 | 24.9 | 352 | 1.62M |
+| Forest, morning | 16.7 | 25.2 | 50 | 3% | 37.1 | 9.5 | 20.5 | 22.1 | 427 | 1.41M |
+| Evening, far sight | 16.7 | 16.8 | 25 | 0% | 36.3 | 8.3 | 19.1 | 19.5 | 373 | 1.26M |
+| Storm | 16.7 | 33.3 | 58 | 0% | 32.9 | 9.4 | 17.3 | 17.2 | 360 | 1.09M |
+| Green land, day | 16.7 | 33.4 | 50 | 4% | 41.8 | 7.9 | **26.7** | 31.7 | 379 | 2.46M |
+| Green wood, rain | 16.7 | 25.0 | 75 | 0% | 41.7 | 9.1 | **30.0** | 34.8 | 336 | 2.19M |
+| Town, day | 16.7 | 41.7 | 58 | 5% | 34.5 | 7.6 | 21.3 | 20.5 | 474 | 2.49M |
+| Town, night | 16.7 | 16.8 | 33 | 0% | 40.7 | 10.8 | 27.2 | 27.1 | 629 | 3.01M |
+| Town, on foot | 16.7 | 33.2 | 92 | 2% | 41.5 | 10.6 | 22.6 | 22.5 | 589 | 2.95M |
+| A room | 16.7 | 16.8 | 33 | 0% | 26.4 | 7.1 | 13.6 | 13.4 | 136 | 672k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 19.2 | 1.8 | 8.3 | 8.0 | 64 | 225k |
+
+Green wood (30.1 flat out), saved by leaving out: trees and plants 12.1 (was 16.5), half the points 5.3, air 3.8, grass 3.3, far country 0.9, shadows and rain nothing. Town by day (21.8): trees and plants 4.1, air 2.7, half the points 2.5, grass 1.4, shadows 1.0.
+First scene again 37.6 (was 40.1). First picture 4.6 s. 980 models, 200 textures, heap 853 MB.
+
+**What it says.** The two green scenes came down by 5 ms flat out, the woodland morning by 1.6, and where there are few trees nothing changed: it was the leaves. `flat` differs by less than 1 ms from one run to the next where nothing was altered, so it is the column to compare by from now on; `cost` still swings by 3 to 5.
+
+**Memory.** What the phone gives as heap has been anything from 273 to 1144 MB, as it counts what the browser has not tidied up yet. Measured here with the tidying forced, on one journey through eight places in four worlds: v0.26 keeps 554 MB on average and 739 at most, this 576 and 713. A tenth more was allowed.
+In both, what is kept grows from world to world (about 400 to 720 MB over four). Not looked into; it matters to one who begins many worlds without closing the page.
 
 ---
 
