@@ -534,7 +534,7 @@ moving to another version of Three.js**, compare before and after: `python3 tool
 | `creatures.js` | every creature's body |
 | `paint.js` | every texture, made in code: drawn surfaces (stone, brick, wood, grain, thatch, tiles, cloth, plaster) as distance fields that cel.js cuts crisp at any size |
 | `kit.js` | the modelling kit: a model is parts (box, cone, ball...) with colours and places, merged into one geometry (one draw call; instanced, a whole forest is one); parts can hang from joints; `swaying` bends tops in the wind |
-| `plants.js` | a shape for each woodland, near and far versions, sorted as the player walks and turns: by distance, and by whether they are in view (`updateLOD`, `lookFrom`; `python3 tools/unseen.py` proves that nothing is missed) |
+| `plants.js` | a shape for each woodland, near and far versions, sorted as the player walks and turns: by distance, and by whether they are in view (`updateLOD`, `lookFrom`; `python3 tools/unseen.py` proves that nothing is missed). Leaves part before the eye only on the trees within its reach, which are drawn apart (`beside`): a material that can `discard` is dear on a phone, so keep it off whatever fills the screen |
 | `buildings.js` | towns and hamlets from their climate, trade and custom (data: `content/townlooks.js`); windows and lamps glow at night (`setNight`) |
 | `levels.js` | levels: walls, floors, edges, sky and clouds below, and what each kind of place is dressed with (`DRESS`) |
 | `levelparts.js` | what levels are dressed with: wall panels, arches, pillars, stairs, lamps, tombs, carts, weed, coral |

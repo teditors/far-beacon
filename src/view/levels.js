@@ -877,7 +877,7 @@ function levelGroup(S, rec, map, look, ts) {
     const spots = [];
     for (const [x, y, n] of [...middles, ...against]) if (hash(x, y, 21) < 0.07 && !taken.has(y * W + x)) spots.push([x, y, n]);
     const sort = treeModel(D.trees, (Q.outline || 0) >= 3 ? 2 : 1),
-      t = new THREE.InstancedMesh(sort, treeMat(D.trees, (Q.outline || 0) >= 3 ? 2 : 1), Math.max(1, spots.length)),
+      t = new THREE.InstancedMesh(sort, treeMat(D.trees, (Q.outline || 0) >= 3 ? 2 : 1, true), Math.max(1, spots.length)),
       e = new THREE.Object3D();
     t.count = spots.length;
     spots.forEach(([x, y], i) => {

@@ -1471,7 +1471,7 @@ function drawArea(id, kind, nb, L) {
           d = 5.5 + (i % 3) * 1.6,
           rx = x + Math.cos(a) * d,
           rz = z + Math.sin(a) * d,
-          c = new THREE.Mesh(treeModel(REEDS, 2), treeMat(REEDS, 2));
+          c = new THREE.Mesh(treeModel(REEDS, 2), treeMat(REEDS, 2, true));
         c.scale.set(1.3, 2.2 + (i % 3) * 0.6, 1.3);
         c.position.set(rx, ground(rx, rz) - 0.2, rz);
         dynGroup.add(c);

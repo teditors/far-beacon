@@ -24,9 +24,10 @@ the people who build them.
 | C15.13 | the green country lighter to draw, and no freeze when a far town is finished (Andrew's benchmark) | none | `442ff45` |
 | C15.14 | grass that is not in the picture costs less; the benchmark takes the green land apart | none | `775866a` |
 | C15.15 | nothing drawn behind one's back, and cheaper air | none | `0fe28a6` |
-| C15.16 | the benchmark says truly what a frame is made of | none | this commit |
+| C15.16 | the benchmark says truly what a frame is made of | none | `3841132` |
+| C15.17 | in a wood, leaves hidden behind leaves need no painting | none | this commit |
 
-**Measured**, v0.26 and now, drawn in software here (all of it in C15.11). *High on the phone: Andrew's reports are under C15.13 (on C15.11), C15.14 (on C15.13), C15.15 (on C15.14) and C15.16 (on C15.15).*
+**Measured**, v0.26 and now, drawn in software here (all of it in C15.11). *High on the phone: Andrew's reports are under C15.13 (on C15.11), C15.14 (on C15.13), C15.15 (on C15.14), C15.16 (on C15.15) and C15.17 (on C15.16).*
 
 | | v0.26 | now |
 | --- | --- | --- |
@@ -46,6 +47,7 @@ its wood not, and two freezes, all of which C15.13 is about; an invisible wall i
 its wood are still at 25 ms where 16.7 was asked (C15.14). C15.14 changed little; what the green land
 is made of is known since (C15.15). With C15.15 ten scenes of eleven
 are at the full rate; the green wood is at 25 ms, and green land and the town by day have 6 and 7% of slow frames where 5 was asked (C15.16).
+With C15.16, the same game, the green wood is at 16.8 with 6% of slow frames; it is the trees that cost there (C15.17, not yet run on the phone).
 
 **The three best.** Walking into a wood instead of past one: it is dark, there are things underfoot, and it closes behind you. The finders, who build with pieces of whoever else lives in that
 world, so that a town tells you about people you have not met. And a town living in the grey ruins of another people's, with its washing out.
@@ -63,6 +65,39 @@ are alike when no pool is in sight. A wood's floor is dark brown nearly everywhe
 `town-plans`, `impossible-towns`.
 
 The pieces, newest first.
+
+## C15.17 Leaves behind leaves
+
+**Andrew's report on C15.16** (Pixel 11 Pro XL, High, 1079 x 2242; the game is that of C15.15):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | ours | flat | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 33.4 | 67 | 4% | 37.6 | 7.0 | 24.9 | 352 | 1.62M |
+| Forest, morning | 16.7 | 25.0 | 58 | 1% | 35.4 | 9.1 | 22.1 | 421 | 1.41M |
+| Evening, far sight | 16.7 | 16.8 | 25 | 0% | 35.0 | 9.1 | 19.5 | 374 | 1.26M |
+| Storm | 16.7 | 25.1 | 42 | 1% | 27.9 | 8.2 | 17.2 | 360 | 1.09M |
+| Green land, day | 16.7 | 41.6 | 50 | 6% | 43.3 | 7.7 | 31.7 | 372 | 2.45M |
+| Green wood, rain | 16.8 | 41.7 | 83 | 6% | 47.9 | 9.2 | 34.8 | 330 | 2.18M |
+| Town, day | 16.7 | 33.4 | 58 | 5% | 32.0 | 7.0 | 20.5 | 475 | 2.50M |
+| Town, night | 16.7 | 16.8 | 33 | 0% | 39.9 | 10.6 | 27.1 | 631 | 3.00M |
+| Town, on foot | 16.7 | 25.1 | 75 | 3% | 40.9 | 10.9 | 22.5 | 561 | 2.82M |
+| A room | 16.7 | 16.8 | 42 | 0% | 27.5 | 6.8 | 13.4 | 136 | 672k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 19.9 | 2.1 | 8.0 | 64 | 225k |
+
+Mean cost 35.2. First scene again 40.4 (was 37.6). First picture 4.9 s. 980 models, 200 textures, heap 853 MB.
+Saved by leaving out, ms of a frame drawn flat out: *green wood* (35.2): trees and plants 16.5, half the points 7.8, air 3.8, grass 3.7, far country 1.1, shadows 0.5, rain nothing (all give or take less than 1). *Town by day* (21.3): air 2.9, half the points 2.7, grass 2.0, trees and plants 1.3, shadows 1.0, far country 0.
+
+**What it says.** The turns agree with each other now. In the wood it is the trees, four times anything else; not the rain, nor the shadows. And `flat` need not be under 16.7 for the full rate, as C15.16 has it: scenes hold it at 27, probably because phone and chip work on two frames at once.
+
+**Why the trees, probably.** Where one walks up to a tree its leaves part before the eye. The material for that may leave points out, and the graphics chip of a phone cannot know beforehand which: so it has to paint leaf behind leaf behind leaf, where otherwise it would paint only the foremost. All trees within 300 m had that material, and those within 50 m
+had it for their outlines too, though leaves part only within a few metres of the eye.
+
+**What was done.** The close trees that the eye can reach before they are sorted again are drawn apart (`beside`, plants.js), and only they can part. Of the trees and their middling forms in view that was 12 to 19 on a walk of 25 m through the thick of the green wood, where it had been 300 to 580. On Medium the same. On Low, where there are no close trees, all is as before.
+It costs up to eight more draws.
+
+**Measured here.** Old and new side by side at 24 steps of that walk, at every fifth looking up into the crowns: they differ no more than the old one does from itself. What it saves only the phone can tell.
+
+---
 
 ## C15.16 A benchmark that tells the truth about parts
 

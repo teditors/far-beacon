@@ -708,23 +708,26 @@ function treeModel(forest, d) {
 }
 // The material for trees: vertex colours, their leaves, and a sway in the wind.
 const MATS = {};
-function treeMat(forest, d) {
+// part: its leaves part before the eye (below).
+function treeMat(forest, d, part) {
   const shape = shapeOf(forest),
     s = SHAPES[shape],
     leafy = !!s.leaves && d > 0 && !Q.lite,
     both = d > 1 || !!s.blades, // single leaves and blades are seen from both sides
-    key = [shape, leafy, both, Q.texPx].join(),
+    key = [shape, leafy, both, part, Q.texPx].join(),
     amt = { conifer: 0.025, birch: 0.04, broad: 0.03, dead: 0.015, thorn: 0.02, fern: 0.06, grass: 0.12 }[shape] || 0.03;
   if (MATS[key]) return MATS[key];
   const o = { side: both ? THREE.DoubleSide : THREE.FrontSide };
   if (leafy) o.map = leaves(s.leaves);
   const m = swaying(kitMat(o, { edge: 0, surf: false, leaf: leafy, front: both, ground: !!s.blades }), amt);
-  if (d) parting(m, s.blades ? 1.6 : 3.4, leafy);
+  if (part) parting(m, s.blades ? 1.6 : 3.4, leafy);
   m.dispose = () => {};
   return (MATS[key] = m);
 }
 /* Walking up to a tree or through its boughs, the leaves part before the eye instead of filling the view with dark:
-   what is nearer than `near` metres is not drawn, the opening's edge broken up by the leaves. */
+   what is nearer than `near` metres is not drawn, the opening's edge broken up by the leaves.
+   Only the trees that near have it (makeLODs, `beside`): a material that may leave points out is dear on a phone, whose graphics
+   chip can then no longer tell beforehand which leaves are hidden behind others, and paints them all. */
 const parting = (m, near, leafy) =>
   patch(m, 'part' + near + leafy, (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace(
@@ -746,16 +749,28 @@ const partLine = (sh) => {
    are kept in a list; three instanced meshes draw them, and as the player walks the list is sorted again into the
    three (updateLOD). That is one copy of some thousands of matrices, under a millisecond, every few metres. */
 function makeLOD(group, forest, list, tint) {
-  return makeLODs(group, (d) => [treeModel(forest, d), treeMat(forest, d)], list, tint);
+  // (with no close trees, on Low, the mid ones are those that come near)
+  return makeLODs(
+    group,
+    (d, part) => [treeModel(forest, d), treeMat(forest, d, !!part || (d === 1 && !Q.treeClose))],
+    list,
+    tint,
+    {
+      parting: true,
+    },
+  );
 }
 /* The same for anything: models(d) gives [geometry, material] for a detail; o: { close, near } metres within which the
-   close and the mid one are drawn, instead of the trees' own. */
+   close and the mid one are drawn, instead of the trees' own; parting: the close ones within reach of the eye are drawn apart
+   (`beside`), with models(2, true). */
+const LINE = 6, // metres before the eye within which a tree's outline is left out
+  WALKED = 6; // and walked before the trees are sorted anew
 function makeLODs(group, models, list, tint, o) {
   const n = list.length / 16;
   if (!n) return null;
   o = o || {};
-  const mk = (d, most) => {
-    const m = new THREE.InstancedMesh(...models(d), most);
+  const mk = (d, most, part) => {
+    const m = new THREE.InstancedMesh(...models(d, part), most);
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.frustumCulled = false;
@@ -764,24 +779,38 @@ function makeLODs(group, models, list, tint, o) {
     return m;
   };
   const close = Q.treeClose ? mk(2, Math.min(n, 700)) : null,
-    mid = mk(1, n);
+    mid = mk(1, n),
+    beside = close && o.parting ? mk(2, Math.min(n, 200), true) : null;
   // on High their shade is thrown by simpler shapes (casters.js); elsewhere by what is seen (scene.js)
   const shade = o.ends ? null : makeCasters(group, models, n);
-  if (shade) for (const m of [close, mid]) m && (m.userData.noShade = true);
-  else (mid.userData.near = true), close && (close.userData.near = true);
+  for (const m of [close, mid, beside]) if (m) m.userData[shade ? 'noShade' : 'near'] = true;
   // outlined on High (C6): the trees about you, the line swaying with them
   if (close && outlineOn(3) && !o.close) {
-    const sway = close.material.userData.sway || 0;
-    addOutline(
-      close,
-      3,
-      45,
-      outlineMat(45, (sh) => (swayPatch(sh, sway), partLine(sh)), 'sway' + sway, 0.035),
-    );
+    const sway = close.material.userData.sway || 0,
+      line = (part) =>
+        outlineMat(45, (sh) => (swayPatch(sh, sway), part && partLine(sh)), 'sway' + sway + (part ? 'part' : ''), 0.035);
+    addOutline(close, 3, 45, line(false));
+    if (beside) addOutline(beside, 3, 45, line(true));
   }
   const far = o.ends ? null : mk(0, n); // (ends: not drawn at all beyond `near`)
   if (shade) far.userData.noShade = true;
-  return { list: new Float32Array(list), tint: new Float32Array(tint), n, lods: [close, mid, far], shade, at: null, o };
+  // how far a tree of size 1 reaches from its foot, swaying in a storm
+  let broad = 0;
+  if (beside) {
+    const g = close.geometry.attributes.position;
+    for (let i = 0; i < g.count; i++) broad = Math.max(broad, Math.hypot(g.getX(i), g.getZ(i)));
+    broad += 3.5 * (close.material.userData.sway || 0) * close.geometry.boundingSphere.radius ** 2 * 4;
+  }
+  return {
+    list: new Float32Array(list),
+    tint: new Float32Array(tint),
+    n,
+    lods: [close, mid, far, beside],
+    broad,
+    shade,
+    at: null,
+    o,
+  };
 }
 /* Which way the traveller looks, with room to spare (`inView`): a phone held upright sees a tenth of the world around, and
    what stands behind one's back need not be drawn. The view is a wedge on the map, wider when one looks up or down; it is
@@ -811,10 +840,12 @@ const inView = (dx, dz, more) =>
    the picture draws only the first part (count), the sun's boxes as far as they reach (userData.shade, shadows.js). */
 const RINGS = [70 * 70, 190 * 190];
 let sortIn = new Uint8Array(0);
+// how much larger than its model the thing at j in a list of matrices is, at most
+const sizeOf = (L, j) => Math.max(Math.hypot(L[j], L[j + 1], L[j + 2]), Math.hypot(L[j + 8], L[j + 9], L[j + 10]));
 function updateLOD(rec, x, z, radius, force) {
   if (rec.shade) sortCasters(rec.shade, rec.list, rec.n, x, z, force);
   const near = rec.o.near || radius,
-    moved = !rec.at || Math.abs(rec.at.x - x) + Math.abs(rec.at.z - z) >= (Q.treeClose ? 6 : 25);
+    moved = !rec.at || Math.abs(rec.at.x - x) + Math.abs(rec.at.z - z) >= (Q.treeClose ? WALKED : 25);
   if (!force && !moved && rec.eye === EYE.n) return;
   if (moved || force) rec.at = { x, z };
   else (x = rec.at.x), (z = rec.at.z); // (turned on the spot: the same trees close and far as before)
@@ -827,18 +858,22 @@ function updateLOD(rec, x, z, radius, force) {
     M = rec.lods.map((m) => m && m.instanceMatrix.array),
     C = rec.lods.map((m) => m && m.instanceColor.array),
     most = rec.lods[0] ? rec.lods[0].instanceMatrix.count : 0,
-    at = new Int32Array(12); // for each detail: in view, near, further, the rest
+    room = rec.lods[3] ? rec.lods[3].instanceMatrix.count : 0,
+    at = new Int32Array(16); // for each detail (3: beside the eye): in view, near, further, the rest
   if (sortIn.length < n) sortIn = new Uint8Array(n * 2);
-  let close = 0;
+  let close = 0,
+    beside = 0;
   for (let i = 0; i < n; i++) {
     const dx = L[i * 16 + 12] - x,
       dz = L[i * 16 + 14] - z,
       q = dx * dx + dz * dz,
-      d = q < c2 && close < most ? 0 : q < r2 ? 1 : 2;
-    if (!d) close++;
+      by = beside < room && q < c2 && q < (rec.broad * sizeOf(L, i * 16) + LINE + WALKED) ** 2,
+      d = by ? 3 : q < c2 && close < most ? 0 : q < r2 ? 1 : 2;
+    if (by) beside++;
+    else if (!d) close++;
     at[(sortIn[i] = d * 4 + (inView(dx, dz) ? 0 : q < RINGS[0] ? 1 : q < RINGS[1] ? 2 : 3))]++;
   }
-  for (let d = 0; d < 3; d++) {
+  for (let d = 0; d < rec.lods.length; d++) {
     const m = rec.lods[d],
       o = d * 4,
       a = at[o],
