@@ -19,6 +19,7 @@ import { dk, tools } from './furniture.js';
 import { crag, dice } from './masonry.js';
 import { PARTS } from './levelparts.js';
 import { asThing, stuffMat } from './things.js';
+import { SEEN, inView } from './plants.js';
 
 const PI = Math.PI;
 /* ---------- rocks ---------- */
@@ -545,19 +546,54 @@ function makeScatter(group, T, seed, ok) {
         m.userData.near = true; // casts a shadow (scene.js)
         m.userData.grass = true;
         group.add(m);
-        sets[key] = m;
+        sets[key] = { m, n: 0, M: new Float32Array(most * 16), C: new Float32Array(most * 3) }; // (M, C: all that lie about, seen or not)
       }
   const mat = new THREE.Matrix4(),
     q = new THREE.Quaternion(),
     e = new THREE.Euler(),
     v = new THREE.Vector3(),
     sc = new THREE.Vector3();
-  let at = null;
+  let at = null,
+    eye = -1;
+  /* What is in view goes first and is all the eye draws; then what lies so near that its shade may fall into view (shadows.js). A
+     phone sees a tenth of what lies round it. */
+  const sort = () => {
+    eye = SEEN.n;
+    for (const k in sets) {
+      const { m, n, M, C } = sets[k],
+        most = Q.cascades ? 45 : Infinity,
+        A = m.instanceMatrix.array,
+        B = m.instanceColor.array;
+      let j = 0,
+        seen = 0;
+      for (const wanted of [true, false]) {
+        for (let i = 0; i < n; i++) {
+          const dx = M[i * 16 + 12] - at.x,
+            dz = M[i * 16 + 14] - at.z;
+          if (inView(dx, dz) !== wanted || (!wanted && Math.hypot(dx, dz) > most)) continue;
+          for (let q = 0; q < 16; q++) A[j * 16 + q] = M[i * 16 + q];
+          for (let q = 0; q < 3; q++) B[j * 3 + q] = C[i * 3 + q];
+          j++;
+        }
+        if (wanted) seen = j;
+      }
+      m.count = seen;
+      m.userData.shade = [j, j, j];
+      m.layers.mask = j ? 1 : 0;
+      for (const [b, w] of [
+        [m.instanceMatrix, 16],
+        [m.instanceColor, 3],
+      ]) {
+        b.clearUpdateRanges();
+        if (j) b.addUpdateRange(0, j * w), (b.needsUpdate = true);
+      }
+    }
+  };
   return {
     update(px, pz, force) {
-      if (!force && at && Math.abs(at.x - px) + Math.abs(at.z - pz) < 5) return;
+      if (!force && at && Math.abs(at.x - px) + Math.abs(at.z - pz) < 5) return eye === SEEN.n ? undefined : sort();
       at = { x: px, z: pz };
-      for (const k in sets) sets[k].count = 0;
+      for (const k in sets) sets[k].n = 0;
       for (let j = Math.floor((pz - rad) / CELL); j <= Math.floor((pz + rad) / CELL); j++)
         for (let i = Math.floor((px - rad) / CELL); i <= Math.floor((px + rad) / CELL); i++) {
           const r = mulberry(
@@ -581,7 +617,7 @@ function makeScatter(group, T, seed, ok) {
             }
           if (!name || !ok(x, z)) continue;
           const m = sets[LANDS[c].keys[name]];
-          if (m.count >= m.instanceMatrix.count) continue;
+          if (m.n * 3 >= m.C.length) continue;
           // the farthest shrink into the ground rather than stop
           const s = (0.8 + r() * 0.55) * Math.min(1, (rad - d) / (rad * 0.18));
           const y = T.height(x, z);
@@ -591,15 +627,12 @@ function makeScatter(group, T, seed, ok) {
           sc.setScalar(Math.max(0.01, s));
           v.set(x, y - 0.05, z);
           mat.compose(v, q, sc);
-          mat.toArray(m.instanceMatrix.array, m.count * 16);
+          mat.toArray(m.M, m.n * 16);
           const t = 0.88 + r() * 0.24;
-          m.instanceColor.array.set([t, t, t * 0.97], m.count * 3);
-          m.count++;
+          m.C.set([t, t, t * 0.97], m.n * 3);
+          m.n++;
         }
-      for (const k in sets)
-        (sets[k].instanceMatrix.needsUpdate = true),
-          (sets[k].instanceColor.needsUpdate = true),
-          (sets[k].visible = sets[k].count > 0);
+      sort();
     },
   };
 }

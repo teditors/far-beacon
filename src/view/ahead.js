@@ -12,10 +12,17 @@ const sent = new WeakSet(),
   eye = new THREE.OrthographicCamera(),
   plain = new THREE.MeshBasicMaterial();
 let point = null;
+const counted = new WeakSet(); // (parts of one model share their points)
 const weigh = (o) => {
   let n = o.geometry.index ? o.geometry.index.array.byteLength : 0;
-  for (const k in o.geometry.attributes) n += (o.geometry.attributes[k].array || o.geometry.attributes[k].data.array).byteLength;
+  for (const k in o.geometry.attributes) {
+    const a = o.geometry.attributes[k].array || o.geometry.attributes[k].data.array;
+    if (!counted.has(a)) n += a.byteLength;
+  }
   return n + (o.isInstancedMesh ? o.instanceMatrix.array.byteLength : 0);
+};
+const count = (o) => {
+  for (const k in o.geometry.attributes) counted.add(o.geometry.attributes[k].array || o.geometry.attributes[k].data.array);
 };
 function* sendAhead(renderer, group) {
   const list = [];
@@ -31,6 +38,7 @@ function* sendAhead(renderer, group) {
     while (list.length && now.length < PIECES && (!now.length || bytes + weigh(list[0]) < BYTES)) {
       const o = list.shift();
       bytes += weigh(o);
+      count(o);
       now.push(o);
     }
     const was = now.map((o) => Object.assign({}, o.geometry.drawRange)),

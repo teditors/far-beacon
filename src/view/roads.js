@@ -22,6 +22,7 @@ import { LAND } from './land/now.js';
 import { UNITS as U, board, courses, dataTexture, heights, noiseField, stones, toByte } from './paint.js';
 import { celMat, patch } from './cel.js';
 import { edged, linesOn } from './edges.js';
+import { bySquare, inParts } from './parts.js';
 
 const roadsOn = () => !Q.lite; // not on the hidden Fallback
 
@@ -372,7 +373,7 @@ function roadsGroup(S, T, colourAt) {
     m.receiveShadow = true;
     m.renderOrder = 1;
     m.userData.road = kind;
-    group.add(m);
+    group.add(...inParts(m, 300));
   }
   // the made edges, instanced
   const stone = celMat({ color: 0xffffff, vertexColors: false }, { edge: linesOn() ? 0.02 : 0 }),
@@ -393,20 +394,26 @@ function roadsGroup(S, T, colourAt) {
     const [geo0, mat, hex, vary] = sets[k],
       geo = edged(geo0);
     geo.translate(0, k === 'post' ? 0.6 : 0, 0);
-    const im = new THREE.InstancedMesh(geo, mat, L.length);
-    L.forEach(([x, y, z, yaw, len, t], i) => {
-      ee.set(k === 'block' ? (t - 0.5) * 0.35 : 0, yaw, k === 'block' ? (t - 0.5) * 0.25 : 0);
-      qq.setFromEuler(ee);
-      ss.set(1, 1, 1);
-      vv.set(x, y, z);
-      im.setMatrixAt(i, mm.compose(vv, qq, ss));
-      _c.setHex(hex).multiplyScalar(1 - vary / 2 + t * vary);
-      im.setColorAt(i, _c);
-    });
-    im.castShadow = true;
-    im.receiveShadow = true;
-    im.userData.roadEdge = k;
-    group.add(im);
+    // (in squares, so that those behind one's back are not drawn, nor those too far off to be seen: a stone is a foot high)
+    for (const sq of bySquare(L, 128, (e) => [e[0], e[2]])) {
+      const im = new THREE.InstancedMesh(geo, mat, sq.list.length);
+      im.position.set(sq.x, 0, sq.z);
+      sq.list.forEach(([x, y, z, yaw, len, t], i) => {
+        ee.set(k === 'block' ? (t - 0.5) * 0.35 : 0, yaw, k === 'block' ? (t - 0.5) * 0.25 : 0);
+        qq.setFromEuler(ee);
+        ss.set(1, 1, 1);
+        vv.set(x - sq.x, y, z - sq.z);
+        im.setMatrixAt(i, mm.compose(vv, qq, ss));
+        _c.setHex(hex).multiplyScalar(1 - vary / 2 + t * vary);
+        im.setColorAt(i, _c);
+      });
+      im.castShadow = !Q.cascades; // (on High only the widest box of shadow would take them, and a kerb is less than one of its points)
+      im.userData.noShade = !!Q.cascades;
+      im.receiveShadow = true;
+      im.userData.roadEdge = k;
+      im.userData.seen = 400;
+      group.add(im);
+    }
   }
   // how high the way of a bridge stands at a point on it, or nothing
   const deck = (x, z) => {

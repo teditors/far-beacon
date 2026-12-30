@@ -12,6 +12,7 @@ import { EHALF } from './terrain.js';
 import { celMat } from './cel.js';
 import { climateOf } from './look.js';
 import { groundColours } from './land/country.js';
+import { inParts } from './parts.js';
 
 const REACH = 5200, // metres from the middle of the region to the last of it
   CELL = 56,
@@ -202,7 +203,7 @@ function* farLand(S, base) {
   geo.computeVertexNormals();
   const ground = new THREE.Mesh(geo, celMat({}, { ground: true }));
   ground.renderOrder = 62;
-  group.add(ground);
+  group.add(...inParts(ground, 2500));
   yield;
   // the woods
   const m = new THREE.Matrix4();

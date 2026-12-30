@@ -908,7 +908,7 @@ function* buildLand(S, timed) {
       [T.coarse, SINK, true],
     ]) {
       const w = yield* waterMesh(T, g, sink, hollow, HALF - g.cell * 1.5, tint);
-      if (w) group.add(w);
+      if (w) group.add(...w);
       yield;
     }
   }

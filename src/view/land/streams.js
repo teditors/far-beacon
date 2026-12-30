@@ -12,6 +12,7 @@ import { HALF, TS, clamp } from '../ctx.js';
 import { celMat, patch } from '../cel.js';
 import { WIND } from '../kit.js';
 import { soilTextures } from './soil.js';
+import { bySquare, inParts } from '../parts.js';
 
 const LEDGE = 3.5, // the fall's foot is one step of the fine ground from its lip
   FOOT = 2.2, // where the water below is drawn from, so that the fall is steeper than the ground's own grid
@@ -299,22 +300,22 @@ function streamGroup(T) {
     geo.setIndex(idx);
     const m = new THREE.Mesh(geo, fallMat());
     m.renderOrder = 3; // over the water
-    m.frustumCulled = false;
-    g.add(m);
+    g.add(...inParts(m, 300, 3));
   }
   if (st.wakes.length) {
-    const m = new THREE.InstancedMesh(wakeGeo(), wakeMat(), st.wakes.length),
-      o = new THREE.Object3D();
-    st.wakes.forEach((w, i) => {
-      o.position.set(w.x, w.y + 0.035, w.z);
-      o.rotation.y = w.turn;
-      o.scale.set(w.w * 1.05, 1, w.w * 1.05);
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-    });
-    m.renderOrder = 3;
-    m.frustumCulled = false;
-    g.add(m);
+    const o = new THREE.Object3D();
+    for (const sq of bySquare(st.wakes, 200, (w) => [w.x, w.z])) {
+      const m = new THREE.InstancedMesh(wakeGeo(), wakeMat(), sq.list.length);
+      sq.list.forEach((w, i) => {
+        o.position.set(w.x, w.y + 0.035, w.z);
+        o.rotation.y = w.turn;
+        o.scale.set(w.w * 1.05, 1, w.w * 1.05);
+        o.updateMatrix();
+        m.setMatrixAt(i, o.matrix);
+      });
+      m.renderOrder = 3;
+      g.add(m);
+    }
   }
   g.userData.falls = st.falls; // (for looking at: tools/land.py)
   return g;

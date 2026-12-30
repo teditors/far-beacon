@@ -487,6 +487,7 @@ commission 5 did" (indoors).
 | `farland.js` | on High instead: the real land out to 5 km, from `R.landform` (worldgen.js), which reads the lie of the land anywhere without making its region; with woods, towns and their lights |
 | `shadows.js` | the sun's shadows: one box round the traveller, or on High three (`Q.cascades`) from near and fine to far and coarse, each redrawn as often as it needs; hills cast through hidden back faces |
 | `casters.js` | on High, who throws the shade: trees and stones as simple shapes of their own, sorted by which box of shadow their shade can fall in, on layers the eye does not see |
+| `parts.js` | models as wide as the land cut into squares (`inParts`, `bySquare`), so that only the squares in view are drawn: roads, water, falls, kerbs |
 | `ahead.js` | what is built while one plays is sent to the graphics chip a little each frame before it is shown; a builder that yields `NEXT` goes on in the next frame. Rooms and their things are made the same way (`houseG`, `thingsG`, and `openRoom` in `scene.js`); `whole` runs such a builder to its end |
 | `air.js` | High: small pictures made from the depth of the finished one (shade where things meet, beams, mist, the eye growing used to the light), laid over it in post.js |
 | `lamps.js` | High: the nearest lamps and fires light what is round them, the nearest of all with shadows |

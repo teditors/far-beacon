@@ -22,9 +22,10 @@ the people who build them.
 | C15.11 | weighed against v0.26, and mended | none | `5fa700b` |
 | C15.12 | no invisible wall outside a house in god mode (Andrew's report) | none | `40cd0df` |
 | C15.13 | the green country lighter to draw, and no freeze when a far town is finished (Andrew's benchmark) | none | `442ff45` |
-| C15.14 | grass that is not in the picture costs less; the benchmark takes the green land apart | none | this commit |
+| C15.14 | grass that is not in the picture costs less; the benchmark takes the green land apart | none | `775866a` |
+| C15.15 | nothing drawn behind one's back, and cheaper air | none | this commit |
 
-**Measured**, v0.26 and now, drawn in software here (all of it in C15.11). *High on the phone: Andrew's reports are under C15.13 (on C15.11) and C15.14 (on C15.13).*
+**Measured**, v0.26 and now, drawn in software here (all of it in C15.11). *High on the phone: Andrew's reports are under C15.13 (on C15.11), C15.14 (on C15.13) and C15.15 (on C15.14).*
 
 | | v0.26 | now |
 | --- | --- | --- |
@@ -41,7 +42,8 @@ the people who build them.
 
 **From Andrew**: five pictures of sleepers sinking into beds and floors (C15.5); a benchmark on High (C15.13): nine of eleven scenes at the full rate, the green country and
 its wood not, and two freezes, all of which C15.13 is about; an invisible wall in god mode (C15.12). Then C15.13 on the phone: the freezes are gone, the green country and
-its wood are still at 25 ms where 16.7 was asked (C15.14). **C15.14 has not been run on the phone yet.**
+its wood are still at 25 ms where 16.7 was asked (C15.14). C15.14 changed little; what the green land
+is made of is known since (C15.15). **C15.15 has not been run on the phone yet.**
 
 **The three best.** Walking into a wood instead of past one: it is dark, there are things underfoot, and it closes behind you. The finders, who build with pieces of whoever else lives in that
 world, so that a town tells you about people you have not met. And a town living in the grey ruins of another people's, with its washing out.
@@ -59,6 +61,42 @@ are alike when no pool is in sight. A wood's floor is dark brown nearly everywhe
 `town-plans`, `impossible-towns`.
 
 The pieces, newest first.
+
+## C15.15 Nothing behind one's back, and cheaper air
+
+**Andrew's report on C15.14** (Pixel 11 Pro XL, High, 1079 x 2242):
+
+| Scene | middle | 95% | worst | over 34 ms | cost | cost in C15.13 | ours | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.7 | 41.6 | 58 | 5% | 39.8 | 43.6 | 7.1 | 340 | 1.80M |
+| Forest, morning | 16.7 | 25.1 | 67 | 2% | 37.8 | 37.1 | 9.8 | 409 | 1.57M |
+| Evening, far sight | 16.7 | 16.8 | 50 | 0% | 35.2 | 36.0 | 9.3 | 368 | 1.43M |
+| Storm | 16.7 | 25.1 | 50 | 1% | 39.3 | 34.5 | 8.6 | 360 | 1.26M |
+| Green land, day | **24.9** | 33.3 | 50 | 3% | 47.4 | 48.5 | 6.7 | 354 | 3.06M |
+| Green wood, rain | **25.0** | 33.4 | 108 | 1% | 42.9 | 47.8 | 8.9 | 329 | 2.81M |
+| Town, day | 16.7 | 41.7 | 58 | 5% | 37.6 | 38.1 | 7.0 | 485 | 2.79M |
+| Town, night | 16.7 | 25.0 | 42 | 0% | 44.6 | 41.6 | 12.2 | 626 | 3.33M |
+| Town, on foot | 16.7 | 25.0 | 75 | 2% | 44.6 | 43.1 | 11.3 | 584 | 3.20M |
+| A room | 16.7 | 16.8 | 33 | 0% | 36.2 | 32.4 | 7.3 | 136 | 758k |
+| A dungeon | 16.7 | 16.8 | 17 | 0% | 17.6 | 19.9 | 1.8 | 64 | 225k |
+
+Cost of the green land: as it is 46.8, half the points 39.6, shadows not redrawn 46.0, no air 40.1, no finish or air 42.7, no grass 43.2, no trees or plants 40.5, no far country 42.4, sky only 17.0. Of the town by day: 40.0, 38.3, 42.6, 33.9, 36.4, sky only 15.4.
+First scene again 42.6 (was 39.8). First picture 6.1 s. 956 models, heap 803 MB.
+
+**What it says.** There is no one culprit. The air takes 6.7 ms, trees and plants 6.3, the far country 4.4, the grass 3.6, redrawing the shadows next to nothing. (The parts are good to 2 or 3 ms: "no finish or air" cannot cost more than "no air".) The guess at the grass was wrong, and
+the large change to it that C15.14 talks of is not worth making. Some 7 ms have to go, and they have to come from several places.
+
+**What was done**, all of it meant to leave the picture as it was:
+
+- *The air* (all scenes outdoors; 6.1 ms in town). Its evening-out read 33 points for each point of its picture, half of them in the great picture of depths. The pass before now leaves the depth beside its value, and five readings do.
+- *Roads, rivers and falls in squares* (`parts.js`). Each was one model as wide as the land, always partly in view, so all of it was worked out in every frame: one road alone had 166 000 triangles.
+- *Kerbs and wakes in squares too*, six thousand stones and six hundred wakes. Kerbs stop at 400 m, where they are a point high, and throw no shade into the widest box, one of whose points is broader than a kerb.
+- *Bushes, ferns and toadstools* are sorted by whether they are in view, as trees are. All that lay within 70 m all round was drawn, at up to 3300 triangles each.
+
+**Measured here**, mean of four ways one can look, thousands of triangles in view: green land 1674 before, 1270 after; green wood 1852, 1429; a town 1099, 870; green land on Medium 725, 557. Some 20 to 40 more calls to draw, as the price of the squares. The old picture and the new were laid over
+each other in all four places: they differ by no more than the old one from itself on a second visit. *What it gives in milliseconds is for the phone to say; two guesses at it were wrong already.*
+
+---
 
 ## C15.14 Grass that is not in the picture
 
@@ -78,7 +116,7 @@ The pieces, newest first.
 | A room | 16.7 | 16.8 | 33 | 0% | 32.4 | 26.7 | 7.4 | 136 | 758k |
 | A dungeon | 16.7 | 16.8 | 17 | 0% | 19.9 | 17.5 | 2.2 | 64 | 225k |
 
-Town by day, cost: as it is 38.8, half the points 34.7, shadows not redrawn 39.7, no air 35.4, no finish or air 37.9, sky only 15.9. First scene again 44.6 (was 43.6). First picture 4.4 s. 974 models, heap 273 MB (was 905).
+Town by day, cost: as it is 38.8, half the points 34.7, shadows not redrawn 39.7, no air 35.4, no finish or air 37.9, sky only 15.9. First scene again 44.6 (was 43.6). First picture 4.4 s. 974 models, heap 273 MB (was 905; the next report has 803, so this says when the browser last tidied up, and nothing of the game).
 
 **What it says.** The two freezes are gone (333 to 58 ms, 242 to 42). The green wood came up from 33 to 25 ms, the green land not at all. *C15.13 had the wrong cause*: it took a quarter to a third of the triangles out of the green country, and the cost
 stayed where it was. The phone was slower this time (the dungeon and the room, not touched, cost 14% and 21% more), but that does not account for it. "Shadows not redrawn" saves nothing in town either. What the dear scenes have in common is *grass*: moor 43.6,

@@ -16,6 +16,7 @@ import { lakeMat } from './land/waters.js';
 import { WIND } from './kit.js';
 import { celMat, patch } from './cel.js';
 import { feline } from './themeflag.js';
+import { inParts } from './parts.js';
 
 const SKY = { value: new THREE.Color(0xa8c4dc) };
 
@@ -277,8 +278,7 @@ function* waterMesh(T, g, sink, hollow, keep, colourAt) {
   geo.computeBoundingSphere();
   const mesh = new THREE.Mesh(geo, waterMat(hollow)); // far water needs no ripples: the plain material
   mesh.renderOrder = 2; // after the ground and things on it, being see-through
-  mesh.frustumCulled = false;
-  return mesh;
+  return inParts(mesh, hollow ? 900 : 300, 1);
 }
 // A sheet of open water (the sea round a floating town): size metres across, deep and swelling.
 function seaSheet(size, color) {
