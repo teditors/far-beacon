@@ -658,7 +658,7 @@ function outside(B, G) {
   B.mass({ y: y1, w, h: mid - y1, d, storey: 0, great: true, bare: true });
   B.skin.edge(B, { y: mid, w: w + 0.12, d: d + 0.12 });
   B.mass({ y: mid, w, h: y2 - mid, d, storey: 1, great: true, bare: true });
-  B.skin.edge(B, { y: y2, w: w + 0.2, d: d + 0.2 });
+  B.skin.edge(B, { y: y2 - 0.12, w: w + 0.2, d: d + 0.2 }); // (under the boards of the attic, not over them)
   // the windows where they are within
   for (const q of WINDOWS) {
     const up = q.y > 4,

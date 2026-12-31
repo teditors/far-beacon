@@ -7,9 +7,8 @@ import { Q } from './quality.js';
 import { drawPaw } from './catsplash.js';
 
 // eyes at a glance: red hunts you, orange warns you off, yellow is afraid or on its guard, green is only curious
-const EYES = { hunting: 0xff3b2f, angry: 0xff3b2f, warning: 0xff9a2a, wary: 0xffe06a, afraid: 0xffe06a, curious: 0x9fe39f };
-const EYE_IDLE = 0xe8dcc0,
-  EYE_SHUT = 0x2a2420;
+const EYES = { hunting: 0xff3b2f, angry: 0xff3b2f, warning: 0xff9a2a, wary: 0xffe06a, afraid: 0xffe06a, curious: 0x9fe39f, asleep: 0x2a2420, unaware: 0xe8dcc0 }; // prettier-ignore
+const EYE_IDLE = 0xe8dcc0;
 /* How each mood and act stands. low: how far the body sinks (metres); rest: down until the body lies on the ground (heights.js); lean: forward (+) or back; stiff: legs do not
    stir; ears: laid back (-) or pricked (+), lift: the tail up or tucked under; snort: it can be seen to blow; shake: a tremble; tail: how fast it goes; tilt: the head and body cocked; pace: it shifts from foot to foot;
    sway: it moves from side to side; arms: how far both arms are up, one: one of them; flat: how much of its height it
@@ -36,6 +35,10 @@ const STANCE = {
   lure: { low: -0.05, lean: 0.12, pace: 0.5, tail: 1, shake: 1.4 },
   together: { low: 0.3, lean: -0.06, stiff: 1, tilt: 0.1, tail: 0.3 },
   cutoff: { low: 0.06, sway: 1.6, pace: 0.5, tail: 0.5 },
+  // a wolf about its business has its nose to the ground; asleep, on its paws (commission 17)
+  'hound:unaware': { nod: 0.5, tail: 2 },
+  'hound:asleep': { rest: 1, nod: 0.75, stiff: 1, tail: 0.3 },
+  'hound:curious': { nod: -0.15, tilt: 0.16, tail: 13, pace: 0.2 },
   // the brute
   'brute:asleep': { rest: 1, lean: -1.42, stiff: 1 }, // on its back
   'brute:drink': { lean: 0.35, stiff: 1, arms: 0.5 },
@@ -83,12 +86,6 @@ const STANCE = {
   palm: { one: 1.05, stiff: 1 },
   ask: { lean: 0.14, one: 0.7, tilt: 0.08 },
 };
-// what a kind has a way of its own for, it still says with its ears and its tail as all of them do
-for (const k in STANCE) {
-  const all = STANCE[k.split(':')[1]];
-  if (all)
-    for (const q of ['ears', 'lift', 'snort']) if (STANCE[k][q] === undefined && all[q] !== undefined) STANCE[k][q] = all[q];
-}
 // The game of the land (wildmodels.js). nod: the head down; peck: how fast it bobs; fly: how high, in metres.
 Object.assign(STANCE, {
   'grazer:unaware': { nod: 1.15, stiff: 1, tail: 2 },
@@ -110,7 +107,7 @@ Object.assign(STANCE, {
   wheel: { fly: 19 },
   'fox:asleep': { flat: 0.55, rest: 1, nod: 0.5, stiff: 1, tail: 0.2 },
   'fox:unaware': { nod: 0.45, tail: 2, tilt: 0.06 },
-  'fox:curious': { tilt: 0.1, tail: 6 },
+  'fox:curious': { nod: -0.2, tilt: 0.14, tail: 6 },
   'fox:friend': { tilt: 0.06, tail: 9 },
   trot: { pace: 0.3, tail: 4 },
   circlesit: { lean: -0.42, low: 0.02, stiff: 1, tail: 3 },
@@ -118,7 +115,8 @@ Object.assign(STANCE, {
   pilfer: { nod: 0.8, stiff: 1, tail: 10 },
   nip: { nod: 0.3, lean: 0.1, stiff: 1, shake: 0.6 },
   'boar:asleep': { flat: 0.6, rest: 1, stiff: 1 },
-  'boar:unaware': { nod: 0.4, peck: 2, stiff: 1, tail: 5 },
+  'boar:curious': { nod: -0.35, tilt: 0.12, tail: 9, pace: 0.2 },
+  'boar:unaware': { nod: 0.6, peck: 2, stiff: 1, tail: 5 },
   'boar:warning': { low: 0.02, pace: 0.4, shake: 1, tail: 8 },
   clack: { nod: -0.2, stiff: 1, shake: 1.5 },
   scrape: { nod: 0.35, pace: 0.9, shake: 0.6 },
@@ -157,6 +155,12 @@ Object.assign(STANCE, {
   ease: { lean: 0.04, tilt: 0.05 },
   edge: { lean: -0.12, sway: 0.7, pace: 0.3, arms: 0.4 },
 });
+// what a kind has a way of its own for, it still says with its ears and its tail as all of them do
+for (const k in STANCE) {
+  const all = STANCE[k.split(':')[1]];
+  if (all)
+    for (const q of ['ears', 'lift', 'snort']) if (STANCE[k][q] === undefined && all[q] !== undefined) STANCE[k][q] = all[q];
+}
 // How large each is drawn, its shadow, and which lie along the slope they are on.
 const SIZE = { person: 1.12, wight: 0.85, grazer: 1.25, fox: 1.15, boar: 1.2, bird: 1.3, lantern: 1.3, hill: 1.5 },
   SHADE = { person: 0.5, hound: 0.9, brute: 1.4, wight: 0.7, serpent: 1.1, bird: 0.3, fox: 0.45, hill: 3 },
@@ -186,7 +190,7 @@ function looksOf(s, id, c) {
     young = R.whyOf(s, c) === 'young';
   return {
     mood,
-    eye: EYES[mood] || (mood === 'asleep' ? EYE_SHUT : EYE_IDLE),
+    eye: EYES[mood] || EYE_IDLE,
     stance: st,
     roam: kind === 'hill' ? 1.5 : st.fly ? 9 : roam,
     // the others of its band: { stance, roam, size }. Some of a herd keep their heads up, some of the birds are in the air
@@ -438,4 +442,4 @@ function printsMesh(s, at, ground) {
 }
 // About how tall each stands, for the eye (ui.js aimAt).
 const HIGH = { brute: 2.9, wight: 2.4, serpent: 1.5, grazer: 1.7, fox: 0.7, boar: 1.1, lantern: 3.4, person: 1.8 };
-export { GAPS, STANCE, HIGH, LONG, SHADE, SIZE, looksOf, matePlace, meetingPlace, printsMesh };
+export { EYES, GAPS, STANCE, HIGH, LONG, SHADE, SIZE, looksOf, matePlace, meetingPlace, printsMesh };

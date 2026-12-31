@@ -9,7 +9,7 @@ import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
 import { setBands, setCel } from './cel.js';
 import { setOutline } from './outline.js';
 import { animateActors, creatureActor, forgetActors, personActor, track } from './actors.js';
-import { STANCE } from './beasts.js';
+import { EYES, STANCE } from './beasts.js';
 import { held } from './residents.js';
 import { SHAPES, treeModel, treeMat } from './plants.js';
 import { LANDMARKS } from './landmarks.js';
@@ -91,7 +91,8 @@ function list() {
   for (const s of R.C.townLife.services) out.push('building-cold-' + s.id);
   return out;
 }
-function make(name) {
+// mood: whose eyes are the colour of what it feels, as in the game (beasts.js)
+function make(name, mood) {
   let what = name.slice(name.indexOf('-') + 1);
   const [fam, ...rest] = name.split('-'),
     n = +(rest.join('-').match(/\d+$/) || [0])[0];
@@ -107,7 +108,8 @@ function make(name) {
     return creatureActor(
       form,
       (FORMS[form] || FORMS.hound)[n],
-      form === 'housecat' ? [0xe08a3a, 0x8f8f98, 0x26252a, 0xf2efe8][n] : [0xffb030, 0x60d0ff, 0xff4030, 0xa0ff60][n],
+      EYES[mood] ||
+        (form === 'housecat' ? [0xe08a3a, 0x8f8f98, 0x26252a, 0xf2efe8][n] : [0xffb030, 0x60d0ff, 0xff4030, 0xa0ff60][n]),
       null,
       n + 16,
       R.C.kinds[form] && R.C.kinds[form].game ? n : undefined,
@@ -274,7 +276,7 @@ function show(name, view) {
     stage = new THREE.Group();
     floor = new THREE.Mesh(
       new THREE.CircleGeometry(60, 32).rotateX(-Math.PI / 2),
-      new THREE.MeshToonMaterial({ color: 0xb8b0a0 }),
+      new THREE.MeshBasicMaterial({ color: 0xa89f90, fog: false }), // (what lies down goes a little into it, as into the ground)
     );
     floor.receiveShadow = true;
   }
@@ -356,7 +358,7 @@ function film(who, times, view) {
   forgetActors();
   for (const w of who) {
     const g = new THREE.Group(),
-      m = make(w.name);
+      m = make(w.name, w.mood);
     g.add(m);
     if (w.held) m.add((w.thing = held(w.held)));
     g.position.set(w.x || 0, 0, w.z || 0);

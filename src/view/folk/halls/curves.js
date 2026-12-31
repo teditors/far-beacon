@@ -495,7 +495,7 @@ function outside(B, G) {
       const z = G.Z(r),
         X = (s * w) / 2;
       B.put(K.plain, tube([[X + s * 1.15, 0, z, 0.42], [X + s * 0.75, 3.4, z, 0.3], [X + s * 0.25, 8, z, 0.3], [X, 13.2, z, 0.34]], { seg: 7, smooth: 3 }), tone(c, 0.97), 0, 0, 0, null, soft); // prettier-ignore
-      B.skin.finial(B, X + s * 0.55, 5.9, z, 0.7, r);
+      B.skin.finial(B, X + s * 0.55, 5.9, z, 0.7, Math.round(r));
     }
   // the porch: three great lips one within the other
   for (const [k, r, z] of [[1.7, 0.42, 0.5], [2.35, 0.5, 0.25]]) // prettier-ignore

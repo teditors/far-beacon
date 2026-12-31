@@ -1,6 +1,101 @@
 # Commission 17
 
-The brief (`COMMISSION.md`): go inside, and look up. Newest first.
+The brief (`COMMISSION.md`): go inside, and look up. Newest first. Finished, and waiting for Andrew to try it.
+
+## Summary of commission 17
+
+One can go in, and up. Every people's great building is inside what it promises outside, floor over floor, to a roof with a view. Each people has four more things to build, its marks on the land, one wonder that is seen from a long way off, and something under its towns.
+Half of the towns are now of a kind (hamlets are not: 54 of 105 larger places in thirty worlds). There is a way to play that wants nothing of you, a tour past everything there is, a sketchbook that fills by itself, and a camera.
+
+| Piece | What you see | Switch | Commit |
+| --- | --- | --- | --- |
+| C17.1 | floors, stairs, galleries, roofs; the cathedral one can climb | `storeys` (new worlds) | `afe9d58` |
+| C17.2 | Wandering: no thirst, no cold, no quest, nobody means you harm | `wander` | `afe9d58` |
+| C17.3 | the other five great buildings, inside and up | `storeys` | `afe9d58` |
+| C17.4 | twenty-four more things to build, four for each people | `works` (new worlds) | `fe8b018` |
+| C17.5 | milestones, bridges, old houses grown over, six wonders, six undergrounds | `marks` (new worlds) | `a99b351` |
+| C17.6 | the Grand Tour | `wander` | `a99b351` |
+| C17.7 | the sketchbook | `wander` | `a99b351` |
+| C17.8 | a picture to keep, at the hour you like; Quiet | `wander` (Quiet) | `a99b351` |
+| C17.9 | harbours, rivers, courts, gardens, long walls, landing grounds; benches | `corners` (new worlds) | `06c017f` |
+| C17.10 | looked at by somebody else: fire that burns, floors that hold still, animals whose ears tell the truth | none | this one |
+
+**The outside test**, held by agents who had never seen the game, on pictures with nothing on them but a number or a letter (`tools/insides.py`):
+
+| | Which inside belongs to which outside | Whose it is |
+| --- | --- | --- |
+| Rounds 1 and 2 (one judge, the same places in other colours) | 12 of 12 | 12 of 12 |
+| Round 3 (a fresh judge, other rooms, higher up, and in black and white) | 6 of 6 | 6 of 6 |
+
+All sure. Round 2 proves less than it seems, as the judge said, having seen the same rooms in round 1. Asked where they would most like to walk in, one said the great garden and one the cathedral, each with the other as second.
+
+**The three naming tests that commission 16 left** (`tools/naming2.py`):
+
+| | Wanted | Got |
+| --- | --- | --- |
+| Whose chair, table, bed, chest or lamp is this | 8 in 10 | 30 of 30 |
+| What has befallen this town | 8 in 10 | 15 of 15 |
+| In which mood is this animal | 8 in 10 | 16 of 21, and 21 of 21 after mending (another judge) |
+
+Take a little off all three: the judges noticed that each answer comes equally often and used it for the doubtful ones. The town of the last families was the hardest of the conditions ("could pass for ordinary towns"), and *wary* against *curious* the hardest of the moods.
+
+**Measured**, drawn in software here.
+
+| | v0.28 | now |
+| --- | --- | --- |
+| Low, a frame / a build of the scene | 166 / 1128 ms | 177 / 1189 ms (+7%) |
+| Medium | 191 / 1261 ms | 193 / 1294 ms |
+| High | 445 / 1828 ms | 447 / 1762 ms |
+| Things drawn at once: Low, Medium, High | 233, 283, 377 | 281, 333, 426 |
+| Memory on High over three worlds, on average / at most | 244 / 329 MB | 246 / 352 MB, not growing |
+| A save | 66 KB | 67 KB |
+| The page | 3.2 MB | 3.8 MB |
+| The bot, 300 worlds, two sets | 70 and 65 wins | 72 and 69 wins |
+
+That is 45 and 47 in a hundred.
+
+**From Andrew**: nothing yet. What I would most like is a benchmark on High from a town with a harbour, and to hear whether going up a stair feels right on the phone, since I have only climbed them in pictures.
+
+**The three best.** The people of the glass have a wood indoors, and one climbs the tallest tree in it until one's head is outside the glass. The Grand Tour, which knows nothing of what it shows but reads it from the content, so that whatever is added later is on it by itself. And the sketchbook, whose pages are drawn
+from the very things one stood before.
+
+**Still weak.**
+- **An ordinary house still has one floor.** The brief allowed it an upstairs or a cellar, and I built the towns instead. What it would take is under C17.10.
+- No town in terraces and no monastery (C17.9 says why).
+- Low draws a fifth more things at once than it did, though it takes only 7% longer here.
+- The town of the last families is still quiet rather than sad.
+- An animal asleep lies like a loaf with its legs gone into the ground. It reads (3 of 3), but it is not curled up. The wolves show their teeth in every mood.
+- The dance floor of the Afronauts is dull in the two grey palettes, and the great hall of the burghers a little empty when nobody dines there.
+- I have not heard a note of it, as before.
+
+**What 18 should know.**
+1. **A plan is letters.** A building with floors is a list of little maps (`content/halls.js`, `content/works/`). Floors in mid air, stairs down from the door, broad ramps, sunken floors and roofs under the open sky all work today: the hanging people and the insides of the cliff people are plans, not engine work.
+2. **The ground of a town is one flat sheet.** That is the one thing in the way of a town that is a cliff. C17.9 says what it takes. Do it first, and on one town.
+3. **A town that walks** needs only its place in the region to follow from the day: a house is found by its town and its door, never by where the town lies. What stands in the way is the road that leads there and the map that remembers it. I have not tried it.
+4. **What turns is cheap** (one matrix each), so a skyline of sails can be had. What is transparent is not cheap.
+5. **A new people comes with eight things**, in "How to add a culture": its look, its habits, a great building with its inside, four things to build, its marks and one wonder, its underground, what stands between its houses, and its words. The Tour, the sketchbook, the Almanac and the picture take it up by themselves.
+6. **Look at the thirty mixtures from within, and early** (`tools/mixes.py`). A people that keeps to itself never shows what breaks when another's hands are let in.
+7. **Hold the outside test at the thin slice**, not at the end. The judges named the right people every time, but their asides (brown fires, a floor in two colours) were things I had looked at and not seen, and it took their 16 of 21 to show that a fox's mood had never reached its ears.
+
+**Twenty days in the great buildings** (`DAYS=20 node tests/storeys.test.js folk`): 57,460 looks at who is there and where, in 36 buildings. Nobody in a wall, nobody in anybody's place.
+
+**Pictures** in `docs/look/c17/`: `great-buildings` (outside, twice inside, and the view from the roof), `mixtures-inside`, `twenty-four-more`, `kinds-of-town`, `six-wonders`, `sketchbook`, `grand-tour-map`, `animals-moods`.
+
+## C17.10 Looked at by somebody else
+
+**What it is.** The brief asked for judges who had never seen the game. They passed everything but the moods of the animals at the first try, and said what looked wrong besides. What came of that, and of the tools made for it:
+
+- **The great fires of the daykeepers burn.** They were brown cones by day; now they lick and throw sparks, like every other fire in the game.
+- **Floors hold still.** In the attic of the town hall a black floor and a brown one flickered through each other, 3 mm apart. `tools/shimmer.py` now looks for such places in every great building and all twenty-four others, and found a few more.
+- **There is a floor under every stair.** In the windmill, the crane and the round house of the sky one saw grass there.
+- **The cathedral can belong to finders' hands.** A cathedral whose weathervanes were made by the finders did not open at all: a vane was chosen by half a number. `tools/mixes.py` goes into all 180 buildings of the 36 peoples and mixtures; nothing else broke.
+- **Foxes, boars and deer say what they feel with ears and tail**, as wolves did. The line that gave it to them ran before they were there, so since C16.9 a curious fox never lifted its tail. Wolves about their business have their nose to the ground, and lie down with it on their paws.
+- The map says what the small gold ring is: something great that you have seen.
+
+**Left out: an upstairs in ordinary houses.** What it would take: only houses of 4 by 3 and more have the room (a stair eats three tiles, and beds and table are placed by their people's own habit); a boxed stair and a second sheet in `layoutOf` for new worlds; the room drawn with a hole in its ceiling, and the one above with a hole in
+its floor; the outside's windows where the upper floor has them; the family asleep upstairs, so that their day leads over the stair; and the tests of C17.1 over all of it. `halls/kit.js` has every part. It is a good first piece for whoever wants to learn how the floors work.
+
+**Switch** none.
 
 ## C17.9 Kinds of town, and what stands between the houses
 
@@ -26,7 +121,7 @@ so towns of two peoples have it too. `python3 tools/corners.py quay:burghers:hig
 **Left out.** A hill town in terraces, for the same reason: rules and view both take a town for flat, so do the townsfolk's feet, doors and shadows. What it would take: a height for each tile in the town's record, `groundAt` in place of 0 wherever something is set down, retaining walls and steps along every edge, and doors that ask for the height
 before them. It is commission 18's first job if it wants cliffs, and the storeys inside (C17.1) already show how one walks up. Also a monastery: the court is the nearest thing to it.
 
-**Switch** `corners` (new worlds; old ones keep their towns).
+**Switch** `corners` (new worlds; old ones keep their towns). **Commit** `06c017f`.
 
 ## C17.8 A picture to keep, and Quiet
 

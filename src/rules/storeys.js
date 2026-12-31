@@ -10,8 +10,8 @@
                               n (which floor), y (metres above the ground floor), lift (tile -> how its floor lies), sky (a roof), out (one sees out)
      stepTo(s, x, y)          the floor one would be on after a step to (x, y), or null if there is no step there
      floorAt(L, fx, fy)       how high the floor is at a point of a sheet, in metres above the ground floor
-   Great buildings are drawn in content/halls.js, floor by floor. They stand in worlds made since (rec.great, townplan.js); the ordinary houses
-   everywhere get their upper floors in lofts.js. */
+   Great buildings are drawn in content/halls.js, floor by floor. They stand in worlds made since (rec.great, townplan.js); an ordinary house has
+   its one floor still (what an upstairs would take is in the journal, C17.10). */
 import { C, W, H, WALL, FLOOR, idx, say } from './core.js';
 import { areaRec, coolDown, park, unpark } from './areas.js';
 import { HABITS, MOVES, SWITCHES } from './hooks.js';

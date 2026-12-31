@@ -149,7 +149,7 @@ const observatory = {
       white = pale(B),
       y1 = 4 + SILL,
       top = y1 + 3.1;
-    ringSlab(B, B.K.stone, B.L.stone, 5.66, 4.95, SILL, SILL, SIDES, { uv: 2 });
+    ringSlab(B, B.K.stone, B.L.stone, 5.66, 4.95, SILL - 0.015, SILL - 0.015, SIDES, { uv: 2 });
     const low = many(
       B,
       Object.assign(stuff(B, { ground: true }), { n: SIDES, r: 5.25, y0: SILL, y1: y1 - 0.2, holes: skies.low, frame: red }),
@@ -281,7 +281,7 @@ const sweatbath = {
       blue = second(B),
       white = pale(B),
       n = 12;
-    ringSlab(B, B.K.stone, B.L.stone, 5.66, 4.95, SILL, SILL, n, { uv: 2 });
+    ringSlab(B, B.K.stone, B.L.stone, 5.66, 4.95, SILL - 0.015, SILL - 0.015, n, { uv: 2 });
     const low = many(B, Object.assign(stuff(B, { ground: true }), { n, r: 5.25, y0: SILL, y1: 2.9, holes: (i) => (i ? [] : [{ u: 0, y: 0, w: 1.2, h: 2.3, as: 'flat' }]), frame: red })); // prettier-ignore
     B.skin.door(B, low[0], 0, { y: SILL, h: 2.7 });
     low.forEach((put, i) => {

@@ -2849,7 +2849,7 @@ When a world is over, or whenever you ask for the page so far, it is told from t
 
 ## Themes: Super Feline Mode
 
-**Super Feline Mode** (`feline`): the same rules, every word in its own. Rolled by itself in about 1 world in 50 (switch `felineroll`). 2820 whole texts, 299 phrases and 932 words are renamed; names built from content get a name in its style ({n}paws, Mew{l}, {n}whiskers, {n}kins, Purr{l}, {n}fluff, {n}mittens, Sir {n}, {n}-Meow); a text with nothing renamed gets a flourish (Mrrp. Purr. (meow) Mew! *tail flick* Prrrt? *slow blink* Nya.).
+**Super Feline Mode** (`feline`): the same rules, every word in its own. Rolled by itself in about 1 world in 50 (switch `felineroll`). 2822 whole texts, 299 phrases and 932 words are renamed; names built from content get a name in its style ({n}paws, Mew{l}, {n}whiskers, {n}kins, Purr{l}, {n}fluff, {n}mittens, Sir {n}, {n}-Meow); a text with nothing renamed gets a flourish (Mrrp. Purr. (meow) Mew! *tail flick* Prrrt? *slow blink* Nya.).
 
 | Race | As a cat |
 | --- | --- |
@@ -5558,6 +5558,8 @@ When a world is over, or whenever you ask for the page so far, it is told from t
 | You sit by the hedge. On the other side of it somebody is talking to a tomato. | You sit by the hedge. On the other side of it somebody else is sitting by the hedge. |
 | Cut in small neat letters: NO BALL GAMES. Under it, smaller: except the usual one. | Cut in small neat letters: NO BALLS OF WOOL. Under it, smaller: except the usual one. |
 | Marks of children’s heights, and beside each child a bean of the same year. The beans win. | Marks of claws, higher each year, and beside each a bean of the same year. The beans win. |
+| What you come near, you draw: the Notebook has a sketchbook in it. The camera button makes a picture of what is before you, at any hour you like, to keep. A bench can be sat on. It is a good thing to do now and then. | What you come near, you draw, with one paw: the Notebook has a sketchbook in it. The camera button makes a picture of what is before you, to keep and lie on. A bench can be sat on. It is a good thing to do now and then, and also in between. |
+| Some buildings can be climbed. Walk at a stair and you go up it; there is no button. The greatest building of a town may have a gallery, and a roof with the whole country under it. | Everything can be climbed, as you know. Some buildings even have a stair for it: walk at it and you go up. The greatest building of a town may have a roof with the whole country under it. Sit there. Look down on everybody. |
 | The cathedral that is not finished | The scratching post that is not finished |
 | The gallery | The long shelf |
 | The winding stair | The winding shelf |

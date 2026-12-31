@@ -47,8 +47,8 @@ function bowl(B, x, y, z, s) {
     { s },
     soft,
   );
-  for (const [a, b, h] of [[0, 0, 0.62], [0.17, 0.07, 0.42], [-0.15, -0.09, 0.46]]) // prettier-ignore
-    B.put(K.glow, P.cone(0.15 * s, h * s, 6), B.C.light, x + a * s, y + (0.88 + h / 2) * s, z + b * s, null, flat);
+  B.put(K.plain, P.cyl(0.42 * s, 0.4 * s, 0.05 * s, 12), '#3a2620', x, y + 0.93 * s, z, null, flat); // embers
+  if (B.flames) B.flames.push([x, y + 0.92 * s, z, 0.8 * s, 1 * s]); // (it burns: room.js)
   B.light(x, y + 1.35 * s, z);
 }
 // a square pillar in painted courses, with a day cut in it

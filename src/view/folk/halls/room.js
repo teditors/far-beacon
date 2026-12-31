@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { R } from '../../ctx.js';
 import { Q } from '../../quality.js';
+import { flame } from '../../fx.js';
 import { store } from '../../stores.js';
 import { diceOfHall, finish, kits, styleOf } from '../../buildings.js';
 import { start } from '../frame.js';
@@ -30,9 +31,15 @@ function* hallG(S, id, L) {
       B = start(K, st, diceOfHall(S, id), { cx: 0, cz: 0, w: G.W, d: G.D, door: 's', open: true, kind: 'elder' }),
       g = new THREE.Group();
     Object.assign(G, { S, town, turning: [], holes: [] });
+    B.flames = []; // [x, y, z, how wide, how high]
     const got = who[part](B, G) || {};
     yield;
     yield* finish(K, st, g);
+    for (const [x, y, z, w, h] of B.flames) {
+      const f = flame(w, h);
+      f.position.set(x, y, z);
+      g.add(f);
+    }
     if (G.turning.length)
       g.add(
         yield* turningOf(G.turning, key + '|' + part, function* (make, to) {

@@ -92,7 +92,7 @@ const modelhouse = {
   outside(B) {
     const c = stone(B),
       { K } = B;
-    ringSlab(B, K.stone, B.L.stone, 5.66, 4.95, SILL, SILL, N, { uv: 2 });
+    ringSlab(B, K.stone, B.L.stone, 5.66, 4.95, SILL - 0.015, SILL - 0.015, N, { uv: 2 });
     const low = many(B, Object.assign(plaster(B), { n: N, r: 5.2, y0: SILL, y1: 2.8, holes: (i) => (i ? [] : [GATE]) }));
     gate(B, low[0], 2.8);
     low.forEach((put, i) => i > 1 && i < N - 1 && i % 2 && eye(B, put, 0, 1.7, 0.4, i));
@@ -377,7 +377,7 @@ const mosaicbath = {
   outside(B) {
     const { K } = B,
       c = stone(B);
-    ringSlab(B, K.stone, B.L.stone, 5.66, 4.95, SILL, SILL, N, { uv: 2 });
+    ringSlab(B, K.stone, B.L.stone, 5.66, 4.95, SILL - 0.015, SILL - 0.015, N, { uv: 2 });
     const low = many(B, Object.assign(plaster(B), { n: N, r: 5.2, y0: SILL, y1: 3.0, holes: (i) => (i ? [] : [GATE]) }));
     gate(B, low[0], 2.9);
     low.forEach((put, i) => {

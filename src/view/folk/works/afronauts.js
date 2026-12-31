@@ -32,7 +32,7 @@ const records = {
     const { K } = B,
       cs = stripes(B),
       y1 = 4.6;
-    ringSlab(B, B.K.stone, B.L.stone, 5.66, 4.95, SILL, SILL, N, { uv: 2 });
+    ringSlab(B, B.K.stone, B.L.stone, 5.66, 4.95, SILL - 0.015, SILL - 0.015, N, { uv: 2 });
     const low = many(B, { k: K.plain, c: wine(B), n: N, r: 5.15, y0: SILL, y1, holes: (i) => (i ? [] : [GATE]), frame: null });
     B.skin.door(B, low[0], 0, { y: SILL, h: 3.2 });
     // it is a pile of them, laid one on another, not all of them straight
@@ -344,7 +344,7 @@ const planetarium = {
       cs = stripes(B),
       y1 = 2.9,
       R = 5.0;
-    ringSlab(B, B.K.stone, B.L.stone, 5.66, 4.95, SILL, SILL, N, { uv: 2 });
+    ringSlab(B, B.K.stone, B.L.stone, 5.66, 4.95, SILL - 0.015, SILL - 0.015, N, { uv: 2 });
     const low = many(B, {
       k: K.plain,
       c: mix(B.C.wall, '#fff4e0', 0.4),

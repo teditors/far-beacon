@@ -57,7 +57,7 @@ const windmill = {
       y1 = 3.6 + SILL,
       y2 = 7.6 + SILL,
       top = 11.0;
-    ringSlab(B, B.K.stone, B.L.stone, 5.62, 4.95, SILL, SILL, 8, { uv: 2 });
+    ringSlab(B, B.K.stone, B.L.stone, 5.62, 4.95, SILL - 0.015, SILL - 0.015, 8, { uv: 2 });
     const low = many(B, Object.assign(stuff(B, true), { n: 8, r: 5.2, y0: SILL, y1: y1 - 0.2, holes: mill.low, frame: C.frame }));
     B.skin.door(B, (k, g, c, x, y, z, t, o) => low[0](k, g, c, x, y, z, t, o), 0, { y: SILL, h: 3.2 });
     // the walk round it, on brackets

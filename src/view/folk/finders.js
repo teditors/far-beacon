@@ -683,8 +683,8 @@ const skin = {
       [[-0.42, 0], [0.42, 0], [0.46, 0.2], [0.05, 0.26], [0, 0.72], [-0.38, 0.72]],
       [[-0.55, 0.16], [-0.25, 0.4], [0.2, 0.38], [0.55, 0.12], [0.55, 0.5], [0.2, 0.2], [-0.25, 0.04]],
       [[-0.6, 0.12], [0.1, 0.14], [0.22, 0.28], [0.42, 0.3], [0.56, 0.17], [0.42, 0.04], [0.22, 0.06], [0.1, 0.2], [-0.6, 0.22]],
-    ][(i || 0) % 3]; // prettier-ignore
-    B.put(K.plain, slab(g.map(([a, b]) => [a * s, b * s]), 0.06), i % 3 === 2 ? '#c8c8cc' : bright(B, (i || 0) + 2), x, y + 1.5 * s, z, { ry: 0.5 + (i || 0) }, { ink: 0.7 }); // prettier-ignore
+    ][Math.round(i || 0) % 3]; // prettier-ignore
+    B.put(K.plain, slab(g.map(([a, b]) => [a * s, b * s]), 0.06), Math.round(i || 0) % 3 === 2 ? '#c8c8cc' : bright(B, Math.round(i || 0) + 2), x, y + 1.5 * s, z, { ry: 0.5 + (i || 0) }, { ink: 0.7 }); // prettier-ignore
     B.put(
       K.cloth,
       raw(new THREE.PlaneGeometry(0.7 * s, 0.4 * s)).translate(0.38 * s, 0, 0),

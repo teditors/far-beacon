@@ -82,7 +82,7 @@ function many(B, o) {
 }
 // a rim of stone about the foot of a square building, h from its middle to its edge (not under it: its own floor lies lower)
 function foot(B, h) {
-  for (const [x, z, w, d] of [[0, h - 0.4, h * 2, 0.8], [0, 0.4 - h, h * 2, 0.8], [h - 0.4, 0, 0.8, h * 2 - 1.6], [0.4 - h, 0, 0.8, h * 2 - 1.6]]) B.put(B.K.stone, P.box(w, SILL, d), B.L.stone, x, SILL / 2, z, null, { uv: 2, edge: 0 }); // prettier-ignore
+  for (const [x, z, w, d] of [[0, h - 0.4, h * 2, 0.8], [0, 0.4 - h, h * 2, 0.8], [h - 0.4, 0, 0.8, h * 2 - 1.6], [0.4 - h, 0, 0.8, h * 2 - 1.6]]) B.put(B.K.stone, P.box(w, SILL - 0.015, d), B.L.stone, x, SILL / 2 - 0.0075, z, null, { uv: 2, edge: 0 }); // prettier-ignore
 }
 // a level disc or a ring of n sides laid down, its top at y, t thick
 const disc = (B, k, c, r, y, t, n, o) => B.put(k, raw(new THREE.CylinderGeometry(r, r, t, n || 24, 1, false, Math.PI / (n || 24))), c, 0, y - t / 2, 0, null, Object.assign({ edge: 0, uv: 2.4 }, o)); // prettier-ignore

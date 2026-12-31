@@ -49,7 +49,9 @@ function slabs(G, L, put, o) {
     key = (x, y) => {
       const l = G.letter(L, x, y),
         q = G.lift(L, x, y);
-      if (l === ' ' || l === '#' || l === 'o' || (q && q.from)) return null;
+      if (l === ' ' || l === '#' || l === 'o') return null;
+      // (under a stair there is floor only on the ground, or the grass would show)
+      if (q && q.from) return !L.y && q.lo >= 0 && q.hi >= 0 ? '0|' + (o.zone ? o.zone(x, y, l) : '') : null;
       return (typeof q === 'number' ? q : 0) + '|' + (o.zone ? o.zone(x, y, l) : '');
     },
     wall = (x, y) => (G.letter(L, x, y) === '#' ? 1 : 0);

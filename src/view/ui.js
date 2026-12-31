@@ -1136,7 +1136,7 @@ function openWorldMap() {
       cls: 'note',
       text:
         (V.S.godMode ? 'God mode: tap anywhere to go there. ' : '') +
-        'The world as you have seen it. Drag to look around; it wraps around, like the world. White dot: you. Gold: camp and the well. Blue: water. Grey: paved road. Purple: ruin. Dark: cave. Red: shrine. Orange: beacon. Pale yellow: town. Black square: the locked place. Black dot: something left lying. Red dot: a creature you can see. White arrow: prints you have read, and the way they went. Gold ring: where your goal leads next. Orange triangle: bad ground you know of. Blue ring: somebody you mean to find.' +
+        'The world as you have seen it. Drag to look around; it wraps around, like the world. White dot: you. Gold: camp and the well. Blue: water. Grey: paved road. Purple: ruin. Dark: cave. Red: shrine. Orange: beacon. Pale yellow: town. Black square: the locked place. Black dot: something left lying. Red dot: a creature you can see. White arrow: prints you have read, and the way they went. Gold ring: where your goal leads next, and, smaller, something great you have seen. Orange triangle: bad ground you know of. Blue ring: somebody you mean to find.' +
         (R.believed(V.S) ? ' You are not sure where you are: somewhere inside the dashed ring. ' + R.C.astray.note : ''),
     }),
   ]);

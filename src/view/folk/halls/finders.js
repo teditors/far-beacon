@@ -302,7 +302,7 @@ function table(B, G) {
       l = 2 + r() * 1.1,
       [x, z] = [s * m * Math.min(d, 7), k * m * Math.min(d, 7)],
       ry = Math.round((a / TAU) * 4) * (Math.PI / 2) + (r() - 0.5) * 0.3,
-      h = 0.012 + (i % 5) * 0.004;
+      h = 0.012 + (i % 5) * 0.01; // (each over the last, or they shimmer)
     B.put(K.cloth, P.box(l, 0.01, w), tone(bright(B, i), 0.9), x, y + h, z, { ry }, flat);
     B.put(K.cloth, P.box(l * 0.82, 0.01, w * 0.74), mix(bright(B, i + 2), white, 0.3), x, y + h + 0.003, z, { ry }, flat);
     B.put(K.cloth, P.box(l * 0.66, 0.01, w * 0.5), tone(bright(B, i + 1), 0.85), x, y + h + 0.006, z, { ry }, flat);

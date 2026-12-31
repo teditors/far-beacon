@@ -1,6 +1,6 @@
 # Pages of the sketchbook (commission 17), as the game draws them.
 # Usage: python3 tools/sketches.py <seed> <what,what...> [out.jpg] [columns]
-#   what as in rules/sketchbook.js: b:windmill, b:crane, h, p (of the town where the first such is), m:dragon, d:belly; world: the Grand Tour of that seed
+#   what as in rules/sketchbook.js: b:windmill, b:crane, h, p (of the town where the first such is), m:dragon, d:belly
 import asyncio, base64, io, os, sys
 from playwright.async_api import async_playwright
 from PIL import Image

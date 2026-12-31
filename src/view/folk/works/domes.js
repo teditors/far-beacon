@@ -17,7 +17,7 @@ const DOOR = { u: 0, y: 0, w: 1.3, h: 2.35, as: 'round' };
 const shell = (B) => ({ k: B.K.wall, c: pale(B), frame: '#ffffff', rim: 0.09, n: N });
 /* What all four are outside: a round pale wall on a round foot, its door, and a place for whatever swells up over it */
 function drum(B, y1, holes) {
-  ringSlab(B, B.K.stone, B.L.stone, 5.66, 4.95, SILL, SILL, N * 2, { uv: 2 });
+  ringSlab(B, B.K.stone, B.L.stone, 5.66, 4.95, SILL - 0.015, SILL - 0.015, N * 2, { uv: 2 });
   const low = many(B, Object.assign(shell(B), { r: 5.25, y0: SILL, y1, holes: (i) => (i ? (holes && holes(i)) || [] : [DOOR]) }));
   B.skin.door(B, low[0], 0, { y: SILL, h: y1 });
   B.put(B.K.plain, raw(new THREE.TorusGeometry(5.32, 0.2, 7, 48)).rotateX(Math.PI / 2), pale(B), 0, y1, 0, null, soft);

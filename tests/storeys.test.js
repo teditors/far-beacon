@@ -152,7 +152,7 @@ let looks = 0;
 const used = {};
 if (!part || part === 'folk')
   for (const { of, s, id, b, floors } of greats) {
-    for (let t = 0; t < 1440 * 2; t += 24) {
+    for (let t = 0; t < 1440 * (+process.env.DAYS || 2); t += 24) {
       s.time = t;
       const at = {};
       for (const p of R.peopleOf(s, id)) {
