@@ -28,6 +28,9 @@ import * as curves from './curves.js';
 import * as domes from './domes.js';
 import * as finders from './finders.js';
 
+import { hallFor } from './halls/index.js';
+import { measures } from './halls/kit.js';
+
 const FOLK = { burghers, afronauts, daykeepers, domes, curves, finders };
 const H0 = 3.3; // the height of the ground storey: over the rooms' ceilings (rooms.js)
 // what every skin must answer, and the bones may ask for
@@ -178,7 +181,12 @@ function made(K, st, r, b, more) {
   const B = start(K, st, r, b);
   if (more) more(B);
   const bones = FOLK[st.folk.parts.bones].bones,
-    build = () => (b.kind === 'elder' ? bones.great(B) : bones.house(B));
+    build = () =>
+      b.great
+        ? hallFor(b.great).outside(B, Object.assign(measures(b.floors), { turning: (b.turning = []) }))
+        : b.kind === 'elder'
+          ? bones.great(B)
+          : bones.house(B);
   let top;
   if (oddHas(st.folk, 'sinking') && b.kind !== 'elder') {
     // sinking: everything over the ground storey leans, each house its own way

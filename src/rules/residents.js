@@ -22,6 +22,7 @@ import { gainXp } from './progress.js';
 import { advance } from './systems.js';
 import { rumour } from './townlife.js';
 import { standsIn } from './stands.js';
+import { PEOPLE, baseOf, sheetId } from './storeys.js';
 import { thingKind } from './things.js';
 import { isKnown, met, signChar, tellSigns, wordOf } from './script.js';
 
@@ -164,6 +165,7 @@ const peopleOf = (s, townId) => {
   const F = townFolk(s, townId);
   return F ? F.people : [];
 };
+PEOPLE.of = peopleOf;
 const personById = (s, townId, id) => {
   const F = townFolk(s, townId);
   return (F && F.by[id]) || null;
@@ -226,6 +228,7 @@ function spotsOf(L) {
       !solid.some((t) => t !== own && Math.hypot(t.x + t.px - q.x - q.px, t.y + t.pz - q.y - q.pz) * TS < 0.42);
   const tables = th.filter((t) => t.k === 'table' || t.k === 'longtable');
   for (const t of th) {
+    if (t.taken) continue; // (storeys.js)
     if (t.k === 'bed') {
       out.beds.push(
         from(t, 0, 0.235, {
@@ -319,6 +322,22 @@ function spotsOf(L) {
         out.pallets.push({ x: q.x, y: q.y, px: dx / 2, pz: dy / 2, h: 0, ry: dx ? Math.PI / 2 : 0, pose: 'lie', pallet: 1 });
       }
   SPOTS.set(L, out);
+  return out;
+}
+/* ...and of a building with several floors, all of them together, the ground floor's first; those of another floor say which (up) */
+const ALL = new WeakMap();
+function spotsIn(L) {
+  if (!L.floors) return spotsOf(L);
+  if (ALL.has(L)) return ALL.get(L);
+  const out = { beds: [], table: [], hearth: [], work: {}, stand: [], pallets: [] };
+  for (const n of Object.keys(L.floors).sort((a, b) => Math.abs(a) - Math.abs(b))) {
+    if (L.floors[n].sky) continue;
+    const q = spotsOf(L.floors[n]),
+      up = (e) => (+n ? Object.assign({}, e, { up: +n }, e.alone ? { alone: Object.assign({}, e.alone, { up: +n }) } : null) : e);
+    for (const k of ['beds', 'table', 'hearth', 'stand', 'pallets']) if (k !== 'stand' || !+n) out[k].push(...q[k].map(up));
+    for (const k in q.work) (out.work[k] = out.work[k] || []).push(...q.work[k].map(up));
+  }
+  ALL.set(L, out);
   return out;
 }
 // the open ground of a town where people stand about: round the well, in the square, by a door
@@ -507,7 +526,12 @@ const wordFor = (what) => WORDS[what] || HABITS.map((f) => f.word(what)).find(Bo
 function placeOf(s, F, p, what, d) {
   const inHouse = (id, spot, doing) => {
       const b = F.house(id);
-      return { at: idx(b.door.ox, b.door.oy), area: F.indoors ? id : null, spot, doing };
+      return {
+        at: idx(b.door.ox, b.door.oy),
+        area: F.indoors ? (spot && spot.up ? sheetId(id, spot.up) : id) : null,
+        spot,
+        doing,
+      };
     },
     yard = yardOf(s, F),
     n = p.kin.indexOf(p),
@@ -522,7 +546,7 @@ function placeOf(s, F, p, what, d) {
       return F.houses.get(id);
     });
   const L = (id) => (F.indoors ? houseLayout(s, F.town, F.house(id)) : null),
-    S = (id) => (F.indoors ? spotsOf(L(id)) : { beds: [], table: [], hearth: [], work: {}, stand: [], pallets: [] }),
+    S = (id) => (F.indoors ? spotsIn(L(id)) : { beds: [], table: [], hearth: [], work: {}, stand: [], pallets: [] }),
     stand = (sp, k, more) => {
       const c = sp.stand.length
         ? sp.stand[Math.floor(hash(p.seed, k) * sp.stand.length)]
@@ -568,6 +592,7 @@ function placeOf(s, F, p, what, d) {
   for (const f of HABITS) {
     const o = f.where(s, p.town, p, what, d);
     if (!o) continue;
+    if (o.place) return o.place; // (on some floor of the great building: storeys.js)
     if (o.at === 'square') return out(yard.square, what, o.pose);
     // before their own door, each a step or two to the side of it, so that nobody stands in the way in
     const b = F.house(p.home),
@@ -783,7 +808,7 @@ function peopleIn(s, area) {
 const livedIn = (s, id) => {
   const rec = s.areas[id],
     F = rec && rec.kind === 'house' && townFolk(s, rec.town);
-  return !!F && F.people.some((p) => p.home === id || p.work === id);
+  return !!F && F.people.some((p) => p.home === baseOf(id) || p.work === baseOf(id));
 };
 
 /* ---------- doors that are shut ---------- */
@@ -1014,7 +1039,7 @@ function talkInfo(s) {
       const g = gift(s, p);
       if (g) opt.push({ id: 'give', arg: g.id, label: 'Give the ' + itemName(g), go: 'Give', note: 'they keep looking at it' });
     }
-    if (lv >= 4 && grown && s.areas[s.area].kind === 'house' && s.area === p.home)
+    if (lv >= 4 && grown && s.areas[s.area].kind === 'house' && baseOf(s.area) === p.home)
       opt.push({ id: 'bed', label: 'Ask to sleep here', go: 'Ask', note: 'a bed for nothing; wake whole' });
   }
   for (const x of TALK_MORE) opt.push(...x.options(s, p, lv));

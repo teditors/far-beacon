@@ -14,6 +14,7 @@
 import { C, W, WALL, clock, emit, on, say, srand } from './core.js';
 import { allTowns, areaRec, curTown } from './areas.js';
 import { houseOf, HOUSE_SCALE } from './houses.js';
+import { baseOf } from './storeys.js';
 import { ACTIONS, LAST_ACTIONS, NOTES, SELL_CHECKS } from './hooks.js';
 import { itemName } from './items.js';
 import { siteHere } from './map.js';
@@ -195,7 +196,7 @@ on('took', (s, { t, item, rec }) => {
   if (LETTING) return;
   const gone = ((s.taken && s.taken[s.area]) || []).length;
   if (gone < 3) return;
-  const p = peopleOf(s, rec.town).find((q) => q.home === s.area || q.work === s.area);
+  const p = peopleOf(s, rec.town).find((q) => q.home === baseOf(s.area) || q.work === baseOf(s.area));
   if (p) feel(s, p, -2);
   if (gone === 3) say(s, 'That is the third thing gone from here. They will begin to wonder who has been in.', 'bad');
 });

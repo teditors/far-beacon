@@ -311,6 +311,12 @@ IN_TOWN = """Rules.jumpTo(S, 'town:town'); S.time = %g * 60 - 360; g.refresh(); 
 HABIT = "const l = Rules.peopleIn(S, S.area).filter((e) => ['sweep', 'feast', 'groove'].includes(e.w.doing)); if (!l.length) return false; const near = (e) => l.filter((o) => Math.hypot(o.w.x - e.w.x, o.w.y - e.w.y) < 4).length, c = l.sort((a, b) => near(b) - near(a))[0].w, [x, z] = at(c.x, c.y); let k = Math.atan2(-x, -z) + 0.5; const clear = (k) => [0.3, 0.6, 0.85, 1, 1.25].every((t) => [-0.25, 0, 0.25].every((a) => free(x + Math.sin(k + a) * DIST * t, z + Math.cos(k + a) * DIST * t))); for (let i = 0; i < 16 && !clear(k); i++) k += 0.393; look(x + Math.sin(k) * DIST, z + Math.cos(k) * DIST, x, z, 0); await wait(1500);"
 # a building of the town, from inside
 HOUSEIN = "{ const b = Rules.buildingsOf(S, S.area).find((x) => %s); if (!b) return false; S.player.x = b.door.ox; S.player.y = b.door.oy; Rules.move(S, b.door.x - b.door.ox, b.door.y - b.door.oy); g.refresh(); g.buildStatic(); g.refresh(); " + ROOMCAM.replace('ROOM', '-1') + '}'
+# in the great building: stand(floor, x, y of its plan (content/halls.js), which way: 0 toward the door, how far up)
+GREATIN = """{ const E = Rules.buildingsOf(S, S.area).find((b) => b.great && ('WORK' ? b.great === 'WORK' : b.kind === 'elder')); if (!E) return false; S.player.x = E.door.ox; S.player.y = E.door.oy; g.refresh();
+    Rules.move(S, E.door.x - E.door.ox, E.door.y - E.door.oy); g.refresh();
+    const stand = (n, x, y, way, up) => { S.player.x = Math.floor(x + 0.5) + 6; S.player.y = Math.floor(y + 0.5) + 6; if (n) Rules.climb(S, n); g.refresh(); const T = 35 / 27;
+      g.P.x = (x + 6.5 - 18) * T; g.P.z = (y + 6.5 - 18) * T; g.P.yaw = way + Math.PI; g.P.pitch = up; };
+    %s; g.settle && g.settle(); }"""
 FOLK_VIEWS = {
     'hall': (15, "front(doorOf('elder')[0], 34, 0.35, 0.2);"),
     'house': (14, "let best = null; for (const b of doorOf('house')) { const q = front(b, 20, 0.5, 0.16); if (!best || q > best.q) best = { q, b }; } front(best.b, 20, 0.5, 0.16);"),
@@ -331,6 +337,24 @@ FOLK_VIEWS = {
     'room': (11, HOUSEIN % "x.kind === 'house' && Rules.houseLayout(S, S.area, x).grade > 0"),
     'elder': (11, HOUSEIN % "x.kind === 'elder'"),
     'inn': (11, HOUSEIN % "x.kind === 'inn'"),
+    # the great building of commission 17: across the square, from the door, up to the vault, from the gallery, on the roof, the town from the roof
+    'great': (15, "front(doorOf('elder')[0], 40, 0.45, 0.32);"),
+    'side17': (17, "front(doorOf('elder')[0], 34, 0.95, 0.3);"),
+    'nave': (15.5, GREATIN % "stand(0, 7, 19.6, Math.PI, 0.16)"),
+    'dusk17': (18.4, GREATIN % "stand(0, 7, 15.4, Math.PI * 0.94, 0.12)"),
+    'dark17': (21.5, GREATIN % "stand(0, 7, 17.4, Math.PI, 0.14)"),
+    'chapel': (11, GREATIN % "stand(0, 9.3, 14.6, 0.75, 0.0)"),
+    'back17': (17, GREATIN % "stand(0, 7, 5.5, 0, 0.3)"),
+    'door17': (14, "front(doorOf('elder')[0], 9, 0.05, 0.1);"),
+    'vault': (10, GREATIN % "stand(0, 7, 13, Math.PI, 0.85)"),
+    'aisle': (9, GREATIN % "stand(0, 12.4, 14.6, Math.PI * 0.86, 0.12)"),
+    'stair17': (13, GREATIN % "stand(0, 6.4, 13.2, -0.75, 0.2)"),
+    'steps17': (13, GREATIN % "stand(0, 3, 17.2, -0.5, 0.3)"),
+    'gallery17': (16, GREATIN % "stand(1, 3.2, 15.2, Math.PI * 0.86, -0.12)"),
+    'loft17': (11, GREATIN % "stand(1, 7, 16.3, Math.PI, -0.35)"),
+    'roof17': (18.6, GREATIN % "stand(3, 5.2, 17.2, Math.PI * 1.1, 0.12)"),
+    'over17': (16, GREATIN % "stand(3, 7, 19.4, 0, -0.16)"),
+    'overnorth': (16, GREATIN % "stand(3, 3, 1.3, Math.PI, -0.12)"),
     # someone at their fire in the wilds
     'road': (11, """{ let at = null; for (const p of Rules.places(S).filter((p) => p.group === 'Regions')) { Rules.jumpTo(S, p.id); const m = Rules.mapOf(S, S.area); const k = Object.keys(m.sites).find((k) => m.sites[k].kind === 'wayfarer'); if (k) { at = [k % 36, Math.floor(k / 36)]; break; } }
       if (!at) return false; S.player.x = at[0]; S.player.y = at[1]; g.refresh(); g.buildStatic(); g.refresh(); await wait(800); """ + PERSON % (1.5, 1.5, -0.03) + "}"),
@@ -363,13 +387,18 @@ async def folk():
                 await pg.goto('file://' + os.environ.get('PAGE', os.path.join(ROOT, 'dist/index.html'))); await pg.wait_for_timeout(600)
                 await pg.evaluate("(q) => { const g = window.__g; g.autoQuality(false); g.setQuality(q); }", QUAL)
                 for j, v in enumerate(views):
-                    hour, js = FOLK_VIEWS[v]
+                    # (@floor;x;y;way;up;hour: anywhere in the great building, way in half turns: 0 toward the door, 1 away from it)
+                    # (windmill@floor;...: the same in one of the other kinds of building, content/works; windmill!hour: that building from the street)
+                    work = v.split('@')[0].split('!')[0] if '@' in v or '!' in v else ''
+                    if '@' in v: q = [float(a) for a in v.split('@')[1].split(';')]; hour, js = q[5], GREATIN.replace('WORK', work) % ('stand(%d, %g, %g, Math.PI * %g, %g)' % tuple(q[:5]))
+                    elif '!' in v: hour, js = float(v.split('!')[1] or 11), "front(Rules.buildingsOf(S, 'town').find((b) => b.great === '%s'), 19, 0.45, 0.16);" % work
+                    else: hour, js = FOLK_VIEWS[v]
                     ok = await pg.evaluate("""async ([seed, set, js]) => { const g = window.__g, wait = (ms) => new Promise((r) => setTimeout(r, ms));
                       g.newWorld(seed, set); document.querySelectorAll('#modal-close').forEach((b) => b.click()); const S = g.S; Rules.setTheme(S, FELINE ? 'feline' : null); g.refresh(); for (const c of document.querySelectorAll('#catsplash')) c.remove();
                       S.weather.storm = false; S.weather.changeAt = 1e9; Rules.setGodMode(S, true); S.creatures.forEach((c) => (c.cool = 999));
                       const r = await (new Function('g', 'S', 'wait', 'return (async () => {' + js + '})()'))(g, S, wait); document.getElementById('modal').hidden = true;
                       for (const e of document.body.children) if (!e.querySelector('canvas') && e.tagName !== 'CANVAS') e.style.cssText = 'visibility:hidden;opacity:0'; return r !== false; }""".replace('FELINE', 'true' if os.environ.get('FELINE') else 'false'),
-                      [seed, dict({'folk': row[0].split('=')[0], 'how': (row[0] + '=').split('=')[1], 'land': row[1].strip('!'), 'palette': row[2]}, **({'odd': 1} if '!' in row[1] else {})), IN_TOWN % (hour, js)])
+                      [seed, dict({'folk': row[0].split('=')[0], 'how': (row[0] + '=').split('=')[1], 'land': row[1].strip('!'), 'palette': row[2], 'work': work}, **dict({'odd': 1} if '!' in row[1] else {}, **({'cond': os.environ['COND']} if os.environ.get('COND') else {}))), IN_TOWN % (hour, js)])
                     if not ok: print('  skipped', row, v); continue
                     im = Image.open(io.BytesIO(await pg.screenshot(type='png'))).convert('RGB')
                     if os.environ.get('LABELS', '1') == '1' and not j: ImageDraw.Draw(im).text((6, 5), ' '.join(row), fill=(255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0))

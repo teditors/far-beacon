@@ -338,6 +338,17 @@ async def main():
         assert w == [3, 3, 0, False], 'the new world did not follow its settings: %r' % w
         steps.append('new world with settings')  # (a door's other world may hold a town of its own: not counted)
         await pg.reload(); await pg.wait_for_timeout(1200); steps.append('reload')
+        # Quiet (C17.8): the eye shows only to a wanderer; what it puts away comes back at a touch, and is never away in a new world
+        seen = lambda: pg.evaluate("()=>['btn-menu','btn-quiet'].map(i=>{const r=document.getElementById(i).getBoundingClientRect();return r.width>=36&&r.height>=36&&r.left>=0&&r.right<=innerWidth})")
+        async def world(set):
+            await pg.evaluate("(set)=>{window.__g.newWorld(4,set);document.querySelectorAll('#modal-close').forEach(b=>b.click());document.getElementById('modal').hidden=true}", set); await pg.wait_for_timeout(300)
+        await world({}); assert await seen() == [True, False], 'the eye shows in an ordinary journey: %r' % await seen()
+        await pg.evaluate("document.getElementById('btn-quiet').click()")
+        await world({'wander': 1, 'tour': 1}); assert await seen() == [True, True], 'a Grand Tour begins without its buttons: %r' % await seen()
+        await pg.click('#btn-quiet'); assert await seen() == [False, True] and 'Show buttons' in await pg.inner_text('#btn-quiet'), 'no way back from the quiet: %r' % await seen()
+        await pg.click('#btn-quiet'); assert await seen() == [True, True], 'the buttons do not come back: %r' % await seen()
+        await pg.click('#btn-quiet'); await world({'wander': 1, 'tour': 1}); assert await seen() == [True, True], 'the quiet went along into a new world: %r' % await seen()
+        steps.append('quiet')
         # a home and company (C13): in a quiet world, made with its own buttons; its walls are solid; somebody walks along
         spot = await pg.evaluate("""()=>{const g=window.__g;g.newWorld(7);document.querySelectorAll('#modal-close').forEach(b=>b.click());const S=g.S,p=S.player;Rules.setTheme(S,null);const c=document.getElementById('catsplash');if(c)c.remove();Rules.setGodMode(S,true);
           S.weather.storm=false;S.weather.changeAt=1e9;S.time=1440+4*60;S.creatures.length=0;let at=null;

@@ -104,6 +104,19 @@ Any other: `python3 tools/look.py folk:<peoples>:<lands>:<palettes>:<views> high
 troubles of the journey: `dark-ice` and `thin-ice-moment` (before and after stepping on it), `grass-fire`, `flood`, `who-follows`,
 `cart-in-the-mud`, `lost-map` (the broken ring is where you think you are) and `raccoon` (the same follower in Super Feline Mode).
 
+**Commission 17** (`c17/`, all on High but the map):
+
+| Picture | What it shows |
+| --- | --- |
+| `great-buildings` | the great building of each people (rows): from the square, twice from within, and the view from its roof |
+| `mixtures-inside` | the thirty mixtures of two peoples, inside: a column for whose building, a row for whose hands |
+| `twenty-four-more` | the four other things each people builds (rows), each from outside and from within |
+| `kinds-of-town` | a harbour, a river through the town, a court; a landing ground by night, the long wall, a garden suburb |
+| `six-wonders` | the one wonder of each people, out in the country |
+| `sketchbook` | six pages of the sketchbook |
+| `grand-tour-map` | the map of a Grand Tour, every town of it visited; the small rings are wonders one has seen |
+| `animals-moods` | hound, fox and boar: unaware, wary, curious, warning, angry, afraid, asleep |
+
 **Commission 16** (`c16/`, all on High):
 
 | Picture | What it shows |

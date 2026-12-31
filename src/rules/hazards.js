@@ -8,7 +8,7 @@
    Kept in s.haz: at    where you stood before your last step      seen  { 'area:tile': kind } what you know of, for the map
      way   { 'area:tile': 1 } bad ground you have found the way over    told  what was last said about a flood or fire
      done  floods and fires that you have had your moment with          out   fires that a storm has put out */
-import { C, H, TERR, W, biomeOf, byId, emit, idx, on, say, stream } from './core.js';
+import { biomeOf, byId, C, emit, H, idx, on, say, spared, stream, TERR, W } from './core.js';
 import { inOverworld, mapOf } from './areas.js';
 import { VEC, windAt, windWord } from './beasts.js';
 import { ACTIONS, NOTES } from './hooks.js';
@@ -303,7 +303,7 @@ const ENDED = (s, over, d, R) => {
 };
 for (const id of ['ice', 'sand', 'rock', 'flood', 'fire']) ENDS[id] = ENDED;
 on('did', (s, d) => {
-  if (s.over || !s.player || s.godMode || d.id === 'answerMoment') return;
+  if (s.over || !s.player || spared(s) || d.id === 'answerMoment') return;
   if (!inOverworld(s) || s.player.aloft) return;
   const p = s.player,
     Z = hz(s),
@@ -325,6 +325,7 @@ on('momentEnd', (s) => {
 });
 SYSTEMS.push({
   id: 'hazards',
+  harm: true,
   fn(s) {
     // rain or snow puts a grass fire out, and it stays out
     if (!s.weather.storm || !inOverworld(s)) return;

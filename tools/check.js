@@ -31,7 +31,13 @@ const steps = [
   ['company', 'node', ['tests/company.test.js']],
   ['customs', 'node', ['tests/customs.test.js']],
   ['feasts', 'node', ['tests/feasts.test.js']],
+  ['wander', 'node', ['tests/wander.test.js']],
+  ['storeys', 'node', ['tests/storeys.test.js']],
   ['ground', 'node', ['tests/ground.test.js']],
+  ['marks', 'node', ['tests/marks.test.js']],
+  ['tour', 'node', ['tests/tour.test.js']],
+  ['sketchbook', 'node', ['tests/sketchbook.test.js']],
+  ['corners', 'node', ['tests/corners.test.js']],
   ['befallen', 'node', ['tests/conditions.test.js']],
   ['hidden', 'node', ['tests/hidden.test.js']],
   ['homepart', 'node', ['tests/homeparts.test.js']],
@@ -46,6 +52,7 @@ if (!quick)
     ['playtest', 'node', ['tests/playtest.js', '40']],
     ['bench', 'python3', ['tests/benchmark.py']],
     ['unseen', 'python3', ['tools/unseen.py']],
+    ['climb', 'python3', ['tests/climb.py']],
     ['shared', 'python3', ['tools/shared.py']],
     ['browser', 'python3', ['tests/smoke.py']],
   );
@@ -61,7 +68,7 @@ const run = ([name, cmd, args]) =>
         cwd: ROOT,
         encoding: 'utf8',
         maxBuffer: 1 << 26,
-        timeout: ['browser', 'bench', 'unseen', 'shared'].includes(name) ? 1200000 : 600000, // the browser test is slow on a software renderer
+        timeout: ['browser', 'bench', 'unseen', 'shared', 'climb'].includes(name) ? 1200000 : 600000, // the browser test is slow on a software renderer
         env: Object.assign({}, process.env, name === 'build' ? {} : { BUILT: '1' }),
       },
       (e, out, err) => {

@@ -128,6 +128,31 @@ const fullInn = (hour) => () => {
   S.time = best.t;
   return () => (t) => ({ x: P.x, z: P.z, yaw: P.yaw + Math.sin(t * Math.PI * 2) * 0.9, pitch: -0.12 });
 };
+// (commission 17) in the great building of a town: on floor n, going from tile (x, y) of its plan toward (x1, y1), looking `way`
+const great = (hour, roof) => () => {
+  if (!jump('Towns')) return null;
+  const S = V.S,
+    b = R.buildingsOf(S, S.area).find((q) => q.great && q.kind === 'elder');
+  if (!b) return null;
+  S.time = at(hour);
+  S.player.x = b.door.ox;
+  S.player.y = b.door.oy;
+  if (!R.move(S, b.door.x - b.door.ox, b.door.y - b.door.oy)) return null;
+  const L = Object.values(R.floorsOf(S, S.areas[S.area].town, b)).find((F) => (roof ? F.sky : !F.n)),
+    ts = TOWN_TS / 3,
+    at0 = (i) => (i + 0.5) * ts - (R.W * ts) / 2;
+  if (!roof) {
+    const from = { x: at0(L.entry.x), z: at0(L.entry.y - 1), yaw: 0 };
+    return () => walk(from, 9, 0.9, 0.25);
+  }
+  // a quarter round, from the open tile of the roof nearest the front
+  let best = null;
+  for (let k = 0; k < R.W * R.H; k++) if (L.terrain[k] === R.FLOOR) best = { x: k % R.W, y: Math.floor(k / R.W) };
+  S.player.x = best.x;
+  S.player.y = best.y;
+  R.climb(S, L.n);
+  return () => (t) => ({ x: at0(best.x), z: at0(best.y), yaw: Math.PI + (t - 0.5) * 2.4, pitch: -0.12 });
+};
 // name, the world, what to do in it: gives a function which, once all is built, gives the camera's way
 const SCENES = [
   { name: 'Open land, afternoon', seed: 11, make: land('Moor', 15) },
@@ -157,6 +182,9 @@ const SCENES = [
   // commission 16: as many people as there ever are
   { name: 'A feast in the square', seed: 11, set: { folk: 'afronauts', cond: 'none' }, make: feast(20.5) },
   { name: 'A full inn', seed: 11, set: { folk: 'burghers', cond: 'none' }, make: fullInn(20) },
+  // commission 17: a high room full of light, and the dearest view there is
+  { name: 'Inside a great building', seed: 11, set: { folk: 'curves', land: 'temperate', cond: 'none' }, make: great(15.5) },
+  { name: 'From its roof', seed: 11, set: { folk: 'curves', land: 'temperate', cond: 'none' }, make: great(16, true) },
 ];
 
 /* ---------- measuring ---------- */

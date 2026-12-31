@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = map(int, os.environ.get('CELL', '300x360').split('x'))
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        b = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], **({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
         pg = await b.new_page(viewport={'width': 360, 'height': 360})
         pg.on('pageerror', lambda e: print('page error:', e))
         pg.on('console', lambda m: print(m.text[:1500]) if m.type == 'error' and 'ERR_' not in m.text else None)

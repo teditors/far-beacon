@@ -59,9 +59,10 @@ const findSeed = (fn, from = 1) => {
 // Pieces merged for good have no switch: one an old save (or a caller) had turned off is on again; the only
 // switch left is Super Feline Mode's.
 {
+  const trial = ['storeys', 'works', 'corners', 'marks', 'wander']; // (commission 17: these go when it is merged)
   need(
     R.SWITCHES.map(([id]) => id)
-      .sort()
+      .filter((id) => !trial.includes(id))
       .join() === 'felineroll',
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
@@ -254,7 +255,9 @@ const findSeed = (fn, from = 1) => {
           if (h.who === 'house') need(R.houseDay(w, p.home) === R.dayCount(w, d).i, c.id + ': a feast on the wrong day');
         }
       }
-    need(seen > 10, c.id + ': nobody was seen ' + h.word + ' in twenty days');
+    // (of a feast of the house, each house has one in twenty days: whoever has no door to keep, once, or nearly all of them)
+    const enough = h.who === 'house' ? 0.8 * R.peopleOf(w, 'town').filter((p) => !p.keeper && !(p.job && p.job.id === 'watch')).length : 10;
+    need(seen > Math.min(10, enough), c.id + ': nobody was seen ' + h.word + ' in twenty days');
     // and it is worth exactly as much with every people
     w.time = ((h.hours[0][0] + h.hours[0][1]) / 2 - 6) * 60 + 1440;
     const at = () => R.peopleOf(w, 'town').find((p) => R.nowAt(w, p).doing === h.what);
@@ -1147,7 +1150,7 @@ const findSeed = (fn, from = 1) => {
           L.terrain.every((v, k) => v !== R.FLOOR || seen.has(k)),
           'a room that cannot be reached in ' + b.id,
         );
-        need(L.things.length >= 6, 'an empty room: ' + b.id + ' has ' + L.things.length + ' things');
+        need(b.great || L.things.length >= 6, 'an empty room: ' + b.id + ' has ' + L.things.length + ' things');
       }
       // walk in through one door and out again
       s.godMode = false;
@@ -1492,7 +1495,7 @@ async function lookChecks() {
         seen = new Set([18 * W + 18]),
         todo = [...seen];
       plans[plan] = (plans[plan] || 0) + 1;
-      need(P.leans[bones][plan] || plan === 'cross', who + ': ' + bones + ' never lay out a town like that');
+      need(P.leans[bones][plan] || plan === 'cross' || (s.areas[id].sort && R.C.townCorners.kinds.some((k) => k.id === s.areas[id].sort.id && k.plan === plan)), who + ': ' + bones + ' never lay out a town like that');
       if (plan === 'cross') continue;
       for (const k of ['elder', 'inn', 'shop', ...t.services])
         need(bs.filter((b) => b.kind === k).length === 1, who + ': ' + bs.filter((b) => b.kind === k).length + ' doors of ' + k);

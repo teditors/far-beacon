@@ -297,4 +297,45 @@ function seaSheet(size, color) {
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return new THREE.Mesh(geo, waterMat());
 }
-export { waterMesh, seaSheet, setWaterSky, waterMat };
+/* Still water in a town, a harbour or a stretch of river (commission 17, folk/corners.js): rects [x0, z0, x1, z1] in one mesh, a hand under the edge of the quay. */
+function basinSheet(rects, color, ice) {
+  const pos = [],
+    wa = [],
+    shore = [],
+    run = [],
+    col = [],
+    tri = [],
+    c = new THREE.Color(color);
+  for (const [x0, z0, x1, z1] of rects) {
+    const nx = Math.max(1, Math.round((x1 - x0) / 1.3)),
+      nz = Math.max(1, Math.round((z1 - z0) / 1.3)),
+      at = pos.length / 3;
+    for (let j = 0; j <= nz; j++)
+      for (let i = 0; i <= nx; i++) {
+        const x = x0 + ((x1 - x0) * i) / nx,
+          z = z0 + ((z1 - z0) * j) / nz,
+          edge = Math.min(x - x0, x1 - x, z - z0, z1 - z);
+        pos.push(x, 0.27, z);
+        wa.push(1, 0.12, ice);
+        shore.push(Math.min(6, edge + 0.3));
+        run.push(0, 0, 0);
+        col.push(c.r, c.g, c.b);
+        if (i < nx && j < nz) {
+          const a = at + j * (nx + 1) + i;
+          tri.push(a, a + nx + 1, a + 1, a + nx + 1, a + nx + 2, a + 1);
+        }
+      }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); // prettier-ignore
+  geo.setAttribute('wa', new THREE.Float32BufferAttribute(wa, 3));
+  geo.setAttribute('shore', new THREE.Float32BufferAttribute(shore, 1));
+  geo.setAttribute('run', new THREE.Float32BufferAttribute(run, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(tri);
+  const mesh = new THREE.Mesh(geo, waterMat());
+  mesh.renderOrder = 2;
+  return mesh;
+}
+export { basinSheet, waterMesh, seaSheet, setWaterSky, waterMat };

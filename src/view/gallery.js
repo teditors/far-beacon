@@ -9,7 +9,7 @@ import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
 import { setBands, setCel } from './cel.js';
 import { setOutline } from './outline.js';
 import { animateActors, creatureActor, forgetActors, personActor, track } from './actors.js';
-import { STANCE } from './beasts.js';
+import { EYES, STANCE } from './beasts.js';
 import { held } from './residents.js';
 import { SHAPES, treeModel, treeMat } from './plants.js';
 import { LANDMARKS } from './landmarks.js';
@@ -21,7 +21,8 @@ import { BOUND, PLANTS, fieldModel } from './fields.js';
 import { bridgeMesh } from './bridges.js';
 import { ruinGroup } from './ruins.js';
 import { fire } from './fx.js';
-import { bothModel, buildingModel, commonModel } from './buildings.js';
+import { bothModel, buildingModel, commonModel, now } from './buildings.js';
+import { markG } from './folk/marks/index.js';
 import { feline } from './themeflag.js';
 import { FURS } from './catkit.js';
 import { curledCat } from './catfoes.js';
@@ -90,7 +91,8 @@ function list() {
   for (const s of R.C.townLife.services) out.push('building-cold-' + s.id);
   return out;
 }
-function make(name) {
+// mood: whose eyes are the colour of what it feels, as in the game (beasts.js)
+function make(name, mood) {
   let what = name.slice(name.indexOf('-') + 1);
   const [fam, ...rest] = name.split('-'),
     n = +(rest.join('-').match(/\d+$/) || [0])[0];
@@ -106,7 +108,8 @@ function make(name) {
     return creatureActor(
       form,
       (FORMS[form] || FORMS.hound)[n],
-      form === 'housecat' ? [0xe08a3a, 0x8f8f98, 0x26252a, 0xf2efe8][n] : [0xffb030, 0x60d0ff, 0xff4030, 0xa0ff60][n],
+      EYES[mood] ||
+        (form === 'housecat' ? [0xe08a3a, 0x8f8f98, 0x26252a, 0xf2efe8][n] : [0xffb030, 0x60d0ff, 0xff4030, 0xa0ff60][n]),
       null,
       n + 16,
       R.C.kinds[form] && R.C.kinds[form].game ? n : undefined,
@@ -250,6 +253,15 @@ function make(name) {
       [a, b] = [who.split('*')[0], who.split('*').pop()];
     return commonModel(V.S, fam, land, { parts: R.mixOf(a, b), palette, land });
   }
+  // mark-<id>-<land>[-<palette>]: what a people leaves on its land (folk/marks)
+  if (fam === 'mark') {
+    const [id, land, palette] = what.split('-');
+    for (const of in R.C.marks.peoples) {
+      const P = R.C.marks.peoples[of],
+        q = [...P.marks, P.ruin, P.wonder].find((m) => m.id === id);
+      if (q) return now(markG(V.S, Object.assign({ of, palette: palette || 'earth' }, q), { id: '', parts: { climate: land } }));
+    }
+  }
   if (fam === 'fire') return fire(1);
   return null;
 }
@@ -264,7 +276,7 @@ function show(name, view) {
     stage = new THREE.Group();
     floor = new THREE.Mesh(
       new THREE.CircleGeometry(60, 32).rotateX(-Math.PI / 2),
-      new THREE.MeshToonMaterial({ color: 0xb8b0a0 }),
+      new THREE.MeshBasicMaterial({ color: 0xa89f90, fog: false }), // (what lies down goes a little into it, as into the ground)
     );
     floor.receiveShadow = true;
   }
@@ -346,7 +358,7 @@ function film(who, times, view) {
   forgetActors();
   for (const w of who) {
     const g = new THREE.Group(),
-      m = make(w.name);
+      m = make(w.name, w.mood);
     g.add(m);
     if (w.held) m.add((w.thing = held(w.held)));
     g.position.set(w.x || 0, 0, w.z || 0);

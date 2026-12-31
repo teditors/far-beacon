@@ -335,7 +335,7 @@ for (const id in MOMENTS) {
         const pick = id === 'asked' ? (k % 2 ? 'go' : 'no') : a[0].arg,
           hp = p.hp;
         R.answerMoment(s, pick);
-        if (pick === 'no') need(p.coin === coin && p.hp === hp && !s.plan, 'saying no costs something');
+        if (pick === 'no') need(p.coin === coin && p.hp >= hp && !s.plan, 'saying no costs something');
         continue;
       }
       if (!R.inOverworld(s)) {

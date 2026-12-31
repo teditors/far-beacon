@@ -2323,6 +2323,85 @@ section('Themes: Super Feline Mode', ['themes'], () => {
 
 /* ---------------- writing it out ---------------- */
 
+/* What one can go into and climb (commission 17): each building with its floors, and who is in it */
+const climbs = (list) => {
+  for (const [id, H] of list) {
+    line('**' + H.name + '** (`' + id + '`' + (H.of ? ', ' + H.of : '') + (H.near ? ', by the ' + H.near : '') + '). ' + H.says);
+    line();
+    for (const f of H.floors)
+      line('- ' + (f.y > 0 ? '+' : '') + f.y + ' m: ' + f.name + (f.sky ? ', under the open sky' : f.glass ? ', under glass' : f.under ? ', out of doors' : '') + (f.says && f.says !== H.says ? '. ' + f.says : ''));
+    for (const t of H.tasks || [])
+      line('- ' + t.n + ' at most, ' + t.hours.map((h) => h.join(' to ')).join(' and ') + ': ' + t.word);
+    line();
+  }
+};
+section('Great buildings', ['halls'], () => {
+  line('One to a people, in its towns but not its hamlets, north of the square. Each can be climbed to the top.');
+  line();
+  climbs(Object.entries(C.halls));
+});
+section('Other kinds of building', ['works'], () => {
+  line('What a people builds because it is that people. A village has one or two of its four, a town two or three, a city four and more, a hamlet perhaps one; a town of two peoples has some of either\'s.');
+  line();
+  climbs(Object.entries(C.works));
+});
+section('What the peoples leave on their land', ['marks'], () => {
+  line(
+    'In worlds made since commission 17: up to ' + C.marks.perRegion + ' marks in a region, of the people whose land it is (a third of them of the other people, where two live together), an old house of theirs in ' +
+      Math.round(C.marks.ruins * 100) + '% of regions, and for each people of the world a ' + Math.round(C.marks.wonder * 100) + '% chance of its one wonder, far from any town.',
+  );
+  line();
+  table(
+    ['People', 'What', 'Where', 'What it says'],
+    Object.entries(C.marks.peoples).flatMap(([of, P]) =>
+      [...P.marks.map((m) => [of, m.name, m.by === 'road' ? 'by a road' : 'out in the fields', m.says]), [of, '**' + P.ruin.name + '**', 'old, and grown over', P.ruin.says], [of, '**' + P.wonder.name + '**', 'the wonder', P.wonder.says]],
+    ),
+  );
+});
+section('What each people has under its towns', ['folkDeeps'], () => {
+  line('One level each, lit, by a stair in the street, and nobody there who means harm. How likely, by the size of the town: ' + Object.entries(C.folkDeeps.chance).map(([k, v]) => k + ' ' + Math.round(v * 100) + '%').join(', ') + '.');
+  line();
+  table(
+    ['People', 'What', 'Called', 'What it says'],
+    C.folkDeeps.themes.map((t) => [t.of, t.name, t.names.join(', '), t.text]),
+  );
+});
+section('The Grand Tour', ['tour'], () => {
+  line(C.tour.text + ' The towns on its road:');
+  line();
+  line('- a city for each of the ' + C.folk.cultures.length + ' peoples, in a land they like, with their great building; and somewhere the one wonder of each');
+  for (const k of Object.keys(C.mixing.ways)) line('- a town of two peoples who came together so: ' + k);
+  for (const c of C.conditions.list) line('- a town of this condition: ' + c.id);
+  line('- one town where it ought not to be');
+  line();
+});
+section('Kinds of town, and places to sit', ['townCorners'], () => {
+  const X = C.townCorners;
+  line('About ' + Math.round(X.chance * 100) + ' in 100 towns are of a kind. One can sit down in ' + Object.entries(X.seats).map(([k, n]) => n + ' places in a ' + k).join(', ') + '.');
+  line();
+  for (const k of X.kinds) {
+    const who = Object.keys(X.leans).filter((f) => X.leans[f][k.id]);
+    line('- **' + k.id + '** (from a ' + k.from + (k.no.length ? '; not where it is ' + k.no.join(', ') : '') + '; built by the ' + who.join(', ') + '): ' + k.come + ' *' + k.seen + '*');
+  }
+  line();
+  for (const k in X.sit) line('- What one sees from a bench, ' + (k === 'any' ? 'wherever it stands' : k === 'night' ? 'at night' : 'before: ' + k) + ': ' + X.sit[k].join(' / '));
+  line();
+  for (const k in X.read) line('- On the walls of the ' + k + ': ' + X.read[k].join(' / '));
+  line();
+});
+section('The sketchbook, a picture to keep, and Quiet', ['sketchbook', 'picture', 'quiet'], () => {
+  line('A page is drawn by coming near: a great building or one of the other kinds (one for each people), an inn, somebody, a mark or a wonder of the land, what is under a town. What is said: ' + C.sketchbook.drawn.join(' / '));
+  line();
+  line('A picture: ' + [C.picture.asSeen, C.picture.inked].join(', ') + '. A wanderer may choose the hour, and: ' + Object.values(C.picture.sky).join(', ') + ', or what falls in that land.');
+  line();
+  line(C.quiet.note + ' ' + [C.quiet.card, C.quiet.tools, C.quiet.acts].join('; ') + '.');
+  line();
+});
+section('Wandering', ['wander'], () => {
+  for (const c of Object.values(C.wander.choice)) line('- **' + c.name + '**: ' + c.text);
+  line();
+});
+
 function render() {
   out.length = 0;
   covered.clear();

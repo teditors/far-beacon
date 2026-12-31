@@ -107,6 +107,14 @@ land in it.
   in. It bends the colours and what stands about, and leaves the bones alone: one still knows whose town it is. No town is a joke at the cost of those who live there.
 - **A chair says whose room it is.** Each people makes a chair in its own way: turned legs and a heart cut in the back; laid in courses like their stairs; a white shell on one foot; a thin white
   frame with something growing under it; grown rather than joined; a ladder, a barrel and a door. Table, bed, chest and lamp follow the chair. (`view/folk/furniture.js`)
+- **A great building keeps its promise inside** (commission 17). What one saw from the street is what one stands in: the ship's curve, the glass, the leaning trees. Each has one thing to lift one's head for, and one place to look down from, and the way up is in sight from the door. Light comes from somewhere: a window, a
+  lamp, a hole in the roof; never from everywhere.
+- **From the roof the town is a map of itself.** Roofs are seen from above now: a back that nobody was meant to see is somebody's view.
+- **Out in the country a people is known by its smallest things**: a milestone, a chair, a bell over a flower. One wonder for each, a single shape against the sky, and never explained.
+- **Old things of theirs are grown over, not broken.** Moss, a tree through the floor, a bird's nest in the horn. Nobody died here; they went somewhere else.
+- **Between the houses, something to sit on and something to look at**, and the two face each other.
+- **Water in a town is brimful and still**, with one line of light on it. It is there to be looked at.
+- **The sketchbook is one hand**: ink where there is an edge, wash where there is light, paper everywhere else. Two or three colours to a page. A great building is cut open like a doll's house, with small people in it.
 
 ## People and animals up close
 

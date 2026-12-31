@@ -6,7 +6,7 @@
    Kept in s.way: doubt  how unsure you are   sure [area, x, y] where you last knew it   warned   told  what fog you were told of
      lost  while you are astray: { dx, dy  how far out you are; t, why, steps; map { area: what you had seen when it began };
            tried  where you have looked about you already } */
-import { C, H, TERR, W, biomeOf, clock, emit, idx, on, say, srand, stream } from './core.js';
+import { biomeOf, C, clock, emit, H, idx, on, say, srand, stream, TERR, W, wandering } from './core.js';
 import { inOverworld, mapOf, nearIds, townInRegion } from './areas.js';
 import { gainXp } from './progress.js';
 import { packGrid, unpackGrid } from './grids.js';
@@ -74,7 +74,7 @@ const cloudy = (s) => s.weather.changeAt - s.time < 150;
 // What keeps you from seeing your way here, or null.
 function blindBy(s) {
   const t = TERR[s.terrain[s.player.y * W + s.player.x]];
-  if (!inOverworld(s) || s.player.aloft) return null;
+  if (!inOverworld(s) || s.player.aloft || wandering(s)) return null;
   if (fogNow(s)) return 'fog';
   if (s.weather.storm) return 'storm';
   if ((t === 'hill' || t === 'mountain') && ironHills(s, s.area) && compass(s)) return 'stone';

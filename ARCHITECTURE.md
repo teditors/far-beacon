@@ -481,10 +481,45 @@ you see from a mile away?* If that needs an "and", think again.
 11. **Sign it in**: `FOLK` in `frame.js`, `WEAR` in `wear.js`, and, if its children with another people are to be mixed, a pair in `mixes`. In Super Feline Mode their `talk` is said by cats: `src/content/felinefolk.js`.
 11. **Look at it**, small first: `python3 tools/look.py 'folk:<id>,burghers:cold,hot:earth,neon:far,hall,street,person' medium out.jpg`. If you cannot tell people, land and palette apart at the size of a stamp, change the shape and
     not the detail. Then the other palettes, `<id>*burghers` and `burghers*<id>`, `FELINE=1`, the four ways of meeting (`<id>*burghers=conquest`, `=trade`, `=ruins`), the views `room`, `elder` and `inn`, a `!` after a land for the impossible town, and `low` and `fallback`.
-12. **Weigh it**: `python3 tools/townbench.py`. On Low it should cost what the others do. Then `node tools/almanac.js` and `node tools/check.js`.
+12. **Their great building, to walk in** (commission 17): an entry in `src/content/halls.js`, one letter a tile, floor by floor; its top comment is the whole language (stairs a b c, broad stairs ^, floors a step higher, holes, a roof, `glass`, `under`). The bones' `great` outside and the
+    room inside (`src/view/folk/halls/<id>.js`) are both made from that plan, so they agree. One sentence first: *what does one see on lifting one's head?* Give people something to do on every floor (`tasks`). `node tests/storeys.test.js` walks all of it; `python3 tests/climb.py` does so in the browser, and
+    says where one would look into a wall. Look: `tools/look.py`, views `great,nave,vault,above,roof`.
+13. **Four kinds of building of their own** (`src/content/works/<id>.js`, drawn in `src/view/folk/works/<id>.js` with the parts in `kit.js`): the same language. Ask what only *they* would build. View `windmill!11` stands before one at eleven o'clock, `windmill@0;4;5;0;0;11` stands in it.
+14. **Their country** (`src/content/marks.js`, `src/view/folk/marks/<id>.js`): five marks, an old house grown over, and one wonder that can be told from half a mile. `tools/marks.py`. And **what is under their towns** (`src/content/folkdeeps.js`, `src/view/folkdeeps.js`): `tools/deeps.py`.
+15. **Between their houses** (`src/content/towncorners.js`: which kinds of town they like, and what is written on their walls; `OF` in `src/view/folk/corners.js`: a bench, a statue, a fountain). `tools/corners.py`. What is left out is made as the burghers make it.
+16. **Their pages**: the sketchbook and the Grand Tour take them up by themselves. Give the great building its `outside` name in `src/content/sketchbook.js`, and look at the pages with `tools/sketches.py`.
+17. **Weigh it**: `python3 tools/townbench.py`. On Low it should cost what the others do. Then `node tools/almanac.js` and `node tools/check.js`.
 
 - **Palettes** (`content/folk.js`, `content/palettes.js`, commission 16): each a rule. One that has `kinds` is written with its kind, `dye~red`; `R.paletteOf(id)` (`rules/palettes.js`) is the whole of it, so never look one up in the
   list. A rule that is more than a choice from lists (`deep`, `apart`, `fresh`) is a function in `view/folk/colour.js`. A new one needs `since`: the next roll of peoples.
+
+### Floors, and other ways up (commission 17)
+
+A floor is a **sheet**: a map over the very grid of the ground floor, and an area of its own whose id is the building's with `@1`, `@2`, `@-1` after it. Tile (5, 7) of one lies straight above tile (5, 7) of another, so nothing moves when one climbs but the height. There is one rule for walking, in a hall, on a
+stair, a ramp or a sunken floor (`stepTo` in `rules/storeys.js`): from one tile one may step to the next, on whatever sheet, if both are at the same height where they meet. So there is no button for stairs, and nobody can fall: an edge that does not meet is an edge one does not cross. Townsfolk, companions and
+animals walk by the same rule, and `floorAt(L, x, y)` gives the height of any point.
+
+- `rules/storeys.js` turns a plan into sheets; `rules/works.js` says which buildings a town has; `rules/houses.js` asks both. Nothing of it is in a save but which buildings a town was founded with.
+- `view/folk/halls/` draws them. The floor one is on, the ones one sees from it, and, from a roof (`sky`, `out`), the town and the land, which are drawn from above by `view/land/` as they are from a hill. A part called `deep` (`halls/room.js`) goes under the ground.
+- **What a coming people can lean on**: a sheet need not be over solid ground, so floors in mid air, bridges between them and rooms *down* from the door (`first: -3`) are plans like any other. Things that turn cost one matrix each (`userData.turn`, `halls/turning.js`, `folk/marks/index.js`): a skyline of sails is affordable.
+- **What it cannot yet do**: the ground of a *town* is one flat sheet (journal, C17.9), and a town stands where it stands. A house one can enter is an area found by its town's id and its door, never by where the town lies, so a town that walks needs only its place in the region to come from the day, and `move()` and the map to ask for it.
+
+### Kinds of town, marks, the Tour, the sketchbook (commission 17)
+
+| File | What it does |
+| --- | --- |
+| `rules/towncorners.js` | a kind of town (harbour, river, court, garden, wall, landing ground) keeps ground free before the first house is set; benches and what they look at are worked out afterwards, never stored, and refused where they would cut anything off |
+| `rules/marks.js` | what a people leaves on its land, worked out from the seed; the one wonder of each |
+| `rules/folkdeeps.js` | what they have under their towns, as layouts of ordinary deeps |
+| `rules/wander.js` | the choice of wandering: `s.wander`; whatever harms, hurries or runs out asks `wandering(s)` (`rules/core.js`) |
+| `rules/tour.js` | the Grand Tour: a world planned from the content before any land is made |
+| `rules/sketchbook.js`, `view/sketchbook.js` | which pages one has, and a page drawn afresh from the models |
+| `view/picture.js` | a picture to keep, and Quiet; `V.pose` holds the hour and sky of the picture, never the state |
+
+Tools for looking at it all: `tools/insides.py` (insides and outsides without names, with a key, for a judge who has never seen the game), `tools/naming2.py` (the same for furniture, conditions and moods), `tools/mixes.py` (goes into every great and special building of all 36 peoples and mixtures and says what will not open),
+`tools/shimmer.py` (level surfaces that share a height and would flicker), `tools/sketches.py` (pages of the sketchbook), `tools/corners.py` and `tools/marks.py`. `DAYS=20 node tests/storeys.test.js folk` follows those who live in the great buildings for twenty days.
+
+`LATE` in `hooks.js` is where a module that is loaded early can ask something of a later one. **The order of the imports in `rules/index.js` is the order in which worlds are made**: importing a late module from an early one changes every new world, silently.
 
 ### How to add a condition
 

@@ -6,7 +6,7 @@
    streets in props.js. All of a town is merged by surface into a dozen meshes: a dozen draw calls a town.
    At night its windows and lamps glow (setNight, called each frame). */
 import * as THREE from 'three';
-import { R } from './ctx.js';
+import { R, TOWN_TS } from './ctx.js';
 import { P, WIND, inPieces, kit, kitMat, raw } from './kit.js';
 import { share } from './weld.js';
 import { patch } from './cel.js';
@@ -33,12 +33,16 @@ import {
 } from './houseparts.js';
 import { PROPS, flag, lamp } from './props.js';
 import { pulse } from './folk/beat.js';
-import { drawn, folkBuilding, folkLamp } from './folk/frame.js';
+import { drawn, folkBuilding, folkLamp, start } from './folk/frame.js';
+import { turningOf } from './folk/halls/turning.js';
+import { hallFor } from './folk/halls/index.js';
+import { stainMat, vaultMat } from './folk/halls/light.js';
 import { commonArch, commonBank, commonWell } from './folk/commons.js';
 import { bubbleMat } from './folk/bubble.js';
 import { combMat, patchMat, tileMat } from './folk/broken.js';
 import { landFor } from './folk/conditions.js';
 import { landTown } from './folk/lands.js';
+import { basinSheets, cornerTown } from './folk/corners.js';
 import { commonLand } from './folk/common.js';
 import { fallen, marry, shared } from './folk/meeting.js';
 import { folkThing, streets, townOf, wallBlock, loreStone } from './folk/street.js';
@@ -358,6 +362,8 @@ function kits(st) {
     wood: two(),
     stone: two(),
     cloth: kit(true),
+    vault: kit(true), // what is overhead indoors, lit from below by the floor (the same)
+    stain: kit(true), // coloured glass seen from within (folk/halls/light.js)
     plain: st.folk ? paintKit(two(), decal) : kit(true), // flat colour: paint, iron, snow, flowers, fruit
     glass: kit(true), // window panes
     bubble: kit(true), // glass with a garden painted behind it, in triangles (folk/bubble.js)
@@ -433,6 +439,8 @@ function* finish(K, st, group) {
   yield* add(K.cats, kitMat(), true);
   yield;
   yield* add(K.glass, glassMat());
+  if (!K.vault.empty) yield* add(K.vault, vaultMat());
+  if (!K.stain.empty) yield* add(K.stain, stainMat());
   if (!K.bubble.empty) yield* add(K.bubble, bubbleMat(false), true);
   if (!K.panes.empty) yield* add(K.panes, bubbleMat(true));
   if (!K.tiles.empty) yield* add(K.tiles, tileMat(), true);
@@ -1039,13 +1047,36 @@ function* townGroupG(S, townId, map, ts) {
         w: (b.x1 - b.x0 + 1) * ts - 0.5,
         d: (b.y1 - b.y0 + 1) * ts - 0.5,
         kind: ['elder', 'inn', 'shop'].includes(rb.kind) ? rb.kind : null,
-        sign: rb.kind,
+        sign: rb.kind === 'work' ? 'house' : rb.kind,
         home: rb.id,
         dark: !R.livedAt(S, townId || 'town', rb.id),
         door: rb.door.side,
         doorOff: off,
         open: true,
       };
+      if (rb.great && st.folk && hallFor(rb.great)) {
+        // the great building, in a group of its own, as it is put away while one is inside it (folk/halls)
+        const own = kits(st),
+          its = new THREE.Group();
+        for (const k of ['lamps', 'smoke', 'signs', 'clocks']) own[k] = K[k];
+        Object.assign(house, { great: rb.great, floors: R.floorsOf(S, townId || 'town', rb) });
+        yield* inPieces(() => folkBuilding(own, st, diceOfHall(S, rb.id), house));
+        for (const k of ['lamps', 'smoke', 'signs', 'clocks']) own[k] = [];
+        yield* finish(own, st, its);
+        // (what turns on it: sails)
+        if (house.turning && house.turning.length) {
+          const turns = yield* turningOf(house.turning, 'town|' + rb.id, function* (make, to) {
+            const k = kits(st);
+            make(start(k, st, diceOfHall(S, rb.id), { cx: 0, cz: 0, w: house.w, d: house.d, door: 's', kind: 'elder' }));
+            yield* finish(k, st, to);
+          });
+          turns.position.set(cx, 0, cz);
+          its.add(turns);
+        }
+        its.userData.great = rb.id;
+        group.add(its);
+        continue;
+      }
       yield* inPieces(() => building(K, st, r, house));
       continue;
     }
@@ -1080,6 +1111,16 @@ function* townGroupG(S, townId, map, ts) {
       if (map.sites[k].kind === 'well') commonWell(town, wallBlock(town, at(k % W), at(Math.floor(k / W)), 0));
   if (own) yield* inPieces(() => landTown(town)); // what the land has done to it
   if (own) yield* inPieces(() => commonLand(town, S, townId || 'town')); // and what lies round it
+  if (own) {
+    // what stands between the houses, and what kind of town it is (folk/corners.js)
+    const small = function* (x, z, ry, i) {
+      const [w, d] = [ts - 0.35, ts - 0.35];
+      yield* inPieces(() => building(K, st, dice(i * 7919 + 13), { cx: x, cz: z, w, d, kind: null, door: Math.sin(ry) > 0.5 ? 'e' : Math.sin(ry) < -0.5 ? 'w' : 's' }));
+    }; // prettier-ignore
+    yield* cornerTown(town, S, townId || 'town', small);
+    const sheets = basinSheets(S, townId || 'town', at, ts);
+    if (sheets) group.add(sheets);
+  }
   yield;
   // street lamps along the main streets, and the trade's things beside the houses
   yield* inPieces(() => {
@@ -1238,6 +1279,8 @@ function* outerWall(K, st, r, map, ts, at, G, town, old) {
   }
 }
 
+// a great building's dice: the same for its outside and its inside, or they would not be of a colour
+const diceOfHall = (S, id) => dice(hash(id + ':' + S.seed));
 // all of it at once
 const now = (gen) => {
   let q;
@@ -1276,6 +1319,40 @@ function hamletGroup(S, biome, seed) {
   else lamp(K, st, 2.4, 2.4);
   if (hasCommons(st)) alone(K, st, r, (T) => commonWell(T, wallBlock(T, 0, 0, 0)));
   return now(finish(K, st, group));
+}
+/* One of a town's own buildings alone, as its people build it, with its door on the side it has there: a great one, of the other kinds, or any
+   other (rb as rules/houses.js has it). For the sketchbook (sketchbook.js). */
+function* standingG(S, townId, rb) {
+  const st = styleOf(S, townId),
+    K = kits(st),
+    group = new THREE.Group(),
+    house = {
+      cx: 0,
+      cz: 0,
+      w: (rb.x1 - rb.x0 + 1) * TOWN_TS - 0.5,
+      d: (rb.y1 - rb.y0 + 1) * TOWN_TS - 0.5,
+      kind: ['elder', 'inn', 'shop'].includes(rb.kind) ? rb.kind : null,
+      sign: rb.kind,
+      door: rb.door.side,
+      doorOff: 0,
+    };
+  if (rb.great && st.folk && hallFor(rb.great)) {
+    Object.assign(house, { great: rb.great, open: true, floors: R.floorsOf(S, townId, rb) });
+    yield* inPieces(() => folkBuilding(K, st, diceOfHall(S, rb.id), house));
+    yield* finish(K, st, group);
+    if (house.turning && house.turning.length)
+      group.add(
+        yield* turningOf(house.turning, 'book|' + rb.id, function* (make, to) {
+          const k = kits(st);
+          make(start(k, st, diceOfHall(S, rb.id), { cx: 0, cz: 0, w: house.w, d: house.d, door: 's', kind: 'elder' }));
+          yield* finish(k, st, to);
+        }),
+      );
+    return group;
+  }
+  yield* inPieces(() => building(K, st, dice(rb.id.length * 977 + rb.x0 * 31), house));
+  yield* finish(K, st, group);
+  return group;
 }
 // One building alone, for the gallery: a house (kind null) or an 'elder', 'inn' or 'shop' of a climate, or a trade's house.
 function buildingModel(S, climate, kind, sign, folk) {
@@ -1333,6 +1410,7 @@ function bothModel(S, land, folk) {
 }
 export {
   wildWell,
+  standingG,
   bothModel,
   commonModel,
   ownCommons,
@@ -1350,4 +1428,4 @@ export {
   buildingModel,
 };
 // for a house put together elsewhere (homestead.js)
-export { corners, dice, finish, kits, now, roof };
+export { corners, dice, diceOfHall, finish, kits, now, roof };

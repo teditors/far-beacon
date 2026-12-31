@@ -4,6 +4,7 @@
      bend(C, folk)          changes the colours of a building (C: colour.js)
      land(folk)             the land it is to be drawn as standing in, if that is not the one it is in
      building(B, build)     builds a house round build(), which makes it as it would have been; returns how high it reaches
+     great(B, build)        the same for a great building one can climb, whose floors must stay where they are (halls/), if `building` would move them
      town(T, tools)         what stands in the streets          centre(T, put, after)   what stands in the square, on two tiles (placeOf), 7.6 by 3.6 m;
                             after: the way it was settled, or undefined
 
@@ -19,7 +20,11 @@ import { HIDE } from './hidden.js';
 const COND = { castaway, exile, expecting, last, rich };
 for (const id in COND) if (COND[id].bend) BEND[id] = COND[id].bend;
 const of = (st) => COND[st.folk && st.folk.condition] || {};
-const befallen = (B, build) => (of(B.st).building ? of(B.st).building(B, build) : build());
+const befallen = (B, build) => {
+  const c = of(B.st),
+    how = (B.b.great && c.great) || c.building;
+  return how ? how(B, build) : build();
+};
 function befallenTown(T, tools) {
   const c = of(T.st);
   if (c.town) c.town(T, tools);

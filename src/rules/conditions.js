@@ -7,6 +7,7 @@
      deedsNow(s)              what the traveller has promised, for the journal
 
    A condition may leave houses empty (EMPTIES) and keep strangers away (lonely). The elder tells of it and offers the two ways out; both are worth the same. */
+import { stopOf } from './tour.js';
 import { C, byId, on, say, stream } from './core.js';
 import { EMPTIES, FOLK_MORE, NOTES, RUMOURS, SETTLERS, TALK_MORE, TOWN_MAKERS } from './hooks.js';
 import { allTowns, curTown, mapOf, regionId, townArea, townById, townId } from './areas.js';
@@ -31,6 +32,8 @@ SETTLERS.push((s, t) => {
   if ((s.world.folk || 1) < 3) return;
   const gen = s.gen || {};
   if (gen.cond) return void (gen.cond !== 'none' && befall(t, byId(X().list, gen.cond)));
+  const stop = stopOf(s, t);
+  if (stop) return void (stop.cond && befall(t, byId(X().list, stop.cond))); // (tour.js)
   if (t.odd || t.how) return;
   const r = stream(s.seed, 'folk:befell:' + keyOf(t));
   if (r() >= X().chance) return;

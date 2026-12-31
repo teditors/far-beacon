@@ -4,6 +4,8 @@
 export default {
   worldSet: {
     defaults: {
+      tour: 0, // 1: the Grand Tour, a world with every people in it (rules/tour.js), as large as that takes
+      wander: 0, // 1: a world for wandering (rules/wander.js)
       cols: 0, // regions across; 0 rolls the size from the seed (with rows)
       rows: 0,
       races: null, // ids of the races that may be offered; null for any
@@ -22,6 +24,8 @@ export default {
       how: '', // for a*b, how the two met: '' a marriage, or conquest, trade, ruins (content/mixing.js)
       cond: '', // what has befallen every one of them, by id (content/conditions.js); 'none' for nothing
       hid: '', // what every one of them hides (content/hidden.js, which gives them away); not offered on the screen
+      sort: '', // one kind of town (content/towncorners.js); not offered on the screen
+      work: '', // one kind of building in every town (content/works); not offered on the screen
       palette: '', // their colours, by id
       land: '', // one climate for the whole world
       odd: -1, // the chance of an impossible town; -1 for the usual

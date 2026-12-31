@@ -6,11 +6,12 @@
    In new worlds a town's race is one of those the world offers, and one whose culture would live in that land (SETTLERS).
    In old ones the race stays, and a culture that would never live there gives way to another of the world's. */
 import { C, byId, on, say, stream } from './core.js';
-import { FOLK_MORE, HABITS, NOTES, SETTLERS, SKETCHERS, STRANGERS, TALK_MORE } from './hooks.js';
+import { FOLK_MORE, HABITS, LATE, NOTES, SETTLERS, SKETCHERS, STRANGERS, TALK_MORE } from './hooks.js';
 import { allTowns, curTown, inTown, regionId, townArea, townById, withTown } from './areas.js';
 import { offerOf } from './roster.js';
 import { ensureBiomes } from './biomegen.js';
 import { firstTownRegion } from './plot.js';
+import { peopleOfBiome, roadBook, stopOf, tourPeoples } from './tour.js';
 import { forPeople, forTown, paletteOf, palettesOf } from './palettes.js';
 import { feel, nowAt as whereNow, peopleOf } from './residents.js';
 import { advance } from './systems.js';
@@ -41,12 +42,22 @@ const fits = (c, land) => (c.home.includes(land) ? 2 : c.no.includes(land) ? 0 :
 /* ---------- the peoples of one world ---------- */
 /* Which roll of peoples a world was made with is written in it (world.folk): 2 since commission 15. A world made before has none
    written, and keeps the peoples it had: only those without a `since`. */
-SKETCHERS.push((seed, world) => (world.folk = 3)); // (3: since commission 16, when things began to befall them: conditions.js)
+SKETCHERS.push((seed, world) => (world.folk = 4)); // (3: since commission 16, when things began to befall them: conditions.js; 4: since commission 17, with great buildings one can climb: storeys.js)
 let kept = { key: null };
 function worldFolk(s) {
   const gen = s.gen || {},
     roll = (s.world && s.world.folk) || 1,
-    key = roll + '|' + s.seed + '|' + (gen.folk || '') + '|' + (gen.palette || '') + '|' + F().cultures.length;
+    key =
+      roll +
+      (s.world && s.world.tour ? 'T' : '') +
+      '|' +
+      s.seed +
+      '|' +
+      (gen.folk || '') +
+      '|' +
+      (gen.palette || '') +
+      '|' +
+      F().cultures.length;
   if (kept.key === key) return kept;
   const r = stream(s.seed, 'folk'),
     pool = F().cultures.filter((c) => (c.since || 1) <= roll),
@@ -60,6 +71,7 @@ function worldFolk(s) {
       const c = pool.find((q) => fits(q, land));
       if (c) list.push(c.id);
     }
+  if (s.world && s.world.tour) list.splice(0, list.length, ...tourPeoples(s.seed, roll)); // (the Grand Tour: everybody)
   if (gen.folk) list.splice(0, list.length, ...String(gen.folk).split(/[+*]/).filter(culture));
   const of = {};
   for (const id of F().cultures.map((c) => c.id)) {
@@ -113,9 +125,10 @@ function folkAt(s, t, peoples) {
   const W = worldFolk(s),
     land = townLand(s, t),
     forced = !!(s.gen && s.gen.folk);
-  let parts = raceFolk(s, t.race);
+  const stop = stopOf(s, t);
+  let parts = stop ? (stop.how === 'marriage' ? mixOf(stop.people, stop.other) : pure(stop.people)) : raceFolk(s, t.race);
   const odd = (t.odd && culture(parts.bones).odd[land]) || null;
-  if (!odd && !forced && !cans(parts, land)) {
+  if (!odd && !forced && !stop && !cans(parts, land)) {
     // nobody lives where they never would, but for the one impossible town
     const other = W.list.find((id) => fits(culture(id), land));
     if (other) parts = pure(other);
@@ -141,13 +154,16 @@ function folkAt(s, t, peoples) {
 }
 // The people of the open land of a biome (its hamlets): the culture of this world that is most at home there.
 function folkOfLand(s, biome) {
-  const W = worldFolk(s),
+  const mine = peopleOfBiome(s, biome.id), // (on the Grand Tour every country is somebody's)
+    W = worldFolk(s),
     land = landOf(biome.id) === 'temperate' && biome.parts ? biome.parts.climate : landOf(biome.id),
     best = Math.max(...W.list.map((id) => fits(culture(id), land))),
-    id = pickOf(
-      stream(s.seed, 'folk:of:' + biome.id),
-      W.list.filter((q) => fits(culture(q), land) === best),
-    );
+    id =
+      mine ||
+      pickOf(
+        stream(s.seed, 'folk:of:' + biome.id),
+        W.list.filter((q) => fits(culture(q), land) === best),
+      );
   return {
     parts: pure(id),
     near: nearOf(W, pure(id)),
@@ -171,6 +187,13 @@ SETTLERS.push((s, t) => {
       .races.map((id) => byId(C.races, id))
       .filter((q) => !q.exotic), // (those have no towns of their own)
     rolled = stream(s.seed, 'folk:odd')() < (s.gen && s.gen.odd >= 0 ? s.gen.odd : F().odd);
+  const stop = stopOf(s, t);
+  if (stop) {
+    // on the Grand Tour it is known beforehand who lives where, and how; the race is one of this world's, of both parents where they married
+    const both = stop.how === 'marriage';
+    if (stop.kind === 'own') t.want = 'city';
+    return settle(s, t, pickOf(r, C.races.filter((q) => !q.exotic && !q.kin && !!q.hybrid === both)), r, stop.kind === 'odd'); // prettier-ignore
+  }
   if (rolled && !allTowns(s).some((q) => q !== t && q.odd)) {
     const strange = offer.filter((q) => {
       const p = raceFolk(s, q.id);
@@ -226,7 +249,8 @@ SKETCHERS.push((seed, world, off, set) => {
 function laidOut(s, t) {
   const rec = s.areas[(t || s.town).id || 'town'],
     text = rec && rec.plan && C.townPlans.seen[rec.plan];
-  return text ? ' ' + text : '';
+  const sort = LATE.sortSeen(s, rec); // (or what kind of town it is: towncorners.js)
+  return sort || text ? ' ' + (sort || text) : '';
 }
 const seenOf = (f) => (f.mixed ? culture(f.parts.skin).seen : culture(f.parts.bones).seen);
 function tellOf(s, t) {
@@ -361,6 +385,12 @@ STRANGERS.push((s, name) => {
   const f = folkOfStranger(s, name);
   return f && 'One of the ' + f.name + ', by ' + culture(f.id).known + ', and a long way from home.';
 });
+// the road book of the Grand Tour (tour.js)
+NOTES.push((s) => {
+  const W = worldFolk(s),
+    book = roadBook(s, (id) => 'the ' + W.of[id].name);
+  return book ? [{ label: C.tour.note, text: book.join(' ') }] : [];
+});
 NOTES.push((s) =>
   allTowns(s)
     .filter((t) => t.met)
@@ -369,6 +399,7 @@ NOTES.push((s) =>
 
 const cultureFits = (id, land) => fits(culture(id), land);
 export {
+  culture as cultureOf,
   cultureFits,
   townLand,
   clockSays,

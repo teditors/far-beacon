@@ -35,8 +35,10 @@ function meet(s, town, who, hour) {
   if (!w.area) return null;
   toTown(s, town);
   if (w.area !== town) {
-    const b = R.buildingsOf(s, town).find((q) => q.id === w.area);
+    const b = R.buildingsOf(s, town).find((q) => q.id === R.houseBase(w.area)),
+      n = +w.area.split('@')[1] || 0;
     R.enterArea(s, b.id, { kind: 'house', indoor: true, town, b, name: 'a house' });
+    if (n) R.climb(s, n);
   }
   s.player.x = w.x;
   s.player.y = w.y;

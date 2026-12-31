@@ -5,7 +5,7 @@
    s.plan = { id: 'need' | 'thief', t: when it began, day,
      need:  case, who   at: [area, x, y], by: the time it is too late, on: 1 once you have said you will come
      thief: n  signs seen   safe: until when the pack is tied to you   loot: { coin, item }, at, by  once you are robbed } */
-import { C, H, W, biomeOf, byId, clock, idx, on, say, srand, stream } from './core.js';
+import { biomeOf, byId, C, clock, H, idx, on, say, spared, srand, stream, W } from './core.js';
 import { inOverworld, inTownBlock } from './areas.js';
 import { blindBy } from './astray.js';
 import { hazardAt } from './hazards.js';
@@ -107,7 +107,7 @@ function begin(s, id, day, r) {
 function wanted(s) {
   const D = X().day,
     day = dayAt(s.time);
-  if (day < D.from || (s.perils && s.perils.day === day) || !quiet(s) || s.godMode) return;
+  if (day < D.from || (s.perils && s.perils.day === day) || !quiet(s) || spared(s)) return;
   const r = stream(s.seed, 'plan:' + day),
     roll = r(),
     hour = D.hours[0] + r() * (D.hours[1] - D.hours[0]) * 0.7,

@@ -461,6 +461,7 @@ const castaway = {
     mended(B, n >> 4);
     return top;
   },
+  great: (B, build) => build(), // (their hall has stood here longer than they have been wrecked)
   town(T, { along, about, palm }) {
     const { K, C, at, c, ts, lite, open } = T;
     // masts beside the streets, with flags from one to the other

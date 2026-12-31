@@ -8,7 +8,10 @@
 import { C, W, H, byId, idx, stream } from './core.js';
 import { TOWN_PLANS, SKETCHERS } from './hooks.js';
 import { groundOf, townSfx } from './areas.js';
-import { folkAt } from './folk.js';
+import { folkAt, townLand } from './folk.js';
+import { hallOf, storeysOn } from './storeys.js';
+import { worksFor } from './works.js';
+import { lay, planOf, sortFor } from './towncorners.js';
 
 const c = 18;
 SKETCHERS.push((seed, world) => (world.plans = 1));
@@ -68,6 +71,52 @@ function ground(plan, plaza, way, lo, hi) {
     });
     return true;
   }
+  /* The great building of a people (commission 17; content/halls.js): in the north of the town beside the way there, its door toward the square, a little
+     nearer in if the town is small; side: 1 east of the way, -1 west. */
+  function hall([w, h], side) {
+    for (let y1 = c - plaza - 1; y1 <= c - way - 2; y1++)
+      for (const gap of [1, 0, 2]) {
+        const x0 = side > 0 ? c + way + 1 + gap : c - way - gap - w,
+          y0 = y1 - h + 1,
+          mx = x0 + (w - 1) / 2;
+        if (y0 < lo + 2 || x0 < lo + 2 || x0 + w > hi - 1) continue;
+        const cells = [];
+        each(x0, y0, x0 + w - 1, y1, (x, y) => (cells.push([x, y]), (used[idx(x, y)] = 1), true));
+        each(mx - 2, y1 + 1, mx + 2, y1 + 3, (x, y) => ((kept[idx(x, y)] = 1), true)); // (room before it to look up at it)
+        lots.push({
+          sure: true,
+          hall: true,
+          cells,
+          door: { x: mx, y: y1 + 1 },
+          dist: Math.hypot(mx - c, (y0 + y1) / 2 - c),
+          arm: 'N',
+        });
+        return true;
+      }
+    return false;
+  }
+  /* One of the other things that people builds (works.js), its door to the south: near the square, out at the edge, or anywhere, as `near` says */
+  function work(id, [w, h], near, r) {
+    let best = null;
+    for (let y0 = lo + 2; y0 + h - 1 <= hi - 3; y0++)
+      for (let x0 = lo + 2; x0 + w - 1 <= hi - 2; x0++) {
+        const x1 = x0 + w - 1,
+          y1 = y0 + h - 1,
+          mx = x0 + (w - 1) / 2;
+        if (!each(x0, y0, x1, y1, (x, y) => Math.abs(x - c) > way && Math.abs(y - c) > way && Math.max(Math.abs(x - c), Math.abs(y - c)) > plaza && !kept[idx(x, y)])) continue; // prettier-ignore
+        if (!each(x0 - 1, y0 - 1, x1 + 1, y1 + 2, (x, y) => !used[idx(x, y)])) continue;
+        const far = Math.hypot((x0 + x1) / 2 - c, (y0 + y1) / 2 - c),
+          score = (near === 'square' ? far : near === 'edge' ? -far : 0) + r() * 3;
+        if (!best || score < best.score) best = { score, x0, y0, x1, y1, mx, far };
+      }
+    if (!best) return false;
+    const { x0, y0, x1, y1, mx } = best,
+      cells = [];
+    each(x0, y0, x1, y1, (x, y) => (cells.push([x, y]), (used[idx(x, y)] = 1), true));
+    each(mx - 1, y1 + 1, mx + 1, y1 + 2, (x, y) => ((kept[idx(x, y)] = 1), true));
+    lots.push({ sure: true, work: [id, x0, y0], cells, door: { x: mx, y: y1 + 1 }, dist: best.far, arm: '-' });
+    return true;
+  }
   // how closely a house there would stand to others: how many of its neighbours' tiles are just across a lane from it
   const near = (x0, y0, w, h) => {
     let k = 0;
@@ -80,11 +129,33 @@ function ground(plan, plaza, way, lo, hi) {
     );
     return k;
   };
+  // whether any other stands within n tiles of it
+  const apart = (x0, y0, w, h, n) =>
+    !each(
+      Math.max(0, x0 - n),
+      Math.max(0, y0 - n),
+      Math.min(W - 1, x0 + w - 1 + n),
+      Math.min(H - 1, y0 + h - 1 + n),
+      (x, y) => !used[idx(x, y)],
+    );
   // ...and whether it would stand right on a main street
   const on = (x0, y0, w, h) => [x0 - c, c - x0 - w + 1, y0 - c, c - y0 - h + 1].includes(way + 1);
-  return { lots, take, near, on, way, lo, hi, plaza };
+  // ground no house is to stand on (towncorners.js)
+  const reserve = (x0, y0, x1, y1) => each(x0, y0, x1, y1, (x, y) => ((used[idx(x, y)] = 1), true));
+  return { lots, take, hall, work, near, on, way, lo, hi, plaza, reserve, apart };
 }
 const PLANS = {
+  // every house by itself, with a garden round it (towncorners.js puts the hedges)
+  garden(G, r, n) {
+    for (const apart of [3, 2, 1])
+      for (let tries = 0; tries < 500 && G.lots.length < n; tries++) {
+        const w = 3 + Math.floor(r() * 2),
+          h = 3 + Math.floor(r() * 2),
+          x = G.lo + 2 + Math.floor(r() * (G.hi - G.lo - 2 - w)),
+          y = G.lo + 2 + Math.floor(r() * (G.hi - G.lo - 2 - h));
+        if (!G.apart(x, y, w, h, apart)) G.take(x, y, w, h);
+      }
+  },
   // four streets out of the square, with houses along both sides of each (since commission 16 drawn here too; before, the plain layout of townlife.js)
   cross(G, r, n) {
     for (let q = G.plaza + 1; q < 16 && G.lots.length < n; q++)
@@ -160,26 +231,51 @@ TOWN_PLANS.push((s, rec, plaza) => {
     (byId(C.townLife.sizes, s.town.size).graveyard ? 1 : 0);
 
   const r = stream(s.seed, 'townplan' + townSfx(s)),
-    plan = planFor(s, s.town, r);
+    leant = planFor(s, s.town, r),
+    sort = whole ? null : sortFor(s, s.town, folkAt(s, s.town), stream(s.seed, 'townsort' + townSfx(s))),
+    plan = planOf(sort) || leant;
   if (!PLANS[plan] || (plan === 'cross' && whole)) return null;
   // a square that a few houses can stand about: no smaller than people need for a dance, no larger than they can fill
   const f = folkAt(s, s.town),
-    wide = [f.parts.bones, f.two && f.two.id].some((id) => C.townPlans.wide.includes(id));
+    wide = [f.parts.bones, f.two && f.two.id].some((id) => C.townPlans.wide.includes(id)),
+    // a hamlet has no great building, only a house where the elder lives; nor has any town of a world made before, or of the people who never fell (they
+    // build in a stone of their own)
+    great =
+      s.world.folk >= 4 &&
+      (s.townCulture || {}).rare !== 'unfallen' &&
+      storeysOn(s) &&
+      s.town.size !== 'hamlet' &&
+      f.how !== 'ruins' &&
+      hallOf(f.parts.bones),
+    east = stream(s.seed, 'hall' + townSfx(s))() < 0.5 ? 1 : -1,
+    own = (s.townCulture || {}).rare !== 'unfallen' && s.world.folk >= 4 && storeysOn(s),
+    works = own && f.how !== 'ruins' ? worksFor(s, f, townLand(s, s.town), stream(s.seed, 'works' + townSfx(s))) : [];
   let G = null;
   for (
     let half = whole ? 18 : C.townPlans.ground.half[s.town.size];
-    half < (whole ? 18.1 : 19) && !(G && G.lots.length >= n);
+    half < (whole ? 18.1 : 19) && !(G && G.lots.length >= n + works.length && (!great || G.lots[0].hall));
     half += 0.25
   ) {
     if (whole) delete rec.ground;
     else rec.ground = Math.floor(half); // (four tries at each)
     const { lo, hi } = groundOf(rec);
     G = ground(plan, plan === 'street' ? 3 : Math.min(plaza, plan === 'lanes' ? 4 : 5), wide ? 2 : 1, lo, hi);
+    lay(sort, G);
     G.wide = whole ? 3 : C.townPlans.ground.wide[s.town.size]; // how many sizes of house
-    PLANS[plan](G, r, n);
+    if (great) G.hall(great.size, east);
+    const rw = stream(s.seed, 'works:at' + townSfx(s));
+    for (const id of works) G.work(id, hallOf(id).size, hallOf(id).near, rw);
+    PLANS[plan](G, r, n + G.lots.filter((l) => l.work).length);
+    // (people must live somewhere: a town that has no room for all of it builds one thing less)
+    if (half > 18.7 && works.length && G.lots.filter((l) => !l.work).length < need + 1) works.pop(), (half -= 0.25);
   }
-  if (!G.lots.some((l) => l.arm === 'N') || G.lots.length < need) return void delete rec.ground;
+  if (!G.lots.some((l) => l.arm === 'N') || G.lots.filter((l) => !l.work).length < need) return void delete rec.ground;
   rec.plan = plan;
+  if (sort) rec.sort = sort;
+  if (wide) rec.way = 2;
+  if (great && G.lots[0].hall) rec.great = f.parts.bones;
+  const put = G.lots.filter((l) => l.work).map((l) => l.work);
+  if (put.length) rec.works = put;
   return G.lots;
 });
 export { doorScore };

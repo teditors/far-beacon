@@ -126,7 +126,7 @@ const done = [];
         } else {
           const prize = Object.keys(s.depots).find((k) => s.depots[k].prize === d.id),
             heart = s.creatures.find((c) => c.heart === d.id);
-          need(prize !== undefined && (heart || d.plot), 'seed ' + seed + ': no prize or heart at the bottom of ' + d.name); // the plot's villain stands in for a Heart
+          need(d.quiet || (prize !== undefined && (heart || d.plot)), 'seed ' + seed + ': no prize or heart at the bottom of ' + d.name); // the plot's villain stands in for a Heart
           if (prize !== undefined)
             need(path(s, here, +prize), 'seed ' + seed + ': the prize of ' + d.name + ' cannot be reached');
         }
@@ -141,7 +141,7 @@ const done = [];
   }
   need(worlds >= 10, 'only ' + worlds + ' of 12 worlds have dungeons');
   need(themes.size >= 5, 'only ' + themes.size + ' dungeon themes in 12 worlds');
-  need(!R.newGame(3, {}, { dungeons: 0 }).deeps.length, 'a world with dungeons set to none has some');
+  need(!R.newGame(3, {}, { dungeons: 0 }).deeps.filter((d) => !d.quiet).length, 'a world with dungeons set to none has some');
   // up and out again, to the stair you came down
   const s = R.newGame(4),
     d = s.deeps[0];

@@ -12,7 +12,7 @@ WORLDS = int(next((a for a in args if a.isdigit()), 4))
 SEEDS = [11, 222, 3333, 40, 72, 5150][:WORLDS]
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        b = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], **({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
         pg = await b.new_page(viewport={'width': 206, 'height': 420}, device_scale_factor=0.5)  # small: only what is kept matters
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))

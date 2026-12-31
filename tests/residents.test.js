@@ -54,6 +54,13 @@ for (let i = 0; i < N; i++) {
       if (!indoors) continue;
       const L = R.houseLayout(s, id, b);
       rooms[b.id] = { L, seen: reach(L.terrain, L.entry.y * W + L.entry.x), ways: new Set(L.open.map((o) => o[0])) };
+      // its other floors (commission 17: that every tile of them can be got to is for storeys.test.js to say)
+      for (const n in L.floors || {})
+        if (+n) {
+          const F = L.floors[n],
+            all = F.terrain.map((q, k) => (q === R.WALL ? -1 : k)).filter((k) => k >= 0);
+          rooms[R.sheetId(b.id, n)] = { L: F, seen: new Set(all), ways: new Set() };
+        }
       // nobody is given a place to stand, or a pallet, where furniture is (C15.5)
       const sp = R.spotsOf(L),
         solid = L.things.filter((t) => R.thingKind(t.k).fixed && !['rug', 'icon', 'cobweb', 'tapestry', 'curtain'].includes(t.k)),

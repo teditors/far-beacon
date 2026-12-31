@@ -25,6 +25,7 @@ import folk from './felinefolk.js';
 import conditions from './felineconditions.js';
 import hidden from './felinehidden.js';
 import customs from './felinecustoms.js';
+import works from './felineworks.js';
 
 export default {
   themes: [
@@ -43,6 +44,7 @@ export default {
         hidden.lines,
         customs.lines,
         voice.lines,
+        works.lines,
       ), // whole lines in a cat's own words (felinevoice.js)
       quips: voice.quips, // the cat's inner monologue, shown by the view
       rare: 1 / 50,
@@ -111,6 +113,7 @@ export default {
         ...conditions.exact,
         ...hidden.exact,
         ...customs.exact,
+        ...works.exact,
         'Far Beacon': 'Far Red Dot',
         // meetings with creatures (C12): the buttons, what the foe shows, its moods, and what it leaves
         'Back away slowly': 'Leave backwards, as if it was your idea',
@@ -270,6 +273,7 @@ export default {
         ...conditions.phrases,
         ...hidden.phrases,
         ...customs.phrases,
+        ...works.phrases,
         ...game.phrases,
         ...home.phrases,
         'far beacon': 'Far Red Dot',

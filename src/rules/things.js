@@ -310,7 +310,15 @@ const CACHE = new Map();
 function thingsIn(s, areaId) {
   const rec = s.areas[areaId];
   if (!rec || !MAKERS[rec.kind]) return [];
-  const key = areaId + '|' + s.seed + '|' + (s.realm || ''),
+  const key =
+      areaId +
+      '|' +
+      s.seed +
+      '|' +
+      (s.realm || '') +
+      '|' +
+      ((s.gen && s.gen.folk + (s.gen.work || '') + (s.gen.sort || '')) || '') +
+      ((s.world && s.world.folk) || 1),
     hit = CACHE.get(key);
   if (hit) return hit;
   const map = mapOf(s, areaId);

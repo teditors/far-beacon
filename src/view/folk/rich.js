@@ -105,6 +105,16 @@ const rich = {
     }
     return top + (after ? 0 : 3);
   },
+  // the hall as high as it was, but gold to its last tile: and the scaffold still up
+  great(B, build) {
+    if (B.st.folk.after === 'give') return build();
+    B.C.roof = mix(B.C.roof, GOLD, 0.82);
+    B.C.trim = mix(B.C.trim, GOLD, 0.6);
+    B.C.another = () => mix(GOLD, '#fff0c0', 0.4);
+    const top = build();
+    if (!B.lite) coins(B.face(0, B.d / 2, 0), B.K, (B.doorX > 0 ? -1 : 1) * (B.w / 2 - 0.8), 0.7, 0.24, 7);
+    return top;
+  },
   town(T, { about }) {
     const { K, C, L, lite } = T,
       after = T.st.folk.after,

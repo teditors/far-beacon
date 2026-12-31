@@ -2,15 +2,18 @@
    made the way the first town is: its record (makeTownRec), then every TOWN_MAKERS hook (size and services from town
    life, a culture from town cultures) with s.town standing for it, then its streets when its area is built. Its id is
    't_<region id>'. */
-import { C, W, clamp, idx, on, stream } from './core.js';
+import { C, H, W, clamp, idx, on, stream } from './core.js';
 import { HOME, allTowns, ensureRegion, ensureTown, townInRegion, withTown } from './areas.js';
 import { makeTownRec } from './quest.js';
-import { flatten, spot } from './plot.js';
-import { NOTES, SETTLERS, TOWN_MAKERS } from './hooks.js';
+import { layTour, tourLand, tourPlan } from './tour.js';
+import { flatten, madeRoom, spot } from './plot.js';
+import { NOTES, SETTLERS, SKETCHERS, TOWN_MAKERS } from './hooks.js';
+
+SKETCHERS.push(tourLand);
 
 const M = () => C.moreTowns;
 // Make a town in region (cx, cy) if there is room, and return its record (or null). Any piece may call this.
-function addTown(s, cx, cy, r, near) {
+function addTown(s, cx, cy, r, near, sure) {
   const rec = ensureRegion(s, cx, cy);
   if (rec.id === HOME || rec.id === s.area || townInRegion(s, rec.id)) return null;
   const m = rec.map,
@@ -21,6 +24,7 @@ function addTown(s, cx, cy, r, near) {
     p = spot(m, r, 2, 3, near || null);
     if (p && !keeps(p)) p = null;
   }
+  if (!p && sure) p = madeRoom(s, m, r);
   if (!p) return null;
   return townAt(s, rec, p.x, p.y, r);
 }
@@ -52,6 +56,15 @@ function townAt(s, rec, x, y, r, opts) {
   return t;
 }
 on('worldBorn', (s, d) => {
+  if (s.world.tour) {
+    // the Grand Tour: a town at every stop, and the great road by them all (tour.js)
+    const { cells, stops } = tourPlan(s.seed, s.world),
+      dice = stream(s.seed, 'moretowns');
+    return layTour(
+      s,
+      [s.town].concat(stops.slice(1).map((id) => addTown(s, cells[id].cx, cells[id].cy, dice, null, true))).filter(Boolean),
+    );
+  }
   const r = stream(s.seed, 'moretowns'),
     w = s.world,
     rolled = clamp(Math.round((w.cols * w.rows) / M().perRegions), M().least, M().most),

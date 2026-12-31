@@ -182,7 +182,7 @@ function boat(B, y, w, d, h) {
     const t = r / n,
       a = (q / m) * Math.PI,
       k = half(t);
-    return [(t - 0.5) * w, y + Math.max(0, Math.sin(a)) ** 0.8 * h * (0.55 + 0.45 * k) * (t < 0.02 || t > 0.98 ? 0.75 : 1), -Math.cos(a) * (d / 2) * k];
+    return [(t - 0.5) * w, y + Math.max(0, Math.sin(a)) ** 0.8 * h * (0.55 + 0.45 * k) * (t < 0.02 || t > 0.98 ? 0.75 : 1), Math.cos(a) * (d / 2) * k];
   }), c, 0, 0, 0, null, { uv: 1.6, edge: 0 }); // prettier-ignore
   // a stripe along each side, the keel, and its name still on it (nobody can read it upside down)
   for (const s of [-1, 1]) B.put(B.K.plain, tube(Array.from({ length: 9 }, (_, i) => {
@@ -683,8 +683,8 @@ const skin = {
       [[-0.42, 0], [0.42, 0], [0.46, 0.2], [0.05, 0.26], [0, 0.72], [-0.38, 0.72]],
       [[-0.55, 0.16], [-0.25, 0.4], [0.2, 0.38], [0.55, 0.12], [0.55, 0.5], [0.2, 0.2], [-0.25, 0.04]],
       [[-0.6, 0.12], [0.1, 0.14], [0.22, 0.28], [0.42, 0.3], [0.56, 0.17], [0.42, 0.04], [0.22, 0.06], [0.1, 0.2], [-0.6, 0.22]],
-    ][(i || 0) % 3]; // prettier-ignore
-    B.put(K.plain, slab(g.map(([a, b]) => [a * s, b * s]), 0.06), i % 3 === 2 ? '#c8c8cc' : bright(B, (i || 0) + 2), x, y + 1.5 * s, z, { ry: 0.5 + (i || 0) }, { ink: 0.7 }); // prettier-ignore
+    ][Math.round(i || 0) % 3]; // prettier-ignore
+    B.put(K.plain, slab(g.map(([a, b]) => [a * s, b * s]), 0.06), Math.round(i || 0) % 3 === 2 ? '#c8c8cc' : bright(B, Math.round(i || 0) + 2), x, y + 1.5 * s, z, { ry: 0.5 + (i || 0) }, { ink: 0.7 }); // prettier-ignore
     B.put(
       K.cloth,
       raw(new THREE.PlaneGeometry(0.7 * s, 0.4 * s)).translate(0.38 * s, 0, 0),
@@ -721,5 +721,5 @@ function door(B, put, x, y, z, w, h, i) {
   put(K.plain, raw(new THREE.PlaneGeometry(w * 0.7, h * 0.26)), dark, x, y + h * 0.25, z + 0.055, null, flat);
   put(K.plain, P.ball(0.05, 6, 4), '#e0b04a', x + w * (i % 2 ? 0.4 : -0.4), y + h * 0.46, z + 0.08, null, flat);
 }
-export { board, bones, bright, chair, chairs, door, flags, from, relic, rust, skin };
+export { board, boat, bones, bright, chair, chairs, door, flags, from, relic, rust, skin };
 export { town } from './finders-town.js';

@@ -503,5 +503,5 @@ function sunrise(B, f, m) {
   if (h > 4) skin.window(B, put, 0, y + h * 0.7, 0.7, 1, {});
   put(B.K.glow, P.box(len * 0.8, 0.07, 0.06), B.C.light, 0, y + 0.1, 0.05, null, flat);
 }
-export { bones, skin };
+export { arc, bones, chrome, skin, stripes };
 export { town } from './afronauts-town.js';

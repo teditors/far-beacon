@@ -276,6 +276,7 @@ COSTS.push((s, x, y, mc) => {
 });
 SYSTEMS.push({
   id: 'breath',
+  harm: true,
   fn(s, dt) {
     if (!s.player || s.over) return;
     updateSwim(s);
