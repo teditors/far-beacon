@@ -29,5 +29,6 @@ export default {
   'It would not go by itself. Press on the picture and hold, and keep it that way.':
     'It would not go in the box by itself. Put a paw on the portrait, and leave it there.',
   'Quiet: put away the panels and buttons': 'Hush: bat the panels and buttons off the shelf',
+  'Show buttons': 'Buttons, please',
   'Bring back the panels and buttons': 'Put the panels and buttons back on the shelf',
 };

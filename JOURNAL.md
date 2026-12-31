@@ -18,7 +18,8 @@ Half of the towns are now of a kind (hamlets are not: 54 of 105 larger places in
 | C17.7 | the sketchbook | `wander` | `a99b351` |
 | C17.8 | a picture to keep, at the hour you like; Quiet | `wander` (Quiet) | `a99b351` |
 | C17.9 | harbours, rivers, courts, gardens, long walls, landing grounds; benches | `corners` (new worlds) | `06c017f` |
-| C17.10 | looked at by somebody else: fire that burns, floors that hold still, animals whose ears tell the truth | none | this one |
+| C17.10 | looked at by somebody else: fire that burns, floors that hold still, animals whose ears tell the truth | none | `34b1b58` |
+| C17.11 | the buttons stay in a Grand Tour, and come back when put away | none | the one after |
 
 **The outside test**, held by agents who had never seen the game, on pictures with nothing on them but a number or a letter (`tools/insides.py`):
 
@@ -54,7 +55,7 @@ Take a little off all three: the judges noticed that each answer comes equally o
 
 That is 45 and 47 in a hundred.
 
-**From Andrew**: nothing yet. What I would most like is a benchmark on High from a town with a harbour, and to hear whether going up a stair feels right on the phone, since I have only climbed them in pictures.
+**From Andrew**: "In grand tour mode I lose the menu and other buttons." Mended in C17.11. What I would most like is a benchmark on High from a town with a harbour, and to hear whether going up a stair feels right on the phone, since I have only climbed them in pictures.
 
 **The three best.** The people of the glass have a wood indoors, and one climbs the tallest tree in it until one's head is outside the glass. The Grand Tour, which knows nothing of what it shows but reads it from the content, so that whatever is added later is on it by itself. And the sketchbook, whose pages are drawn
 from the very things one stood before.
@@ -80,6 +81,20 @@ from the very things one stood before.
 **Twenty days in the great buildings** (`DAYS=20 node tests/storeys.test.js folk`): 57,460 looks at who is there and where, in 36 buildings. Nobody in a wall, nobody in anybody's place.
 
 **Pictures** in `docs/look/c17/`: `great-buildings` (outside, twice inside, and the view from the roof), `mixtures-inside`, `twenty-four-more`, `kinds-of-town`, `six-wonders`, `sketchbook`, `grand-tour-map`, `animals-moods`.
+
+## C17.11 The buttons come back
+
+**From Andrew**: "In grand tour mode I lose the menu and other buttons."
+
+It was Quiet (C17.8), the eye at the end of the buttons, and wrong three times over. The eye showed in ordinary journeys too, where a touch did nothing one could see but was remembered; so the next Grand Tour began with everything put away. It was kept for good, in every world. And the only way back was a faint eye.
+
+- The eye shows only to a wanderer, where it does something.
+- Quiet belongs to the game in hand: a new world, or the page opened again, has all its buttons.
+- While it is quiet the eye says **Show buttons**.
+
+The eye showed because its style bore the name of the old script's signs (`.sign`), which are always drawn; and the signs in the Notebook had been drawn smaller for the same reason. The two buttons now have a name of their own (`.toolsign`). The browser test does all of the above.
+
+**Switch** none.
 
 ## C17.10 Looked at by somebody else
 

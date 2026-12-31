@@ -2849,7 +2849,7 @@ When a world is over, or whenever you ask for the page so far, it is told from t
 
 ## Themes: Super Feline Mode
 
-**Super Feline Mode** (`feline`): the same rules, every word in its own. Rolled by itself in about 1 world in 50 (switch `felineroll`). 2822 whole texts, 299 phrases and 932 words are renamed; names built from content get a name in its style ({n}paws, Mew{l}, {n}whiskers, {n}kins, Purr{l}, {n}fluff, {n}mittens, Sir {n}, {n}-Meow); a text with nothing renamed gets a flourish (Mrrp. Purr. (meow) Mew! *tail flick* Prrrt? *slow blink* Nya.).
+**Super Feline Mode** (`feline`): the same rules, every word in its own. Rolled by itself in about 1 world in 50 (switch `felineroll`). 2823 whole texts, 299 phrases and 932 words are renamed; names built from content get a name in its style ({n}paws, Mew{l}, {n}whiskers, {n}kins, Purr{l}, {n}fluff, {n}mittens, Sir {n}, {n}-Meow); a text with nothing renamed gets a flourish (Mrrp. Purr. (meow) Mew! *tail flick* Prrrt? *slow blink* Nya.).
 
 | Race | As a cat |
 | --- | --- |
@@ -5535,6 +5535,7 @@ When a world is over, or whenever you ask for the page so far, it is told from t
 | It has gone to where this device keeps what it is sent. You can also press on the picture and hold. | It has gone under wherever this device keeps things. You can also put a paw on the portrait and leave it there. |
 | It would not go by itself. Press on the picture and hold, and keep it that way. | It would not go in the box by itself. Put a paw on the portrait, and leave it there. |
 | Quiet: put away the panels and buttons | Hush: bat the panels and buttons off the shelf |
+| Show buttons | Buttons, please |
 | Bring back the panels and buttons | Put the panels and buttons back on the shelf |
 | The harbour was dug before there was a boat, by people who were quite sure. | The harbour was dug before there was a boat, by cats who like to dig, and who then looked into it for a day. |
 | There is a harbour here, with boats in it. The nearest sea is a long way off, and nobody seems to mind. | There is a harbour here, full to the brim with kibble, and boats in it. Nobody has got into one. It would mean getting out again. |
@@ -8093,7 +8094,7 @@ A page is drawn by coming near: a great building or one of the other kinds (one 
 
 A picture: As you see it, In ink and wash. A wanderer may choose the hour, and: As it is, Clear, Mist, or what falls in that land.
 
-The eye beside the other buttons puts away what you do not need, and brings it back. What a place itself offers (a stair, a door, somebody to talk to) always shows. While it is quiet, still show: Where you are, and when; Notebook, Pack, Map and Menu; Resting, looking for water, camping.
+The eye beside the other buttons puts away what you do not need; "Show buttons", in its place, brings it back. What a place itself offers (a stair, a door, somebody to talk to) always shows. While it is quiet, still show: Where you are, and when; Notebook, Pack, Map and Menu; Resting, looking for water, camping.
 
 ## Wandering
 

@@ -19,7 +19,8 @@ export default {
   quiet: {
     on: 'Quiet: put away the panels and buttons',
     off: 'Bring back the panels and buttons',
-    note: 'The eye beside the other buttons puts away what you do not need, and brings it back. What a place itself offers (a stair, a door, somebody to talk to) always shows. While it is quiet, still show:',
+    back: 'Show buttons', // on the button itself, while the others are away
+    note: 'The eye beside the other buttons puts away what you do not need; "Show buttons", in its place, brings it back. What a place itself offers (a stair, a door, somebody to talk to) always shows. While it is quiet, still show:',
     card: 'Where you are, and when',
     tools: 'Notebook, Pack, Map and Menu',
     acts: 'Resting, looking for water, camping',

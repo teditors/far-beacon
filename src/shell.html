@@ -662,11 +662,14 @@
         padding: 8px 2px 5px;
       }
       /* the two buttons with a sign on them; a picture to keep; Quiet (commission 17, picture.js) */
-      .sign {
+      .toolsign {
+        min-width: 40px;
+        height: 40px;
         padding: 5px 8px;
         line-height: 0;
+        white-space: nowrap;
       }
-      .sign svg {
+      .toolsign svg {
         width: 21px;
         height: 21px;
         fill: none;
@@ -727,8 +730,16 @@
       .quiet:not(.q-tools) .tools button:not(#btn-quiet) {
         display: none;
       }
+      #btn-quiet[hidden],
+      body:not(.quiet) #quiet-back,
+      .q-tools #quiet-back {
+        display: none;
+      }
       .quiet:not(.q-tools) #btn-quiet {
-        opacity: 0.45;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        line-height: 1.2;
       }
       /* a page of the sketchbook (commission 17): the wash on its paper, the ink over it; the ink comes first */
       .leaf {
@@ -1238,16 +1249,16 @@
       <div class="tools">
         <button type="button" id="btn-notes">Notebook</button><button type="button" id="btn-pack">Pack</button
         ><button type="button" id="btn-map">Map</button><button type="button" id="btn-menu">Menu</button
-        ><button type="button" id="btn-picture" class="sign">
+        ><button type="button" id="btn-picture" class="toolsign">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h4l1.5-2.5h5L16 7h4v12H4z" />
             <circle cx="12" cy="13" r="3.6" />
           </svg></button
-        ><button type="button" id="btn-quiet" class="sign" hidden>
+        ><button type="button" id="btn-quiet" class="toolsign" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M2.5 12C6 6.6 18 6.6 21.5 12 18 17.4 6 17.4 2.5 12z" />
-            <circle cx="12" cy="12" r="2.8" />
-          </svg>
+            <circle cx="12" cy="12" r="2.8" /></svg
+          ><span id="quiet-back"></span>
         </button>
       </div>
       <ul id="log" aria-live="polite"></ul>

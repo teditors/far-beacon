@@ -139,10 +139,12 @@ function shown(photo) {
 // What is always there to do, and so can be put away.
 const USUAL = new Set(['survey', 'fill', 'boil', 'dig', 'gather', 'rest', 'sleep', 'fire', 'packCamp', 'makeCamp']);
 const usual = (a) => USUAL.has(a.id);
+// The game it was asked for in: a new world, or the page opened again, always has its buttons.
+let hushed = null;
 function quiet() {
   const S = V.S,
     k = SET.quiet || {},
-    on = !!(S && k.on && R.wandering(S)),
+    on = !!(S && hushed === S && R.wandering(S)),
     c = document.body.classList;
   c.toggle('quiet', on);
   for (const part of ['card', 'tools', 'acts']) c.toggle('q-' + part, on && !!k[part]);
@@ -150,9 +152,11 @@ function quiet() {
   eye.hidden = !(S && R.wandering(S));
   eye.setAttribute('aria-pressed', on ? 'true' : 'false');
   eye.setAttribute('aria-label', on ? R.C.quiet.off : R.C.quiet.on);
+  // the way back is written on it, whenever the Menu is away too
+  $('quiet-back').textContent = R.C.quiet.back;
 }
-const setQuietly = (change) => {
-  SET.quiet = Object.assign({}, SET.quiet, change);
+const setQuietly = (part, show) => {
+  SET.quiet = Object.assign({}, SET.quiet, { [part]: show });
   saveSettings();
   quiet();
 };
@@ -167,7 +171,7 @@ const quietChoices = () =>
           ['card', 'tools', 'acts'].map((part) => {
             const cb = el('input', { type: 'checkbox', id: 'quiet-' + part });
             cb.checked = !!(SET.quiet || {})[part];
-            cb.addEventListener('change', () => setQuietly({ [part]: cb.checked }));
+            cb.addEventListener('change', () => setQuietly(part, cb.checked));
             return el('li', { cls: 'item' }, [el('label', { for: 'quiet-' + part, text: R.C.quiet[part] }), cb]);
           }),
         ),
@@ -179,6 +183,9 @@ function startPicture(openModal, closeModal) {
   close = closeModal;
   $('btn-picture').setAttribute('aria-label', W().heading);
   $('btn-picture').addEventListener('click', pose);
-  $('btn-quiet').addEventListener('click', () => setQuietly({ on: !(SET.quiet || {}).on }));
+  $('btn-quiet').addEventListener('click', () => {
+    hushed = hushed === V.S ? null : V.S;
+    quiet();
+  });
 }
 export { pose, quiet, quietChoices, startPicture, unpose, usual };
