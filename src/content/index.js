@@ -74,6 +74,11 @@ import customs from './customs.js';
 import hidden from './hidden.js';
 import halls from './halls.js';
 import works from './works/index.js';
+import marks from './marks.js';
+import folkDeeps from './folkdeeps.js';
+import tour from './tour.js';
+import sketchbook from './sketchbook.js';
+import picture from './picture.js';
 import wander from './wander.js';
 import feline from './feline.js';
 
@@ -154,6 +159,11 @@ export const CONTENT = Object.assign(
   hidden,
   halls,
   works,
+  marks,
+  folkDeeps,
+  tour,
+  sketchbook,
+  picture,
   wander,
   feline,
 );

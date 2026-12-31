@@ -21,7 +21,8 @@ import { BOUND, PLANTS, fieldModel } from './fields.js';
 import { bridgeMesh } from './bridges.js';
 import { ruinGroup } from './ruins.js';
 import { fire } from './fx.js';
-import { bothModel, buildingModel, commonModel } from './buildings.js';
+import { bothModel, buildingModel, commonModel, now } from './buildings.js';
+import { markG } from './folk/marks/index.js';
 import { feline } from './themeflag.js';
 import { FURS } from './catkit.js';
 import { curledCat } from './catfoes.js';
@@ -249,6 +250,15 @@ function make(name) {
     const [who, land, palette] = what.replace(/~.*/, '').split('-'),
       [a, b] = [who.split('*')[0], who.split('*').pop()];
     return commonModel(V.S, fam, land, { parts: R.mixOf(a, b), palette, land });
+  }
+  // mark-<id>-<land>[-<palette>]: what a people leaves on its land (folk/marks)
+  if (fam === 'mark') {
+    const [id, land, palette] = what.split('-');
+    for (const of in R.C.marks.peoples) {
+      const P = R.C.marks.peoples[of],
+        q = [...P.marks, P.ruin, P.wonder].find((m) => m.id === id);
+      if (q) return now(markG(V.S, Object.assign({ of, palette: palette || 'earth' }, q), { id: '', parts: { climate: land } }));
+    }
   }
   if (fam === 'fire') return fire(1);
   return null;

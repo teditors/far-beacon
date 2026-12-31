@@ -6,7 +6,21 @@ import { landForm } from './land/form.js';
 import { streamsOf } from './land/streams.js';
 import { homesAt } from './homestead.js';
 
-const PAD = { town: 102, vault: 11, beacon: 9, spring: 6, hamlet: 10, camp: 8, siege: 8, stone: 7, den: 9, home: 14 }; // metres of level ground under each kind of site
+const PAD = {
+  town: 102,
+  vault: 11,
+  beacon: 9,
+  spring: 6,
+  hamlet: 10,
+  camp: 8,
+  siege: 8,
+  stone: 7,
+  den: 9,
+  home: 14,
+  mark: 6,
+  oldhouse: 8,
+  wonder: 32,
+}; // metres of level ground under each kind of site
 const SINK = 0.15; // the coarse ground sits a hand lower, so it never shows through the fine ground where they overlap
 // How much land is drawn and how finely, from the quality setting (quality.js). setDetail() is called before each build.
 let MARGIN, // tiles of the neighbouring regions that are drawn: a little further than the eye can see
@@ -41,7 +55,7 @@ function landAround(s) {
         const id = R.regionId(s, R.wrap(rec.cx + dx, w.cols), R.wrap(rec.cy + dy, w.rows)),
           biome = s.areas[id].biome;
         if (!biomes.includes(biome)) biomes.push(biome);
-        got[k] = { map: R.mapOf(s, id), b: biomes.indexOf(biome) };
+        got[k] = { map: R.mapOf(s, id), b: biomes.indexOf(biome), marks: R.marksOf(s, id) };
       }
       return got[k];
     };
@@ -70,13 +84,21 @@ function landAround(s) {
       land.elev[e] = g.map.elev[i];
       land.road[e] = g.map.road[i] ? 1 : 0;
       land.biome[e] = g.b;
-      const st = g.map.sites[i];
+      const st = g.map.sites[i] || (g.marks && g.marks[i]); // (commission 17: what the people of the land left on it)
       if (st) {
         const site = { x, y, k: i, st, here: !dx && !dy };
         land.sites.push(site);
         land.siteAt[e] = site;
       }
     }
+  // a wonder takes the tiles about it too: nothing else grows or is ploughed there
+  for (const q of land.sites)
+    if (q.st.kind === 'wonder')
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++) {
+          const e = (q.y + j + MARGIN) * EW + q.x + i + MARGIN;
+          if (q.x + i + MARGIN >= 0 && q.x + i + MARGIN < EW && !land.siteAt[e]) land.siteAt[e] = q;
+        }
   land.biomes = biomes.map((id) => R.byId(R.C.biomes, id));
   return land;
 }
@@ -311,9 +333,13 @@ function* makeTerrainG(s) {
       ci = Math.round((cx + g.half) / g.cell),
       cj = Math.round((cz + g.half) / g.cell),
       flat = Math.max(PAD[site.st.kind] || 8, g.cell * 1.1),
-      rad = flat + 13,
+      great = site.st.kind === 'wonder', // (it lies level with the land about it, and that comes to it gently)
+      rad = flat + (great ? 60 : 13),
       n = Math.ceil(rad / g.cell),
-      h0 = raw(cx, cz) - (site.st.kind === 'spring' ? 1.2 : 0);
+      ring = great
+        ? [0, 1, 2, 3, 4, 5, 6, 7].map((i) => raw(cx + Math.sin(i * 0.785) * (flat + 30), cz + Math.cos(i * 0.785) * (flat + 30)))
+        : null,
+      h0 = ring ? ring.reduce((a, b) => a + b, 0) / 8 : raw(cx, cz) - (site.st.kind === 'spring' ? 1.2 : 0);
     for (let j = -n; j <= n; j++)
       for (let i = -n; i <= n; i++) {
         const d = Math.hypot(i, j) * g.cell,

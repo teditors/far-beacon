@@ -1,7 +1,27 @@
 /* Run control: saving, starting, acting, and the per-frame loop. */
 import * as THREE from 'three';
 import { veerNow } from './perils.js';
-import { $, CODEX, EYE, FR, G, KEY, OLD_KEYS, P, R, TOWN_TS, TS, V, VIEW, clamp, lerp, smooth, tileX, toTile } from './ctx.js';
+import {
+  $,
+  CODEX,
+  EYE,
+  FR,
+  G,
+  HALF,
+  KEY,
+  OLD_KEYS,
+  P,
+  R,
+  TOWN_TS,
+  TS,
+  V,
+  VIEW,
+  clamp,
+  lerp,
+  smooth,
+  tileX,
+  toTile,
+} from './ctx.js';
 import {
   indoorView,
   applyFrame,
@@ -14,6 +34,7 @@ import {
   lamp,
   renderer,
   scene,
+  staticGroup,
   stepBuild,
   sun,
   treesNear,
@@ -33,6 +54,7 @@ import { guard } from './oops.js';
 import { lightIndoors, lightOutdoors, lightRoom } from './light.js';
 import { dayInside } from './folk/halls/light.js';
 import { turnAll } from './folk/halls/turning.js';
+import { inMark, turnLand } from './folk/marks/index.js';
 import { WIND } from './kit.js';
 import { setClocks, setNight } from './buildings.js';
 import { setBeat } from './folk/beat.js';
@@ -233,7 +255,7 @@ function tick(dt, now) {
   const k = input.keys;
   let fx = input.fx,
     fy = input.fy;
-  if (V.S.combat || V.S.moment) {
+  if (V.S.combat || V.S.moment || V.pose) {
     fx = fy = 0;
     input.keys.w = input.keys.s = input.keys.a = input.keys.d = input.keys.arrowup = input.keys.arrowdown = false;
   }
@@ -324,6 +346,15 @@ function tick(dt, now) {
     else if (!inWall(mine, P.x, nz)) nx = P.x;
     else return;
   }
+  // what a people has left on its land (commission 17), in the same way
+  if (!indoor && !townTile(nx, nz)) {
+    const bars = (x, z) => inMark(V.S, x, z, HALF, TS);
+    if (bars(nx, nz) && !bars(P.x, P.z)) {
+      if (!bars(nx, P.z)) nz = P.z;
+      else if (!bars(P.x, nz)) nx = P.x;
+      else return;
+    }
+  }
   enterAt = townTile(nx, nz);
   const tx = tileOf(nx),
     tz = tileOf(nz);
@@ -404,7 +435,9 @@ function airNow(h, day, dusk, storm, foggy, lk) {
 }
 let fogAt = { t: -1 };
 function frame() {
-  shown.t = lerp(shown.t, V.S.time, 0.06);
+  const pose = V.pose, // looking for a picture (picture.js): its own hour, and its own weather
+    stormy = pose && pose.sky ? pose.sky === 'storm' : V.S.weather.storm;
+  shown.t = lerp(shown.t, pose ? pose.time : V.S.time, pose ? 0.16 : 0.06);
   const h = ((360 + shown.t) / 60) % 24,
     b = R.biomeOf(V.S),
     day = smooth(clamp((h - 5) / 2, 0, 1)) * (1 - smooth(clamp((h - 18.5) / 2, 0, 1))),
@@ -426,13 +459,13 @@ function frame() {
     .lerp(dayC, day)
     .lerp(duskC, dusk * 0.55);
   if (fogAt.t !== V.S.time || fogAt.a !== V.S.area) fogAt = { t: V.S.time, a: V.S.area, on: R.fogNow(V.S) };
-  const foggy = fogAt.on, // fog over the land (C12)
+  const foggy = pose && pose.sky ? pose.sky === 'mist' : fogAt.on, // fog over the land (C12)
     look = R.levelLook(V.S),
     lk = updateLook(
       day,
       dusk,
       { x: P.x + FR.x, z: P.z + FR.z },
-      V.S.weather.storm ? kindOf((R.stormOfNow(V.S) || {}).name) : foggy ? 'fog' : null,
+      stormy ? kindOf((R.stormOfNow(V.S) || {}).name) : foggy ? 'fog' : null,
     ); // the palette in force (C6); null indoors
   if (R.isDark(V.S) || look) {
     // underground: no sky, and you see only as far as your light reaches (a level with a glow of its own is lit by it)
@@ -468,7 +501,7 @@ function frame() {
   }
   lamp.distance = 45;
   seeTo(FAR);
-  const storm = V.S.weather.storm;
+  const storm = stormy;
   WIND.time.value = still ? 0 : performance.now() / 1000;
   WIND.strength.value = lerp(WIND.strength.value, storm ? 2.6 : 1, 0.02);
   landWeather(frameDt); // the land wets and dries (commission 15)
@@ -496,6 +529,7 @@ function frame() {
   setOutline(lk, window.innerHeight);
   lightOutdoors(h, day, dusk, !!storm, sight, lk);
   if (R.underRoof(V.S)) dayInside(sun.position, day, !!storm), lightRoom(day);
+  turnLand(staticGroup, performance.now() / 1000);
   if (V.S && ['house', 'town'].includes(R.areaRec(V.S).kind)) {
     const dayHour = R.clock(V.S).hour + R.clock(V.S).min / 60;
     turnAll('town', performance.now() / 1000, dayHour); // (sails)
@@ -585,6 +619,11 @@ function finishFrame() {
   const deg = ((((-P.yaw * 180) / Math.PI) % 360) + 360) % 360;
   $('facing').textContent = R.believed(V.S) ? 'Facing somewhere' : 'Facing ' + DIRN[Math.round(deg / 45) % 8] + (V.wind || '');
   drawFrame(renderer, scene, camera, frameDt); // through the finish on High (post.js)
+  if (V.take) {
+    const f = V.take;
+    V.take = null;
+    f();
+  }
   if (!V.firstPicture) V.firstPicture = performance.now();
   perfFrame(renderer, capOf() < 30); // a slow panel frame says nothing about the device
 }

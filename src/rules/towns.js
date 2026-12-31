@@ -40,7 +40,8 @@ const describe = (s) => {
 function rollCulture(s, r) {
   const pick = (a) => a[Math.floor(r() * a.length)],
     X = T(),
-    rare = r() < X.rareChance ? pick(X.rares) : null,
+    odd = r() < X.rareChance ? pick(X.rares) : null,
+    rare = odd && s.world.tour ? null : odd, // (on the Grand Tour every town is one people's own: tour.js)
     trade = pick(X.trades),
     custom = pick(X.customs.filter((c) => !rare || !c.elder || c.elder !== rare.elder));
   s.townCulture = { trade: trade.id, custom: custom.id, rare: rare ? rare.id : null };

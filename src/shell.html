@@ -661,6 +661,107 @@
         border-color: var(--line);
         padding: 8px 2px 5px;
       }
+      /* the two buttons with a sign on them; a picture to keep; Quiet (commission 17, picture.js) */
+      .sign {
+        padding: 5px 8px;
+        line-height: 0;
+      }
+      .sign svg {
+        width: 21px;
+        height: 21px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linejoin: round;
+      }
+      .posing #hud,
+      .posing #actions,
+      .posing #stick,
+      .posing #fight,
+      .posing #catpov {
+        display: none !important;
+      }
+      #pose {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: 14px;
+        max-width: 480px;
+        margin: 0 auto;
+        display: grid;
+        gap: 8px;
+        padding: 10px 12px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      #pose label {
+        display: grid;
+        grid-template-columns: 72px 1fr;
+        align-items: center;
+        font-size: 13px;
+      }
+      #pose input {
+        width: 100%;
+        min-height: 32px;
+        accent-color: var(--accent);
+      }
+      #pose .row {
+        margin: 0;
+        justify-content: center;
+      }
+      #modal:not([hidden]) ~ #pose {
+        visibility: hidden;
+      }
+      .kept {
+        display: block;
+        max-width: 100%;
+        max-height: 58vh;
+        margin: 8px auto;
+        border-radius: 3px;
+        box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+        -webkit-touch-callout: default;
+      }
+      .quiet:not(.q-card) .card,
+      .quiet:not(.q-acts) .act.usual,
+      .quiet:not(.q-tools) .tools button:not(#btn-quiet) {
+        display: none;
+      }
+      .quiet:not(.q-tools) #btn-quiet {
+        opacity: 0.45;
+      }
+      /* a page of the sketchbook (commission 17): the wash on its paper, the ink over it; the ink comes first */
+      .leaf {
+        position: relative;
+        aspect-ratio: 880 / 640;
+        background: #faf5e8;
+        border-radius: 3px;
+        box-shadow:
+          0 1px 0 #fffdf6 inset,
+          0 6px 18px rgb(0 0 0 / 35%);
+        overflow: hidden;
+        margin: 6px 0 12px;
+      }
+      .leaf canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 2.4s ease 0.7s;
+      }
+      .leaf canvas + canvas {
+        transition: opacity 0.9s ease;
+      }
+      .leaf.done canvas {
+        opacity: 1;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .leaf canvas,
+        .leaf canvas + canvas {
+          transition: none;
+        }
+      }
       .slab {
         background: linear-gradient(160deg, #b3a791, #96897a 60%, #a3978a);
         color: #2a211b;
@@ -1136,7 +1237,18 @@
       </div>
       <div class="tools">
         <button type="button" id="btn-notes">Notebook</button><button type="button" id="btn-pack">Pack</button
-        ><button type="button" id="btn-map">Map</button><button type="button" id="btn-menu">Menu</button>
+        ><button type="button" id="btn-map">Map</button><button type="button" id="btn-menu">Menu</button
+        ><button type="button" id="btn-picture" class="sign">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h4l1.5-2.5h5L16 7h4v12H4z" />
+            <circle cx="12" cy="13" r="3.6" />
+          </svg></button
+        ><button type="button" id="btn-quiet" class="sign" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2.5 12C6 6.6 18 6.6 21.5 12 18 17.4 6 17.4 2.5 12z" />
+            <circle cx="12" cy="12" r="2.8" />
+          </svg>
+        </button>
       </div>
       <ul id="log" aria-live="polite"></ul>
     </div>

@@ -1,6 +1,9 @@
 /* What there is to climb and to look at, in Super Feline Mode (commission 17; the originals: halls.js and what came with it). Merged into feline.js.
    Cats like high places. Each entry: the text as it is, the text as a cat has it. */
 import shops from './felineworkshops.js';
+import marks from './felinemarks.js';
+import tour from './felinetour.js';
+import sketch from './felinesketch.js';
 const exact = {
   // the curve-builders' cathedral
   'the cathedral that is not finished': 'the scratching post that is not finished',
@@ -117,10 +120,15 @@ const exact = {
   'You are looked at, and let be.': 'A slow blink, and you are let be.',
   'Nothing here is afraid of you.': 'Nobody here hisses.',
 };
-Object.assign(exact, shops);
+Object.assign(exact, shops, marks, tour, sketch);
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 for (const k of Object.keys(exact)) if (cap(k) !== k) exact[cap(k)] = cap(exact[k]);
 // (names of places stand in the middle of other lines too)
 const phrases = {};
 for (const k in exact) if (k.length < 48 && /^(the|a|an) /.test(k)) phrases[k] = exact[k];
-export default { exact, phrases, lines: [] };
+// The lines with a name put into them: as patterns, so that the name is told their way too.
+const escaped = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+  lines = Object.keys(sketch)
+    .filter((k) => /\{name\}/i.test(k))
+    .map((k) => [escaped(k).replace(/\\\{name\\\}/i, '(.+)'), sketch[k].replace(/\{name\}/i, '$1')]);
+export default { exact, phrases, lines };

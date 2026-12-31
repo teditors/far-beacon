@@ -9,6 +9,7 @@ import { FOLK_MORE, SETTLERS, SKETCHERS, TALK_MORE, TOWN_MAKERS } from './hooks.
 import { townById } from './areas.js';
 import { cultureFits, folkAt, landOf, townLand, worldFolk } from './folk.js';
 import { bare, forPeople, forTown, palettesOf } from './palettes.js';
+import { stopOf } from './tour.js';
 import { makeItem } from './items.js';
 
 const M = () => C.mixing;
@@ -21,6 +22,8 @@ SKETCHERS.push((seed, world) => (world.mixed = 1)); // (a world made before has 
 SETTLERS.push((s, t) => {
   const gen = s.gen || {};
   if (gen.how) (t.how = gen.how), (t.other = gen.folk.split('*')[1]); // (as the new world screen asked)
+  const stop = stopOf(s, t);
+  if (stop) return void (stop.how && stop.how !== 'marriage' && ((t.how = stop.how), (t.other = stop.other))); // (tour.js)
   if (!s.world.mixed || t.odd || gen.folk) return;
   const f = folkAt(s, t);
   if (f.mixed) return; // (a marriage already)

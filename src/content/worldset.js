@@ -4,6 +4,7 @@
 export default {
   worldSet: {
     defaults: {
+      tour: 0, // 1: the Grand Tour, a world with every people in it (rules/tour.js), as large as that takes
       wander: 0, // 1: a world for wandering (rules/wander.js)
       cols: 0, // regions across; 0 rolls the size from the seed (with rows)
       rows: 0,

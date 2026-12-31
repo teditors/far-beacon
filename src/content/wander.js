@@ -8,7 +8,7 @@ export default {
       ordinary: { name: 'A journey', text: 'Water, weather, creatures and a great trouble to mend. Things can go wrong.' },
       wander: {
         name: 'Wandering',
-        text: 'The same world, with nothing in it to harm or hurry you. Go where you like, look at things, and go straight back to any town you have been to.',
+        text: 'The same world, with nothing in it to harm or hurry you. Look at things, and go straight back to any town you have been to.',
       },
     },
     settings:

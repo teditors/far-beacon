@@ -3,7 +3,7 @@
    'g<seed>_<n>'; it is rebuilt from the seed whenever needed (a new world, a loaded save) and added to C.biomes so
    that every lookup finds it. Nothing about it is stored but its id. */
 import { C, byId, stream } from './core.js';
-import { LOADERS, NOTES, SKETCHERS } from './hooks.js';
+import { LATE, LOADERS, NOTES, SKETCHERS } from './hooks.js';
 
 const G = () => C.biomeGen;
 const ofSeed = (seed) => 'g' + (seed >>> 0) + '_';
@@ -138,4 +138,5 @@ NOTES.push((s) => {
   });
 });
 
+LATE.ensureBiomes = ensureBiomes;
 export { ensureBiomes, makeBiome, isGen, hueShift };

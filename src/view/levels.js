@@ -21,6 +21,7 @@ import { surface } from './paint.js';
 import { asThing, merge, stuffMat } from './things.js';
 import { dk, mix, tools } from './furniture.js';
 import { FLATS, LAMPS, PANELS, PARTS } from './levelparts.js';
+import { FOLKDRESS } from './folkdeeps.js';
 import { pillar } from './fx.js';
 import { setPools } from './pools.js';
 import { seaSheet } from './water.js';
@@ -334,6 +335,7 @@ const DRESS = {
     ],
   }),
 };
+Object.assign(DRESS, FOLKDRESS); // (commission 17: what each people has under its towns)
 DRESS['vault:castle'] = DRESS.hold;
 DRESS['vault:barrow'] = DRESS.crypt;
 DRESS['vault:temple'] = Object.assign({}, DRESS.crypt, {
@@ -755,6 +757,20 @@ function levelGroup(S, rec, map, look, ts) {
         put('carpet', x, y, at(x), at(y), best.dx ? Math.PI / 2 : 0, { dye: D.dyes[0] });
       }
     }
+
+  // ---- ribs across a way that winds, and what stands in the very middle (folkdeeps.js)
+  if (D.ribs)
+    for (let x = 2; x < W - 1; x += 3)
+      for (let y = 1; y < R.H - 1; y++) {
+        if (!open(x, y) || !isWall(x, y - 1)) continue;
+        let n = 1;
+        while (open(x, y + n)) n++;
+        if (n < 5) put(D.ribs, x, y, at(x), at(y) + ((n - 1) * ts) / 2, Math.PI / 2, { ts: n * ts });
+      }
+  if (D.middle) {
+    put(D.middle, W >> 1, W >> 1, at(W >> 1), at(W >> 1), 0);
+    busy.add((W >> 1) * W + (W >> 1));
+  }
 
   // ---- lamps, a few steps apart
   const taken = new Set([...busy, ...carpets]),
@@ -1219,19 +1235,19 @@ function bubbles(size, r, open, at) {
   return m;
 }
 // one part by itself, for the gallery
-function levelModel(name, v) {
+function levelModel(name, v, c, how) {
   const g = new THREE.Group(),
     house = /^house/.test(name),
     wood = ['boards', 'port', 'ribs'].includes(name),
     m = made(name, v || 0, {
       ts: 4,
       h: 5,
-      c: house ? 0xf0ead8 : wood ? 0x9a7450 : 0x9a9488,
+      c: c !== undefined ? c : house ? 0xf0ead8 : wood ? 0x9a7450 : 0x9a9488,
       dye: house ? 0x4a86b8 : 0x9a2f30,
       floor: 0x8a8276,
     });
   for (const [geo, mat] of [
-    [m.wall, levelMat({ map: surface(house ? 'plaster' : wood ? 'wood' : 'stone', 1) })],
+    [m.wall, levelMat({ map: surface(how ? how : house ? 'plaster' : wood ? 'wood' : 'stone', 1) })],
     [m.prop, stuffMat()],
   ]) {
     if (!geo) continue;

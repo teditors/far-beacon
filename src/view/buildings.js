@@ -6,7 +6,7 @@
    streets in props.js. All of a town is merged by surface into a dozen meshes: a dozen draw calls a town.
    At night its windows and lamps glow (setNight, called each frame). */
 import * as THREE from 'three';
-import { R } from './ctx.js';
+import { R, TOWN_TS } from './ctx.js';
 import { P, WIND, inPieces, kit, kitMat, raw } from './kit.js';
 import { share } from './weld.js';
 import { patch } from './cel.js';
@@ -1309,6 +1309,40 @@ function hamletGroup(S, biome, seed) {
   if (hasCommons(st)) alone(K, st, r, (T) => commonWell(T, wallBlock(T, 0, 0, 0)));
   return now(finish(K, st, group));
 }
+/* One of a town's own buildings alone, as its people build it, with its door on the side it has there: a great one, of the other kinds, or any
+   other (rb as rules/houses.js has it). For the sketchbook (sketchbook.js). */
+function* standingG(S, townId, rb) {
+  const st = styleOf(S, townId),
+    K = kits(st),
+    group = new THREE.Group(),
+    house = {
+      cx: 0,
+      cz: 0,
+      w: (rb.x1 - rb.x0 + 1) * TOWN_TS - 0.5,
+      d: (rb.y1 - rb.y0 + 1) * TOWN_TS - 0.5,
+      kind: ['elder', 'inn', 'shop'].includes(rb.kind) ? rb.kind : null,
+      sign: rb.kind,
+      door: rb.door.side,
+      doorOff: 0,
+    };
+  if (rb.great && st.folk && hallFor(rb.great)) {
+    Object.assign(house, { great: rb.great, open: true, floors: R.floorsOf(S, townId, rb) });
+    yield* inPieces(() => folkBuilding(K, st, diceOfHall(S, rb.id), house));
+    yield* finish(K, st, group);
+    if (house.turning && house.turning.length)
+      group.add(
+        yield* turningOf(house.turning, 'book|' + rb.id, function* (make, to) {
+          const k = kits(st);
+          make(start(k, st, diceOfHall(S, rb.id), { cx: 0, cz: 0, w: house.w, d: house.d, door: 's', kind: 'elder' }));
+          yield* finish(k, st, to);
+        }),
+      );
+    return group;
+  }
+  yield* inPieces(() => building(K, st, dice(rb.id.length * 977 + rb.x0 * 31), house));
+  yield* finish(K, st, group);
+  return group;
+}
 // One building alone, for the gallery: a house (kind null) or an 'elder', 'inn' or 'shop' of a climate, or a trade's house.
 function buildingModel(S, climate, kind, sign, folk) {
   const st = Object.assign(styleOf(S, null, { id: '', parts: { climate } }), { props: ['barrel'], folk }),
@@ -1365,6 +1399,7 @@ function bothModel(S, land, folk) {
 }
 export {
   wildWell,
+  standingG,
   bothModel,
   commonModel,
   ownCommons,

@@ -2,6 +2,7 @@
    that differ from the defaults, so an ordinary world stores nothing). Pieces read them with genOf(s) in play, or from
    the 'worldBorn' event's `set` and the TUNERS' fifth argument while the world is made. */
 import { C, byId } from './core.js';
+import { tourSize } from './tour.js';
 
 const D = () => C.worldSet.defaults;
 const num = (v, lo, hi, dflt) => {
@@ -56,6 +57,9 @@ function settings(set) {
   out.work = typeof set.work === 'string' && C.works && C.works[set.work] ? set.work : ''; // (one kind of building in every town: works.js)
   out.land = typeof set.land === 'string' && F.lands[set.land] ? set.land : '';
   out.wander = set.wander && set.wander !== '0' ? 1 : 0;
+  // the Grand Tour (tour.js): as large as it needs to be, its towns its own, and dry all the way
+  out.tour = set.tour && set.tour !== '0' ? 1 : 0;
+  if (out.tour) Object.assign(out, tourSize(), { towns: 0, sea: 0, folk: '', land: '', cond: '', how: '' });
   out.odd = num(set.odd, -1, 1, d.odd);
   return out;
 }

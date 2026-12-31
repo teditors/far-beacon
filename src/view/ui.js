@@ -33,6 +33,8 @@ import { toHex } from './look.js';
 import { setVolume, soundState } from './sound.js';
 import { syncTheme, onThemeChange } from './theme.js';
 import { catSplash, drawPaw } from './catsplash.js';
+import { quiet, quietChoices, startPicture, unpose, usual } from './picture.js';
+import { startSketches } from './sketchbook.js';
 import { openCarvings, openNotebook, startScript } from './script.js';
 import { homesAt } from './homestead.js';
 import { SEEN } from './plants.js';
@@ -102,6 +104,7 @@ function render() {
   // a wanderer is told where they are, and what might be done here only by the Notebook
   const free = R.wandering(V.S);
   document.body.classList.toggle('wandering', free);
+  quiet();
   if (free) b = whereNow();
   $('bearing').textContent = b;
   meter('m-hp', p.hp, p.hpMax, Math.ceil(p.hp) + '/' + p.hpMax);
@@ -172,7 +175,10 @@ function render() {
       el(
         'button',
         {
-          cls: 'act' + (a.p !== undefined && !(mo && a.p === 1) ? ' odds' + (a.p >= 0.58 ? 2 : a.p >= 0.35 ? 1 : 0) : ''),
+          cls:
+            'act' +
+            (usual(a) ? ' usual' : '') +
+            (a.p !== undefined && !(mo && a.p === 1) ? ' odds' + (a.p >= 0.58 ? 2 : a.p >= 0.35 ? 1 : 0) : ''),
           type: 'button',
           on: () =>
             a.id === 'pactAsk'
@@ -255,6 +261,8 @@ function openModal(title, body) {
   input.fx = input.fy = 0;
   input.keys = {};
 }
+startPicture(openModal, closeModal); // a picture to keep, and Quiet (commission 17)
+startSketches(openModal); // the sketchbook (commission 17)
 // The script (C11): look at what is cut here, copy it down, and show it
 startScript(
   openModal,
@@ -336,6 +344,23 @@ function openCreate(next) {
           paint();
         }),
       ]),
+      // the other ways to play, on the very first screen: wandering, and the Grand Tour (commission 17)
+      next || V.S.wander
+        ? null
+        : el(
+            'div',
+            { cls: 'ways' },
+            [
+              ['wander', R.C.wander.choice.wander, { wander: 1 }],
+              ['tour', R.C.tour, { wander: 1, tour: 1 }],
+            ].map(([k, w, set]) =>
+              el(
+                'button',
+                { type: 'button', id: 'first-' + k, cls: 'way', on: () => start(k === 'tour' ? randomSeed() : V.S.seed, set) },
+                [el('strong', { text: w.name }), el('span', { text: w.text })],
+              ),
+            ),
+          ),
       el('h3', { text: 'Race' }),
       pick(V.S.offer.races, 'race', R.C.races),
       el('p', { cls: 'note', text: race.text + ' ' + adj + '.' }),
@@ -1200,6 +1225,15 @@ function drawWorldMap(cv) {
         g.fillStyle = '#8c8a86';
         g.fillRect(px + ts * 0.25, py + ts * 0.25, ts * 0.5, ts * 0.5);
       }
+      const wonder = r.id && S.areas[r.id] && R.marksOf(S, r.id)[i];
+      if (wonder && wonder.kind === 'wonder') {
+        // (commission 17) a wonder that has been seen: a gold ring, larger than any place
+        g.strokeStyle = '#f4c84a';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(px + ts / 2, py + ts / 2, Math.max(ts * 0.9, 5), 0, 7);
+        g.stroke();
+      }
       const st = m.sites[i];
       if (st && MAPC[st.kind]) {
         const big = Math.max(ts + 2, 5);
@@ -1472,7 +1506,7 @@ function openNewWorld() {
     ]),
   ]);
   // the two ways to play, side by side (commission 17)
-  const ways = Object.entries(R.C.wander.choice).map(([k, w]) => {
+  const ways = Object.entries(Object.assign({}, R.C.wander.choice, { tour: R.C.tour })).map(([k, w]) => {
       const b = el('button', { type: 'button', id: 'nw-way-' + k, cls: 'way', on: () => pick(k) }, [
         el('strong', { text: w.name }),
         el('span', { text: w.text }),
@@ -1480,11 +1514,13 @@ function openNewWorld() {
       return [k, b];
     }),
     pick = (k) => {
-      wander = k === 'wander';
+      wander = k !== 'ordinary';
+      tour = k === 'tour';
       for (const [id, b] of ways) b.classList.toggle('sel', id === k), b.setAttribute('aria-pressed', String(id === k));
     };
-  let wander = !!lastSet.wander;
-  pick(wander ? 'wander' : 'ordinary');
+  let wander = !!lastSet.wander,
+    tour = !!lastSet.tour;
+  pick(tour ? 'tour' : wander ? 'wander' : 'ordinary');
   const felineIn = el('input', { type: 'checkbox', id: 'nw-feline' });
   felineIn.checked = !!lastSet.feline;
   openModal('A new world', [
@@ -1508,6 +1544,7 @@ function openNewWorld() {
           }
           set.feline = felineIn.checked;
           if (wander) set.wander = 1;
+          if (tour) set.tour = 1;
           lastSet = set;
           start(parseInt(seedIn.value, 10) || 1, set);
         },
@@ -1904,6 +1941,7 @@ function openMenu() {
         el('li', { cls: 'item' }, [el('label', { for: 'battery', text: 'Save battery: 30 frames a second' }), bat]),
       ]);
     })(),
+    quietChoices(),
     // the benchmark (commission 14, benchmark.js)
     el('p', {
       cls: 'note',
@@ -2044,6 +2082,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !V.locked) closeModal();
     return;
   }
+  if (e.key === 'Escape' && V.pose) return unpose();
   const k = e.key.toLowerCase();
   if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
     input.keys[k] = true;
@@ -2143,7 +2182,7 @@ const endTouch = (e) => {
 cv.addEventListener('touchend', endTouch);
 cv.addEventListener('touchcancel', endTouch);
 $('btn-pack').addEventListener('click', () => V.S && !V.S.over && openPack());
-$('btn-notes').addEventListener('click', () => V.S && openNotebook('signs'));
+$('btn-notes').addEventListener('click', () => V.S && openNotebook(R.wandering(V.S) ? 'sketches' : 'signs'));
 $('btn-map').addEventListener('click', () => V.S && openMap());
 $('btn-menu').addEventListener('click', () => V.S && openMenu());
 $('modal-close').addEventListener('click', () => {

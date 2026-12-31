@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { plainLit } from './cel.js';
 import { P as PL, R, V, el, setSigner } from './ctx.js';
 import { feline } from './themeflag.js';
+import { openSketches } from './sketchbook.js';
 import { P, kit, kitMat } from './kit.js';
 import { surface } from './paint.js';
 import { Q } from './quality.js';
@@ -355,8 +356,15 @@ function tryDoor(d, picks, id) {
   behind = '';
 }
 let tab = 'signs';
+const tabsOf = () =>
+  el('div', { cls: 'row tabs' }, [
+    btn(R.C.sketchbook.name, () => openNotebook('sketches'), 'small' + (tab === 'sketches' ? ' sel' : '')),
+    btn('Signs', () => openNotebook('signs'), 'small' + (tab === 'signs' ? ' sel' : '')),
+    btn('Copied', () => openNotebook('copied'), 'small' + (tab === 'copied' ? ' sel' : '')),
+  ]);
 function openNotebook(which) {
   tab = which || tab;
+  if (tab === 'sketches') return openSketches(undefined, tabsOf()); // (commission 17: sketchbook.js)
   const S = V.S,
     b = R.notebook(S),
     M = R.met(S),
@@ -377,12 +385,7 @@ function openNotebook(which) {
         el('i', { text: b.k[id] ? R.wordOf(S, id) : b.g[id] ? R.wordOf(S, b.g[id]) + '?' : 'met ' + M[id].length + '×' }),
       ],
     );
-  const body = [
-    el('div', { cls: 'row tabs' }, [
-      btn('Signs', () => openNotebook('signs'), 'small' + (tab === 'signs' ? ' sel' : '')),
-      btn('Copied', () => openNotebook('copied'), 'small' + (tab === 'copied' ? ' sel' : '')),
-    ]),
-  ];
+  const body = [tabsOf()];
   if (!ids.length && !sure.length)
     body.push(
       el('p', {

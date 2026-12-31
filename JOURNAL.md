@@ -2,6 +2,65 @@
 
 The brief (`COMMISSION.md`): go inside, and look up. Newest first.
 
+## C17.8 A picture to keep, and Quiet
+
+**What it is.** The camera button stops the world. A slider takes the light from dawn through noon to the stars; the sky can be cleared, misted, or given the land's own storm; one can go nearer. "Take it" shows the picture, as one sees it or in ink and wash, with the town's name and the day beneath,
+and "Keep it" saves it to the phone. **Quiet** (the eye, for wanderers) takes everything off the screen until one touches it.
+
+**What it changes in play.** Nothing at all: the hour and the sky are only the picture's, and are put back.
+
+**How.** `view/picture.js`; `V.pose` in run.js holds what the picture asks for, so the state is never touched.
+
+**Switch** `wander` (Quiet); the camera is everybody's.
+
+## C17.7 The sketchbook
+
+**What it is.** What one looks at, one draws. A page for every people, for every building worth a page, every mark and wonder, every stair down, and each people's town: ink and wash, on paper, by the light of the hour it was seen in, with a line underneath in the traveller's own hand. A great building's page is in two halves,
+**as it looks outside and as it is cut open**, floor on floor, with small people in it. The Notebook opens on it for a wanderer. What is still blank shows how many there are and not what they are.
+
+**What it changes in play.** Nothing to do for it and nothing to win. Looking is enough.
+
+**How.** `rules/sketchbook.js` says what has been seen (at most 40 bytes a page in the save: what, where, when), `content/sketchbook.js` has the words, `view/sketchbook.js` draws the page afresh from the very same models as the world, through one shader that makes ink of the edges and wash of the light. No pictures are stored. `tools/sketches.py` prints any page.
+Pages come of the content, so commission 18's peoples and buildings have theirs already.
+
+**Weak.** The great wheel is drawn without its seats, which are hung on it only while it turns.
+
+## C17.6 The Grand Tour
+
+**What it is.** One button on the very first screen, and a third choice when a world is made. A world with **every people in it**, each in the land they like best, and one great road by them all, from the first town to the last. It goes from people to people: first
+their own city, then the wild country beside it with their wonder in it, then a town that something has befallen, and then, on the border, the town where they and the next people met: by marriage, by conquest, at a market, or one in what the other left. At the very end
+is a town where it ought not to be. With six peoples that is 17 towns in a world of 5 x 5, a fair walk apart (the middle one 56 tiles). You have a road book, so that the road and its towns are on the map from the first day; the Notebook lists the towns in order; each town tells
+the way to the next.
+
+**What it changes in play.** Only worlds that are asked for. It is a wanderer's world from the first screen and from the choice of ways.
+
+**How.** `rules/tour.js` plans all of it from the seed before any land is made. It counts peoples, ways of meeting and conditions in the content, and so the size of the world too: **commission 18's peoples will be on it by themselves**, twelve of them in a world of 6 x 7. Who lives where does not
+hang on races there (there are only ten). A kind of country belongs to one people, so hamlets and marks agree with the towns. The road finds the easiest way over the land, round mountains and water, and enters each town by its gate. In the save: the towns' ids in order (`world.tour`).
+`tests/tour.test.js` asks 25 tours for everything above, counted from the content too. The largest save is 580 KB, made in under 0.4 s.
+
+**Choices.** No sea on it, and no rare people who never fell: a tour should keep its promises. A town that something has befallen is one of its own people alone, so that one thing is seen at a time.
+
+## C17.5 Out in the country
+
+**What it is.** You have not met anybody yet, and you already know something about them.
+
+- **Marks**, five for each people, beside the road or out in the wild: a signpost with seven arms, a chair for the weather house, a stile; a stone for one day of the count, a step for a fire, a tree kept for its shade; a glass bell over one small flower, white hives that hum, a cup
+  for the rain; a mast with a gold ear, a signpost that gives the way home in thousands of years, a stack of speakers as high as a house; a bench shaped like a lizard, an arch that leans, a frog one drinks from; a door that stands by itself, a man made of pans, a bath full of flowers with its tap dripping, an armchair at the top of a ladder.
+- **Ruins of their own**, grown over: a mill, a temple, a glass house left open, a landing pod, a row of chimneys, a heap. The lost people's are as they were.
+- **One wonder for each people**, far from any town and seen from a long way off, at least one in every world and seldom all: a great bridge over dry land, waiting for its river; a serpent of stone in three rings round a hill of stairs; the first tree, that went through the roof of the first dome; a golden
+  groove standing on its edge, as high as a hill, that plays in a west wind; a dragon of broken tiles, asleep; and a great wheel of other people's things, whose seats go round. Seen, it has a gold ring on the map. People in towns tell which way it is.
+- **What they have under their towns**, by a stair in the street, all of it lit and nobody there who means harm: a cellar with a copy of every letter ever written to the sea; the way the sun goes at night; the garden beneath the garden; the ship they came in, with a floor to dance on;
+  a cellar that is the inside of a whale; and the rooms where everything lost goes, the umbrellas together, and the single gloves.
+
+**What it changes in play.** Nothing to win. Marks stand off the road and are walked round. Dungeons are where they were, and as they were.
+
+**How.** `content/marks.js` and `content/folkdeeps.js`; `rules/marks.js` works out what stands where from the seed, so nothing is in the save but which have been told of; `view/folk/marks/` draws them with the same materials as the houses. A wonder levels the land about itself, gently. To look at them:
+`tools/marks.py`, `tools/deeps.py`, and the gallery's `mark-<id>-<land>`.
+
+**Choices.** What the golden groove is, is not explained. The dragon does not wake.
+
+**Switch** `marks`.
+
 ## C17.4 Twenty-four more things to build
 
 **What it is.** Each people builds four more kinds of house because it is that people, each with an inside worth going into and somebody in it doing something.
@@ -20,7 +79,7 @@ A pool, a mirror or a way down to a cellar is drawn under the ground by a part c
 
 **Choices.** The mirror is not a mirror: a true one would draw the room twice. What stands in it is built upside down beneath the floor, which nobody would do who had a choice, and is how it was really done: hung upside down, and looked at in a glass.
 
-**Switch** `works` (new worlds). Old saves keep their towns.
+**Switch** `works` (new worlds). Old saves keep their towns. **Commit** `fe8b018`.
 
 ## C17.3 Every people's great building
 

@@ -10,6 +10,9 @@ const NOTES = [];
 // built, so a piece can change what each region will be. LOADERS: functions (s) run when a save is loaded, before
 // anything else, so a piece can rebuild what it derives from the seed.
 const SKETCHERS = [];
+// LATE: what a module that is read early must be able to ask of one that is read later (tour.js, of the land and the plot). The order in which modules are
+// read is the order in which their listeners hear that a world is born, so an import that pulled one of them forward would change every world.
+const LATE = {};
 // ACTIONS: functions (s, site, list) that may push buttons onto the list of actions for where the player stands.
 const ACTIONS = [];
 // LAST_ACTIONS: functions (s, list) => list, run on the finished list of buttons (a shut door's change to a knock).
@@ -122,6 +125,7 @@ const liveOff = (off) => {
 };
 const worldNotes = (s) => NOTES.flatMap((fn) => fn(s) || []);
 export {
+  LATE,
   SERVICES,
   MOMENTS,
   SKY_WORDS,

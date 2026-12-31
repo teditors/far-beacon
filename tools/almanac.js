@@ -2345,6 +2345,44 @@ section('Other kinds of building', ['works'], () => {
   line();
   climbs(Object.entries(C.works));
 });
+section('What the peoples leave on their land', ['marks'], () => {
+  line(
+    'In worlds made since commission 17: up to ' + C.marks.perRegion + ' marks in a region, of the people whose land it is (a third of them of the other people, where two live together), an old house of theirs in ' +
+      Math.round(C.marks.ruins * 100) + '% of regions, and for each people of the world a ' + Math.round(C.marks.wonder * 100) + '% chance of its one wonder, far from any town.',
+  );
+  line();
+  table(
+    ['People', 'What', 'Where', 'What it says'],
+    Object.entries(C.marks.peoples).flatMap(([of, P]) =>
+      [...P.marks.map((m) => [of, m.name, m.by === 'road' ? 'by a road' : 'out in the fields', m.says]), [of, '**' + P.ruin.name + '**', 'old, and grown over', P.ruin.says], [of, '**' + P.wonder.name + '**', 'the wonder', P.wonder.says]],
+    ),
+  );
+});
+section('What each people has under its towns', ['folkDeeps'], () => {
+  line('One level each, lit, by a stair in the street, and nobody there who means harm. How likely, by the size of the town: ' + Object.entries(C.folkDeeps.chance).map(([k, v]) => k + ' ' + Math.round(v * 100) + '%').join(', ') + '.');
+  line();
+  table(
+    ['People', 'What', 'Called', 'What it says'],
+    C.folkDeeps.themes.map((t) => [t.of, t.name, t.names.join(', '), t.text]),
+  );
+});
+section('The Grand Tour', ['tour'], () => {
+  line(C.tour.text + ' The towns on its road:');
+  line();
+  line('- a city for each of the ' + C.folk.cultures.length + ' peoples, in a land they like, with their great building; and somewhere the one wonder of each');
+  for (const k of Object.keys(C.mixing.ways)) line('- a town of two peoples who came together so: ' + k);
+  for (const c of C.conditions.list) line('- a town of this condition: ' + c.id);
+  line('- one town where it ought not to be');
+  line();
+});
+section('The sketchbook, a picture to keep, and Quiet', ['sketchbook', 'picture', 'quiet'], () => {
+  line('A page is drawn by coming near: a great building or one of the other kinds (one for each people), an inn, somebody, a mark or a wonder of the land, what is under a town. What is said: ' + C.sketchbook.drawn.join(' / '));
+  line();
+  line('A picture: ' + [C.picture.asSeen, C.picture.inked].join(', ') + '. A wanderer may choose the hour, and: ' + Object.values(C.picture.sky).join(', ') + ', or what falls in that land.');
+  line();
+  line(C.quiet.note + ' ' + [C.quiet.card, C.quiet.tools, C.quiet.acts].join('; ') + '.');
+  line();
+});
 section('Wandering', ['wander'], () => {
   for (const c of Object.values(C.wander.choice)) line('- **' + c.name + '**: ' + c.text);
   line();

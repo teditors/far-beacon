@@ -37,7 +37,8 @@ import { genOf } from './worldset.js';
 import { jumpRegion } from './godmode.js';
 
 const D = () => C.deeps;
-const themeOf = (d) => byId(D().themes, d.theme);
+const themeById = (id) => byId(D().themes, id) || byId(C.folkDeeps.themes, id); // (or a people's own: folkdeeps.js)
+const themeOf = (d) => themeById(d.theme);
 const deepsOf = (s) => s.deeps || [];
 const deepById = (s, id) => deepsOf(s).find((d) => d.id === id) || null;
 const levelId = (d, n) => (d.id === 'vault' ? 'vault' + n : d.id + '.' + n);
@@ -302,7 +303,7 @@ function themeSpecies(s, th, r) {
 }
 GENERATORS.deep = (s, rec) => {
   const d = deepById(s, rec.deep),
-    th = byId(D().themes, rec.theme),
+    th = themeById(rec.theme),
     r = stream(s.seed, 'area:' + rec.id),
     lvl = rec.level,
     last = lvl === rec.levels;
@@ -418,7 +419,7 @@ function levelRec(s, d, n) {
     levels: d.depth,
     deep: d.id,
     theme: d.theme,
-    floor: rollQuirk(s, 'deep:' + d.id + ':' + n, n === d.depth),
+    floor: th.of ? null : rollQuirk(s, 'deep:' + d.id + ':' + n, n === d.depth),
   };
 }
 function goLevel(s, d, n) {
@@ -439,6 +440,7 @@ function enterDeep(s) {
   goLevel(s, d, 1);
   if (!d.entered) {
     d.entered = true;
+    if (th.of) return say(s, 'You go down into ' + d.name + '. ' + th.text, 'good'), true;
     gainXp(s, 15);
     say(s, th.name + ': ' + d.name + '. ' + th.text + ' (' + d.depth + (d.depth === 1 ? ' level.)' : ' levels.)'), 'good');
   } else say(s, 'You go down into ' + d.name + '.');
@@ -500,7 +502,7 @@ SOURCES.push({
   fn(s, out) {
     const rec = areaRec(s);
     if (rec.kind !== 'deep') return;
-    for (const m of byId(D().themes, rec.theme).mods || []) out.push(m);
+    for (const m of themeById(rec.theme).mods || []) out.push(m);
   },
 });
 ACTIONS.push((s, st, a) => {
@@ -524,7 +526,14 @@ on('did', (s, ev) => {
   if (st && st.deep && !st.deepTold) {
     st.deepTold = true;
     const d = deepById(s, st.deep);
-    if (d) say(s, 'A stair goes down here, into the dark: ' + d.name + '.');
+    if (d)
+      say(
+        s,
+        'A stair goes down here, ' +
+          (themeOf(d).of ? 'and there is a light at the foot of it: ' : 'into the dark: ') +
+          d.name +
+          '.',
+      );
   }
 });
 
@@ -539,7 +548,7 @@ function levelLook(s) {
   }
   if (rec.kind === 'vault') return { stone: VAULT_STONE[s.quest.vault.id] || 0x6a6660, floor: 0x3e3a35, dark: true };
   if (rec.kind === 'deep') {
-    const th = byId(D().themes, rec.theme);
+    const th = themeById(rec.theme);
     return Object.assign({ dark: th.dark !== false }, th.look);
   }
   return null;
@@ -549,6 +558,7 @@ function levelTitle(s) {
   const rec = areaRec(s),
     d = rec.kind === 'deep' ? deepById(s, rec.deep) : null;
   if (rec.kind === 'vault') return 'The ' + s.quest.vault.name + ', level ' + rec.level + ' of ' + rec.levels;
+  if (d && themeOf(d).of) return d.name.charAt(0).toUpperCase() + d.name.slice(1);
   if (d) return d.name.charAt(0).toUpperCase() + d.name.slice(1) + ', level ' + rec.level + ' of ' + rec.levels;
   const look = levelLook(s);
   if (look && look.title) return look.title;
@@ -677,5 +687,6 @@ export {
   jumpDown,
   deepDoor,
   themeOf,
+  themeById,
   LAYOUTS,
 };

@@ -5,6 +5,7 @@
 import { H, W, idx, on, say, stream } from './core.js';
 import { HOME, buildArea, homePos, regionId, wrap, wrapDelta, worldPos } from './areas.js';
 import { dirFrom } from './map.js';
+import { LATE } from './hooks.js';
 
 const HOME_TOWN_CHANCE = 0.25;
 function neighbours(s) {
@@ -92,6 +93,28 @@ function questChain(s) {
   }
   return { r, chain };
 }
+// Where there is no room at all and there has to be a town, the best of the poor places is made fit for one.
+function madeRoom(s, m, r) {
+  const keep = ['well', 'vault', 'beacon', 'shrine', 'town', 'deep', 'ruin'];
+  let best = null,
+    least = 1e9;
+  for (let n = 0; n < 400; n++) {
+    const x = 6 + Math.floor(r() * (W - 12)),
+      y = 6 + Math.floor(r() * (H - 14));
+    let bad = 0;
+    for (let j = -3; j <= 4; j++)
+      for (let i = -3; i <= 3; i++) {
+        const k = idx(x + i, y + j);
+        bad +=
+          (m.sites[k] ? (keep.includes(m.sites[k].kind) ? 1000 : 1) : 0) + (m.terrain[k] >= 4 ? 3 : m.terrain[k] === 2 ? 2 : 0);
+      }
+    if (m.creatures.some((c) => (c.key || c.lair) && Math.max(Math.abs(c.x - x), Math.abs(c.y - y)) <= 7)) bad += 1000;
+    if (bad < least) (least = bad), (best = { x, y });
+  }
+  if (least >= 1000) return null;
+  for (let j = -3; j <= 4; j++) for (let i = -3; i <= 3; i++) delete m.sites[idx(best.x + i, best.y + j)];
+  return best;
+}
 /* The region the first town will stand in, asked before it is moved there (folk.js settles it by its land). In the rare world
    where that region has no room it ends up in the next one of the chain. */
 function firstTownRegion(s) {
@@ -118,7 +141,9 @@ on('worldBorn', (s, d) => {
     for (let tryN = 0; tryN < 4; tryN++) {
       const nn = (n + tryN) % 4,
         m = regionMap(s, take(nn)),
-        p = spot(m, r, hw, hd, prev ? inFrame(prev, nn) : null);
+        p =
+          spot(m, r, hw, hd, prev ? inFrame(prev, nn) : null) ||
+          (kind === 'town' && s.world.tour && !tryN ? madeRoom(s, m, r) : null);
       if (!p) continue;
       flatten(m, p.x, p.y, hw, hd);
       m.sites[idx(p.x, p.y)] = home.sites[k];
@@ -222,11 +247,8 @@ on('worldBorn', (s, d) => {
 });
 // A paved road between two places, tile by tile in home-region coordinates, through whatever regions lie between. It
 // crosses a border on the same tile row or column on both sides, so it carries on into the next region.
-function road(s, a, b) {
-  if (!a || !b) return;
-  const pa = homePos(s, a.area, a.x, a.y),
-    pb = homePos(s, b.area, b.x, b.y),
-    lay = (gx, gy) => {
+function paver(s) {
+  const lay = (gx, gy) => {
       const h = s.world.home,
         rx = Math.floor(gx / W),
         ry = Math.floor(gy / H),
@@ -255,6 +277,19 @@ function road(s, a, b) {
         if (ly === H - 1) todo.push([x, y + 1]);
       }
     };
+  return put;
+}
+// Along a given way, in tiles of the whole world (tour.js).
+function roadAlong(s, way) {
+  const put = paver(s),
+    h = s.world.home;
+  for (const [gx, gy] of way) put(gx - h.cx * W, gy - h.cy * H);
+}
+function road(s, a, b) {
+  if (!a || !b) return;
+  const pa = homePos(s, a.area, a.x, a.y),
+    pb = homePos(s, b.area, b.x, b.y),
+    put = paver(s);
   let x = pa.x,
     y = pa.y;
   put(x, y);
@@ -294,4 +329,5 @@ function waterAt(s, gx, gy, known) {
         return;
       }
 }
-export { firstTownRegion, spot, flatten, regionMap, waterAt, road };
+Object.assign(LATE, { firstTownRegion, regionMap, roadAlong });
+export { firstTownRegion, spot, flatten, regionMap, madeRoom, waterAt, road, roadAlong };

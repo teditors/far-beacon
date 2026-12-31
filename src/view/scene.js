@@ -59,6 +59,7 @@ import { FURS } from './catkit.js';
 import { bridgeMesh } from './bridges.js';
 import { curledCat } from './catfoes.js';
 import { nearSpots } from './neighbours.js';
+import { markG, markKey } from './folk/marks/index.js';
 import { homeGroup, homeLight, homesAt } from './homestead.js';
 import { drawMate } from './company.js';
 import { drawFollowing } from './following.js';
@@ -180,6 +181,19 @@ const BUILD = {
       const g = hamletGroup(S, at.biome, at.seed);
       return hasCommons(styleOf(S, null, at.biome)) ? g : g.add(oldWell());
     });
+  },
+  // what the people of a land leave on it (commission 17: folk/marks), each made once and copied
+  *mark(S, st, at) {
+    const key = markKey(st, at.biome);
+    let made = null;
+    if (!MODELS.has(modelKey(key))) made = yield* markG(S, st, at.biome);
+    return cachedModel(key, () => made);
+  },
+  *oldhouse(S, st, at) {
+    return yield* BUILD.mark(S, st, at);
+  },
+  *wonder(S, st, at) {
+    return yield* BUILD.mark(S, st, at);
   },
   // built as its people built, then aged (ruins.js); of cardboard in Super Feline Mode (C9)
   *ruin(s, site, at) {
@@ -1207,7 +1221,7 @@ function* buildLand(S, timed) {
       g = built.next ? yield* built : built; // (a ruin is built in steps)
     yield;
     g.position.set(x, T.height(x, z), z);
-    if (st.kind !== 'beacon') g.rotation.y = (site.k % 7) * 0.9;
+    if (st.kind !== 'beacon') g.rotation.y = st.ry !== undefined ? st.ry : (site.k % 7) * 0.9;
     g.traverse((o) => o.isMesh && !o.isInstancedMesh && !Object.hasOwn(o.geometry, 'dispose') && share(o.geometry)); // (not what is kept and drawn elsewhere)
     return g;
   }
@@ -1252,7 +1266,7 @@ function dressed(group) {
       if (!o.isMesh || o.material.transparent || o.material.isMeshBasicMaterial) return;
       const land = o.userData.farGround || o.userData.ground;
       if (o.userData.farGround && !Q.cascades) return;
-      o.receiveShadow = true;
+      o.receiveShadow = !o.userData.unshaded;
       if (o.userData.turf || o.userData.noShade || o.userData.caster) return;
       if (land) return Q.cascades && hills.push(o);
       if (o.isInstancedMesh && o.userData.near) nearCaster(o);

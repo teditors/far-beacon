@@ -44,6 +44,7 @@ export default {
         hidden.lines,
         customs.lines,
         voice.lines,
+        works.lines,
       ), // whole lines in a cat's own words (felinevoice.js)
       quips: voice.quips, // the cat's inner monologue, shown by the view
       rare: 1 / 50,

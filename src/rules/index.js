@@ -232,6 +232,10 @@ import {
   sheetId,
 } from './storeys.js'; // commission 17
 import { goToTown, roadsHome, turnToWandering } from './wander.js';
+import { landmarkHere, marksOf, wondersOf } from './marks.js';
+import { bookOf, markById, pageOf } from './sketchbook.js';
+import { onTour, stopOf, tourPlan, tourSize } from './tour.js';
+import { PLANS as folkPlans } from './folkdeeps.js';
 import { wandering } from './core.js';
 import './theft.js';
 import { secretOf } from './secrets.js';
@@ -795,6 +799,17 @@ const api = {
   lightSeen,
   SWITCHES,
   canStep,
+  landmarkHere,
+  onTour,
+  bookOf,
+  pageOf,
+  markById,
+  stopOf,
+  tourPlan,
+  tourSize,
+  marksOf,
+  wondersOf,
+  folkPlans,
   hallOf,
   floorsReached,
   floorAt,
