@@ -108,8 +108,6 @@ for (const folk in X.leans)
 for (let seed = 1; seed <= 40; seed++) {
   const s = R.newGame(seed);
   for (const id in s.areas) if (s.areas[id].kind === 'town') look(s, id);
-  const off = R.newGame(seed, { corners: 1 });
-  if (seed < 4) for (const id in off.areas) need(!off.areas[id].sort && !R.cornersOf(off, id), 'the switch: something is there all the same');
 }
 for (const q of X.kinds) need(count[q.id], 'no town of the kind ' + q.id);
 for (const q of X.kinds) need(told[q.id], 'not a word on walking into a ' + q.id);

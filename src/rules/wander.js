@@ -9,12 +9,10 @@
    of them. A system that only does harm says `harm: 'wander'` (systems.js) and is left out here. */
 import { C, cheb, emit, idx, on, say, wandering } from './core.js';
 import { allTowns, areaRec, mapOf, townArea, townId } from './areas.js';
-import { SWITCHES } from './hooks.js';
 import { places } from './godmode.js';
 import { SOURCES } from './stats.js';
 import { SYSTEMS } from './systems.js';
 
-SWITCHES.push(['wander', 'Wandering, in worlds that were given to it']);
 // a wanderer steps off the plate before it fires, is not hunted, and can hold their breath as long as they like: the sea has a floor worth seeing
 const MODS = ['quiet', 'trapSafe', 'foulSafe', 'breathe'].map((stat) => ({ stat, op: 'add', value: 1 }));
 SOURCES.push({

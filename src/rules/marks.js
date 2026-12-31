@@ -5,16 +5,15 @@
    The view draws them as it does any other place on the land (terrain.js), and keeps one out of what is solid (run.js). */
 import { C, W, H, byId, idx, on, say, stream } from './core.js';
 import { areaRec, mapOf, outdoorRec, regionId, sketchOf, townInRegion, wrap } from './areas.js';
-import { NOTES, RUMOURS, SWITCHES } from './hooks.js';
+import { NOTES, RUMOURS } from './hooks.js';
 import { tourPlan } from './tour.js';
 import { folkAt, folkOfLand, worldFolk } from './folk.js';
 
 const X = () => C.marks;
-SWITCHES.push(['marks', 'What a people leaves on its land (new worlds)']);
 on('worldBorn', (s) => {
-  if (!(s.off && s.off.marks)) s.world.marks = 1;
+  s.world.marks = 1;
 });
-const marksOn = (s) => !!(s.world && s.world.marks) && !(s.off && s.off.marks) && !s.realm;
+const marksOn = (s) => !!(s.world && s.world.marks) && !s.realm;
 
 /* Whose land a region is: of the people of its town, or of those who like such a land best. */
 function folkOfRegion(s, id) {

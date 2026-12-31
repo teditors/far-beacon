@@ -1,6 +1,9 @@
 # Commission 17
 
-The brief (`COMMISSION.md`): go inside, and look up. Newest first. Finished, and waiting for Andrew to try it.
+**On merging (v0.29):** Andrew merged all of it. The five switches (`storeys`, `works`, `corners`, `marks`, `wander`) went, with every check of them. An old save keeps its towns as they were founded: no new kinds of building, no kind of town, no marks on its land, as what a world was made with is written in it. What is new in it is
+the camera, and that it can be turned to wandering from Settings. The brief itself (`COMMISSION.md`) can be had from the commit `2f9bde6`. **Not yet done by anybody**: listening to it, and saying how a stair feels on the phone.
+
+The brief (`COMMISSION.md`): go inside, and look up. Newest first. Finished and merged.
 
 ## Summary of commission 17
 
@@ -9,15 +12,15 @@ Half of the towns are now of a kind (hamlets are not: 54 of 105 larger places in
 
 | Piece | What you see | Switch | Commit |
 | --- | --- | --- | --- |
-| C17.1 | floors, stairs, galleries, roofs; the cathedral one can climb | `storeys` (new worlds) | `afe9d58` |
-| C17.2 | Wandering: no thirst, no cold, no quest, nobody means you harm | `wander` | `afe9d58` |
-| C17.3 | the other five great buildings, inside and up | `storeys` | `afe9d58` |
-| C17.4 | twenty-four more things to build, four for each people | `works` (new worlds) | `fe8b018` |
-| C17.5 | milestones, bridges, old houses grown over, six wonders, six undergrounds | `marks` (new worlds) | `a99b351` |
-| C17.6 | the Grand Tour | `wander` | `a99b351` |
-| C17.7 | the sketchbook | `wander` | `a99b351` |
-| C17.8 | a picture to keep, at the hour you like; Quiet | `wander` (Quiet) | `a99b351` |
-| C17.9 | harbours, rivers, courts, gardens, long walls, landing grounds; benches | `corners` (new worlds) | `06c017f` |
+| C17.1 | floors, stairs, galleries, roofs; the cathedral one can climb | `storeys` (new worlds), merged in v0.29 | `afe9d58` |
+| C17.2 | Wandering: no thirst, no cold, no quest, nobody means you harm | `wander`, merged in v0.29 | `afe9d58` |
+| C17.3 | the other five great buildings, inside and up | `storeys`, merged in v0.29 | `afe9d58` |
+| C17.4 | twenty-four more things to build, four for each people | `works` (new worlds), merged in v0.29 | `fe8b018` |
+| C17.5 | milestones, bridges, old houses grown over, six wonders, six undergrounds | `marks` (new worlds), merged in v0.29 | `a99b351` |
+| C17.6 | the Grand Tour | `wander`, merged in v0.29 | `a99b351` |
+| C17.7 | the sketchbook | `wander`, merged in v0.29 | `a99b351` |
+| C17.8 | a picture to keep, at the hour you like; Quiet | `wander` (Quiet), merged in v0.29 | `a99b351` |
+| C17.9 | harbours, rivers, courts, gardens, long walls, landing grounds; benches | `corners` (new worlds), merged in v0.29 | `06c017f` |
 | C17.10 | looked at by somebody else: fire that burns, floors that hold still, animals whose ears tell the truth | none | `34b1b58` |
 | C17.11 | the buttons stay in a Grand Tour, and come back when put away | none | `064d2bb` |
 

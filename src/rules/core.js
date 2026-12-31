@@ -26,7 +26,7 @@ const idx = (x, y) => y * W + x;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 // Is this world for wandering (wander.js)? And does nothing do the traveller harm just now: wandering, or in god mode?
-const wandering = (s) => !!s.wander && !(s.off && s.off.wander),
+const wandering = (s) => !!s.wander,
   spared = (s) => !!s.godMode || wandering(s);
 
 function mulberry(seed) {

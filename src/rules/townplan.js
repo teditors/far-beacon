@@ -9,7 +9,7 @@ import { C, W, H, byId, idx, stream } from './core.js';
 import { TOWN_PLANS, SKETCHERS } from './hooks.js';
 import { groundOf, townSfx } from './areas.js';
 import { folkAt, townLand } from './folk.js';
-import { hallOf, storeysOn } from './storeys.js';
+import { hallOf } from './storeys.js';
 import { worksFor } from './works.js';
 import { lay, planOf, sortFor } from './towncorners.js';
 
@@ -243,12 +243,11 @@ TOWN_PLANS.push((s, rec, plaza) => {
     great =
       s.world.folk >= 4 &&
       (s.townCulture || {}).rare !== 'unfallen' &&
-      storeysOn(s) &&
       s.town.size !== 'hamlet' &&
       f.how !== 'ruins' &&
       hallOf(f.parts.bones),
     east = stream(s.seed, 'hall' + townSfx(s))() < 0.5 ? 1 : -1,
-    own = (s.townCulture || {}).rare !== 'unfallen' && s.world.folk >= 4 && storeysOn(s),
+    own = (s.townCulture || {}).rare !== 'unfallen' && s.world.folk >= 4,
     works = own && f.how !== 'ruins' ? worksFor(s, f, townLand(s, s.town), stream(s.seed, 'works' + townSfx(s))) : [];
   let G = null;
   for (

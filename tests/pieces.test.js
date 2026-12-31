@@ -59,11 +59,8 @@ const findSeed = (fn, from = 1) => {
 // Pieces merged for good have no switch: one an old save (or a caller) had turned off is on again; the only
 // switch left is Super Feline Mode's.
 {
-  const trial = ['storeys', 'works', 'corners', 'marks', 'wander']; // (commission 17: these go when it is merged)
   need(
-    R.SWITCHES.map(([id]) => id)
-      .filter((id) => !trial.includes(id))
-      .join() === 'felineroll',
+    R.SWITCHES.map(([id]) => id).join() === 'felineroll',
     'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
   );
   const all = {
@@ -96,6 +93,11 @@ const findSeed = (fn, from = 1) => {
       conditions: true,
       hidden: true,
       ground: true,
+      storeys: true,
+      works: true,
+      corners: true,
+      marks: true,
+      wander: true,
       felineroll: true,
     },
     s = R.newGame(5, all);

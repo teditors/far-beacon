@@ -14,7 +14,7 @@
    its one floor still (what an upstairs would take is in the journal, C17.10). */
 import { C, W, H, WALL, FLOOR, idx, say } from './core.js';
 import { areaRec, coolDown, park, unpark } from './areas.js';
-import { HABITS, MOVES, SWITCHES } from './hooks.js';
+import { HABITS, MOVES } from './hooks.js';
 import { buildingsOf, interiorsOn, layoutOf } from './houses.js';
 import { thingKind } from './things.js';
 import { passable } from './map.js';
@@ -28,7 +28,6 @@ const DIRS = [
   [0, 1],
   [0, -1],
 ];
-const storeysOn = (s) => !(s.off && s.off.storeys);
 const hallOf = (id) => (C.halls && C.halls[id]) || (C.works && C.works[id]) || null; // (works.js: more kinds of building, made in just the same way)
 const baseOf = (id) => String(id).split('@')[0];
 const sheetId = (id, n) => (n ? baseOf(id) + '@' + n : baseOf(id));
@@ -327,8 +326,6 @@ const seesOut = (s) => {
   return rec.kind === 'house' && !!layoutOf(s, rec).out;
 };
 
-SWITCHES.push(['storeys', 'Floors, stairs and great buildings one can climb']);
-
 /* ---------- who comes there ---------- */
 const hash = (...a) => {
   let h = 2166136261;
@@ -336,7 +333,7 @@ const hash = (...a) => {
   h = Math.imul(h ^ (h >>> 15), 2246822519);
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 };
-const greatIn = (s, town) => (storeysOn(s) && interiorsOn(s, town) ? buildingsOf(s, town).filter((b) => b.great) : []);
+const greatIn = (s, town) => (interiorsOn(s, town) ? buildingsOf(s, town).filter((b) => b.great) : []);
 const taskOf = (s, town, what) => {
   for (const b of greatIn(s, town)) {
     const t = (hallOf(b.great).tasks || []).find((q) => q.what === what);
@@ -410,6 +407,5 @@ export {
   stepOn,
   sheetId,
   stepTo,
-  storeysOn,
   underRoof,
 };

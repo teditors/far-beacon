@@ -9,7 +9,7 @@
    Whatever stands on a tile is one of the STANDS (stands.js), and none is set where it would cut the town in two: `whole` asks each time.
    One can sit on a bench, and read what is on a wall. */
 import { C, FLOOR, H, W, idx, on, say, srand, stream } from './core.js';
-import { ACTIONS, LATE, SKETCHERS, SWITCHES } from './hooks.js';
+import { ACTIONS, LATE, SKETCHERS } from './hooks.js';
 import { areaRec, curTown, groundOf, mapOf, townById, townId } from './areas.js';
 import { folkAt, townLand } from './folk.js';
 import { STANDS } from './stands.js';
@@ -18,7 +18,7 @@ import { advance } from './systems.js';
 const X = () => C.townCorners;
 const c = 18;
 const SIZES = ['hamlet', 'village', 'town', 'city'];
-const cornersOn = (s) => !!(s.world && s.world.corners && !(s.off && s.off.corners));
+const cornersOn = (s) => !!(s.world && s.world.corners); // (worlds made since commission 17)
 SKETCHERS.push((seed, world) => (world.corners = 1));
 
 function sortFor(s, t, f, r) {
@@ -306,5 +306,4 @@ on('did', (s) => {
 });
 const sortSeen = (s, rec) => (rec && rec.sort && cornersOn(s) ? kindOf(rec.sort.id).seen : null);
 LATE.sortSeen = sortSeen;
-SWITCHES.push(['corners', 'Kinds of town, and places to sit (new worlds)']);
 export { cornersOf, lay, planOf, readWall, sitHere, sortFor };

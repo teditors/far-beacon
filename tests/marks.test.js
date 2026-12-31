@@ -71,7 +71,7 @@ for (let seed = 1; seed <= 30; seed++) {
     need(n === 1, 'world ' + seed + ': the wonder was told ' + n + ' times');
     told++;
   }
-  // an old world has none; nor one with the switch off
+  // an old world has none
   delete b.world.marks;
   need(!Object.keys(R.marksOf(b, id)).length, 'an old world has got marks');
 }

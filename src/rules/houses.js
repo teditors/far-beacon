@@ -18,7 +18,7 @@ import { abandonSpec, doorOf, furnishByUse, planFor, survivor } from './rooms.js
 import { cosy } from './cosy.js';
 import { godOf } from './core.js';
 import { doorScore } from './townplan.js';
-import { baseOf, floorsOf, hallFloors, hallOf, storeysOn } from './storeys.js';
+import { baseOf, floorsOf, hallFloors, hallOf } from './storeys.js';
 
 const HS = 3; // house tiles to a town tile
 const X = () => C.things;
@@ -157,7 +157,6 @@ function layoutOf(s, rec) {
     ((s.gen && s.gen.folk + (s.gen.work || '') + (s.gen.sort || '')) || '') + // (the same seed, asked for with another people in it)
     ((s.world && s.world.folk) || 1) +
     '|' +
-    (storeysOn(s) ? '' : 'flat|') +
     EMPTIES.map((e) => e.key(s, rec.town)).join();
   if (LAYOUTS.has(key)) return LAYOUTS.get(key);
   const b = buildingsOf(s, rec.town).find((x) => x.id === rec.id) || rec.b,
@@ -172,7 +171,7 @@ function layoutOf(s, rec) {
     fy1 = (b.y1 + 1 - oy) * HS - 1,
     terrain = new Array(W * H).fill(WALL),
     cells = new Array(W * H).fill(-1);
-  if (b.great && storeysOn(s)) {
+  if (b.great) {
     // the great building of the town, floor by floor as it is drawn (content/halls.js)
     const a = s.areas[t.area || 'overworld'],
       floors = hallFloors(s, rec.town, b, { grade: 2, empty: false, climate: CLIMATE(a && byId(C.biomes, a.biome)) });
@@ -426,7 +425,7 @@ const NAMES = {
 function enterHouse(s, b) {
   const townId = s.area,
     id = b.id,
-    hall = b.great && storeysOn(s) && hallOf(b.great),
+    hall = b.great && hallOf(b.great),
     first = !s.areas[id];
   enterArea(
     s,
