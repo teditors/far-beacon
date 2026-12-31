@@ -19,7 +19,7 @@ Half of the towns are now of a kind (hamlets are not: 54 of 105 larger places in
 | C17.8 | a picture to keep, at the hour you like; Quiet | `wander` (Quiet) | `a99b351` |
 | C17.9 | harbours, rivers, courts, gardens, long walls, landing grounds; benches | `corners` (new worlds) | `06c017f` |
 | C17.10 | looked at by somebody else: fire that burns, floors that hold still, animals whose ears tell the truth | none | `34b1b58` |
-| C17.11 | the buttons stay in a Grand Tour, and come back when put away | none | the one after |
+| C17.11 | the buttons stay in a Grand Tour, and come back when put away | none | `064d2bb` |
 
 **The outside test**, held by agents who had never seen the game, on pictures with nothing on them but a number or a letter (`tools/insides.py`):
 
@@ -55,7 +55,31 @@ Take a little off all three: the judges noticed that each answer comes equally o
 
 That is 45 and 47 in a hundred.
 
-**From Andrew**: "In grand tour mode I lose the menu and other buttons." Mended in C17.11. What I would most like is a benchmark on High from a town with a harbour, and to hear whether going up a stair feels right on the phone, since I have only climbed them in pictures.
+**From Andrew**: "In grand tour mode I lose the menu and other buttons." Mended in C17.11. Then a benchmark on High, below. What I would still like is to hear whether going up a stair feels right on the phone, since I have only climbed them in pictures.
+
+**On his phone** (Pixel 11 Pro XL, High, his report of C17.11): 16.7 ms in the middle everywhere, and inside every limit of the brief for frames. *Before* is his last report of commission 16.
+
+| Scene | 95% | worst | >34 | cost | cost before | flat | flat before | draws | triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open land, afternoon | 16.8 | 42 | 0% | 34.3 | 34.3 | 22.1 | 22.7 | 359 | 1.64M |
+| Forest, morning | 16.8 | 42 | 0% | 33.7 | 36.5 | 19.9 | 22.3 | 423 | 1.40M |
+| Evening, far sight | 16.8 | 33 | 0% | 30.6 | 34.5 | 18.4 | 19.2 | 392 | 1.30M |
+| Storm | 16.8 | 42 | 0% | 28.5 | 31.6 | 16.2 | 17.3 | 402 | 1.18M |
+| Green land, day | 16.8 | 33 | 0% | 37.7 | 42.1 | 26.1 | 26.9 | 434 | 2.49M |
+| Green wood, rain | 24.9 | 33 | 0% | 38.7 | 42.2 | 28.6 | 30.1 | 356 | 2.21M |
+| Town, day | 16.8 | 33 | 0% | 33.1 | 35.5 | 19.2 | 21.1 | 490 | 2.24M |
+| Town, night | 16.8 | 33 | 0% | 36.3 | 37.7 | 24.7 | 26.7 | 529 | 2.38M |
+| Town, on foot | 25.1 | 67 | 3% | 33.3 | 35.3 | 19.8 | 22.1 | 498 | 2.34M |
+| A room | 16.8 | 34 | 0% | 29.2 | 28.0 | 12.7 | 13.6 | 173 | 566k |
+| A dungeon | 16.8 | 17 | 0% | 17.6 | 21.0 | 7.5 | 8.2 | 68 | 239k |
+| A feast in the square | 16.8 | 33 | 0% | 38.6 | 40.5 | 25.1 | 26.3 | 573 | 2.56M |
+| A full inn | 16.8 | 33 | 0% | 31.1 | 31.2 | 16.2 | 16.9 | 163 | 711k |
+| Inside a great building | 16.8 | 42 | 1% | 28.8 | new | 15.4 | new | 132 | 836k |
+| From its roof | 16.8 | 33 | 0% | 38.5 | new | 25.7 | new | 598 | 2.91M |
+
+Over the thirteen scenes that both reports have, a frame costs 32.5 ms, where it was 34.6, and 19.7 flat out, where it was 21.0. The two new ones hold as well: inside the cathedral, and on its roof with the whole town below. *Town, on foot* has 3% of slow frames, and 2% before (reports have given it 0 to 3 since commission 15).
+In the open land, the wood and the storm the one worst frame was 42 ms, where it was 25. The first picture came after 4.7 s, where the last report had 3.6 and two before it 4.9 and 5.3. The brief wants it no later than before, and one report cannot say; here the page of v0.28 and this one start equally fast, six times each.
+476 models, 215 textures, heap 468 MB (548, 344 and 497). Green wood (28.5 flat out), saved by leaving out: trees and plants 11.8, half the points 5.4, grass 3.4, air 3.1.
 
 **The three best.** The people of the glass have a wood indoors, and one climbs the tallest tree in it until one's head is outside the glass. The Grand Tour, which knows nothing of what it shows but reads it from the content, so that whatever is added later is on it by itself. And the sketchbook, whose pages are drawn
 from the very things one stood before.
