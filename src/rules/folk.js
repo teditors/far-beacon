@@ -6,7 +6,7 @@
    In new worlds a town's race is one of those the world offers, and one whose culture would live in that land (SETTLERS).
    In old ones the race stays, and a culture that would never live there gives way to another of the world's. */
 import { C, byId, on, say, stream } from './core.js';
-import { FOLK_MORE, HABITS, NOTES, SETTLERS, SKETCHERS, STRANGERS, TALK_MORE } from './hooks.js';
+import { FOLK_MORE, HABITS, LATE, NOTES, SETTLERS, SKETCHERS, STRANGERS, TALK_MORE } from './hooks.js';
 import { allTowns, curTown, inTown, regionId, townArea, townById, withTown } from './areas.js';
 import { offerOf } from './roster.js';
 import { ensureBiomes } from './biomegen.js';
@@ -249,7 +249,8 @@ SKETCHERS.push((seed, world, off, set) => {
 function laidOut(s, t) {
   const rec = s.areas[(t || s.town).id || 'town'],
     text = rec && rec.plan && C.townPlans.seen[rec.plan];
-  return text ? ' ' + text : '';
+  const sort = LATE.sortSeen(s, rec); // (or what kind of town it is: towncorners.js)
+  return sort || text ? ' ' + (sort || text) : '';
 }
 const seenOf = (f) => (f.mixed ? culture(f.parts.skin).seen : culture(f.parts.bones).seen);
 function tellOf(s, t) {

@@ -12,7 +12,7 @@
    size and climate, the year, and its wealth; now and then a house stands empty, its things old and free to take. */
 import { C, W, H, WALL, FLOOR, VOID, byId, idx, say, stream } from './core.js';
 import { GENERATORS, enterArea, groundOf, leaveArea, mapOf, onEdge, townById, areaRec } from './areas.js';
-import { EMPTIES, MOVES, NOTES, PLACES } from './hooks.js';
+import { EMPTIES, LATE, MOVES, NOTES, PLACES } from './hooks.js';
 import { THING_MAKERS, mergeSpec, thingKind } from './things.js';
 import { abandonSpec, doorOf, furnishByUse, planFor, survivor } from './rooms.js';
 import { cosy } from './cosy.js';
@@ -154,7 +154,7 @@ function layoutOf(s, rec) {
     '|' +
     (s.realm || '') +
     '|' +
-    ((s.gen && s.gen.folk + (s.gen.work || '')) || '') + // (the same seed, asked for with another people in it)
+    ((s.gen && s.gen.folk + (s.gen.work || '') + (s.gen.sort || '')) || '') + // (the same seed, asked for with another people in it)
     ((s.world && s.world.folk) || 1) +
     '|' +
     (storeysOn(s) ? '' : 'flat|') +
@@ -565,6 +565,7 @@ PLACES.push((s, out) => {
     });
   }
 });
+LATE.buildingsOf = buildingsOf;
 
 export {
   NAMES as HOUSE_NAMES,

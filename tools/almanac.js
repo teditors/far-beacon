@@ -2375,6 +2375,20 @@ section('The Grand Tour', ['tour'], () => {
   line('- one town where it ought not to be');
   line();
 });
+section('Kinds of town, and places to sit', ['townCorners'], () => {
+  const X = C.townCorners;
+  line('About ' + Math.round(X.chance * 100) + ' in 100 towns are of a kind. One can sit down in ' + Object.entries(X.seats).map(([k, n]) => n + ' places in a ' + k).join(', ') + '.');
+  line();
+  for (const k of X.kinds) {
+    const who = Object.keys(X.leans).filter((f) => X.leans[f][k.id]);
+    line('- **' + k.id + '** (from a ' + k.from + (k.no.length ? '; not where it is ' + k.no.join(', ') : '') + '; built by the ' + who.join(', ') + '): ' + k.come + ' *' + k.seen + '*');
+  }
+  line();
+  for (const k in X.sit) line('- What one sees from a bench, ' + (k === 'any' ? 'wherever it stands' : k === 'night' ? 'at night' : 'before: ' + k) + ': ' + X.sit[k].join(' / '));
+  line();
+  for (const k in X.read) line('- On the walls of the ' + k + ': ' + X.read[k].join(' / '));
+  line();
+});
 section('The sketchbook, a picture to keep, and Quiet', ['sketchbook', 'picture', 'quiet'], () => {
   line('A page is drawn by coming near: a great building or one of the other kinds (one for each people), an inn, somebody, a mark or a wonder of the land, what is under a town. What is said: ' + C.sketchbook.drawn.join(' / '));
   line();

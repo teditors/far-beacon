@@ -11,6 +11,7 @@ import { groundOf, townSfx } from './areas.js';
 import { folkAt, townLand } from './folk.js';
 import { hallOf, storeysOn } from './storeys.js';
 import { worksFor } from './works.js';
+import { lay, planOf, sortFor } from './towncorners.js';
 
 const c = 18;
 SKETCHERS.push((seed, world) => (world.plans = 1));
@@ -128,11 +129,33 @@ function ground(plan, plaza, way, lo, hi) {
     );
     return k;
   };
+  // whether any other stands within n tiles of it
+  const apart = (x0, y0, w, h, n) =>
+    !each(
+      Math.max(0, x0 - n),
+      Math.max(0, y0 - n),
+      Math.min(W - 1, x0 + w - 1 + n),
+      Math.min(H - 1, y0 + h - 1 + n),
+      (x, y) => !used[idx(x, y)],
+    );
   // ...and whether it would stand right on a main street
   const on = (x0, y0, w, h) => [x0 - c, c - x0 - w + 1, y0 - c, c - y0 - h + 1].includes(way + 1);
-  return { lots, take, hall, work, near, on, way, lo, hi, plaza };
+  // ground no house is to stand on (towncorners.js)
+  const reserve = (x0, y0, x1, y1) => each(x0, y0, x1, y1, (x, y) => ((used[idx(x, y)] = 1), true));
+  return { lots, take, hall, work, near, on, way, lo, hi, plaza, reserve, apart };
 }
 const PLANS = {
+  // every house by itself, with a garden round it (towncorners.js puts the hedges)
+  garden(G, r, n) {
+    for (const apart of [3, 2, 1])
+      for (let tries = 0; tries < 500 && G.lots.length < n; tries++) {
+        const w = 3 + Math.floor(r() * 2),
+          h = 3 + Math.floor(r() * 2),
+          x = G.lo + 2 + Math.floor(r() * (G.hi - G.lo - 2 - w)),
+          y = G.lo + 2 + Math.floor(r() * (G.hi - G.lo - 2 - h));
+        if (!G.apart(x, y, w, h, apart)) G.take(x, y, w, h);
+      }
+  },
   // four streets out of the square, with houses along both sides of each (since commission 16 drawn here too; before, the plain layout of townlife.js)
   cross(G, r, n) {
     for (let q = G.plaza + 1; q < 16 && G.lots.length < n; q++)
@@ -208,7 +231,9 @@ TOWN_PLANS.push((s, rec, plaza) => {
     (byId(C.townLife.sizes, s.town.size).graveyard ? 1 : 0);
 
   const r = stream(s.seed, 'townplan' + townSfx(s)),
-    plan = planFor(s, s.town, r);
+    leant = planFor(s, s.town, r),
+    sort = whole ? null : sortFor(s, s.town, folkAt(s, s.town), stream(s.seed, 'townsort' + townSfx(s))),
+    plan = planOf(sort) || leant;
   if (!PLANS[plan] || (plan === 'cross' && whole)) return null;
   // a square that a few houses can stand about: no smaller than people need for a dance, no larger than they can fill
   const f = folkAt(s, s.town),
@@ -235,6 +260,7 @@ TOWN_PLANS.push((s, rec, plaza) => {
     else rec.ground = Math.floor(half); // (four tries at each)
     const { lo, hi } = groundOf(rec);
     G = ground(plan, plan === 'street' ? 3 : Math.min(plaza, plan === 'lanes' ? 4 : 5), wide ? 2 : 1, lo, hi);
+    lay(sort, G);
     G.wide = whole ? 3 : C.townPlans.ground.wide[s.town.size]; // how many sizes of house
     if (great) G.hall(great.size, east);
     const rw = stream(s.seed, 'works:at' + townSfx(s));
@@ -245,6 +271,8 @@ TOWN_PLANS.push((s, rec, plaza) => {
   }
   if (!G.lots.some((l) => l.arm === 'N') || G.lots.filter((l) => !l.work).length < need) return void delete rec.ground;
   rec.plan = plan;
+  if (sort) rec.sort = sort;
+  if (wide) rec.way = 2;
   if (great && G.lots[0].hall) rec.great = f.parts.bones;
   const put = G.lots.filter((l) => l.work).map((l) => l.work);
   if (put.length) rec.works = put;

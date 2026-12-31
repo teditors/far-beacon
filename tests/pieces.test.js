@@ -59,7 +59,7 @@ const findSeed = (fn, from = 1) => {
 // Pieces merged for good have no switch: one an old save (or a caller) had turned off is on again; the only
 // switch left is Super Feline Mode's.
 {
-  const trial = ['storeys', 'works', 'marks', 'wander']; // (commission 17: these go when it is merged)
+  const trial = ['storeys', 'works', 'corners', 'marks', 'wander']; // (commission 17: these go when it is merged)
   need(
     R.SWITCHES.map(([id]) => id)
       .filter((id) => !trial.includes(id))
@@ -1495,7 +1495,7 @@ async function lookChecks() {
         seen = new Set([18 * W + 18]),
         todo = [...seen];
       plans[plan] = (plans[plan] || 0) + 1;
-      need(P.leans[bones][plan] || plan === 'cross', who + ': ' + bones + ' never lay out a town like that');
+      need(P.leans[bones][plan] || plan === 'cross' || (s.areas[id].sort && R.C.townCorners.kinds.some((k) => k.id === s.areas[id].sort.id && k.plan === plan)), who + ': ' + bones + ' never lay out a town like that');
       if (plan === 'cross') continue;
       for (const k of ['elder', 'inn', 'shop', ...t.services])
         need(bs.filter((b) => b.kind === k).length === 1, who + ': ' + bs.filter((b) => b.kind === k).length + ' doors of ' + k);

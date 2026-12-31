@@ -233,6 +233,7 @@ import {
 } from './storeys.js'; // commission 17
 import { goToTown, roadsHome, turnToWandering } from './wander.js';
 import { landmarkHere, marksOf, wondersOf } from './marks.js';
+import { cornersOf, readWall, sitHere } from './towncorners.js';
 import { bookOf, markById, pageOf } from './sketchbook.js';
 import { onTour, stopOf, tourPlan, tourSize } from './tour.js';
 import { PLANS as folkPlans } from './folkdeeps.js';
@@ -803,6 +804,9 @@ const api = {
   onTour,
   bookOf,
   pageOf,
+  cornersOf,
+  readWall,
+  sitHere,
   markById,
   stopOf,
   tourPlan,

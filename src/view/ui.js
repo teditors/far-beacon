@@ -1593,6 +1593,9 @@ function openMenu() {
       text: 'Some buildings can be climbed. Walk at a stair and you go up it; there is no button. The greatest building of a town may have a gallery, and a roof with the whole country under it.',
     }),
     el('p', {
+      text: 'What you come near, you draw: the Notebook has a sketchbook in it. The camera button makes a picture of what is before you, at any hour you like, to keep. A bench can be sat on. It is a good thing to do now and then.',
+    }),
+    el('p', {
       text: "Time only passes when you walk or act, so stop whenever you want to think. Creatures are rare and usually visible before they reach you; a fight is turn by turn, and fleeing is often the right call. A creature's eyes tell its temper: red hunts you, orange guards its ground, yellow keeps to itself. So do its ears and its tail: laid flat is a warning, a tail tucked under is fear, and ears up with the tail going is only curiosity. Water drains as you travel. Cold drains warmth at night and in storms. Stamina keeps you alive when either runs out.",
     }),
     el('p', {

@@ -2,6 +2,32 @@
 
 The brief (`COMMISSION.md`): go inside, and look up. Newest first.
 
+## C17.9 Kinds of town, and what stands between the houses
+
+**What it is.** About half of the villages, towns and cities are now of a kind, each for the peoples whom it suits. One is told so on walking in, and the elder has a word about it.
+
+- **A harbour**, brimful, with boats moored in it and a light at its far corner. In the desert too, and there it is best: the nearest sea is a long way off, and nobody seems to mind.
+- **A river through the town**: footbridges to lean on, and a street that crosses it between houses, which stand on the bridge itself on brackets over the water.
+- **A court**: an arcade round the square, each people's own arch (round, stepped, leaning, of struts), one walks under its roof and looks at a garden in four beds.
+- **A garden suburb**: a hedge about every house, trees in the corners, one path in.
+- **A long wall** that goes right through and never went round anything, all doors for the finders, all broken tile for the people of the curve. What is written on it can be read, one thing after another.
+- **A landing ground**: the square painted in rings, lamps in the ground, kept free for the next ship.
+
+**In every town**: places to sit, two to six, their backs to a house, each turned to something: a fountain, a statue, a tree, the water. **Sit down here** and half an hour goes by, and one sees something small. Each people's bench, statue and fountain is its own: the goose who gave the alarm, somebody of stone who watches the days,
+she who found the way here by ear, the first bean, a thing nobody has said what it is, a horse made of ladders and a barrel. Where there is no wall, a stone in the ground is worth reading.
+
+**What it changes in play.** One goes round a hedge. Nothing to win.
+
+**How.** `content/towncorners.js`; `rules/towncorners.js` keeps the ground free before the first house is set and works out the rest afterwards, never stored. Nothing is put down that would cut anything off: it asks each time, and `tests/corners.test.js` asks again in 500 towns. `view/folk/corners.js` draws it: shapes by the bones, surfaces by the skin,
+so towns of two peoples have it too. `python3 tools/corners.py quay:burghers:high,court:curves:arch out.jpg`.
+
+**Choices.** The water is brimful, not sunk, as the ground of a town is one flat sheet and cannot be cut into.
+
+**Left out.** A hill town in terraces, for the same reason: rules and view both take a town for flat, so do the townsfolk's feet, doors and shadows. What it would take: a height for each tile in the town's record, `groundAt` in place of 0 wherever something is set down, retaining walls and steps along every edge, and doors that ask for the height
+before them. It is commission 18's first job if it wants cliffs, and the storeys inside (C17.1) already show how one walks up. Also a monastery: the court is the nearest thing to it.
+
+**Switch** `corners` (new worlds; old ones keep their towns).
+
 ## C17.8 A picture to keep, and Quiet
 
 **What it is.** The camera button stops the world. A slider takes the light from dawn through noon to the stars; the sky can be cleared, misted, or given the land's own storm; one can go nearer. "Take it" shows the picture, as one sees it or in ink and wash, with the town's name and the day beneath,
@@ -11,7 +37,7 @@ and "Keep it" saves it to the phone. **Quiet** (the eye, for wanderers) takes ev
 
 **How.** `view/picture.js`; `V.pose` in run.js holds what the picture asks for, so the state is never touched.
 
-**Switch** `wander` (Quiet); the camera is everybody's.
+**Switch** `wander` (Quiet); the camera is everybody's. **Commit** `a99b351`, as are C17.6 and C17.7.
 
 ## C17.7 The sketchbook
 
@@ -59,7 +85,7 @@ hang on races there (there are only ten). A kind of country belongs to one peopl
 
 **Choices.** What the golden groove is, is not explained. The dragon does not wake.
 
-**Switch** `marks`.
+**Switch** `marks` (new worlds). **Commit** `a99b351`.
 
 ## C17.4 Twenty-four more things to build
 

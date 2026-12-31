@@ -4,6 +4,7 @@ import shops from './felineworkshops.js';
 import marks from './felinemarks.js';
 import tour from './felinetour.js';
 import sketch from './felinesketch.js';
+import corners from './felinecorners.js';
 const exact = {
   // the curve-builders' cathedral
   'the cathedral that is not finished': 'the scratching post that is not finished',
@@ -120,7 +121,7 @@ const exact = {
   'You are looked at, and let be.': 'A slow blink, and you are let be.',
   'Nothing here is afraid of you.': 'Nobody here hisses.',
 };
-Object.assign(exact, shops, marks, tour, sketch);
+Object.assign(exact, shops, marks, tour, sketch, corners);
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 for (const k of Object.keys(exact)) if (cap(k) !== k) exact[cap(k)] = cap(exact[k]);
 // (names of places stand in the middle of other lines too)

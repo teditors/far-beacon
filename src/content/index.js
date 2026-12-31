@@ -78,6 +78,7 @@ import marks from './marks.js';
 import folkDeeps from './folkdeeps.js';
 import tour from './tour.js';
 import sketchbook from './sketchbook.js';
+import towncorners from './towncorners.js';
 import picture from './picture.js';
 import wander from './wander.js';
 import feline from './feline.js';
@@ -163,6 +164,7 @@ export const CONTENT = Object.assign(
   folkDeeps,
   tour,
   sketchbook,
+  towncorners,
   picture,
   wander,
   feline,

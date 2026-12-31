@@ -42,6 +42,7 @@ import { bubbleMat } from './folk/bubble.js';
 import { combMat, patchMat, tileMat } from './folk/broken.js';
 import { landFor } from './folk/conditions.js';
 import { landTown } from './folk/lands.js';
+import { basinSheets, cornerTown } from './folk/corners.js';
 import { commonLand } from './folk/common.js';
 import { fallen, marry, shared } from './folk/meeting.js';
 import { folkThing, streets, townOf, wallBlock, loreStone } from './folk/street.js';
@@ -1110,6 +1111,16 @@ function* townGroupG(S, townId, map, ts) {
       if (map.sites[k].kind === 'well') commonWell(town, wallBlock(town, at(k % W), at(Math.floor(k / W)), 0));
   if (own) yield* inPieces(() => landTown(town)); // what the land has done to it
   if (own) yield* inPieces(() => commonLand(town, S, townId || 'town')); // and what lies round it
+  if (own) {
+    // what stands between the houses, and what kind of town it is (folk/corners.js)
+    const small = function* (x, z, ry, i) {
+      const [w, d] = [ts - 0.35, ts - 0.35];
+      yield* inPieces(() => building(K, st, dice(i * 7919 + 13), { cx: x, cz: z, w, d, kind: null, door: Math.sin(ry) > 0.5 ? 'e' : Math.sin(ry) < -0.5 ? 'w' : 's' }));
+    }; // prettier-ignore
+    yield* cornerTown(town, S, townId || 'town', small);
+    const sheets = basinSheets(S, townId || 'town', at, ts);
+    if (sheets) group.add(sheets);
+  }
   yield;
   // street lamps along the main streets, and the trade's things beside the houses
   yield* inPieces(() => {

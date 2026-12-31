@@ -37,6 +37,7 @@ const steps = [
   ['marks', 'node', ['tests/marks.test.js']],
   ['tour', 'node', ['tests/tour.test.js']],
   ['sketchbook', 'node', ['tests/sketchbook.test.js']],
+  ['corners', 'node', ['tests/corners.test.js']],
   ['befallen', 'node', ['tests/conditions.test.js']],
   ['hidden', 'node', ['tests/hidden.test.js']],
   ['homepart', 'node', ['tests/homeparts.test.js']],
