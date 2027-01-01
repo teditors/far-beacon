@@ -75,6 +75,7 @@ import hidden from './hidden.js';
 import halls from './halls.js';
 import works from './works/index.js';
 import marks from './marks.js';
+import landnames from './landnames.js';
 import folkDeeps from './folkdeeps.js';
 import tour from './tour.js';
 import sketchbook from './sketchbook.js';
@@ -160,6 +161,7 @@ export const CONTENT = Object.assign(
   halls,
   works,
   marks,
+  landnames,
   folkDeeps,
   tour,
   sketchbook,

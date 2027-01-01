@@ -40,6 +40,7 @@ import { SUNS } from './shadows.js';
 import { FOLLOWING } from './following.js';
 import { keepPage, pageBody, pages } from './page.js';
 import { storesNow } from './stores.js';
+import * as charts from './map/charts.js';
 
 /* ---------- HUD and panels ---------- */
 function meter(id, v, max, txt) {
@@ -960,7 +961,9 @@ const MAPC = {
 const INDOOR_COLS = { 6: '#3a3631', 7: '#9a948a', 8: '#9cc4ec' };
 // The map screen. Indoors: the town or the level you are on. Outdoors: the whole world as one continuous map, drawn from
 // every region you have seen, centred on you; it wraps around like the world. Drag to pan, + and - to zoom.
-const mapView = { zoom: 54, dx: 0, dy: 0 }; // tiles across the canvas, and how far it has been panned from you
+const mapView = { zoom: 54, dx: 0, dy: 0 }, // tiles across the canvas, and how far it has been panned from you
+  MAP_WIDE = 54, // tiles across when it is opened out of doors,
+  MAP_TOWN = 9; // and in a town
 // For a wanderer: straight to any town one has been to (rules/wander.js)
 function goTo() {
   if (!R.wandering(V.S)) return null;
@@ -980,19 +983,16 @@ function goTo() {
   );
 }
 function openMap() {
-  const rec = R.areaRec(V.S),
-    indoor = R.indoors(V.S);
-  if (!indoor) return openWorldMap();
+  const rec = R.areaRec(V.S);
+  if (!R.indoors(V.S) || R.townAbout(V.S)) return openWorldMap();
   const cv = el('canvas', { id: 'mapcv', 'aria-label': 'Your map so far' });
-  openModal(rec.kind === 'town' ? R.curTown(V.S).name : R.levelTitle(V.S), [
+  openModal(R.levelTitle(V.S), [
     goTo(),
     cv,
+    el('div', { cls: 'row' }, [btn('The country above', openWorldMap)]),
     el('p', {
       cls: 'note',
-      text:
-        rec.kind === 'town'
-          ? "White dot: you. Red: the elder's hall. Brown: the inn. Blue: the shop. Gold: a gate."
-          : 'Only what your light has shown you. White dot: you. Gold: stairs and the way out. Black dot: something left lying. Red: a trap. Red dot: a creature you can see. Gold ring: where your goal leads next.',
+      text: 'Only what your light has shown you. White dot: you. Gold: stairs and the way out. Black dot: something left lying. Red: a trap. Red dot: a creature you can see. Gold ring: where your goal leads next.',
     }),
   ]);
   const css = cv.clientWidth,
@@ -1010,7 +1010,7 @@ function openMap() {
       g.fillStyle = INDOOR_COLS[V.S.terrain[i]] || '#9a948a';
       g.fillRect(x * ts, y * ts, ts + 0.5, ts + 0.5);
       const st = V.S.sites[i];
-      if (st && MAPC[st.kind]) {
+      if (st && MAPC[st.kind] && !(st.kind === 'trap' && !st.seen && !st.sprung)) {
         g.fillStyle = MAPC[st.kind];
         g.fillRect(x * ts - 1, y * ts - 1, ts + 2, ts + 2);
       }
@@ -1081,15 +1081,21 @@ function youAt(g, px, py) {
   g.stroke();
 }
 function openWorldMap() {
+  const S = V.S,
+    note = el('p', { cls: 'note', role: 'status', text: '' });
+  charts.open();
+  mapView.zoom = R.townAbout(S) ? MAP_TOWN : MAP_WIDE;
+  mapView.dx = mapView.dy = 0;
   const cv = el('canvas', { id: 'worldcv', 'aria-label': 'Your map of the world so far' });
   cv.style.touchAction = 'none';
   const zoom = (f) => () => {
-    mapView.zoom = Math.max(18, Math.min(V.S.world.cols * R.W * 1.5, Math.round(mapView.zoom * f)));
+    mapView.zoom = Math.max(4, Math.min(V.S.world.cols * R.W * 1.5, mapView.zoom * f));
     drawWorldMap(cv);
   };
   openModal('Map', [
     goTo(),
     cv,
+    note,
     el('div', { cls: 'row' }, [
       btn('+', zoom(1 / 1.5)),
       btn('-', zoom(1.5)),
@@ -1130,6 +1136,33 @@ function openWorldMap() {
     closeModal();
   });
   drawWorldMap(cv);
+  if (R.wholeMap(S))
+    charts.wholeWorld(
+      (part) => {
+        note.textContent = 'Drawing the whole map: ' + Math.round(part * 100) + '%';
+        if (cv.isConnected) drawWorldMap(cv);
+      },
+      () => {
+        note.textContent = '';
+        if (cv.isConnected) drawWorldMap(cv);
+      },
+    );
+}
+// Reveal the whole map: every country of this world and every town in it, from wherever it is asked (rules/chart.js). The world is charted first, a few
+// countries in each frame, and the map shows it from then on.
+function revealAll() {
+  const S = V.S,
+    note = el('p', { role: 'status', text: 'Drawing the whole map.' });
+  openModal('Map', [note]);
+  charts.open();
+  charts.wholeWorld(
+    (part) => (note.textContent = 'Drawing the whole map: ' + Math.round(part * 100) + '%'),
+    (known) => {
+      if (known) R.mapWhole(S, known);
+      save();
+      if (note.isConnected && !$('modal').hidden) openWorldMap();
+    },
+  );
 }
 function drawWorldMap(cv) {
   cv.style.width = '100%';
@@ -1150,18 +1183,19 @@ function drawWorldMap(cv) {
   g.fillStyle = '#10151d';
   g.fillRect(0, 0, css, css);
   // where you are, in world tiles from the home region's corner, and the corner of the window
-  const wp = R.worldPos(S),
-    fx = R.inOverworld(S) ? (P.x + G.half) / G.ts - S.player.x : 0.5,
-    fy = R.inOverworld(S) ? (P.z + G.half) / G.ts - S.player.y : 0.5,
+  const inFrame = !R.townAbout(S) && !R.inOverworld(S) ? null : [(P.x + G.half) / G.ts, (P.z + G.half) / G.ts],
+    wp = inFrame ? R.onSheet(S, inFrame[0], inFrame[1]) : R.onSheet(S), // (in a street or a room too: rules/chart.js)
     lost = R.believed(S), // you are drawn where you think you are (C12)
     offX = lost ? lost.dx : 0,
     offY = lost ? lost.dy : 0,
-    youX = wp.x + fx + offX,
-    youY = wp.y + fy + offY,
+    youX = wp.x + offX,
+    youY = wp.y + offY,
+    here = R.onSheet(S), // (the middle of the tile you are on)
     x0 = youX + mapView.dx - n / 2,
     y0 = youY + mapView.dy - n / 2;
   mapView.last = { x0, y0, ts };
-  const regions = {};
+  const regions = {},
+    all = R.wholeMap(S);
   const regionAt = (gx, gy) => {
     const rx = Math.floor(gx / R.W),
       ry = Math.floor(gy / R.H),
@@ -1169,10 +1203,15 @@ function drawWorldMap(cv) {
       cy = wrapN(w.home.cy + ry, w.rows),
       id = R.regionId(S, cx, cy);
     if (!(id in regions)) {
-      const rec = S.areas[id],
-        m = rec ? R.mapOf(S, id) : null;
-      regions[id] =
-        m && m.terrain ? { m, cols: R.byId(R.C.biomes, rec.biome).colors, id, seen: lost && R.seenThen(S, id) } : null; // what you have seen since is not on it yet
+      const m = charts.regionOf(id),
+        own = m && m.live ? R.mapOf(S, id) : null;
+      regions[id] = m && {
+        m,
+        cols: R.byId(R.C.biomes, m.biome).colors,
+        id,
+        seen: (lost && R.seenThen(S, id)) || m.seen, // what you have seen since is not on it yet
+        depots: (own && own.depots) || {},
+      };
     }
     return { r: regions[id], x: gx - rx * R.W, y: gy - ry * R.H };
   };
@@ -1182,7 +1221,7 @@ function drawWorldMap(cv) {
       if (!r) continue;
       const i = y * R.W + x,
         m = r.m;
-      if (!(r.seen || m.seen)[i]) continue;
+      if (!all && !(r.seen && r.seen[i])) continue;
       const px = (sx - x0) * ts,
         py = (sy - y0) * ts;
       g.fillStyle = m.terrain[i] === R.DEEP ? '#1d4e78' : r.cols[m.terrain[i]] || '#555';
@@ -1191,7 +1230,7 @@ function drawWorldMap(cv) {
         g.fillStyle = '#8c8a86';
         g.fillRect(px + ts * 0.25, py + ts * 0.25, ts * 0.5, ts * 0.5);
       }
-      const wonder = r.id && S.areas[r.id] && R.marksOf(S, r.id)[i];
+      const wonder = m.marks[i];
       if (wonder && wonder.kind === 'wonder') {
         // (commission 17) a wonder that has been seen: a gold ring, larger than any place
         g.strokeStyle = '#f4c84a';
@@ -1201,12 +1240,13 @@ function drawWorldMap(cv) {
         g.stroke();
       }
       const st = m.sites[i];
-      if (st && MAPC[st.kind]) {
+      if (st && st.kind === 'town');
+      else if (st && MAPC[st.kind]) {
         const big = Math.max(ts + 2, 5);
         g.fillStyle = st.kind === 'spring' && st.known && st.foul ? '#6f6a35' : MAPC[st.kind];
         g.fillRect(px + ts / 2 - big / 2, py + ts / 2 - big / 2, big, big);
       }
-      if (m.depots[i] && !(S.camp && S.camp.area === r.id && S.camp.i === i)) {
+      if (r.depots[i] && !(S.camp && S.camp.area === r.id && S.camp.i === i)) {
         g.fillStyle = '#000';
         g.beginPath();
         g.arc(px + ts / 2, py + ts / 2, Math.max(1.5, ts * 0.3), 0, 7);
@@ -1222,6 +1262,12 @@ function drawWorldMap(cv) {
         g.fill();
       }
     }
+  // the towns you have seen from outside or been told of: a mark and a name; those you have walked in, as they are
+  for (const q of charts.townsKnown()) {
+    const px = wrapN(q.at.x - x0 + 3, WW) - 3,
+      py = wrapN(q.at.y - y0 + 3, HH) - 3;
+    for (let b = py; b < n + 3; b += HH) for (let a = px; a < n + 3; a += WW) drawTownOn(g, q, a * ts, b * ts, ts);
+  }
   // home (commission 13): a small house with a light in it, on whatever map, seen or not
   if (!S.realm)
     for (const h of R.placesOf(S).slice().reverse()) {
@@ -1234,7 +1280,7 @@ function drawWorldMap(cv) {
       if (c.seen && Math.max(Math.abs(c.x - S.player.x), Math.abs(c.y - S.player.y)) <= 4) {
         g.fillStyle = dotOf(c);
         g.beginPath();
-        g.arc((wp.x + offX + c.x - S.player.x + 0.5 - x0) * ts, (wp.y + offY + c.y - S.player.y + 0.5 - y0) * ts, 4, 0, 7);
+        g.arc((here.x + offX + c.x - S.player.x - x0) * ts, (here.y + offY + c.y - S.player.y - y0) * ts, 4, 0, 7);
         g.fill();
       }
   // the prints you have read (C12): a small arrow the way each went, fading with age
@@ -1285,10 +1331,11 @@ function drawWorldMap(cv) {
     g.stroke();
   }
   // where the goal line points, a ring (it may be in another region: in your region's frame it lies off its edges)
-  const gm = R.inOverworld(S) ? R.goalMark(S) : null;
-  if (gm) {
-    let gx = wrapN(wp.x + gm.x - S.player.x + 0.5 - x0, WW),
-      gy = wrapN(wp.y + gm.y - S.player.y + 0.5 - y0, HH);
+  const gm = R.inOverworld(S) || R.townAbout(S) ? R.goalMark(S) : null,
+    gp = gm && R.onSheet(S, gm.x + 0.5, gm.y + 0.5);
+  if (gp) {
+    let gx = wrapN(gp.x - x0, WW),
+      gy = wrapN(gp.y - y0, HH);
     if (gx > n + 1) gx -= WW;
     if (gy > n + 1) gy -= HH;
     // off the window: pinned to its edge, on the line from you toward it, so it still shows the way
@@ -1326,6 +1373,41 @@ function drawWorldMap(cv) {
     g.setLineDash([]);
   }
   youAt(g, ux * ts, uy * ts);
+}
+// A town on its block of the land, to scale: a mark from afar, its houses and doors nearer.
+function drawTownOn(g, q, px, py, ts) {
+  const k = (ts * 5) / R.W,
+    x0 = px - ts * 2.5,
+    y0 = py - ts * 2.5,
+    t = k >= 0.6 && q.walked && charts.townOf(q.id);
+  if (!t) {
+    const big = Math.max(ts + 2, 5);
+    g.fillStyle = MAPC.town;
+    g.fillRect(px - big / 2, py - big / 2, big, big);
+  } else {
+    for (let i = 0; i < R.W * R.H; i++) {
+      const x = x0 + (i % R.W) * k,
+        y = y0 + Math.floor(i / R.W) * k,
+        st = t.sites[i];
+      g.fillStyle = INDOOR_COLS[t.terrain[i]] || '#9a948a';
+      g.fillRect(x, y, k + 0.5, k + 0.5);
+      if (st && MAPC[st.kind]) {
+        g.fillStyle = MAPC[st.kind];
+        g.fillRect(x - 1, y - 1, k + 2, k + 2);
+      }
+    }
+    g.fillStyle = '#f4efe2';
+    for (const b of t.buildings) if (b.door) g.fillRect(x0 + (b.door.x + 0.25) * k, y0 + (b.door.y + 0.25) * k, k * 0.5, k * 0.5);
+  }
+  if (ts < 4) return;
+  const y = t ? y0 - 6 : py - ts / 2 - 7;
+  g.font = '600 13px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.lineWidth = 3;
+  g.strokeStyle = '#141a22';
+  g.strokeText(q.name, px, y);
+  g.fillStyle = '#fff';
+  g.fillText(q.name, px, y);
 }
 // God mode and the list of places it can jump to (Tinker panel). A world that has used it is marked for good.
 function godPanel() {
@@ -1995,9 +2077,7 @@ function openMenu() {
     ]),
     el('div', { cls: 'row' }, [
       btn('Reveal the whole map', () => {
-        R.reveal(V.S, 18, 18, 60, true);
-        save();
-        openMap();
+        revealAll();
       }),
     ]),
     el('p', { cls: 'note', text: 'Far Beacon ' + (typeof GAME_VERSION === 'string' ? GAME_VERSION : '') }),

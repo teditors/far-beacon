@@ -92,6 +92,16 @@ rules never need to know where they are. Every other area is parked in `s.areas[
 - The view shows the same grid at two scales: 28 m tiles outdoors, 4 m tiles inside (`setGeometry` in view/ctx.js).
 - New kinds of interior: add a generator to `GENERATORS` in interiors.js and an entry point in quest.js or actions.js.
 
+## The chart of the world
+
+`rules/chart.js`: a **chart** is a country or a town made light (ground, heights, roads, what stands there, houses and doors), which is all a map needs. `chartRegion` and `chartTown` make one of a place that exists.
+`chartWorld(s)` makes all of them, for places nobody has been to as well: it lets a *copy* of the world make its countries, a few at a time (it is a generator: take what it yields as progress), and throws the copy away, so the world
+itself is not touched and no country is kept. Which town a new country gets depends on the towns there are already, so a map that was made once has to be kept to: `mapWhole(s, chart)` writes down who lives where (`s.mapped`), and
+`moretowns.js` founds each town accordingly. `wholeMap(s)` asks whether the whole map is known.
+
+**Where things lie on the sheet** is said in one place: `onSheet(s, x, y)` for a point of the area you are in, and `sheetOf(s, id)` = { x, y, k } for any area (a street is 1/7.2 of a tile of the country, a room a third of that; a level lies under the door that leads
+down to it). Units are tiles, from the corner of the home country. `tests/chart.test.js` holds all this to the world as it is when one gets there. `view/map/charts.js` keeps the charts for the view.
+
 ## The world
 
 The outdoors is a grid of regions (`s.world`: `cols`, `rows`, `home`, and a `sketch` with each region's biome and
@@ -721,6 +731,7 @@ node tools/check.js          everything, including a 40-world playtest and the b
 | great.test.js | commission 12: a great one's nature never changes, can be watched and traced, and given what it wants it goes and its trouble moves on; the key stays behind; one can join those who follow, for a day; an old fight in a save goes on as one |
 | perils.test.js | commission 12: every stage of every moment has a way out for somebody with nothing, the odds in words are the odds, nobody whole is killed, bad ground is told of from the next tile, floods and fires come when they were said to, illness gives a sign first, a robbery can be undone |
 | company.test.js | what companions think, being hurt, dying, lost and found, living at home; the mule: nobody ever in two places |
+| chart.test.js | the map of the world is the world: every country, town, house and door as charted, in worlds of five sizes visited in another order; names and rivers the same from every side; standing anywhere, one is where the map says |
 | stay.test.js | the last page has no holes and invents nothing, staying after the end, everybody who can come to the door, troubles of the house, what towns lack |
 | home.test.js, homeparts.test.js | homes and company: made, lived in, moved, left to an heir, saved and loaded, never lost, never in the way |
 | settler.js | a bot that wants a home: `SETTLE=1 node tests/playtest.js 150` says where it settled, what it built and how it went |

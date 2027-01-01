@@ -35,6 +35,7 @@ const steps = [
   ['storeys', 'node', ['tests/storeys.test.js']],
   ['ground', 'node', ['tests/ground.test.js']],
   ['marks', 'node', ['tests/marks.test.js']],
+  ['chart', 'node', ['tests/chart.test.js']],
   ['tour', 'node', ['tests/tour.test.js']],
   ['sketchbook', 'node', ['tests/sketchbook.test.js']],
   ['corners', 'node', ['tests/corners.test.js']],

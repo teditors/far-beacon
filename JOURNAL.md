@@ -6,6 +6,25 @@ The brief (`COMMISSION.md`): one world. Newest first.
 
 - **A cat for the traveller** (Andrew, in the brief of 18: he *may* like it, and not now). From a pet shop in a town, or an orphaned kitten found on the road, that comes along from then on. `TAMELY.friend` (`rules/beasts.js`, `rules/wildlife.js`) is the place for it: an animal that goes with you is `c.friend` there. The model exists (`view/housebeasts.js`).
 
+## C18.2 The map's two mistakes
+
+**What it is.** The two things that were wrong with the map, mended simply, before the map itself is made anew (next).
+
+- **Opened in a town, the map shows the country with the town in it**, and you in its streets, or in the house you are in. It opens near; pinching out goes on to the whole world without a break. A town you have walked in is drawn to scale, with its houses and doors; one you have only seen or been told of is a mark and a name.
+- **"Reveal the whole map" reveals the whole world**: every country and every town, in a world of any size, and the same from a street, a room or a cellar.
+- In god mode a tap on a town goes to the street that was tapped.
+- Traps that have not been found are no longer on the map of a level. (They always were. Nobody had said.)
+
+**How.** `rules/chart.js`: a *chart* is a country or a town made light. For countries nobody has been to, the world is copied, the copy makes them, a few in each frame, they are charted, and the copy is thrown away. So nothing is kept but the charts (about half a megabyte for the largest world), the save grows by a line for each town, and the map cannot be wrong, as it is made by the
+same rules that make the land. A 7 by 7 world takes a fifth of a second here.
+
+**Something found on the way.** *Which towns there are depends on the order you visit the countries in*: a new town avoids the names of the others, and leans away from peoples that have many towns already. So two players of one seed could find different people in the same far village. That is fair enough in itself, but a map of the whole world would have been wrong by the time
+you got there (10 of 229 countries). So once the whole map is known, what it says is kept (`s.mapped`), and each town is founded as the map has it, whichever way you come.
+
+**How it is held.** `tests/chart.test.js`: 40 worlds of five sizes, charted, and then visited in another order: every tile, height, road, place, landmark, street, house and door is what the map said; looking changes nothing in the world; a step in the street or through a door is that step on the map.
+
+**Switch** none: the old way was a mistake. `onemap` comes with the new map.
+
 ## C18.1 Super Feline Mode goes
 
 **What it is.** The mode is taken out, all of it: the words, the faces, the foes, the sounds, the splash, the cat's eye, the kibble, the songs, its checkboxes, the one world in fifty that rolled it.

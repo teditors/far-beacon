@@ -28,6 +28,21 @@ function addTown(s, cx, cy, r, near, sure) {
   if (!p) return null;
   return townAt(s, rec, p.x, p.y, r);
 }
+/* A new town looks at those there are: no name twice, not too many of one people, one that is strange in all the world. So it matters which were made
+   before it. Once the whole map is known that has been settled (s.mapped: chart.js), and the town is founded among those that stood before it on the
+   map, whichever way the traveller came. */
+function amongOthers(s, id, fn) {
+  const list = s.mapped && s.mapped[s.realm || 'home'],
+    at = list ? list.findIndex((q) => q.id === id) : -1,
+    was = s.towns;
+  if (at < 0) return fn();
+  s.towns = list.slice(0, at);
+  try {
+    fn();
+  } finally {
+    s.towns = was;
+  }
+}
 /* Make a town at outdoor tile (x, y) of region record rec, whose map is built (parked or live): the block is levelled,
    the site set, its record made and every TOWN_MAKERS hook run with s.town standing for it, then its streets built.
    opts: { name, size (a townLife size id the town is made at), extra fields for the record }. */
@@ -38,11 +53,13 @@ function townAt(s, rec, x, y, r, opts) {
   const id = 't_' + rec.id,
     t = makeTownRec(s, r, x, y);
   if (opts.name) t.name = opts.name;
-  for (let k = 0; k < 6 && allTowns(s).some((o) => o.name === t.name); k++)
-    t.name = C.town.a[Math.floor(r() * C.town.a.length)] + C.town.b[Math.floor(r() * C.town.b.length)];
   t.id = id;
   t.area = rec.id;
-  for (const f of SETTLERS) f(s, t);
+  amongOthers(s, id, () => {
+    for (let k = 0; k < 6 && allTowns(s).some((o) => o.name === t.name); k++)
+      t.name = C.town.a[Math.floor(r() * C.town.a.length)] + C.town.b[Math.floor(r() * C.town.b.length)];
+    for (const f of SETTLERS) f(s, t);
+  });
   if (opts.size) t.want = opts.size;
   Object.assign(t, opts.extra || {});
   m.sites[idx(x, y)] = { kind: 'town', town: id };

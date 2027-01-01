@@ -4,16 +4,20 @@
    god-mode win is never mistaken for a real one.
    State: s.godMode (on now), s.cheated (ever on). Places: PLACES in hooks.js, filled by every piece that adds a kind
    of place, each { id, group, label, go(s) }. */
-import { W, H, idx, say } from './core.js';
+import { W, H, FLOOR, idx, say } from './core.js';
 import {
   HOME,
   allTowns,
+  TOWN_R,
+  TOWN_SPAN,
   enterRealm,
   inOverworld,
+  inTown,
   leaveArea,
   switchRegion,
   toOverworld,
   townArea,
+  townBlockAt,
   townDoor,
   townId,
 } from './areas.js';
@@ -22,6 +26,7 @@ import { SOURCES } from './stats.js';
 import { SYSTEMS } from './systems.js';
 import { C, byId } from './core.js';
 import { enterTown } from './quest.js';
+import { standsAt } from './stands.js';
 import { outOfWalls } from './houses.js';
 
 const GOD_MODS = [
@@ -142,7 +147,25 @@ function jumpMap(s, gx, gy) {
     ty = ((Math.floor(gy) % (w.rows * H)) + w.rows * H) % (w.rows * H),
     cx = (h.cx + Math.floor(tx / W)) % w.cols,
     cy = (h.cy + Math.floor(ty / H)) % w.rows;
-  return jumpRegion(s, cx, cy, tx % W, ty % H, s.realm); // the map shows the world you are in
+  jumpRegion(s, cx, cy, tx % W, ty % H, s.realm); // the map shows the world you are in
+  // on a town: into it, and to the street nearest to where you pointed
+  const t = townBlockAt(s, tx % W, ty % H);
+  if (t) intoTown(s, t, (((gx % W) + W) % W) - (t.x - TOWN_R), (((gy % H) + H) % H) - (t.y - TOWN_R));
+  return true;
+}
+function intoTown(s, t, bx, by) {
+  const d = townDoor(s, t);
+  s.player.x = d.x;
+  s.player.y = d.y;
+  if (!enterTown(s, t.x, t.y + TOWN_R) || !inTown(s)) return;
+  const x0 = Math.floor(bx * TOWN_SPAN),
+    y0 = Math.floor(by * TOWN_SPAN);
+  for (let r = 0; r < W; r++)
+    for (let y = y0 - r; y <= y0 + r; y++)
+      for (let x = x0 - r; x <= x0 + r; x++) {
+        if (Math.max(Math.abs(x - x0), Math.abs(y - y0)) !== r || x < 0 || y < 0 || x >= W || y >= H) continue;
+        if (s.terrain[idx(x, y)] === FLOOR && !standsAt(s, x, y)) return void ((s.player.x = x), (s.player.y = y));
+      }
 }
 NOTES.push((s) =>
   s.cheated

@@ -281,8 +281,28 @@ async def main():
         await pg.click('#btn-map'); await pg.wait_for_timeout(200)
         box = await pg.locator('#worldcv').bounding_box()
         await pg.mouse.click(box['x'] + box['width'] * 0.2, box['y'] + box['height'] * 0.2); await pg.wait_for_timeout(400)
-        assert await pg.evaluate("()=>document.getElementById('modal').hidden && Rules.inOverworld(window.__g.S)"), 'a tap on the map did not jump'
+        assert await pg.evaluate("()=>document.getElementById('modal').hidden && (Rules.inOverworld(window.__g.S) || !!Rules.townAbout(window.__g.S))"), 'a tap on the map did not jump'
         steps.append('map tap jump')
+        # (commission 18) opened in a town, the map is of the country, with the town on it and you in the town; a tap in it takes you to that street
+        await pg.evaluate("()=>{const g=window.__g;Rules.jumpTo(g.S,'town:town');g.refresh()}")
+        await pg.click('#btn-map'); await pg.wait_for_timeout(300); await shot('9-map-in-town')
+        box = await pg.locator('#worldcv').bounding_box()
+        before = await pg.evaluate("()=>[window.__g.S.player.x,window.__g.S.player.y]")
+        await pg.mouse.click(box['x'] + box['width'] * 0.5, box['y'] + box['height'] * 0.35); await pg.wait_for_timeout(400)
+        now = await pg.evaluate("()=>[window.__g.S.area,window.__g.S.player.x,window.__g.S.player.y]")
+        assert now[0] == 'town' and now[2] < before[1] - 3, 'a tap on a street did not lead there: %r, %r' % (before, now)
+        # the whole map, asked for from inside a house: every country of the world and its towns, and nothing built for it
+        made = "()=>{const S=window.__g.S;return Object.keys(S.areas).filter(k=>S.areas[k].map).length}"
+        was = await pg.evaluate(made)
+        await pg.evaluate("()=>{const g=window.__g,S=g.S,b=Rules.buildingsOf(S,S.area)[0];if(!b)return;S.player.x=b.door.ox;S.player.y=b.door.oy;Rules.move(S,b.door.x-b.door.ox,b.door.y-b.door.oy);g.refresh()}")
+        was = await pg.evaluate(made)
+        await pg.click('#btn-menu'); await pg.wait_for_timeout(150)
+        await pg.locator('#modal-body button', has_text='Reveal the whole map').click()
+        await pg.wait_for_selector('#worldcv', timeout=60000); await pg.wait_for_timeout(300); await shot('9-map-whole')
+        assert await pg.evaluate("()=>Rules.wholeMap(window.__g.S)"), 'the whole map is not known'
+        assert await pg.evaluate(made) == was, 'the whole map was paid for with countries kept'
+        await pg.click('#modal-close')
+        steps.append('the map in a town, and the whole of it')
         # the look of commission 5, close up: a ruin, a creature, the town and a camp at night (see build/shots with --shots)
         for name, js in [
             ('12-ruin', "let f=null;for(const k in S.sites){if(S.sites[k].kind==='ruin'){f={x:k%36,y:Math.floor(k/36)};break}}if(!f)return;S.player.x=f.x;S.player.y=Math.min(35,f.y+1);g.refresh();const cx=(f.x+0.5)*28-504,cz=(f.y+0.5)*28-504;g.P.x=cx+8;g.P.z=cz+20;g.P.yaw=Math.atan2(-(cx-g.P.x),-(cz-g.P.z));g.P.pitch=-0.1;"),

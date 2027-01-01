@@ -327,6 +327,9 @@ import { aims, canStay, followAim, stayOn, stoneAt } from './after.js'; // life 
 import { burialNow, customInfo, customUse, customsOf, dishOf, feastNow, feastOf, nextFeast } from './customs.js'; // food, music, feasts, burials
 import { callerInfo, callerOf, callerUse, rollCaller, sendCaller, townOfHome, woeOf } from './callers.js'; // who comes to the door,
 import { wantInfo, wantOf, wantUse } from './living.js'; // and what the towns lack
+import { chartRegion, chartTown, chartWorld, mapWhole, onSheet, sheetOf, townAbout, townSpot, wholeMap } from './chart.js'; // commission 18
+import { hillName, landName, riverName } from './landnames.js';
+import { crossings } from './world.js';
 
 const api = {
   goToTown,
@@ -806,6 +809,19 @@ const api = {
   tourPlan,
   tourSize,
   marksOf,
+  chartRegion,
+  chartTown,
+  chartWorld,
+  mapWhole,
+  onSheet,
+  sheetOf,
+  townAbout,
+  townSpot,
+  wholeMap,
+  hillName,
+  crossings,
+  landName,
+  riverName,
   wondersOf,
   folkPlans,
   hallOf,

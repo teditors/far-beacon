@@ -2339,6 +2339,16 @@ section('Wandering', ['wander'], () => {
   for (const c of Object.values(C.wander.choice)) line('- **' + c.name + '**: ' + c.text);
   line();
 });
+section('Names on the map', ['landNames'], () => {
+  line('What each people calls its countries, its rivers and its hills: a beginning and an end, rolled together.');
+  line();
+  for (const k in C.landNames.peoples) {
+    const p = C.landNames.peoples[k],
+      l = (a) => a.map((q) => '*' + q.trim() + '*').join(', ');
+    line('- **' + k + '**: ' + l(p.a) + ' with ' + l(p.b) + '. Rivers: ' + p.river + ' (' + l(p.water) + '). Hills: ' + p.hills.join(', ') + '.');
+  }
+  line();
+});
 
 function render() {
   out.length = 0;
