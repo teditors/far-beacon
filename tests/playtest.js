@@ -702,14 +702,9 @@ const NO = {};
 for (const k of (process.env.NO || '').split(',').filter(Boolean)) NO[k] = true;
 // SET=sky=1,doors=1 plays worlds made with those world settings (content/worldset.js)
 const SET = R.parseSet(process.env.SET);
-// THEME=feline plays every world in Super Feline Mode (C9), turning every line of the log and the goal into its words
-// as a player would read them: the bot must do exactly as well, since the rules never read the theme
-const THEME = process.env.THEME || null;
-let themedLines = 0;
 function play(seed) {
   trail = [];
   const s = R.newGame(seed, NO, SET);
-  if (THEME) R.setTheme(s, THEME);
   if (READ && process.env.KNOW)
     R.tellSigns(
       s,
@@ -762,11 +757,6 @@ function play(seed) {
         tg && JSON.stringify(tg),
         R.objective(s).text,
       );
-    }
-    if (THEME) {
-      for (; seenLog < s.log.length; seenLog++) R.themed(s.log[seenLog].msg, R.themeOf(s)), themedLines++;
-      if (s.log.length < seenLog) seenLog = s.log.length;
-      R.themed(R.objective(s).text, R.themeOf(s));
     }
     if (s.moment) {
       ROAD.moment(s);
@@ -1012,7 +1002,6 @@ for (const r of res)
     cls[d.cls] = (cls[d.cls] || 0) + 1;
   }
 console.log('deaths by cause', JSON.stringify(deaths));
-if (THEME) console.log('theme', THEME + ':', themedLines, 'log lines turned into its words');
 // which causes come early and which late: thirst should teach the game and then step back (C12)
 {
   const all = res.flatMap((r) => r.deaths),

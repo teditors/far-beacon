@@ -199,39 +199,6 @@ Every place you walk into is an area; commission 4 added four kinds of level and
 - **Fields** (`view/fields.js`): fields round towns in sight, built with the land; `T.inField` keeps trees, rocks and
   grass off them. A crop is an entry in `PLANTS`, a wall or hedge one in `BOUND`; both are drawn through `makeLODs`.
 
-## Themes: Super Feline Mode (commission 9)
-
-A theme dresses a world as something else without touching a rule. It is content (`content/feline.js`, in
-`C.themes`): a dictionary of renamings (whole texts, phrases, words), name styles, flourishes, a sound bank, a rare
-chance. The rules only say which theme a world wears and turn text into it; the view applies it everywhere.
-
-- **Which theme**: `themeOf(s)` (rules/theme.js). `s.theme` is the player's choice ('feline', or 'none' to refuse);
-  with none, a theme with a `rare` chance rolls from the seed on its own stream (`theme:<id>`), unless `s.off[<id>roll]`.
-  Nothing is stored for a rolled world, so no save changes. `setTheme(s, id)` chooses.
-- **Words**: `themed(text, id)` (pure, cached; tested in Node by tests/theme.test.js). The view never calls it itself:
-  `view/theme.js` watches the page (a MutationObserver on text, and the placeholder, title and aria-label attributes,
-  and the page's title) and turns every text as it appears, keeping the original beside it, so switching off puts every
-  word back. `syncTheme()` runs after every `render()`; when the theme changes it turns or restores the page, sets
-  `TH.id` (`view/themeflag.js`), marks `body.theme-feline` (CSS in shell.html) and calls `onThemeChange` listeners
-  (ui.js rebuilds the scene and shows the splash, `view/catsplash.js`). Text that must not be turned sits under an
-  element with `data-notheme`. New text needs nothing: it is turned because it is shown.
-- **Models**: the view's model makers read `feline()` (themeflag.js) and use the catted kit: `view/catkit.js` (cat
-  heads, tails), `view/catfoes.js` (the feline foes and the town's cats, on the same joints as actors.js) and `view/catworld.js` (the beacon, the camp, ruins,
-  roofs, cat trees, the sun). The theme is in `cachedModel`'s key (scene.js) and in actors' and trees' model keys.
-- **Sound**: sound.js asks `bank()` (the theme's `sounds`): each instrument of the score becomes a voice in
-  `view/catsound.js` (meow, mrrow, trill, purr), the foes' calls and events (nap, fight, click) become cat sounds.
-- **Andrew's songs**: `view/catsongs.js` plays audio files from `cat-songs/` beside the page (list in
-  `cat-songs/index.json`), fetched only when the player turns the soundtrack on; `tools/catsongs.js <dir>` copies
-  `assets/cat-songs/` there, and `tools/site.sh` does it for every published copy. The score falls silent under them.
-- **A cat's own voice**: `lines` (content/felinevoice.js) rewrite whole lines before any word is turned (a pattern and
-  its rewrite; the groups are turned by themselves); `quips` are the inner monologue, picked by `view/catpov.js` on
-  events and shown in a bubble. `cased` words change only with their capital.
-- **Being a cat** (`view/catpov.js`, `catFrame` every frame from run.js): the overlay (ears, the paw, the nap's z's,
-  the bubble; page elements over the scene, never taking a tap), the paw-print trail (one instanced mesh that moves with
-  the frame through actors.js's `SHIFTS`), and the zoomies (view speed only). Cats asleep on furniture are added where
-  things.js builds a room (`catOn`, the curled cat in catfoes.js).
-- **Another theme** is another entry in `themes` with the same fields; models and sounds for it would read `TH.id`.
-
 ## The lost people's script, and people at home (commission 11)
 
 - **The script** (`rules/script.js`, content `content/script.js`, shapes `rules/glyphs.js`, drawn by `view/script.js`):
@@ -307,8 +274,7 @@ fought in the old way (`kindOf`).
 - **Each class's own answers** are in `content/callings.js` and come in through the `ANSWERS` hook (hooks.js), as they
   differ for the kind of creature (`kinds`, the same fields as a kind's `answers`; `differ` puts the two together). One may
   stand in place of a fight move (`takes`) or of a common answer (`instead`). If it is at least an even chance, one of
-  them is always among the four large buttons. To add one: an entry there, its line in `says`, and its cat's version in
-  `content/felinecallings.js`.
+  them is always among the four large buttons. To add one: an entry there and its line in `says`.
 - **What a creature does next can be changed by a piece**, through the `SHOWS` hook: more acts, another list to choose from,
   what an act or an answer leads to, more to know when the chances are worked out. `rules/packs.js` is the first: a pack is
   one foe (one set of hit points, one will) with `band` bodies more than the one in front, and `behind` of them round your back.
@@ -328,7 +294,7 @@ fought in the old way (`kindOf`).
 - How far you have got with one is kept on it (`grit`, `gritAt`, `granted`), and mends a little each day.
 - `s.truce` { plot, until }: those of that trouble take you for one of theirs (`oneOf`, which is in plots.js because great.js must be
   loaded after whatever makes the lands).
-- People are drawn as people (`foeActor`, scene.js), but in Super Feline Mode, where they are the dogs from next door.
+- People are drawn as people (`foeActor`, scene.js).
 
 **The game of the land** (`content/wildlife.js`, `rules/wildlife.js`)
 - Herds, birds, scroungers, boars and the impossible beasts are kept in their region's record, `s.areas[id].game`, made by
@@ -339,7 +305,7 @@ fought in the old way (`kindOf`).
   is killed is kept a few days in the record's `past`, so that no other's prints change with it.
 - `TAMELY` (beasts.js) is the list of what beasts.js asks of wildlife.js: who lives here, what the harmless do about you.
 - **To add a kind:** its file in `content/kinds/` with `game: 1`, `body` and `names`; how many in `content/wildlife.js`; a
-  model in `view/wildmodels.js` and, for Super Feline Mode, `view/catwild.js` with its words in `content/felinegame.js`.
+  model in `view/wildmodels.js`.
 - **For companions and carts later:** an animal that goes with you is `c.friend` on its record, moved by `TAMELY.friend`. It
   stays in its own land; one that crosses borders, carries or fights starts there.
 
@@ -369,7 +335,7 @@ fought in the old way (`kindOf`).
 - After the bed come the additions, `C.home.more`, in any order, by the same machinery (`openTo` lists what a place has room for).
   `homeparts.js` hangs itself on lists in `home.js`: `PAGES` (a window by name), `MORE` (lines and buttons on the first page), `USES` (what a
   button does), `BUILT` and `COMING` (just built, just come in). **To add one:** an entry in `more`, what it does in `homeparts.js`, its
-  model in `homeyard.js`, its words in `content/felinehome.js`.
+  model in `homeyard.js`.
 - `BENCHES` (hooks.js) says whether there is a workbench here; a recipe with `bench: true` is only shown where there is.
 - What lies in the ground of a tile (`underAt`) is asked of the seed and never stored; the land hints at it before you settle.
 - **Nothing is earned by staying:** the garden counts the days you were away, the tower looks once for each time you come back, the shrine
@@ -400,7 +366,7 @@ fought in the old way (`kindOf`).
 - These modules come **last** in `rules/index.js` and hang themselves on the lists of the others, as `homeparts.js` does.
 - `callers.js` runs once, as you come in at the door (`COMING`), from the seed and how often you have come home; nothing goes on while you are away. A
   caller is an entry in `C.stay.callers`: tests in `needs`, `options` with a `cost`, what each `does` (a word in `effect`), and who comes `later`. Who is there is `s.caller`, who will come `s.due`, a
-  trouble of the house `s.woe`. **To add one:** an entry, and its words in `content/felinestay.js`. No trouble may take away anything built.
+  trouble of the house `s.woe`. **To add one:** an entry. No trouble may take away anything built.
 - What a town lacks (`wantOf`) is asked of the seed and the land, never stored; the town keeps only how often you have brought it (`t.asks`).
 - `s.book` is filled by listeners with what nothing else remembers. `lastPage(s)` reads that and the world and changes nothing. A piece adds a line with `PAGE_LINES`.
 - After a win, `s.over` stands until the player goes: `stayOn(s)` turns it into `s.after` and play goes on. The aims are counted from the world each time (`COUNT` in
@@ -423,7 +389,6 @@ the race, so it can be asked of any save.
 - `src/view/folk/colour.js`: palette and land to colours (a palette may have `lands`: other colours in each). `fixes.js`: what a land asks of any house. `lands.js`: what it does to the streets and yards.
   `commons.js`: the well, the arch over a gate, and what the land lays on them and against the wall.
   `oddparts.js`: what an impossible town can be made of (`PARTS`); its story in the content lists the parts, `odd.js` puts them in the streets, and whoever builds the thing itself asks `oddHas(folk, id)` (`oddlook.js`); `skate.js`: the gardeners on the ice.
-- `cats.js`: Super Feline Mode's ears (`crown`) and roof cats (`perch`); the bones say where, and it does nothing otherwise.
 - `furniture.js`: their furniture, `OWN[skin][kind](T, F)` with the tools of `view/furniture.js`, on y = 0 and facing z; `RUG` and `LAMP`. `ownOf` in `inside.js` says whose a house's is, `things.js` asks for it, and a kind they do
   not have falls back to the plain model. How a room is arranged beyond its walls is `rules/cosy.js`. **Things in a house stand on `BOARDS`** (`view/rooms.js`), 9 cm over the house's own frame.
 - `inside.js`: rooms, for `view/rooms.js`: `INSIDE[skin]` gives walls, floor, windows, doorways; `dyeOf` the colour of the cloth in them. `wear.js`: clothes, hats, hair.
@@ -463,13 +428,12 @@ you see from a mile away?* If that needs an "and", think again.
    each with what is `seen` and at least two lines that find nothing odd in it; `names`; `seen`, `known`, `manner`, `greet`, `does`, `arrive`, `talk`; and `habit`, their one obsession: hours, who does it, and how the
    traveller joins in. The gain from joining is the same for every people. Run `node tests/pieces.test.js`: it says what is missing.
 2. **The bones** (`src/view/folk/<id>.js`, `bones.house(B)` and `bones.great(B)`; both return how high they reach). The ground storey is always `B.mass({ y: 0, w: B.w, h: B.H0, d: B.d, ground: true })`; above `B.H0` do as you like.
-   Ask `B.skin` for every surface and never name a stuff or a colour here: that is what lets another people wear these bones. Three kinds of house or more, chosen with `B.r`. Say where a cat
-   would sit and where the ears go (`perch`, `crown`).
+   Ask `B.skin` for every surface and never name a stuff or a colour here: that is what lets another people wear these bones. Three kinds of house or more, chosen with `B.r`.
 3. **The skin** (same file, `skin`): answer every name in `SKIN` (`frame.js`). Colours come from `B.C` (the palette) and `B.L` (the land), never written out, or the palettes stop working. `motif` is
    their sign: it goes on sails, streamers and stones.
 4. **The street** (`src/view/folk/<id>-town.js`, `town`): `paving`, `square`, `things`, `wall`, `gate`; and in `commons.js` a `WELL` and an `ARCH`; and how they lay out a town in `src/content/townplans.js`. Keep clear of doors and of the middle of the streets: `T.free(x, y)` knows.
 5. **The clothes** (`src/view/folk/wear-<id>.js`): `dress` rolls who wears what, `on` builds it; hats and hair of their own go in `HATS_OF` and `HAIR_OF` in `wear.js`. Men, women, old, young, and the keepers of
-   doors. Cats wear them too: what goes on the head goes through `warped(perched, ...)`.
+   doors.
 6. **The rooms** (`src/view/folk/inside.js` and `inside-more.js`, an entry in `INSIDE`): walls, floor, windows, doorways. Their furniture goes in `folk/furniture.js`; what is left out is the plain one.
 7. **The impossible town** (`odd` in the content: `parts`, `seen`, `says`; the parts are in `src/view/folk/oddparts.js`, and a new one is only needed if none there will do): what they did about it. *Whoever adds a culture adds its impossible lands*; a test checks.
 8. **The habit** needs a pose in `POSES` (`actors.js`) if it is a new one, named in the habit's `pose`.
@@ -478,9 +442,9 @@ you see from a mile away?* If that needs an "and", think again.
    what is missing.
 10. **Which worlds have it**: give it a `since` one higher than the last, and let the sketcher in `rules/folk.js` write that number into new worlds (`world.folk`). A world keeps the roll
    it was made with, so nobody's towns change hands in an old save (`tests/fixtures/three-peoples.json` checks).
-11. **Sign it in**: `FOLK` in `frame.js`, `WEAR` in `wear.js`, and, if its children with another people are to be mixed, a pair in `mixes`. In Super Feline Mode their `talk` is said by cats: `src/content/felinefolk.js`.
+11. **Sign it in**: `FOLK` in `frame.js`, `WEAR` in `wear.js`, and, if its children with another people are to be mixed, a pair in `mixes`.
 11. **Look at it**, small first: `python3 tools/look.py 'folk:<id>,burghers:cold,hot:earth,neon:far,hall,street,person' medium out.jpg`. If you cannot tell people, land and palette apart at the size of a stamp, change the shape and
-    not the detail. Then the other palettes, `<id>*burghers` and `burghers*<id>`, `FELINE=1`, the four ways of meeting (`<id>*burghers=conquest`, `=trade`, `=ruins`), the views `room`, `elder` and `inn`, a `!` after a land for the impossible town, and `low` and `fallback`.
+    not the detail. Then the other palettes, `<id>*burghers` and `burghers*<id>`, the four ways of meeting (`<id>*burghers=conquest`, `=trade`, `=ruins`), the views `room`, `elder` and `inn`, a `!` after a land for the impossible town, and `low` and `fallback`.
 12. **Their great building, to walk in** (commission 17): an entry in `src/content/halls.js`, one letter a tile, floor by floor; its top comment is the whole language (stairs a b c, broad stairs ^, floors a step higher, holes, a roof, `glass`, `under`). The bones' `great` outside and the
     room inside (`src/view/folk/halls/<id>.js`) are both made from that plan, so they agree. One sentence first: *what does one see on lifting one's head?* Give people something to do on every floor (`tasks`). `node tests/storeys.test.js` walks all of it; `python3 tests/climb.py` does so in the browser, and
     says where one would look into a wall. Look: `tools/look.py`, views `great,nave,vault,above,roof`.
@@ -601,7 +565,7 @@ moving to another version of Three.js**, compare before and after: `python3 tool
 | `roads.js` | roads as their own ribbons with made edges (C8.4) |
 | `bridges.js` | bridges: planks on trestles, or stone arches (C10.8) |
 | `fields.js` | fields round the towns: ridges, crops in rows, walls, hedges or fences, gates (C8.7, C10.8) |
-| `catfoes.js` | Super Feline Mode's foes and cats (C9, C10.8) |
+| `housebeasts.js` | the dogs and cats of a town (`yard.js` puts them there, with the hens, geese, goats and sheep) |
 | `furniture.js` | all furniture, poor and rich versions, broken ones, and the skins things are made of (wood, stone, cloth, plain, fire) |
 | `trinkets.js` | all small things: cups, books, tools, food, bones |
 | `houseparts.js`, `props.js` | what buildings.js and landmarks are made from: doors, windows, chimneys, roofs; carts, barrels, stalls, tents |
@@ -663,7 +627,7 @@ and, while it is being tried out, a Tinker switch onto `SWITCHES` (hooks.js), an
 content goes in its own file in `src/content/` and gets a section in `tools/almanac.js`. `newGame(seed, off)` takes
 switches that apply while the world is made, so a piece can be compared against the game without it
 (`NO=<switch> node tests/playtest.js 150`). When the piece is merged for good the switch is removed with every check
-of it, and `liveOff` (hooks.js) turns it back on in saves that had it off; only `felineroll` stays. New state fields are optional where possible, so old saves need no migration.
+of it, and `liveOff` (hooks.js) turns it back on in saves that had it off. New state fields are optional where possible, so old saves need no migration.
 
 More hooks, added by later pieces on the commission/1 branch:
 

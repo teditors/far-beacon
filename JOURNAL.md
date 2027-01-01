@@ -1,3 +1,39 @@
+# Commission 18
+
+The brief (`COMMISSION.md`): one world. Newest first.
+
+## Ideas for later
+
+- **A cat for the traveller** (Andrew, in the brief of 18: he *may* like it, and not now). From a pet shop in a town, or an orphaned kitten found on the road, that comes along from then on. `TAMELY.friend` (`rules/beasts.js`, `rules/wildlife.js`) is the place for it: an animal that goes with you is `c.friend` there. The model exists (`view/housebeasts.js`).
+
+## C18.1 Super Feline Mode goes
+
+**What it is.** The mode is taken out, all of it: the words, the faces, the foes, the sounds, the splash, the cat's eye, the kibble, the songs, its checkboxes, the one world in fifty that rolled it.
+
+**What it changes in play.** Nothing in an ordinary world: twelve scenes photographed before and after, on High, with the clock and the dice held still, are the same to the last pixel. **A saved feline world loads as an ordinary one**, with its land, towns, people, things and home as they
+were, under their plain names: the mode never was anything but words and looks, so there was nothing to translate. Seeds that used to roll it make the same land as ever. `tests/snapshot.json` is untouched.
+
+**The cats that stay.** The dogs and cats of the towns were drawn in the mode's own file (`catfoes.js`), and the paw prints on the ground came from its splash. They live in `view/housebeasts.js` and `view/beasts.js` now, the same models (18 animals in four towns compared, point by point).
+
+**What it saved.**
+
+| | v0.29 | now |
+| --- | --- | --- |
+| The page | 3768 KB | 3353 KB (11% less) |
+| The page as it is sent, packed | 1289 KB | 1150 KB |
+| Source | 32 files, 517 KB | gone |
+| Memory on High, two worlds, on average / at most | 232 / 351 MB | 230 / 347 MB |
+| First sight of the game, here | 2.1 s | 2.1 s |
+
+So the page is smaller, and **memory and start hardly move**: what was not used was never built. What is really saved is work. Every line written from now on needs no cat's version, and the longest list of words in the project is gone.
+
+**How it is held.** `tests/plain.test.js`: seven saves of v0.29, frozen before anything was touched (a feline world that was asked for, with a home and a shelf; one that rolled it; one that refused it; a Grand Tour; a village, a town and a city), each with a digest of what it was, written by v0.29 itself.
+The browser test loads the feline one through the menu and reads the screen. The last three are for the ground of this commission: those towns have to stay as flat as they are.
+
+**Kept as history**: this journal, the changelog, and the pictures in `docs/look/feline/`.
+
+**Switch** none. `felineroll` is gone, and for now there is no switch at all.
+
 # Commission 17
 
 **On merging (v0.29):** Andrew merged all of it. The five switches (`storeys`, `works`, `corners`, `marks`, `wander`) went, with every check of them. An old save keeps its towns as they were founded: no new kinds of building, no kind of town, no marks on its land, as what a world was made with is written in it. What is new in it is

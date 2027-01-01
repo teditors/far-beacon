@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { P, raw } from '../../kit.js';
 import { grid, loft, sculpt, tube } from '../../shape.js';
-import { crown, perch } from '../cats.js';
 import { mix, tone } from '../colour.js';
 import { glaze, helmet, iron, scaffold, stone } from '../curves.js';
 import { stick } from '../stick.js';
@@ -111,7 +110,6 @@ const modelhouse = {
     }
     B.skin.finial(B, 0, 10.0, 0, 0.9, 1);
     scaffold(B, -2.4, 1.6, 1.3, 5.6, 9.2);
-    crown(B, 0, 10, 0, 1, 1.5);
     return 11.5;
   },
   // what stands in the glass
@@ -278,7 +276,6 @@ const glassworks = {
     helmet(B, 3.4, 5.4, -2.8, 0.9, 2);
     // three great drops on the front, that have not fallen yet
     for (let i = 0; i < 3; i++) w.s(K.panes, sculpt(12, 9, (a, b, d) => [a * 0.3 * (1 - b * 0.35), b * 0.42, d * 0.24]), PANES[i + 1], -0.75 + i * 0.75, 3.75 - Math.abs(i - 1) * -0.1, 0.3, null, { edge: 0 }); // prettier-ignore
-    perch(B, 4.5, 5.2, 4.6);
     return 11;
   },
   within(B, G) {
@@ -440,7 +437,6 @@ const mosaicbath = {
     B.put(K.plain, raw(new THREE.TorusGeometry(0.6, 0.14, 7, 20)).rotateX(Math.PI / 2), tone(c, 1.05), 0, 6.55, 0, null, soft);
     B.smoke(0, 6.9, 0);
     B.smoke(0.2, 7.2, 0.1);
-    perch(B, 3.4, 4.6, 3.2);
     return 8;
   },
   // the pool, and what is at the bottom of it
@@ -743,7 +739,6 @@ const columnmarket = {
       B.put(K.cloth, grid(5, 8, false, (s, t) => [a - 0.5 + (s / 4) * (p - a + 0.5), 2.3 + SILL - 0.18 * Math.sin((s / 4) * Math.PI) + (s / 4) * 0.35 + 0.04 * Math.sin(t * 1.6), b - 0.2 + (t / 8) * (q - b + 0.4)]), i ? glaze(B, 1) : B.C.cloth[0], 0, 0, 0, null, { edge: 0, double: true }); // prettier-ignore
       for (const u of [b - 0.15, q + 0.15]) stick(B, K.wood, B.L.wood, a - 0.45, SILL, u, a - 0.45, 2.3 + SILL, u, 0.07);
     }
-    crown(B, X(4.5), y1, Z(6), 1.6, 1.4);
     return y1 + 1.5;
   },
 };

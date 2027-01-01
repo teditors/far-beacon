@@ -53,11 +53,7 @@ import { smoothNormals } from './outline.js';
 import { share } from './weld.js';
 import { lookFrom, makeLOD, makeLODs, makeSpread, treeMat, treeModel, updateLOD } from './plants.js';
 import { asThing, stuffMat, thingsG, thingsGroup } from './things.js';
-import { TH, feline } from './themeflag.js';
-import { catBed, cardboard } from './catworld.js';
-import { FURS } from './catkit.js';
 import { bridgeMesh } from './bridges.js';
-import { curledCat } from './catfoes.js';
 import { nearSpots } from './neighbours.js';
 import { markG, markKey } from './folk/marks/index.js';
 import { homeGroup, homeLight, homesAt } from './homestead.js';
@@ -158,14 +154,6 @@ const BUILD = {
     who.position.set(1.75, 0, 0.55);
     who.rotation.y = -1.9;
     g.add(who);
-    // Super Feline Mode (C9.6): a stray curled up by the fire, closer to it than is wise
-    if (feline()) {
-      const cat = new THREE.Mesh(curledCat(FURS[n % FURS.length]), kitMat());
-      cat.position.set(-1.1, 0, 0.9);
-      cat.scale.setScalar(1.3);
-      cat.rotation.y = 0.8;
-      g.add(cat);
-    }
     return g;
   },
   // the well at the start (a town's is made with the town: folk/commons.js)
@@ -195,13 +183,12 @@ const BUILD = {
   *wonder(S, st, at) {
     return yield* BUILD.mark(S, st, at);
   },
-  // built as its people built, then aged (ruins.js); of cardboard in Super Feline Mode (C9)
+  // built as its people built, then aged (ruins.js)
   *ruin(s, site, at) {
     const key = 'ruin' + s.seed + ':' + at.seed;
     let made = null;
     if (!MODELS.has(modelKey(key))) {
       made = yield* ruinG(s, at.seed);
-      if (feline()) made = cardboard(made, at.seed);
       yield;
     }
     return cachedModel(key, () => made);
@@ -210,7 +197,7 @@ const BUILD = {
 /* Built models of places (towns, ruins, hamlets) kept between builds: after a border is crossed most of the same places
    are still in view, so they are reused rather than built again. A model's geometry and materials are shared by every
    copy and survive dispose(); the oldest are let go when there are too many. The key holds whatever the model is made
-   from (the world's seed, the site, the quality and the theme). */
+   from (the world's seed, the site and the quality). */
 const MODELS = store('places'); // (thin, below, says how much)
 const HEAVY = 75; // megabytes of them that are kept besides those in view (a town is about twenty-five)
 function weightOf(m) {
@@ -225,7 +212,7 @@ function weightOf(m) {
   return n / 1e6;
 }
 const noop = () => {};
-const modelKey = (key) => key + '|' + Q.label + '|' + JSON.stringify(SET.off) + '|' + (TH.id || ''); // C9: a theme dresses models
+const modelKey = (key) => key + '|' + Q.label + '|' + JSON.stringify(SET.off);
 function cachedModel(key, make) {
   key = modelKey(key);
   let m = MODELS.get(key);
@@ -1669,7 +1656,7 @@ function drawArea(id, kind, nb, L) {
       col = sp.rare === 'gilded' ? 0xd9a520 : sp.rare === 'docile' ? 0x7fae7a : R.biomeOf(V.S).creatureTint,
       k = (sp.rare === 'elder' ? 1.45 : 1) * (0.9 + c.tier * 0.12),
       form = R.formFor(V.S, c),
-      man = form === 'person' && !feline(), // people are drawn as people; a cat's foes stay what they are
+      man = form === 'person', // people are drawn as people
       wild = kind === 'region' || (fighting && V.S.combat.enc) ? looksOf(V.S, id, c) : null, // how it feels and stands (C12), if it lives that way
       place = fighting ? meetingPlace(V.S) : null,
       // its eyes tell its mood, or its temper, at a glance: red hunts you, orange guards its ground, yellow keeps to itself
@@ -1765,21 +1752,7 @@ function drawArea(id, kind, nb, L) {
       });
     }
   }
-  if (camp !== null && feline()) {
-    // Super Feline Mode (C9): a cat bed where the tent stood, a warm laptop and the fire (a sunbeam, they say)
-    const [x, y, z] = at(camp, 5, 3),
-      bed = catBed(),
-      // and a cat already asleep in it, as there always is in any bed you want
-      cat = new THREE.Mesh(curledCat(FURS[(V.S.seed + camp) % FURS.length]), kitMat());
-    bed.position.set(x, y, z);
-    cat.position.set(x + 0.2, y + 1.12, z - 0.2);
-    cat.scale.setScalar(3);
-    cat.rotation.y = 2.2;
-    dynGroup.add(bed, cat);
-    const f = fire(1);
-    f.position.set(x - 3.5, ground(x - 3.5, z + 3) + 0.05, z + 3);
-    dynGroup.add(f);
-  } else if (camp !== null) {
+  if (camp !== null) {
     // your camp: the tent of cloth, and a fire before it that lights up the night
     const [x, y, z] = at(camp, 5, 3),
       f = fire(1),

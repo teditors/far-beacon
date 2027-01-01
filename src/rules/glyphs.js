@@ -443,7 +443,6 @@ const HANDS = {
   highland: { curve: 1, w: 11, lean: 0 },
   sea: { curve: 1, w: 7, lean: 0 },
   forest: { curve: 0, w: 7, lean: 0, notch: 1 },
-  cat: { curve: 1, w: 6, lean: 0.2, claw: 1 },
 };
 // how what they built shows in how a stroke ends, and how tall the signs stand
 const ENDS = {
@@ -522,12 +521,6 @@ function glyphOf(o) {
       const p = st.p.map(T),
         curved = st.s || (hand.curve && p.length > 2);
       out.line += path(p, st.c, curved);
-      if (hand.claw)
-        out.line += path(
-          p.map(([x, y]) => [x + 9, y + 5]),
-          st.c,
-          curved,
-        );
       if (st.c) continue;
       for (const [a, b] of [
         [p[0], p[1]],

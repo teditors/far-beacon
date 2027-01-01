@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { P, raw } from '../../kit.js';
 import { loft, sculpt } from '../../shape.js';
-import { crown, perch } from '../cats.js';
 import { mix, tone } from '../colour.js';
 import { flat as teeth, paint, pale, plumes, ring, second, serpent } from '../daykeepers.js';
 import { glyph } from '../glyph.js';
@@ -118,7 +117,6 @@ const ballcourt = {
     teeth(B, { x: 0, z: Z(1.0), y: y1 - 0.02, w: b - a, d: 2 * T - 0.3, sides: 'b' });
     flights(B, G, K.stone, white, SILL);
     G.turning.push({ at: [X(4.5), SILL - 0.9, Z(7.5)], ry: Math.PI / 2, swing: [0.86, 2.6], hours: PLAY, make: (q) => q.put(q.K.plain, raw(P.ball(0.16, 10, 8)).translate(0, 3.35, 0), '#3a2a26', 0, 0, 0, null, soft) }); // prettier-ignore
-    crown(B, X(6.8), y1, Z(1.2), 0.9, 1.2);
     return y1 + 4;
   },
 };
@@ -195,7 +193,6 @@ const observatory = {
       if (B.L.snow) ringSlab(B, K.plain, '#eef4f8', a - 0.05, Math.max(b, a - 0.8), y + 0.08, 0.08, SIDES, soft);
     });
     for (const s of [-1, 1]) stick(B, K.wood, B.L.wood, s * 5.0, y1, -2.2, s * 5.0, y1 + 3.6, -2.2, 0.1), plumes(B, B.face(s * 5.0, -2.2, 0), 0, y1 + 3.5, 0, 0.8, 5, 1.1); // prettier-ignore
-    perch(B, 4.0, y1 + 0.75, 3.9);
     return top + 3;
   },
   within(B, G) {
@@ -391,7 +388,6 @@ const bookhouse = {
       glyph(put, K.plain, i % 2 ? blue : red, [0, 4, 9, 13, 19][i], 0, y1 + 1.55, 0.065, 0.86, flat);
     }
     for (const s of [-1, 1]) for (const z of [-4.9]) stick(B, K.wood, B.L.wood, s * 4.9, y1, z, s * 4.9, y1 + 3.2, z, 0.1), plumes(B, B.face(s * 4.9, z, 0), 0, y1 + 3.1, 0, 0.8, 5, 1.1); // prettier-ignore
-    crown(B, 0, y1 + 2.45, 4.6, 0.8, 1.2);
     return y1 + 4;
   },
   within(B, G) {

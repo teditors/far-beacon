@@ -8,7 +8,6 @@ import { P, raw } from '../kit.js';
 import { grid, loft, sculpt, tube } from '../shape.js';
 import { bubble } from './bubble.js';
 import { comb } from './broken.js';
-import { crown, perch } from './cats.js';
 import { coloursOf, mix, tone } from './colour.js';
 import { slab } from './cut.js';
 import { serpent } from './daykeepers.js';
@@ -208,7 +207,6 @@ const bones = {
       top = boat(T, y0 + 0.1, L * 1.16, S * 1.12, Math.min(3.4, S * 0.55));
       // a stovepipe through the hull, and somewhere to sit beside it
       pipe(B, w * 0.22, top - 1.4, -d * 0.12, 1.7);
-      crown(B, 0, top - 0.3, 0, 1.1, 1.4);
     } else if (shape === 1) {
       let y = y0,
         q = 0.86;
@@ -236,7 +234,6 @@ const bones = {
       ladder(B, w * 0.3, y0, d * 0.42, w * 0.1, y0 + 2.6, R * 0.9);
       top = y0 + 6.4;
       B.skin.finial(B, 0, top - 0.1, 0, 0.8, which);
-      crown(B, -w * 0.3, y0 + 0.2, d * 0.2, 1, 1.4);
     } else {
       // half of somebody else's house, stood up again, and one's own built against it
       const s = Math.min(3.9, w * 0.62);
@@ -252,7 +249,6 @@ const bones = {
     flags(B, -w / 2 - 0.1, y0 + 0.6, d / 2 + 0.15, 0, top + 0.5, 0, 5, which);
     flags(B, w / 2 + 0.1, y0 + 0.6, d / 2 + 0.15, 0, top + 0.5, 0, 5, which + 2);
     stick(B, B.K.wood, board(B), 0, top - 0.8, 0, 0, top + 0.6, 0, 0.09);
-    perch(B, w * 0.4, y0 + 0.3, d * 0.42);
     return top + 0.4;
   },
   great(B) {
@@ -311,7 +307,6 @@ const bones = {
     }
     ladder(B, w * 0.36, B.H0, d * 0.46, w * 0.22, B.H0 + 3.1, d * 0.4);
     chairs(B, -w * 0.4, B.H0 + 0.1, d * 0.32, 7);
-    crown(B, w * 0.1, B.H0 + 0.2, d * 0.46, 1.2, 2);
     return my + 2;
   },
 };

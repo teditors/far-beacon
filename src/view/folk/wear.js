@@ -325,18 +325,7 @@ const afronauts = {
       k.add(PT.cyl(0.013, 0.013, 1.72, 8), 0xe4e8f2, { x: X, y: 0.86, z: 0.05 }, Object.assign({ gloss: 0.9 }, T.held));
       k.add(slab(starPts(0.13, 5, 0.42), 0.03), L.star, { x: X, y: 1.8, z: 0.05 }, Object.assign({ gloss: 0.9 }, T.held));
     }
-    if (L.cat) {
-      // on a cat: the glasses over a cat's round eyes, and what great hair there is, between the ears
-      if (L.glasses !== undefined)
-        for (const s of [-1, 1]) {
-          const at = { x: s * 0.074, y: EYE_Y + 0.036, z: 0.178, ry: s * 0.2 };
-          k.add(slab(starPts(0.078, 5, 0.55), 0.012), L.glasses, at, Object.assign({ edge: 0 }, T.head));
-          k.add(slab(starPts(0.056, 5, 0.58), 0.02), 0x1c1a2a, at, Object.assign({ gloss: 0.9, ink: 0, edge: 0 }, T.head));
-        }
-      const R = { afro: 0.1, bigafro: 0.15, puffs: 0.08, crown: 0.09, flattop: 0.09 }[L.hairdo];
-      if (R && !L.hatKind)
-        k.add(ball(R, R * 0.92, R), L.hair, { y: EYE_Y + 0.13 + R * 0.75, z: -0.05 }, Object.assign({ gloss: 0 }, T.head));
-    } else if (L.glasses !== undefined) {
+    if (L.glasses !== undefined) {
       const y = L.glassesUp ? EYE_Y + 0.078 : EYE_Y + 0.001,
         z = L.glassesUp ? 0.102 : 0.1,
         rx = L.glassesUp ? -0.5 : 0;

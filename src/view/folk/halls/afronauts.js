@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import { P, raw } from '../../kit.js';
 import { grid, loft } from '../../shape.js';
 import { arc, chrome, stripes } from '../afronauts.js';
-import { crown, perch } from '../cats.js';
 import { mix, tone } from '../colour.js';
 import { slab, starPts } from '../cut.js';
 import { stick } from '../stick.js';
@@ -471,8 +470,6 @@ function outside(B, G) {
   for (const s of [-1, 1])
     B.skin.fin(B, { x: s * 9.9, z: -1.2, ry: s > 0 ? 0 : Math.PI, y: 8.4 + up, w: 5.2, h: 14, swept: true });
   B.skin.fin(B, { x: 0, z: -10.1, ry: Math.PI / 2, y: 8.2 + up, w: 5.8, h: 18.5, swept: true });
-  crown(B, 0, top - 1.2, 0.3, 2.6, 3);
-  for (const s of [-1, 1]) perch(B, s * 8, 8.9 + up, 5);
   void X, void Z;
   return top + 6;
 }

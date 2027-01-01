@@ -23,9 +23,6 @@ import { ruinGroup } from './ruins.js';
 import { fire } from './fx.js';
 import { bothModel, buildingModel, commonModel, now } from './buildings.js';
 import { markG } from './folk/marks/index.js';
-import { feline } from './themeflag.js';
-import { FURS } from './catkit.js';
-import { curledCat } from './catfoes.js';
 import { PANELS, PARTS } from './levelparts.js';
 import { levelModel } from './levels.js';
 import { draw } from './post.js';
@@ -57,8 +54,6 @@ function list() {
   for (const s of R.C.townLife.services) out.push('person-' + s.id);
   for (let i = 0; i < 8; i++) out.push('person-folk' + i);
   for (const f in FORMS) for (let i = 0; i < FORMS[f].length; i++) out.push('creature-' + f + i);
-  if (feline())
-    for (const n of ['dustbunny0', 'housecat0', 'housecat1', 'housecat2', 'curled0', 'curled3']) out.push('creature-' + n);
   for (const s in SHAPES) out.push('tree-' + s);
   for (const k of R.C.things.kinds) out.push('thing-' + k.id);
   for (const l of 'beacon shrine cave den well door wayfarer camp shelter lost stone herbs cache'.split(' '))
@@ -104,12 +99,10 @@ function make(name, mood) {
   }
   if (fam === 'creature') {
     const form = what.replace(/\d+$/, '');
-    if (form === 'curled') return new THREE.Mesh(asThing(curledCat(FURS[n])), stuffMat());
     return creatureActor(
       form,
       (FORMS[form] || FORMS.hound)[n],
-      EYES[mood] ||
-        (form === 'housecat' ? [0xe08a3a, 0x8f8f98, 0x26252a, 0xf2efe8][n] : [0xffb030, 0x60d0ff, 0xff4030, 0xa0ff60][n]),
+      EYES[mood] || [0xffb030, 0x60d0ff, 0xff4030, 0xa0ff60][n],
       null,
       n + 16,
       R.C.kinds[form] && R.C.kinds[form].game ? n : undefined,

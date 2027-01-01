@@ -31,8 +31,6 @@ import { runBenchmark } from './benchmark.js';
 import { NOW } from './mood.js';
 import { toHex } from './look.js';
 import { setVolume, soundState } from './sound.js';
-import { syncTheme, onThemeChange } from './theme.js';
-import { catSplash, drawPaw } from './catsplash.js';
 import { quiet, quietChoices, startPicture, unpose, usual } from './picture.js';
 import { startSketches } from './sketchbook.js';
 import { openCarvings, openNotebook, startScript } from './script.js';
@@ -41,7 +39,6 @@ import { SEEN } from './plants.js';
 import { SUNS } from './shadows.js';
 import { FOLLOWING } from './following.js';
 import { keepPage, pageBody, pages } from './page.js';
-import { setCatSongs, songsNote, loadList } from './catsongs.js';
 import { storesNow } from './stores.js';
 
 /* ---------- HUD and panels ---------- */
@@ -210,7 +207,6 @@ function render() {
     );
   const above = () => (fc2.style.bottom = mo || (V.S.combat && V.S.combat.enc) ? box.offsetHeight + 24 + 'px' : '');
   above();
-  if (mm) requestAnimationFrame(above); // again when a theme has put its own, longer words on the buttons
   if (mv && fresh) V.aim = { pitch: aimAt(mv.gap, fc2), left: 0.9 };
   // (C12) somebody has come up to you: the same
   const who = mo && whoIsHere(V.S) ? mo.id : null;
@@ -235,23 +231,7 @@ function render() {
       );
     }
   }
-  syncTheme(); // commission 9: the world's theme, on every word (view/theme.js)
 }
-// A world that turns feline: the scene is rebuilt with cat faces and cat foes, and a splash celebrates it.
-onThemeChange((id, was) => {
-  guard('redrawing for the theme', () => {
-    buildStatic();
-    buildDynamic();
-  });
-  if (id === 'feline' && !was) {
-    const t = R.themeById(id),
-      rolled = R.themeRolled(V.S);
-    catSplash({
-      title: 'SUPER FELINE MODE',
-      sub: rolled ? t.announceRolled + '. ' + t.rolledNote : t.announce + '. ' + t.chosenNote,
-    });
-  }
-});
 function openModal(title, body) {
   $('modal-title').textContent = title;
   const b = $('modal-body');
@@ -881,9 +861,6 @@ function openPages() {
   );
 }
 function showEnd() {
-  // Super Feline Mode (C9): a win is a party
-  if (V.S.over && V.S.over.won && R.themeOf(V.S) === 'feline')
-    setTimeout(() => catSplash({ title: 'PURRFECT VICTORY', sub: 'The cats are pleased. Briefly.', ms: 5000 }), 300);
   const c = R.clock(V.S),
     won = V.S.over.won,
     left = R.livesLeft(V.S),
@@ -1090,17 +1067,6 @@ function goalAt(g, px, py) {
   g.stroke();
 }
 function youAt(g, px, py) {
-  if (R.themeOf(V.S) === 'feline') {
-    // C9: you are a paw print on the map, pointing the way you face
-    g.save();
-    g.translate(px, py);
-    g.rotate(-P.yaw);
-    g.lineWidth = 1.5;
-    g.strokeStyle = '#141a22';
-    drawPaw(g, 0, 0, 9, 0, '#ff8ac0');
-    g.restore();
-    return;
-  }
   g.beginPath();
   g.arc(px, py, 4.5, 0, 7);
   g.fillStyle = '#fff';
@@ -1521,8 +1487,6 @@ function openNewWorld() {
   let wander = !!lastSet.wander,
     tour = !!lastSet.tour;
   pick(tour ? 'tour' : wander ? 'wander' : 'ordinary');
-  const felineIn = el('input', { type: 'checkbox', id: 'nw-feline' });
-  felineIn.checked = !!lastSet.feline;
   openModal('A new world', [
     el(
       'div',
@@ -1530,7 +1494,6 @@ function openNewWorld() {
       ways.map(([, b]) => b),
     ),
     el('div', { cls: 'row' }, [el('label', { for: 'nw-seed', text: 'Seed' }), seedIn]),
-    el('div', { cls: 'row' }, [el('label', { for: 'nw-feline', text: 'Super Feline Mode (everything is cats)' }), felineIn]),
     details,
     el('div', { cls: 'row' }, [
       btn(
@@ -1542,7 +1505,6 @@ function openNewWorld() {
             if (f.multiple) set[k] = [...f.options].filter((o) => o.selected).map((o) => o.value);
             else set[k] = f.value !== '' && !isNaN(f.value) ? parseFloat(f.value) : f.value; // (a number, or the id of something)
           }
-          set.feline = felineIn.checked;
           if (wander) set.wander = 1;
           if (tour) set.tour = 1;
           lastSet = set;
@@ -1971,38 +1933,6 @@ function openMenu() {
           ask.id = 'wander-ask';
           return el('div', null, [say, el('div', { cls: 'row' }, [ask])]);
         })(),
-    // Super Feline Mode for this world (commission 9): words, faces, foes and sounds; the rules are untouched
-    (() => {
-      const cb = el('input', { type: 'checkbox', id: 'feline' });
-      cb.checked = R.themeOf(V.S) === 'feline';
-      cb.addEventListener('change', () => {
-        R.setTheme(V.S, cb.checked ? 'feline' : null);
-        save();
-        render();
-        openMenu();
-      });
-      // Andrew's cat songs: a full soundtrack, from files beside the page, fetched only when turned on (catsongs.js)
-      const songs = el('input', { type: 'checkbox', id: 'cat-songs' }),
-        note = el('p', { cls: 'note', id: 'cat-songs-note', 'data-notheme': '1', text: songsNote() }); // Andrew's titles stay his
-      songs.checked = !!SET.catSongs;
-      songs.addEventListener('change', () => {
-        setCatSongs(songs.checked);
-        if (songs.checked) loadList().then(() => (note.textContent = songsNote()));
-      });
-      if (SET.catSongs) loadList().then(() => (note.textContent = songsNote()));
-      return el('ul', { cls: 'items' }, [
-        el('li', { cls: 'item' }, [el('label', { for: 'feline', text: 'Super Feline Mode, for this world' }), cb]),
-        R.themeOf(V.S) === 'feline'
-          ? el('li', { cls: 'item' }, [
-              el('div', null, [
-                el('label', { for: 'cat-songs', text: "Andrew's cat songs (full soundtrack, loaded separately)" }),
-                note,
-              ]),
-              songs,
-            ])
-          : null,
-      ]);
-    })(),
     // sound: music and effects volumes, and a mute (sound.js)
     (() => {
       const slider = (kind, label) => {

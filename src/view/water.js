@@ -15,7 +15,6 @@ import { Q } from './quality.js';
 import { lakeMat } from './land/waters.js';
 import { WIND } from './kit.js';
 import { celMat, patch } from './cel.js';
-import { feline } from './themeflag.js';
 import { inParts } from './parts.js';
 
 const SKY = { value: new THREE.Color(0xa8c4dc) };
@@ -23,7 +22,6 @@ const SKY = { value: new THREE.Color(0xa8c4dc) };
 const MATS = {};
 // the shared material: near water with all its drawing, far water with less of it
 function waterMat(far) {
-  if (feline()) return kibbleMat(); // C9: in Super Feline Mode, water is kibble, and looks it
   if (!Q.lite) return lakeMat(far, SKY); // (commission 15)
   const rich = !Q.lite,
     key = (rich ? 'rich' : 'plain') + (far ? '-far' : '');
@@ -144,60 +142,6 @@ ${
   });
   m.dispose = () => {};
   return (MATS[key] = m);
-}
-/* Kibble (C9, Super Feline Mode): wherever there is water, a heap of kibble instead, drawn per pixel on the same
-   surface: crunchy pieces in a few browns, round, some with a hole, some star-shaped, tumbling slowly downstream in
-   rivers, shaded as if rounded, dark gaps between them; opaque, and only thinning at the very edge of the bank. No
-   reflections: kibble does not mirror the sky. The water's own depth and ice still choose the shade (deep is darker,
-   frozen is pale: frost-dried). One material for every quality. */
-function kibbleMat() {
-  if (MATS.kibble) return MATS.kibble;
-  const m = celMat({ transparent: true, depthWrite: true }, { ground: true });
-  patch(m, 'kibble', (sh) => {
-    sh.uniforms.wTime = WIND.time;
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 wa;\nvarying vec3 vWa;\nvarying vec2 vWp;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWa = wa;\nvWp = position.xz;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWa;\nvarying vec2 vWp;\nuniform float wTime;')
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-{
-  // pieces about 30 cm across (kibble for giants, so it reads from a distance), three jumbled layers of them, each lying
-  // at its own angle so no rows show, drifting where the water would run; far off they run together into flat browns
-  vec2 drift = vec2(wTime * 0.12, wTime * 0.05) * (1.0 - vWa.z) * (1.0 - vWa.y * 0.7);
-  float far = smoothstep(0.12, 0.4, max(fwidth(vWp.x), fwidth(vWp.y)));
-  vec3 kib = vec3(0.17, 0.095, 0.055); // the dark between the pieces
-  for (int L = 0; L < 3; L++) {
-    float n = float(L), an = 0.6 + n * 1.13;
-    vec2 q = mat2(cos(an), -sin(an), sin(an), cos(an)) * (vWp + drift) * (2.5 + n * 0.23) + n * vec2(3.71, 8.13);
-    vec2 c = floor(q), f = fract(q) - 0.5;
-    float h = fract(sin(dot(c + n * 31.7, vec2(12.9898, 78.233))) * 43758.5453), h2 = fract(h * 91.7), h3 = fract(h * 37.3);
-    vec2 d = f - (vec2(h2, h3) - 0.5) * 0.18;
-    float rot = h * 6.28, cs = cos(rot), sn = sin(rot);
-    vec2 e = mat2(cs, -sn, sn, cs) * d;
-    float a = atan(e.y, e.x), r = length(e * vec2(1.0, h2 > 0.6 ? 1.35 : 1.0));
-    float size = 0.375 + (h > 0.7 ? 0.05 * cos(a * 5.0) : h < 0.18 ? 0.05 * cos(a * 2.0) : 0.0); // stars and bones
-    float in1 = cutS(0.0, size - r);
-    if (h > 0.18 && h < 0.42) in1 *= cutS(0.1, r); // some have a hole
-    vec3 brown = h3 < 0.36 ? vec3(0.66, 0.4, 0.19) : h3 < 0.7 ? vec3(0.54, 0.3, 0.14) : h3 < 0.88 ? vec3(0.76, 0.52, 0.27) : vec3(0.63, 0.29, 0.19);
-    // rounded: a light side and a shaded one, cut clean, and a dark rim
-    brown *= 1.0 - 0.26 * cutS(0.1, d.y + d.x * 0.5) + 0.2 * cutS(0.14, -d.y - d.x * 0.5);
-    brown *= 1.0 - 0.45 * cutS(-0.035, r - size);
-    kib = mix(kib, brown, in1);
-  }
-  float swell = sin(vWp.x * 0.11 + 2.0 * sin(vWp.y * 0.07) + wTime * 0.1) * sin(vWp.y * 0.13 + 1.3 * sin(vWp.x * 0.05));
-  kib = mix(kib, mix(vec3(0.47, 0.27, 0.135), vec3(0.58, 0.35, 0.18), cutS(0.1, swell)), far);
-  kib *= mix(1.0, 0.72, vWa.y * (1.0 - vWa.z)); // deep: a deeper heap, darker
-  kib = mix(kib, vec3(0.86, 0.8, 0.72), vWa.z * 0.55); // frozen: frost-dried
-  diffuseColor.rgb = kib;
-  diffuseColor.a = smoothstep(0.0, 0.25, vWa.x);
-}`,
-      );
-  });
-  m.dispose = () => {};
-  return (MATS.kibble = m);
 }
 // the sky's colour now, for the water to mirror (run.js, every frame)
 function setWaterSky(c) {

@@ -9,9 +9,8 @@
    cloak, scarf, satchel, pack, staff, hammer, quill... Which people wear what: dressOf. */
 import * as THREE from 'three';
 import { V } from './ctx.js';
-import { P as PT, kit, perched, raw, warped } from './kit.js';
+import { P as PT, kit, raw } from './kit.js';
 import { fine, loft, sculpt, soften, sstep, tube } from './shape.js';
-import { catHead, catTail } from './catkit.js';
 import { Q } from './quality.js';
 import { share } from './weld.js';
 import { HAIR_OF, HATS_OF, WEAR, wear } from './folk/wear.js';
@@ -1501,7 +1500,6 @@ function personModel(L) {
   const k = kit(),
     B = BUILDS[L.build] || BUILDS.plain,
     head = { bone: 5, pivot: NECK };
-  if (L.cat) L = Object.assign({}, L, { skin: L.cat.fur, beard: 0 });
   torso(k, L, B);
   limbs(k, L, B);
   extras(k, L, B);
@@ -1540,10 +1538,7 @@ function personModel(L) {
       {},
       { bone: 0, edge: 0, ink: 0 },
     );
-  if (L.cat) {
-    catHead(k, L.cat.fur, L.abed ? null : L.cat.eye, NECK, EYE_Y + 0.005);
-    if (!L.abed) catTail(k, L.cat.fur, 0.98); // (in bed it is under the blanket)
-  } else {
+  {
     k.add(headGeo(L), L.skin, { y: EYE_Y }, { bone: 13, pivot: NECK, edge: 0 });
     // the ears
     for (const s of [-1, 1]) {
@@ -1566,9 +1561,7 @@ function personModel(L) {
     if (!L.hatKind || !['hood', 'wrap'].includes(L.hatKind))
       hairOn(k, L.hatKind && L.hairdo === 'curls' ? Object.assign({}, L, { hairdo: 'crop' }) : L, head);
   }
-  const hat = () => L.hatKind && HATS[L.hatKind] && HATS[L.hatKind](k, L.hat, L, head);
-  if (L.cat && !['hood', 'wrap', 'fur'].includes(L.hatKind)) warped(perched, hat);
-  else hat();
+  if (L.hatKind && HATS[L.hatKind]) HATS[L.hatKind](k, L.hat, L, head);
   g = kept(k.build());
   // the head a little larger than life, so the face reads
   const p = g.attributes.position,
@@ -1872,7 +1865,7 @@ function dressOf(cloth, hat, seed, outfit, what, climate, folk, hair) {
   }
   if (folk) wear(L, r, what, folk.body, folk.palette);
   if (hair) L.hair = hair;
-  if (climate === 'cold' && !L.cat && L.wear !== 'afronauts') {
+  if (climate === 'cold' && L.wear !== 'afronauts') {
     if (!L.hatKind && what !== 'elder') (L.hatKind = 'fur'), (L.hat = 0x6a4a34);
     if (!L.scarf && r(29) < 0.7) L.scarf = pick(30, [0x9a3a30, 0x3a5a7a, 0xc8a040, 0x5a6a4a]);
   }
@@ -1882,7 +1875,6 @@ function dressOf(cloth, hat, seed, outfit, what, climate, folk, hair) {
     // asleep: hat off, hands empty, and nothing on that one would not lie down in
     for (const k of IN_BED_NO) L[k] = 0;
     L.glasses = undefined;
-    L.abed = 1;
   }
   // sitting down to eat, or among friends: the tools of the trade stay at work
   if (climate === 'rest') for (const k of TOOLS) L[k] = 0;

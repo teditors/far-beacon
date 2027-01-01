@@ -6,7 +6,6 @@
 import * as THREE from 'three';
 import { plainLit } from './cel.js';
 import { P as PL, R, V, el, setSigner } from './ctx.js';
-import { feline } from './themeflag.js';
 import { openSketches } from './sketchbook.js';
 import { P, kit, kitMat } from './kit.js';
 import { surface } from './paint.js';
@@ -21,7 +20,7 @@ const svg = (tag, attrs, kids) => {
 };
 /* ---------- a sign ---------- */
 function signSvg(id, cls) {
-  const g = R.signShape(V.S, id, feline());
+  const g = R.signShape(V.S, id);
   return svg('svg', { viewBox: '-6 -6 112 112', class: 'sign ' + (cls || ''), role: 'img', 'aria-label': signName(id) }, [
     svg('path', {
       d: g.line,
@@ -601,7 +600,7 @@ const COLS = 6;
 // every sign of this world on one sheet, drawn once
 function atlas() {
   const S = V.S,
-    key = [S.seed, S.realm || '', feline() ? 1 : 0, Q.label].join('|');
+    key = [S.seed, S.realm || '', Q.label].join('|');
   if (ATLAS && atlasFor === key) return ATLAS;
   if (ATLAS) ATLAS.map.dispose();
   const px = Q.lite ? 64 : 128,
@@ -610,7 +609,7 @@ function atlas() {
   c.width = c.height = px * COLS;
   const g = c.getContext('2d');
   ids.forEach((id, i) => {
-    const q = R.signShape(S, id, feline());
+    const q = R.signShape(S, id);
     g.setTransform((px * 0.8) / 100, 0, 0, (px * 0.8) / 100, (i % COLS) * px + px * 0.1, Math.floor(i / COLS) * px + px * 0.1);
     g.strokeStyle = g.fillStyle = '#fff';
     g.lineWidth = q.w * 1.15;
@@ -807,7 +806,6 @@ function stonesGroup(S, area, at, frame, ts) {
       marks.filter((m) => m.kind === 'two' && R.stoneBare(S, m)).length,
       found.join(),
       Object.keys(R.notebook(S).o || {}).length,
-      feline() ? 1 : 0,
       Q.label,
     ].join('|');
   const slot = S.areas[area].kind,

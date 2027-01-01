@@ -95,6 +95,7 @@ function deserialize(text) {
     s.v++;
   }
   s.off = liveOff(s.off);
+  delete s.theme; // (up to v0.29 a world could wear a theme, Super Feline Mode: only its words and looks, so the world is what it always was)
   for (const f of AFTER_LOAD) f(s);
   ensureTown(s);
   ensureAround(s);

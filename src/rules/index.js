@@ -300,7 +300,6 @@ import { believed, blindBy, fogNow, fogOf, getBearings, lostNow, seenThen, skyWo
 import { alight, fireNow, floodOf, hazardAt, hazardsNear, scorched, watchFire } from './hazards.js';
 import { planMark, planNote, planOf, shakeOff, tiePack, waitFor } from './plans.js';
 import { allTies, bare as stoneBare, copyStone, songOf, tiesIn } from './ties.js';
-import { setTheme, themeById, themeOf, themeRolled, themed } from './theme.js'; // commission 9: words only
 import {
   canSettle,
   homeHas,
@@ -456,11 +455,6 @@ const api = {
   tellSigns,
   whereMet,
   wordOf,
-  setTheme,
-  themeById,
-  themeOf,
-  themeRolled,
-  themed,
   secretOf,
   steadAll,
   HOUSE_SCALE,

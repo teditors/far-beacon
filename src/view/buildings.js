@@ -13,9 +13,6 @@ import { patch } from './cel.js';
 import { addOutline, outlineOn, smoothNormals } from './outline.js';
 import { surface } from './paint.js';
 import { Q } from './quality.js';
-import { feline } from './themeflag.js';
-import { roofCat, roofEars } from './catworld.js';
-import { FURS } from './catkit.js';
 import {
   NIGHT,
   chimney,
@@ -375,7 +372,6 @@ function kits(st) {
     chrome: two(), // polished metal
     neon: kit(true), // edges that are dark by day and alight at night
     clocks: [], // { x, y, z, ry, s }: clock faces, whose hands show the hour (setClocks)
-    cats: kit(true), // C9: cats on the roofs, in their own colours
     lamps: [],
     smoke: [],
     signs: [], // { id, at }: the signs over doors (houseparts.js signOf)
@@ -436,7 +432,6 @@ function* finish(K, st, group) {
   yield* add(K.cloth, kitMat({ map: surface('cloth'), side: THREE.DoubleSide }));
   yield* add(K.plain, kitMat({ side: THREE.DoubleSide }), true);
   yield* add({ empty: true, slight: K.decal }, kitMat({ side: THREE.DoubleSide }));
-  yield* add(K.cats, kitMat(), true);
   yield;
   yield* add(K.glass, glassMat());
   if (!K.vault.empty) yield* add(K.vault, vaultMat());
@@ -681,21 +676,10 @@ function yard(K, st, r, b) {
     }
   }
 }
-// C9: a number from a place, for choosing roof cats without drawing from the town's own stream
-const cat0 = (x, z) => Math.abs((Math.round(x * 10) * 73856093) ^ (Math.round(z * 10) * 19349663));
 // The roof over a building: its climate's shape. Returns how high it reaches.
 function roof(K, st, r, cx, cz, w, d, wallH, wcol, col) {
   if (st.roof === 'flat') {
     K.roof.add(P.box(w + 0.2, 0.3, d + 0.2), col, { x: cx, y: wallH + 0.15, z: cz }, { uv: 3 });
-    if (feline() && cat0(cx, cz) % 100 < 35)
-      roofCat(
-        K.cats,
-        cx + w * 0.25,
-        wallH + 0.3,
-        cz + d * 0.25,
-        ((cat0(cx, cz) >> 5) % 628) / 100,
-        FURS[(cat0(cx, cz) >> 12) % FURS.length],
-      ); // C9
     for (const [x, z, a, b] of [
       [0, d / 2, w + 0.2, 0.32],
       [0, -d / 2, w + 0.2, 0.32],
@@ -762,23 +746,6 @@ function roof(K, st, r, cx, cz, w, d, wallH, wcol, col) {
     thatch: K.roof.cur.startsWith('thatch'),
   });
   gableEnds(K, st, cx, cz, w, d, wallH, g);
-  if (feline()) {
-    roofEars(K, cx, cz, wallH + g.h, g.len, g.along, col); // C9: cat ears on the ridge
-    const hh = cat0(cx, cz);
-    if (hh % 100 < 40) {
-      // and now and then a cat on it, somewhere along the ridge, facing the street (seeded by place: no draw from r)
-      const f = (((hh >> 8) % 100) / 100 - 0.5) * (g.len - 1.5),
-        [ox, oz] = turn(0, f, g.ry);
-      roofCat(
-        K.cats,
-        cx + ox,
-        g.ridge + 0.1,
-        cz + oz,
-        g.ry + ((hh >> 4) % 2 ? Math.PI / 2 : -Math.PI / 2),
-        FURS[(hh >> 12) % FURS.length],
-      );
-    }
-  }
   return g.ridge;
 }
 // High in each gable: a small window, and beams where the house has them.

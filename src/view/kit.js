@@ -65,10 +65,6 @@ const raw = (g) => ((g.parameters = undefined), g);
 // Everything put into any kit while run() runs is moved by fn(positions) once it is in place: a house that leans (folk/odd.js).
 // If fn answers false the part is left out: it has come down (folk/meeting.js)
 let warp = null;
-// (for a hat on a cat: a cat's head is rounder and has ears on, so what it wears sits up between them)
-const perched = (p) => {
-  for (let i = 0; i < p.length; i += 3) (p[i] *= 0.92), (p[i + 1] += 0.085);
-};
 function warped(fn, run) {
   warp = fn;
   try {
@@ -463,4 +459,4 @@ function swaying(mat, amount) {
   mat.userData.sway = amount; // for its outline (outline.js), which sways with it
   return patch(mat, 'sway' + amount, (sh) => swayPatch(sh, amount));
 }
-export { P, WIND, edged, gem, inPieces, kit, kitMat, linesOn, placeMatrix, raw, swayPatch, swaying, perched, warped };
+export { P, WIND, edged, gem, inPieces, kit, kitMat, linesOn, placeMatrix, raw, swayPatch, swaying, warped };

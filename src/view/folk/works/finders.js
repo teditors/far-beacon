@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { P, raw } from '../../kit.js';
 import { grid, loft, sculpt, tube } from '../../shape.js';
-import { crown, perch } from '../cats.js';
 import { mix, tone } from '../colour.js';
 import { slab, starPts } from '../cut.js';
 import { board, boat, bright, chair, door, flags, relic, rust } from '../finders.js';
@@ -52,7 +51,6 @@ const museum = {
     whatever(at2(B, 0, y1 + 3.6, 0), 1.55);
     B.put(K.wood, P.cyl(0.2, 0.3, 2.0, 10), board(B), 0, y1 + 2.4, 0, null, soft);
     for (const [x, z] of [[1.4, 1.2], [-1.4, 1.2], [1.4, -1.2], [-1.4, -1.2]]) stick(B, K.plain, '#8a7a5a', x * 2.1, y1 + 0.75, z * 2.1, x * 0.2, y1 + 3.0, z * 0.2, 0.06); // prettier-ignore
-    crown(B, 3, y1 + 0.9, 2, 1, 1.4);
     return y1 + 6;
   },
   within(B, G) {
@@ -310,8 +308,6 @@ const hulltheatre = {
     flags(B, -hx - 0.2, y1 + 0.5, hz + 0.3, 0, top - 1.2, hz - 1.6, B.lite ? 5 : 11, 0);
     flags(B, hx + 0.2, y1 + 0.5, hz + 0.3, 0, top - 1.2, hz - 1.6, B.lite ? 5 : 11, 3);
     B.light(0, 3.2, hz + 1);
-    perch(B, 0, top - 0.4, 2);
-    crown(B, 0, top - 0.4, -2, 1.2, 1.4);
     return top + 1;
   },
   within(B, G) {
@@ -505,7 +501,6 @@ const lendinghouse = {
     PEGS[9]((g, c, x, y) => f(K.plain, raw(g).scale(1.7, 1.7, 1.7), c, x * 1.7, y2 + 1.5 + y * 1.7, 0, null, soft));
     for (const s of [-1, 1]) relic(B, s > 0 ? 1 : 2, s * 4.4, SILL, 6.3, 1.1, s * 0.4, 0);
     flags(B, -5.6, y2, 5.8, 5.6, y2, 5.8, B.lite ? 6 : 15, 1);
-    crown(B, 0, y2 + 3.2, 0, 1, 1.4);
     return y2 + 4.5;
   },
   within(B, G) {
@@ -686,7 +681,6 @@ const washhouse = {
     for (const s of [-1, 1]) stick(B, K.wood, board(B), s * 0.7, y1 + 0.55, 5.2, s * 0.7, y1 + 0.45, 6.2, 0.1);
     // washing, from the corner to anywhere
     flags(B, 5.5, y1 - 0.2, 5.6, 5.5, y1 + 0.1, -5.6, B.lite ? 5 : 12, 2, 1);
-    crown(B, 2.5, y1 + 1.4, 1, 0.9, 1.3);
     return y1 + 5;
   },
   within(B, G) {

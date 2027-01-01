@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { P, raw } from '../../kit.js';
 import { grid, loft, sculpt, tube } from '../../shape.js';
-import { crown } from '../cats.js';
 import { mix, tone } from '../colour.js';
 import { leaves, pale, shade, tuft } from '../domes.js';
 import { stick } from '../stick.js';
@@ -466,7 +465,6 @@ function outside(B, G) {
   B.skin.dome(B, { x: 0, z: 0, y: top + 2.5, r: 2.7, h: own ? 1.7 : 2, cut: 0, bubble: 1, i: 1 });
   B.skin.finial(B, 0, top + 4.2, 0, 1.4);
   B.light(0, top + 2.3, 0);
-  crown(B, 0, top + 4.0, 0.3, 1.6, 3);
   void shade;
   return top + 6;
 }

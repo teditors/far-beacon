@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASK = sys.argv[1].split(','); QUAL = sys.argv[2] if len(sys.argv) > 2 else 'high'; N = int(os.environ.get('VIEWS', 2))
 OUT = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, 'build', 'deeps.jpg')
 W, H = map(int, os.environ.get('CELL', '700x500').split('x'))
-GO = """async ([seed, lv, q]) => { const g = window.__g; g.setQuality(q); g.autoQuality(false); g.newWorld(seed, {}); Rules.setTheme(g.S, null); g.S.godMode = true; const ok = Rules.jumpTo(g.S, 'deep:' + lv.replace('.', ':')); g.S.creatures.length = 0; g.S.moment = null; g.refresh(); g.buildStatic(); g.refresh(); return ok; }"""
+GO = """async ([seed, lv, q]) => { const g = window.__g; g.setQuality(q); g.autoQuality(false); g.newWorld(seed, {}); g.S.godMode = true; const ok = Rules.jumpTo(g.S, 'deep:' + lv.replace('.', ':')); g.S.creatures.length = 0; g.S.moment = null; g.refresh(); g.buildStatic(); g.refresh(); return ok; }"""
 SEE = """async (n) => { const g = window.__g, S = g.S, T = Rules.mapOf(S, S.area).terrain, open = (x, y) => x > 0 && y > 0 && x < 35 && y < 35 && T[y * 36 + x] !== Rules.WALL; let best = [];
   for (let i = 0; i < 1296; i++) { const x = i % 36, y = Math.floor(i / 36); if (!open(x, y)) continue; for (let a = 0; a < 8; a++) { const dx = Math.round(-Math.sin(a * Math.PI / 4)), dy = Math.round(-Math.cos(a * Math.PI / 4)); let k = 1; while (k < 8 && open(x + dx * k, y + dy * k)) k++; best.push([k + ((i * 37 + a * 11) % 10) / 10 + (open(x + dy, y - dx) ? 0.7 : 0), x, y, a]); } }
   best.sort((p, q) => q[0] - p[0]); const out = []; for (const b of best) if (out.every((o) => Math.hypot(o[1] - b[1], o[2] - b[2]) > 6)) { out.push(b); if (out.length > n) break; }

@@ -2,8 +2,6 @@
    in it, and rain, snow, hail, dust, ash or falling stars while a storm blows. Each is one mesh, updated each frame
    from numbers the frame already has; Fallback has the sky alone, in a plainer shader. */
 import * as THREE from 'three';
-import { feline } from './themeflag.js';
-import { sunWhiskers } from './catworld.js';
 import { R, V, mulberry } from './ctx.js';
 import { Q } from './quality.js';
 import { camera, scene } from './scene.js';
@@ -14,8 +12,7 @@ import { hideFall, updateFall } from './weather.js';
 
 const SKY_R = 1800;
 const calm = !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let dome = null,
-  whisk = null;
+let dome = null;
 /* The dome: one shader draws the whole sky in clean steps, a few bands from the horizon (exactly the fog's colour, so the
    land fades into it) up to the zenith, wider and warmer round the sun; the sun as a disc in two rings of light; the
    moon with its seas, in its own soft ring; and stars at night. */
@@ -431,18 +428,15 @@ function updateSky(skyColor, sunPos, day, storm, dt) {
   updateSkyline(on, scene.fog ? scene.fog.far : 600); // far hills (C6)
   if (on && dome && (!!dome.material.defines.LITE !== !!Q.lite || 'RICH' in dome.material.defines !== !!Q.air)) {
     // the quality was changed: another sky
-    scene.remove(dome, whisk);
+    scene.remove(dome);
     dome = null;
   }
   if (on && !dome) {
     dome = makeDome();
-    whisk = new THREE.Group();
-    whisk.userData.cat = sunWhiskers(whisk, 95, 0xfff2c8); // C9: the sun has whiskers in Super Feline Mode
-    scene.add(dome, whisk);
+    scene.add(dome);
   }
   if (dome) {
     dome.visible = on;
-    whisk.visible = on && feline() && !storm && day > 0.2;
     if (on) {
       dome.position.copy(camera.position);
       paintDome(skyColor, sunPos, day, storm);
@@ -451,12 +445,6 @@ function updateSky(skyColor, sunPos, day, storm, dt) {
         const b = R.biomeOf(V.S);
         DU.aur.value = !storm && /cold|polar|tundra/.test(climateOf(b)) ? 1 : 0;
       }
-      whisk.position
-        .copy(sunPos)
-        .normalize()
-        .multiplyScalar(SKY_R * 0.95)
-        .add(camera.position);
-      whisk.lookAt(camera.position);
     }
   }
   updateClouds(on && !Q.lite, skyColor, sunPos, day, storm, dt);
@@ -470,7 +458,7 @@ function updateSky(skyColor, sunPos, day, storm, dt) {
 const air = new THREE.Color();
 function hideSky() {
   hideSkyline();
-  if (dome) dome.visible = whisk.visible = false;
+  if (dome) dome.visible = false;
   if (clouds) clouds.visible = false;
   hideFall();
 }

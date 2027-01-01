@@ -16,7 +16,7 @@ async def main():
         await pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
         await pg.goto('file://' + ROOT + '/dist/index.html'); await pg.wait_for_timeout(700)
         await pg.evaluate("""([q, seed]) => { const g = window.__g; g.autoQuality(false); g.setQuality(q); g.newWorld(seed); document.querySelectorAll('#modal-close').forEach((b) => b.click());
-          const S = g.S; Rules.setTheme(S, null); Rules.setGodMode(S, true); S.weather.storm = false; S.weather.changeAt = 1e9; window.__now = performance.now.bind(performance); }""", [Q, SEED])
+          const S = g.S; Rules.setGodMode(S, true); S.weather.storm = false; S.weather.changeAt = 1e9; window.__now = performance.now.bind(performance); }""", [Q, SEED])
         bad = n = 0
         for place, hour in PLACES:
             k = await pg.evaluate("""async ([group, hour]) => { const g = window.__g, S = g.S; performance.now = window.__now; g.V.bench = null; Rules.jumpTo(S, Rules.places(S).filter((x) => x.group === group)[0].id); S.time = hour * 60 - 360; g.refresh(); g.buildStatic();

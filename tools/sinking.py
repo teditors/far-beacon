@@ -1,7 +1,7 @@
 # Who is sunk into a bed, a chair or the floor? Goes into houses of every people at night, at supper, in the evening and at work, measures everybody
 # drawn there against the floor and the furniture (src/view/rest.js, sunk), and prints whoever is wrong. Exits 1 if anybody is.
 # Usage: python3 tools/sinking.py [peoples, or all] [quality] [seed] [pictures.jpg]     the last also photographs sleepers, two to a house
-# Set CHROME=/opt/pw-browsers/chromium in a cloud session; PAGE=other.html for another build; HOURS=2,19 HOUSES=6 FELINE=1.
+# Set CHROME=/opt/pw-browsers/chromium in a cloud session; PAGE=other.html for another build; HOURS=2,19 HOUSES=6.
 import asyncio, base64, io, os, sys
 from collections import Counter
 from playwright.async_api import async_playwright
@@ -12,10 +12,10 @@ QUAL, SEED, PICS = A[1] or 'medium', int(A[2] or 11), A[3]
 HOURS = [int(h) for h in os.environ.get('HOURS', '2,19,21,11').split(',')]
 FLOOR, DEEP, STUCK = 6, 6, 25  # centimetres under the floor (soles, a robe's hem), in the furniture, and standing in it: more is wrong
 W, H = map(int, os.environ.get('CELL', '360x300').split('x'))
-JS = """async ([seed, folk, hours, houses, pics, cat]) => {
+JS = """async ([seed, folk, hours, houses, pics]) => {
   const g = window.__g, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = [], shots = [];
   g.newWorld(seed, { folk, land: 'temperate', palette: 'earth' }); document.querySelectorAll('#modal-close').forEach((b) => b.click());
-  const S = g.S; Rules.setTheme(S, cat ? 'feline' : null); for (const c of document.querySelectorAll('#catsplash')) c.remove();
+  const S = g.S;
   S.weather.storm = false; S.weather.changeAt = 1e9; Rules.setGodMode(S, true);
   const town = Rules.places(S).filter((p) => p.group === 'Towns')[0]; Rules.jumpTo(S, town.id); const T = S.area;
   const bs = Rules.buildingsOf(S, T);
@@ -60,7 +60,7 @@ async def main():
         await pg.evaluate("(q) => { const g = window.__g; g.autoQuality(false); g.setQuality(q); }", QUAL)
         who = (await pg.evaluate("Rules.C.folk.cultures.map((p) => p.id)")) if A[0] in ('', 'all') else A[0].split(',')
         for f in who:
-            n, out, s = await pg.evaluate(JS, [SEED, f, HOURS, int(os.environ.get('HOUSES', 5)), 4 if PICS else 0, bool(os.environ.get('FELINE'))])
+            n, out, s = await pg.evaluate(JS, [SEED, f, HOURS, int(os.environ.get('HOUSES', 5)), 4 if PICS else 0])
             looked += n; shots += s
             for m in out:
                 if 'beast' in m:

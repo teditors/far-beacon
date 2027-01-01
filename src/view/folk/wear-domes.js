@@ -2,7 +2,7 @@
    so that two or three quiet colours show at the hem; a deep round collar one can draw up over the mouth; a green leaf pinned
    where others wear a jewel; and on the back, often, a small bell of glass with a seedling in it. Nobody hurries. */
 import * as THREE from 'three';
-import { P as PT, raw, perched, warped } from '../kit.js';
+import { P as PT, raw } from '../kit.js';
 import { loft, sculpt, tube } from '../shape.js';
 import { Q } from '../quality.js';
 
@@ -85,15 +85,13 @@ const domes = {
         k.add(tube([[s * 0.05, 1.18, -0.2, 0.013], [s * 0.1, 1.4, -0.14, 0.013], [s * 0.1, 1.462, -0.02, 0.013], [s * 0.105, 1.36, 0.14, 0.013], [s * 0.13, 1.16, 0.12, 0.012]], { seg: 6, smooth: 1 }), L.layers[1], {}, soft); // prettier-ignore
     }
     if (L.wreath) {
-      const ring = () => {
+      {
         for (let i = 0; i < (Q.lite ? 9 : 17); i++) {
           const a = (i / (Q.lite ? 9 : 17)) * Math.PI * 2;
           k.add(leafShape(0.085), i % 3 ? L.leaf : mixN(L.leaf, 0xe8f0c0, 0.35), { x: Math.sin(a) * 0.098, y: EYE_Y + 0.062 + (i % 2) * 0.012, z: Math.cos(a) * 0.115 - 0.01, ry: a, rz: i % 2 ? 0.7 : -0.7, rx: -0.35 }, Object.assign({ edge: 0 }, T.head)); // prettier-ignore
         }
-      };
-      if (L.cat) warped(perched, ring);
-      else ring();
-    } else if (L.sprig && !L.cat && !L.hatKind)
+      }
+    } else if (L.sprig && !L.hatKind)
       for (const e of [0, 1]) k.add(leafShape(0.07 - e * 0.015), L.leaf, { x: 0.09, y: EYE_Y + 0.05 + e * 0.02, z: -0.01 - e * 0.02, ry: 1.3, rz: 0.5 + e * 0.5 }, Object.assign({ edge: 0 }, T.head)); // prettier-ignore
   },
 };

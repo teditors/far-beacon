@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 arg = lambda i, d: (sys.argv[i] if len(sys.argv) > i else d).split(',')
 FIND = r"""async ([folk, land, q]) => { const g = window.__g; g.autoQuality(false); g.setQuality(q); g.newWorld(2, { folk: folk.split('=')[0], how: folk.split('=')[1] || '', land, palette: 'earth' }); document.querySelectorAll('#modal-close').forEach((b) => b.click());
-  const S = g.S; Rules.setTheme(S, null); Rules.setGodMode(S, true); Rules.jumpTo(S, 'town:town'); g.refresh(); g.buildStatic();
+  const S = g.S; Rules.setGodMode(S, true); Rules.jumpTo(S, 'town:town'); g.refresh(); g.buildStatic();
   let town = null; g.scene.traverse((o) => { if (o.userData.townGroup && !town) town = o; }); town.updateMatrixWorld(true); const inv = town.matrixWorld.clone().invert();
   const GAP = 0.0004, planes = new Map(), T = [];
   town.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || o.userData.outline || o.material.transparent || !o.geometry.attributes.color) return;

@@ -65,7 +65,7 @@ async def main():
                 ok = await pg.evaluate("""async ([seed, land, hour, js, view, storm, skip]) => {
                   const g = window.__g, wait = (ms) => new Promise((r) => setTimeout(r, ms)); g.autoQuality(false);
                   g.newWorld(seed, land.startsWith('name=') ? {} : { land }); document.querySelectorAll('#modal-close').forEach((b) => b.click());
-                  const S = g.S; Rules.setTheme(S, null); g.refresh(); for (const c of document.querySelectorAll('#catsplash')) c.remove();
+                  const S = g.S; g.refresh();
                   S.weather.storm = storm; S.weather.changeAt = 1e9; Rules.setGodMode(S, true); S.creatures.forEach((c) => (c.cool = 999)); S.time = hour * 60 - 360;
                   if (land.startsWith('name=')) { const p = Rules.places(S).find((p) => p.group === 'Regions' && p.label.includes(land.slice(5))); if (!p) return false; Rules.jumpTo(S, p.id); }
                   const r = await (new Function('g', 'S', 'VIEW', 'SKIP', 'return (async () => {' + js + '})()'))(g, S, view, skip); if (r === false) return false;

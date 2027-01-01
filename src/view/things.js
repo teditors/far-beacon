@@ -6,9 +6,6 @@
    Merged meshes are kept per place and what has been taken, so walking about rebuilds nothing. */
 import { whole } from './ahead.js';
 import * as THREE from 'three';
-import { feline } from './themeflag.js';
-import { FURS } from './catkit.js';
-import { curledCat } from './catfoes.js';
 import { WIND, kit, kitMat, linesOn } from './kit.js';
 import { patch } from './cel.js';
 import { addOutline } from './outline.js';
@@ -240,21 +237,6 @@ function settle(t, x, y, z, stands) {
   }
   return [x, y, z];
 }
-// Super Feline Mode (C9): a cat asleep on a bed (nearly always), and on many a table, chest, bench and rug: any
-// furniture with a top big enough to curl up on and low enough to reach. Seeded by the thing, the same every time.
-function catOn(list, t, geo, x, y, z, taken) {
-  if (taken && taken.has(t.id)) return; // somebody is in it
-  if (!geo.boundingBox) geo.computeBoundingBox();
-  const b = geo.boundingBox,
-    map = topOf(geo),
-    top = Math.max(...[-0.12, 0, 0.12].flatMap((u) => [-0.12, 0, 0.12].map((v) => map.at(u, v)))), // where it is to lie, not the headboard's height
-    wide = Math.min(b.max.x - b.min.x, b.max.z - b.min.z);
-  if (!Number.isFinite(top) || top > 1.3 || wide < 0.42 || /chair|stool|pew|throne|coffin|anvil/.test(t.k)) return;
-  const h = Math.abs((t.x * 73856093) ^ (t.y * 19349663) ^ (String(t.k).length * 83492791) ^ Math.round((t.px || 0) * 1000)),
-    bed = /bed|cot|cradle/.test(t.k);
-  if ((h % 100) / 100 > (bed ? 0.9 : 0.35)) return;
-  list.push({ plain: true, g: curledCat(FURS[(h >> 7) % FURS.length]), x, y: y + top, z, ry: ((h >> 3) % 628) / 100 });
-}
 // the model of a thing that stands in area `id`, in the colours it has there
 function geoOf(S, id, t) {
   const dye = dyeOf(S, id),
@@ -288,9 +270,6 @@ function* thingsG(S, id, ts, pos, frame, list) {
       );
     });
   if (!left.length && !dropped.length) return null;
-  // (Super Feline Mode: a cat gets off the bed somebody goes to)
-  const abed = feline() && !list ? R.peopleIn(S, id).filter((e) => e.w.pose === 'lie' && e.w.on) : [],
-    taken = new Set(abed.map((e) => e.w.on.id));
   const key = [
     id,
     S.seed,
@@ -301,7 +280,6 @@ function* thingsG(S, id, ts, pos, frame, list) {
     S.gen ? JSON.stringify(S.gen) : '',
     frame,
     ts,
-    feline() ? 'cat' + [...taken].join() : '',
   ].join('|');
   let g = BUILT.get(key);
   if (!g) {
@@ -331,7 +309,6 @@ function* thingsG(S, id, ts, pos, frame, list) {
         (/^(table|longtable)$/.test(t.k) || (t.big && !all.some((e) => e.k === 'table' && e.x === t.x && e.y === t.y)))
       )
         big.push({ g: ownGeo(OWN[made.skin].lamp, 'lamp', false, { x: t.x, y: t.y }, made), x, y, z, ry: t.ry || 0 });
-      if (kd.fixed && feline()) catOn(big, t, geo, x, y + (t.h || 0), z, taken); // C9: a cat asleep on it, often
       yield;
     }
     g = new THREE.Group();

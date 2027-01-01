@@ -4,7 +4,6 @@
 import * as THREE from 'three';
 import { P, raw } from '../../kit.js';
 import { grid, loft, sculpt, tube } from '../../shape.js';
-import { crown, perch } from '../cats.js';
 import { mix, tone } from '../colour.js';
 import { slab, starPts } from '../cut.js';
 import { board, bright, chair, chairs, door, flags, from, relic, rust } from '../finders.js';
@@ -700,8 +699,6 @@ function outside(B, G) {
     soft,
   );
   for (let i = 0; i < 4; i++) B.put(K.wood, P.box(3.0, 0.09, 0.08), rust(B), -w0 / 2 + 1.9, 1.62, B.d / 2 + 0.42, { rz: (i * Math.PI) / 4, rx: -0.12 }, flat); // prettier-ignore
-  crown(B, 0, tip + 0.2, 0, 1.2, 2);
-  perch(B, 4.4, y4 + 0.1, 2);
   void Z, void chair;
   return tip + 1;
 }

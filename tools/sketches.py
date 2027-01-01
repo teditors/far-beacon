@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEED = int(sys.argv[1]); WHAT = sys.argv[2].split(','); OUT = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, 'build', 'sketches.jpg'); COLS = int(sys.argv[4]) if len(sys.argv) > 4 else 3
-FILL = """([seed, what]) => { const g = window.__g; g.newWorld(seed, { tour: 1, wander: 1 }); const S = g.S, R = Rules; R.setTheme(S, null); S.godMode = true; S.sketches = []; const miss = [];
+FILL = """([seed, what]) => { const g = window.__g; g.newWorld(seed, { tour: 1, wander: 1 }); const S = g.S, R = Rules; S.godMode = true; S.sketches = []; const miss = [];
   for (const w of what) { const [k, id, of] = w.split(':'); let e = null;
     if (k === 'm') { const q = R.markById(id); for (let cy = 0; cy < S.world.rows && !e; cy++) for (let cx = 0; cx < S.world.cols && !e; cx++) { const rec = R.ensureRegion(S, cx, cy); if (Object.values(R.marksOf(S, rec.id)).some((m) => m.id === id)) e = [w, rec.id]; } if (!e && q) e = [w, 'overworld']; }
     else if (k === 'd') { const d = S.deeps.find((q) => q.theme === id); if (d) e = [w, d.id]; }

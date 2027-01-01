@@ -56,13 +56,10 @@ const findSeed = (fn, from = 1) => {
   need(walls > 60, 'only ' + walls + ' walls walked out through');
 }
 
-// Pieces merged for good have no switch: one an old save (or a caller) had turned off is on again; the only
-// switch left is Super Feline Mode's.
+// Pieces merged for good have no switch: one an old save (or a caller) had turned off is on again. TRIAL: those still being tried out.
 {
-  need(
-    R.SWITCHES.map(([id]) => id).join() === 'felineroll',
-    'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '),
-  );
+  const TRIAL = '';
+  need(R.SWITCHES.map(([id]) => id).join() === TRIAL, 'switches left: ' + R.SWITCHES.map(([id]) => id).join(' '));
   const all = {
       year: true,
       plots: true,
@@ -102,12 +99,12 @@ const findSeed = (fn, from = 1) => {
     },
     s = R.newGame(5, all);
   need(
-    Object.keys(s.off).join() === 'felineroll' && s.year && s.plots && R.peopleOf(s, 'town').length,
+    Object.keys(s.off).join() === TRIAL && s.year && s.plots && R.peopleOf(s, 'town').length,
     'a retired switch still switches something off',
   );
   s.off = Object.assign({}, all);
   const back = R.deserialize(R.serialize(s)).state;
-  need(Object.keys(back.off).join() === 'felineroll', 'a retired switch came back with an old save');
+  need(Object.keys(back.off).join() === TRIAL, 'a retired switch came back with an old save');
 }
 // The peoples (commission 14): a culture for every race, worked out and never stored; each culture whole, with lands it would
 // never choose and a story for each; towns in lands their people would live in, but for the impossible one.
@@ -258,7 +255,8 @@ const findSeed = (fn, from = 1) => {
         }
       }
     // (of a feast of the house, each house has one in twenty days: whoever has no door to keep, once, or nearly all of them)
-    const enough = h.who === 'house' ? 0.8 * R.peopleOf(w, 'town').filter((p) => !p.keeper && !(p.job && p.job.id === 'watch')).length : 10;
+    const enough =
+      h.who === 'house' ? 0.8 * R.peopleOf(w, 'town').filter((p) => !p.keeper && !(p.job && p.job.id === 'watch')).length : 10;
     need(seen > Math.min(10, enough), c.id + ': nobody was seen ' + h.word + ' in twenty days');
     // and it is worth exactly as much with every people
     w.time = ((h.hours[0][0] + h.hours[0][1]) / 2 - 6) * 60 + 1440;
@@ -1497,7 +1495,12 @@ async function lookChecks() {
         seen = new Set([18 * W + 18]),
         todo = [...seen];
       plans[plan] = (plans[plan] || 0) + 1;
-      need(P.leans[bones][plan] || plan === 'cross' || (s.areas[id].sort && R.C.townCorners.kinds.some((k) => k.id === s.areas[id].sort.id && k.plan === plan)), who + ': ' + bones + ' never lay out a town like that');
+      need(
+        P.leans[bones][plan] ||
+          plan === 'cross' ||
+          (s.areas[id].sort && R.C.townCorners.kinds.some((k) => k.id === s.areas[id].sort.id && k.plan === plan)),
+        who + ': ' + bones + ' never lay out a town like that',
+      );
       if (plan === 'cross') continue;
       for (const k of ['elder', 'inn', 'shop', ...t.services])
         need(bs.filter((b) => b.kind === k).length === 1, who + ': ' + bs.filter((b) => b.kind === k).length + ' doors of ' + k);

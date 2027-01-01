@@ -5,16 +5,12 @@ import { steams } from './motes.js';
 import { twos } from './folk/meeting.js';
 import * as THREE from 'three';
 import { R, V } from './ctx.js';
-import { creatureActor, personActor, track } from './actors.js';
+import { personActor, track } from './actors.js';
 import { blanketMesh, lay, seatOf } from './rest.js';
-import { curledCat } from './catfoes.js';
-import { FURS } from './catkit.js';
 import { topOf } from './heights.js';
 import { supperOn } from './folk/customs.js';
 import { asThing, geoOf, stuffMat } from './things.js';
 import { kit, kitMat, P } from './kit.js';
-import { Q } from './quality.js';
-import { feline } from './themeflag.js';
 import { living } from './people.js';
 
 const CLOTH = [0x6a6a5a, 0x7a5a3a, 0x4a5a7a, 0x8a6a4a, 0x5a6a4a, 0x8a4a3a, 0x6a5a7a, 0xa08a60];
@@ -209,13 +205,6 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
         there.add(straw);
       }
       there.add(over);
-      // Super Feline Mode: their cat sleeps on their feet, as cats do
-      if (feline() && p.age !== 'child' && p.seed % 3 && !Q.lite) {
-        const cat = new THREE.Mesh(asThing(curledCat(FURS[p.seed % FURS.length])), stuffMat());
-        cat.position.set(side, topOf(laid.over).at(side, 0.62) - 0.02, 0.62);
-        cat.rotation.y = p.seed % 6;
-        over.add(cat);
-      }
       group.add(there);
     } else if (w.on) high = seatOf(geoOf(V.S, area, w.on), ...onSeat(w, ts));
     track(g, m, {
@@ -232,14 +221,6 @@ function drawPeople(group, area, ts, at, blob, climate, cap, eye) {
       laid,
       over,
     });
-    // Super Feline Mode: most of them have a cat, which goes where they go
-    if (feline() && !w.walking && w.pose !== 'lie' && p.age !== 'child' && p.seed % 3 && !Q.lite) {
-      const cg = new THREE.Group();
-      cg.add(creatureActor('housecat', 0xffffff, [0x2a2a30, 0xd88a3a, 0xe8e0d4, 0x8a8a90][p.seed % 4]));
-      cg.position.set(x + Math.min(1.1, ts * 0.45), y, z + 0.4);
-      group.add(cg);
-      track(cg, cg.children[0], { key: 'cat:' + key, speed: 2, roam: ts > 2 ? 1.4 : 0.2, rise: false });
-    }
   }
   if (living()) suppers(group, area, ts, at, list);
   return Math.min(cap, list.length);

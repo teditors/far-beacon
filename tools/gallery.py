@@ -28,9 +28,8 @@ async def main():
         pg.on('console', lambda m: errs.append(m.text[:1500]) if m.type == 'error' and 'ERR_' not in m.text else None)
         await pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
         await pg.goto('file://' + os.environ.get('PAGE', os.path.join(ROOT, 'dist/index.html'))); await pg.wait_for_timeout(800)
-        names = await pg.evaluate("""([q, what]) => { const g = window.__g; g.setQuality(q); g.autoQuality(false); g.newWorld(11, {});
-          if (%s) Rules.setTheme(g.S, 'feline'); else Rules.setTheme(g.S, null); g.refresh();
-          window.__S = g.S; const list = g.gallery.list(); return list.filter((n) => what.some((w) => n.startsWith(w))).concat(what.filter((w) => (w.includes('~') || w.startsWith('mark-')) && !list.includes(w))); }""" % ('true' if os.environ.get('FELINE') else 'false'), [QUAL, WHAT])
+        names = await pg.evaluate("""([q, what]) => { const g = window.__g; g.setQuality(q); g.autoQuality(false); g.newWorld(11, {}); g.refresh();
+          window.__S = g.S; const list = g.gallery.list(); return list.filter((n) => what.some((w) => n.startsWith(w))).concat(what.filter((w) => (w.includes('~') || w.startsWith('mark-')) && !list.includes(w))); }""", [QUAL, WHAT])
         cells = []
         for n in names:
             for v in VIEWS:

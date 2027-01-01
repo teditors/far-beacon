@@ -9,7 +9,6 @@ import { animalActor, creatureModel, track } from './actors.js';
 import { finish } from './creatures.js';
 import { store } from './stores.js';
 import { blob } from './fx.js';
-import { feline } from './themeflag.js';
 import { Q } from './quality.js';
 
 const MODELS = store('yard', 24);
@@ -221,7 +220,6 @@ const STANCES = {
 function drawYard(group, area, at, ts, eye) {
   if (Q.lite) return;
   for (const q of R.animalsIn(V.S, area)) {
-    if (feline() && ['dog', 'cat', 'goat'].includes(q.kind)) continue; // (cats have cats enough, and dogs are another matter)
     const K = KIN[q.kind],
       [x, y, z] = at(q.y * R.W + q.x, q.px * ts, q.pz * ts);
     if (Math.hypot(x - eye.x, z - eye.z) > 60) continue;

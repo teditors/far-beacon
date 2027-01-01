@@ -81,7 +81,6 @@ import sketchbook from './sketchbook.js';
 import towncorners from './towncorners.js';
 import picture from './picture.js';
 import wander from './wander.js';
-import feline from './feline.js';
 
 export const CONTENT = Object.assign(
   {},
@@ -167,7 +166,6 @@ export const CONTENT = Object.assign(
   towncorners,
   picture,
   wander,
-  feline,
 );
 // Rooms by use (C8.5) adds its furniture, small things and rooms to the things' own lists, so every piece sees them.
 {

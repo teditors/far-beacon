@@ -243,8 +243,8 @@ for (let i = 0; i < N; i++) {
   let least = 1e9;
   for (let i = 0; i < 60; i++) {
     const s = R.newGame(900 + i * 13);
-    for (const cat of [false, true]) {
-      const G = ids.map((id) => grid(R.signShape(s, id, cat)));
+    {
+      const G = ids.map((id) => grid(R.signShape(s, id)));
       for (let a = 0; a < ids.length; a++)
         for (let b = a + 1; b < ids.length; b++) {
           let same = 0;

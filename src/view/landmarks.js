@@ -14,8 +14,6 @@ import { stuffMat } from './things.js';
 import { crag, dice, drum, hash, sheet, seenTo, things } from './masonry.js';
 import { tent } from './props.js';
 import { fire, pillar } from './fx.js';
-import { feline } from './themeflag.js';
-import { catBeacon } from './catworld.js';
 
 const PI = Math.PI,
   DARK = 0x14131c;
@@ -156,7 +154,6 @@ const LANDMARKS = {
      shaft with ring courses and lit slits, a gallery on corbels, and a lantern house of slim pillars under a bronze dome,
      where the fire burns. Seen from anywhere by its beam. */
   beacon() {
-    if (feline()) return catBeacon(); // C9: a scratching-post tower with the red dot
     const g = new THREE.Group(),
       k = kit(),
       metal = kit(),

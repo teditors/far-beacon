@@ -2,7 +2,7 @@
    - NOTES: functions (s) => [{ label, text }] describing this world; the Journal screen shows them all.
    - SWITCHES: [id, label] pairs for the Tinker panel's on/off switches (s.off[id]). A piece has one while it is being
      tried out, to compare the game with and without it; when it is merged for good the switch goes, and its checks
-     with it. What stays: `felineroll` (theme.js).
+     with it.
    A piece also adds stat sources with SOURCES.push (stats.js), systems with SYSTEMS.push (systems.js), and listens for
    'worldBorn' (emitted at the end of newGame, with { rnd, off }) to roll and announce what it adds to a new world. */
 const NOTES = [];

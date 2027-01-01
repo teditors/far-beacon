@@ -4,7 +4,6 @@
 import * as THREE from 'three';
 import { P, R, V, toTile } from './ctx.js';
 import { Q } from './quality.js';
-import { drawPaw } from './catsplash.js';
 
 // eyes at a glance: red hunts you, orange warns you off, yellow is afraid or on its guard, green is only curious
 const EYES = { hunting: 0xff3b2f, angry: 0xff3b2f, warning: 0xff9a2a, wary: 0xffe06a, afraid: 0xffe06a, curious: 0x9fe39f, asleep: 0x2a2420, unaware: 0xe8dcc0 }; // prettier-ignore
@@ -242,10 +241,25 @@ function matePlace(s, k, d) {
 const MAX = 260, // of each shape
   REACH = 2; // tiles round you
 const oval = (g, x, y, a, b, turn) => (g.beginPath(), g.ellipse(x, y, a, b, turn || 0, 0, Math.PI * 2), g.fill());
+// the print of a paw r wide: the pad and four toes
+function paw(c, x, y, r) {
+  c.fillStyle = '#ffffff';
+  for (const [dx, dy, w, h] of [
+    [0, 0.35, 0.5, 0.4],
+    [-0.55, -0.25, 0.18, 0.22],
+    [-0.2, -0.6, 0.18, 0.22],
+    [0.2, -0.6, 0.18, 0.22],
+    [0.55, -0.25, 0.18, 0.22],
+  ]) {
+    c.beginPath();
+    c.ellipse(x + dx * r, y + dy * r, r * w, r * h, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+}
 /* How each is drawn on a 64 by 64 square, toes up the page. size: metres across; step: metres from one to the next;
    apart: how far to each side of the line they fall. */
 const SHAPES = {
-  paw: { size: 0.72, step: 1.5, apart: 0.24, draw: (g) => drawPaw(g, 32, 34, 22, 0, '#ffffff') },
+  paw: { size: 0.72, step: 1.5, apart: 0.24, draw: (g) => paw(g, 32, 34, 22) },
   foot: {
     size: 1.25,
     step: 2.4,

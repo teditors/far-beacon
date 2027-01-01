@@ -7,7 +7,6 @@ import * as THREE from 'three';
 import { HALF, R, TS, clamp } from '../ctx.js';
 import { Q } from '../quality.js';
 import { shapeOf } from '../plants.js';
-import { feline } from '../themeflag.js';
 import './trees.js';
 import './farther.js';
 
@@ -326,9 +325,8 @@ function* plantWoods({ T, EW, MARGIN, land, ok, arrive }) {
     // the chief tree of each biome, and its company
     woods = land.biomes.map((b) => {
       const f = b.forest,
-        chief = feline() ? shapeOf(f) : shapeOf(f),
-        kind = chief === 'cattree' ? 'broad' : chief,
-        w = ELSEWHERE[kind + ' ' + countryOf(b)] || ELSEWHERE[kind + ' ' + climateOf(b)] || WOODS[kind] || WOODS.broad,
+        chief = shapeOf(f),
+        w = ELSEWHERE[chief + ' ' + countryOf(b)] || ELSEWHERE[chief + ' ' + climateOf(b)] || WOODS[chief] || WOODS.broad,
         tone = (hex, k) => (hex === undefined ? f.tree.color : a.set(f.tree.color).lerp(new THREE.Color(hex), k).getHex());
       return {
         tree: f.tree,

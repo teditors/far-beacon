@@ -8,7 +8,6 @@ import { P, raw } from '../kit.js';
 import { Q } from '../quality.js';
 import { pane, plate, round, slab } from './cut.js';
 import { stick } from './stick.js';
-import { crown, perch } from './cats.js';
 import { mix } from './colour.js';
 import { bubble } from './bubble.js';
 
@@ -57,7 +56,6 @@ const bones = {
       const q = s * 0.56 + 0.7;
       top = blow(B, { y, rx: q * Math.min(1.25, w / s), rz: q * Math.min(1.25, d / s), r: q, cut: -0.42 });
       B.skin.finial(B, 0, top, 0, 0.8);
-      crown(B, 0, top - 0.7, 0.2, q * 0.4, 1.6);
     } else if (shape === 1) {
       const q = s * 0.42 + 0.4,
         [x0, z0] = put(-L * 0.16, -s * 0.06),
@@ -68,7 +66,6 @@ const bones = {
       const t2 = blow(B, { x: x2, z: z2, y: y + q * 1.0, r: q * 0.5, cut: -0.6, i: 2 });
       passage(B, x0, y + q * 0.45, z0, x1, y + q * 0.35, z1, q * 0.2);
       B.skin.finial(B, x0, top, z0, 0.9);
-      crown(B, x0, top - 0.5, z0, q * 0.4, 1.5);
       top = Math.max(top, t2);
     } else {
       // three in a row, joined, the middle one highest
@@ -86,9 +83,7 @@ const bones = {
       const [ax, az] = put(-L * 0.31, 0);
       passage(B, ax, y + q * 0.32, az, -ax, y + q * 0.32, -az, q * 0.22);
       B.skin.finial(B, 0, top, 0, 0.7);
-      crown(B, 0, top - 0.5, 0, q * 0.4, 1.5);
     }
-    perch(B, w * 0.42, B.H0 + 0.25, d * 0.42);
     return top;
   },
   great(B) {
@@ -120,8 +115,6 @@ const bones = {
     // and one more on top, where the air goes in and out
     const t2 = blow(B, { y: top - R * 0.06, r: R * 0.24, cut: -0.5, i: 1 });
     B.skin.finial(B, 0, t2, 0, 1.8);
-    crown(B, 0, top - R * 0.14, 0.3, R * 0.42, 3);
-    for (const k of [-1, 1]) perch(B, k * w * 0.46, y + 0.3, d * 0.48);
     return t2 + 3;
   },
 };

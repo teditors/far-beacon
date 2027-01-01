@@ -23,8 +23,6 @@ async def main():
             await pg.evaluate("()=>localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(1500)
         assert await pg.evaluate("()=>Rules.interiorsOn(window.__g.S,'town')"), 'every new world has a town of tents'
         await pg.evaluate("()=>window.__g.autoQuality(false)")  # software drawing is slow: no stepping down
-        # a world rolled feline (1 in 50) has cat words on every button: this walk is of the plain game (C9 has its own below)
-        await pg.evaluate("()=>{const g=window.__g;Rules.setTheme(g.S,null);g.refresh();const c=document.getElementById('catsplash');if(c)c.remove()}")
         await pg.wait_for_timeout(200)
         await shot('1-create')
         await pg.locator('#modal-body button', has_text='Roll again').click()
@@ -301,8 +299,8 @@ async def main():
             ok = await pg.evaluate("""(kind) => {
               const g = window.__g, W = Rules.W, bad = kind === 'ice' || kind === 'fire';
               for (const seed of [3, 5, 8, 11, 14, 17]) {
-                g.newWorld(seed); const S = g.S; Rules.setTheme(S, null);
-                document.querySelectorAll('#modal-close').forEach((b) => b.click()); const cs = document.getElementById('catsplash'); if (cs) cs.remove();
+                g.newWorld(seed); const S = g.S; 
+                document.querySelectorAll('#modal-close').forEach((b) => b.click());
                 Object.assign(S.player, { water: 5, fuel: 3, stamina: 90, coin: 30 });
                 for (let day = 2; day < 12; day++) { S.time = day * 1440 - 360 + 14 * 60;
                   for (let i = 4 * W; i < W * (W - 4); i++) { const x = i % W; if (x < 4 || x > W - 4 || S.sites[i] || S.sites[i - W] || !Rules.passable(S, x, (i / W) | 0)) continue;
@@ -329,7 +327,7 @@ async def main():
         # the new world screen, with its settings opened
         await pg.click('#btn-menu'); await pg.wait_for_timeout(150)
         await pg.locator('#modal-body button', has_text='New world').first.click(); await pg.wait_for_timeout(150)
-        await pg.fill('#nw-seed', '77')  # a seed not rolled feline
+        await pg.fill('#nw-seed', '77')
         await pg.click('#nw-more summary'); await pg.select_option('#nw-size', '3x3'); await pg.select_option('#nw-towns', '0')
         await shot('10-new-world')
         await pg.locator('#modal-body button', has_text='Make this world').click(); await pg.wait_for_timeout(600)
@@ -350,7 +348,7 @@ async def main():
         await pg.click('#btn-quiet'); await world({'wander': 1, 'tour': 1}); assert await seen() == [True, True], 'the quiet went along into a new world: %r' % await seen()
         steps.append('quiet')
         # a home and company (C13): in a quiet world, made with its own buttons; its walls are solid; somebody walks along
-        spot = await pg.evaluate("""()=>{const g=window.__g;g.newWorld(7);document.querySelectorAll('#modal-close').forEach(b=>b.click());const S=g.S,p=S.player;Rules.setTheme(S,null);const c=document.getElementById('catsplash');if(c)c.remove();Rules.setGodMode(S,true);
+        spot = await pg.evaluate("""()=>{const g=window.__g;g.newWorld(7);document.querySelectorAll('#modal-close').forEach(b=>b.click());const S=g.S,p=S.player; Rules.setGodMode(S,true);
           S.weather.storm=false;S.weather.changeAt=1e9;S.time=1440+4*60;S.creatures.length=0;let at=null;
           for(let y=8;y<28&&!at;y++)for(let x=8;x<28&&!at;x++){let ok=true;for(let q=-2;q<4;q++){const i=(y+q)*36+x;if(S.sites[i]||S.road[i]||S.terrain[i]!==0)ok=false}if(ok)at=[x,y]}
           p.x=at[0];p.y=at[1];p.fuel=9;p.mats={hide:4};p.goods={timber:1,cloth:1};g.refresh();return at}""")
@@ -411,45 +409,28 @@ async def main():
         await pg.click('#modal-close'); await pg.reload(); await pg.wait_for_timeout(1200)
         assert await pg.evaluate("()=>!!window.__g.S.after&&!!window.__g.S.aim"), 'the world was gone after its ending'
         steps.append('staying after the end')
-        # Super Feline Mode (C9): chosen on the new world screen, a splash, cat words everywhere; off again in Settings
+        # every room of a town: nothing may stand at no height at all
         await pg.click('#btn-menu'); await pg.wait_for_timeout(150)
         await pg.locator('#modal-body button', has_text='New world').first.click(); await pg.wait_for_timeout(150)
-        await pg.fill('#nw-seed', '77'); await pg.check('#nw-feline')
+        assert await pg.evaluate("()=>!document.getElementById('nw-feline')"), 'Super Feline Mode is still offered'
+        await pg.fill('#nw-seed', '77')
         await pg.locator('#modal-body button', has_text='Make this world').click(); await pg.wait_for_timeout(1500)
-        assert await pg.evaluate("()=>!!document.getElementById('catsplash')"), 'no splash for Super Feline Mode'
-        await shot('15-feline-splash')
-        await pg.click('#catsplash'); await pg.wait_for_timeout(600)
-        assert not await pg.evaluate("()=>!!document.getElementById('catsplash')"), 'the splash did not go on a tap'
-        await pg.locator('#modal-body button', has_text='Pounce!').click(); await pg.wait_for_timeout(400)
-        hud = await pg.evaluate("()=>document.getElementById('hud').innerText+' '+document.getElementById('btn-menu').textContent+' '+document.title")
-        for w_ in ['Kibble', 'Purr', 'Meownu', 'Red Dot']:
-            assert w_ in hud, 'Super Feline Mode: %r not on the screen: %r' % (w_, hud[:400])
-        for w_ in ['Water', 'Warmth', 'Menu ']:
-            assert w_ not in hud, 'Super Feline Mode: %r still on the screen: %r' % (w_, hud[:400])
-        await pg.keyboard.down('w'); await pg.wait_for_timeout(1200); await pg.keyboard.up('w')
-        await shot('16-feline-walk')
-        # every room of the town with its cats: nothing may stand at no height at all (a cat once lay in the gap between two boards)
+        await pg.locator('#modal-body button', has_text='Begin').click(); await pg.wait_for_timeout(300)
         lost = await pg.evaluate('''async () => { const g = window.__g, S = g.S, at = S.area, bad = [], had = !!S.godMode; Rules.setGodMode(S, true);
           for (const h of Rules.places(S).filter((p) => p.group === 'Houses').slice(0, 6)) { Rules.jumpTo(S, h.id); g.refresh(); g.buildStatic(); await new Promise((r) => setTimeout(r, 200));
             g.scene.traverse((o) => { const a = o.isMesh && o.geometry.attributes.position; if (a && a.array.some((v) => !Number.isFinite(v))) bad.push(h.id); }); }
           Rules.jumpTo(S, 'region:' + at); Rules.setGodMode(S, had); g.refresh(); g.buildStatic(); return bad; }''')
-        assert not lost, 'Super Feline Mode: models with no place in %r' % lost
-        pov = await pg.evaluate("()=>{const c=document.getElementById('catpov');return !!c&&getComputedStyle(c).display!=='none'&&!!c.querySelector('.paw')}")
-        assert pov, 'no cat\'s-eye view (the paw) in the mode: %r' % pov
-        await pg.click('#btn-menu'); await pg.wait_for_timeout(200)
-        await shot('17-feline-menu')
-        # Andrew's cat songs: offered in the mode; from a page on the disk there are none to fetch, and it says so
-        await pg.check('#cat-songs'); await pg.wait_for_timeout(1200)
-        note = await pg.evaluate("()=>document.getElementById('cat-songs-note').textContent")
-        assert 'No songs' in note, 'the cat songs did not say there were none: %r' % note
-        await pg.uncheck('#cat-songs')
-        await pg.uncheck('#feline'); await pg.wait_for_timeout(300); await pg.click('#modal-close'); await pg.wait_for_timeout(200)
+        assert not lost, 'models with no place in %r' % lost
+        # a world that was in Super Feline Mode (up to v0.29) comes back in plain words, where it was left
+        old = open(os.path.join(ROOT, 'tests/fixtures/save-v9-v29-feline.json')).read()
+        await pg.click('#btn-menu'); await pg.wait_for_timeout(150)
+        await pg.fill('#save-text', old)
+        await pg.locator('#modal-body button', has_text='Load the pasted run').click(); await pg.wait_for_timeout(1500)
         hud = await pg.evaluate("()=>document.getElementById('hud').innerText+' '+document.getElementById('btn-menu').textContent+' '+document.title")
-        for w_ in ['Water', 'Warmth', 'Menu', 'Far Beacon']:
-            assert w_ in hud, 'Super Feline Mode off: %r did not come back: %r' % (w_, hud[:400])
-        assert 'Kibble' not in hud and 'Meownu' not in hud, 'Super Feline Mode off: cat words left: %r' % hud[:400]
-        assert await pg.evaluate("()=>{const c=document.getElementById('catpov');return !c||getComputedStyle(c).display==='none'}"), 'the cat\'s-eye view stayed after the mode was turned off'
-        steps.append('super feline mode on and off')
+        for w_ in ['Water', 'Warmth', 'Menu', 'Far Beacon', 'Stonestead']:
+            assert w_ in hud, 'a feline world loaded: %r is not on the screen: %r' % (w_, hud[:400])
+        assert await pg.evaluate("()=>window.__g.S.seed===2901&&!('theme' in window.__g.S)&&window.__g.S.homes.length===1"), 'a feline world did not load as it was'
+        steps.append('an old feline world in plain dress')
         # commission 14: the shapes of any people stand under the surface of any other, in every palette, and nothing comes out as no number
         bad = await pg.evaluate("""()=>{const g=window.__g,F=['burghers','afronauts','daykeepers','domes','curves','finders'],bad=[];let k=0;
           for(const a of F)for(const b of F)for(const pal of ['earth','chalk','sunset','neon'])for(const h of ['','-elder']){

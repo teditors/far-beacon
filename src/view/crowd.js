@@ -17,8 +17,6 @@ import { addOutline, outlineMat, outlineOn, smoothNormals } from './outline.js';
 import { beatOn, beats, tuneBeats } from './folk/beat.js';
 import { blob } from './fx.js';
 import { SEEN, inView } from './plants.js';
-import { feline } from './themeflag.js';
-import { eyeOf, furOf } from './catkit.js';
 import { coarse } from './coarse.js';
 import { STANDERS } from './life.js';
 import { store } from './stores.js';
@@ -244,23 +242,21 @@ const lookFor = (seed, age, body, climate, cup) => {
 };
 function bodyFor(i, body, climate, cup, seed) {
   const age = i === 0 ? 'child' : i === 1 ? 'old' : 'grown',
-    key = [i, body ? JSON.stringify(body).length + body.body + (body.palette && (body.palette.key || body.palette.id)) : '', climate, cup ? 1 : 0, seed, feline() ? 'cat' : '', Q.label].join(); // prettier-ignore
+    key = [i, body ? JSON.stringify(body).length + body.body + (body.palette && (body.palette.key || body.palette.id)) : '', climate, cup ? 1 : 0, seed, Q.label].join(); // prettier-ignore
   let e = BODIES.get(key);
   if (e) return e;
   const { look, r } = lookFor(seed * 31 + i * 977 + 5, age, body, climate, cup);
-  if (feline()) look.cat = { fur: furOf(seed + i), eye: eyeOf(seed + i) };
   const full = personModel(look).clone();
   full.deleteAttribute('uv');
-  if (look.cat) look.skin = look.hair = look.cat.fur;
   slots(full, look);
   const far = coarse(full, 0.05);
   smoothNormals(far);
   for (const g of [full, far]) g.deleteAttribute('ink');
-  const how = { bend: true, person: true, face: !look.cat, crowd: GLSL },
+  const how = { bend: true, person: true, face: true, crowd: GLSL },
     mats = [full, far].map((g, j) => {
       const m = celMat(null, { rim: true, actor: true, edge: linesOn() && !j ? 0.004 : 0 }),
-        u = Object.assign({}, look.cat ? {} : faceOf(look, r), { aGaze: { value: new THREE.Vector2() } }, U);
-      return patch(m, 'crowd' + (look.cat ? 'c' : '') + j, (sh) => joints(sh, u, how, true));
+        u = Object.assign({}, faceOf(look, r), { aGaze: { value: new THREE.Vector2() } }, U);
+      return patch(m, 'crowd' + j, (sh) => joints(sh, u, how, true));
     }),
     line = outlineOn(1) && outlineMat(70, (sh) => joints(sh, U, how, false), 'crowd', 0.0055);
   for (const m of mats) m.dispose = () => {}; // kept with the body
@@ -316,7 +312,6 @@ class Crowd {
       for (const q of who) {
         const own = lookFor(q.seed, q.age, q.body || body, climate, 0).look;
         q.col = [own.cloth, own.trim, own.skin, own.hair].map(pack);
-        if (feline()) q.col[2] = q.col[3] = pack(furOf(q.seed));
         q.tall = (0.93 + ((q.seed % 97) / 97) * 0.14) * (q.age === 'child' ? 0.6 + (q.seed % 5) * 0.035 : 1);
       }
       this.sorts.push(s);
@@ -393,7 +388,7 @@ function crowdGroup(area, at, ts, body, climate, frame, now) {
     if (old) old.drop(), HERE.delete(area);
     return null;
   }
-  const key = [frame, Q.label, feline(), V.S.seed, V.S.realm, c.folk.map((q) => q.n + q.act).join(' '), c.kind, body && body.palette && (body.palette.key || body.palette.id)].join(); // prettier-ignore
+  const key = [frame, Q.label, V.S.seed, V.S.realm, c.folk.map((q) => q.n + q.act).join(' '), c.kind, body && body.palette && (body.palette.key || body.palette.id)].join(); // prettier-ignore
   if (old && old.key === key) return old.group;
   if (old) old.drop();
   const list = c.folk.map((q) => {

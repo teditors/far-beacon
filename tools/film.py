@@ -15,7 +15,7 @@ async def main():
         pg.on('console', lambda m: print(m.text[:1500]) if m.type == 'error' and 'ERR_' not in m.text else None)
         await pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
         await pg.goto('file://' + os.environ.get('PAGE', os.path.join(ROOT, 'dist/index.html'))); await pg.wait_for_timeout(600)
-        await pg.evaluate("([q, cat]) => { const g = window.__g; g.setQuality(q); g.autoQuality(false); g.newWorld(11, {}); if (cat) Rules.setTheme(g.S, 'feline'); g.refresh(); }", [os.environ.get('QUALITY', 'high'), bool(os.environ.get('FELINE'))])
+        await pg.evaluate("(q) => { const g = window.__g; g.setQuality(q); g.autoQuality(false); g.newWorld(11, {}); g.refresh(); }", os.environ.get('QUALITY', 'high'))
         rows = []
         for a in sys.argv[2:]:
             s = json.loads(a)

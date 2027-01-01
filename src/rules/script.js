@@ -61,12 +61,12 @@ function lexicon(s) {
 }
 const wordOf = (s, id) => (lexicon(s).by[id] || {}).word || id;
 // A sign's shape, for the view.
-function signShape(s, id, cat) {
+function signShape(s, id) {
   const L = lexicon(s),
     w = L.by[id];
   return glyphOf({
     seed: homeSeed(s),
-    style: cat ? 'cat' : s.civ.style,
+    style: s.civ.style,
     habit: s.civ.habit,
     words: L.plain,
     id,

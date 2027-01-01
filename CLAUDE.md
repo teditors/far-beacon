@@ -53,7 +53,7 @@ Since v0.12 every feature is a **piece**: one idea that works on its own, the wa
   off to compare, and `NO=<switch>` in the playtest. If a piece only acts when a world is made, `newGame(seed, off)`
   takes the switches. Pieces of the look use `LOOK_SWITCHES` and `lookOn(id)` in `src/view/quality.js` the same way.
 - **When it is merged into `main`, the switch is removed**: its entry, every check of it, any code that only ran with
-  it off, and the tests of it off. Super Feline Mode is the exception: it stays a choice, with its `felineroll` switch.
+  it off, and the tests of it off.
 - A block in `tests/pieces.test.js` checking its own promises, and its menus in the generated `ALMANAC.md`
   (`node tools/almanac.js`).
 - An entry in `JOURNAL.md`, newest first: what it is, what it changes in play, its commits and switch, choices made,

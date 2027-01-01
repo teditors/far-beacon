@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { P, raw } from '../../kit.js';
 import { loft, sculpt, tube } from '../../shape.js';
-import { crown, perch } from '../cats.js';
 import { mix, tone } from '../colour.js';
 import { slab, starPts } from '../cut.js';
 import { gable } from '../gable.js';
@@ -115,8 +114,6 @@ const windmill = {
     for (const s of [-1, 1]) stick(B, K.wood, C.frame, s * 2.2, 10.2, -3.6, s * 0.3, y1 + 0.6, -5.4, 0.16);
     B.skin.finial(B, 0, 12.9, -0.4, 0.9);
     G.turning.push({ at: [0, HUB, 5.72], speed: -SPIN, make: sails });
-    crown(B, 0, 12.9, 0.6, 1.2, 1.6);
-    perch(B, 3.9, y1, 3.6);
     return 13;
   },
   within(B, G) {
@@ -279,7 +276,6 @@ const crane = {
     stick(B, K.plain, '#cdb88a', -0.78, y2 + 1.2, 8.7, -0.78, 5.0, 8.7, 0.06);
     piano(B, -0.78, 3.7, 8.7);
     B.skin.finial(B, 0, y2 + 6.3, 5.4, 1.1);
-    crown(B, 0, y2 + 6.4, 0, 0.9, 1.4);
     void G;
     return y2 + 7.5;
   },
@@ -380,7 +376,6 @@ const printer = {
     const a = B.face(0, 6.8, Math.PI / 2);
     a(K.wood, P.box(1.3, 1.3, 0.12), C.door, 0, y1 - 0.45, 0, null, soft);
     for (const z of [0.08, -0.08]) letterA(B, a, 0, y1 - 0.45, z, 0.95, '#fff4dc');
-    crown(B, -2.85, y1 + 4.7, 0, 0.8, 1.3);
     return y1 + 5;
   },
   within(B, G) {
@@ -540,7 +535,6 @@ const almshouse = {
     B.skin.finial(B, 0, SILL + H + 3.9, (z0 + z1) / 2, 0.8);
     // two leaves of a gate that has stood open since it was hung
     for (const s of [-1, 1]) B.put(K.wood, P.box(0.09, 2.5, 1.7), C.door, s * (1.5 * T - 0.1), SILL + 1.25, z1 - 1.0, null, soft);
-    crown(B, 0, SILL + H + 4, (z0 + z1) / 2, 0.7, 1.2);
     garden(B, G);
     return SILL + 9;
   },

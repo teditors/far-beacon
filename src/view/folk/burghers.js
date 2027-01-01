@@ -10,7 +10,6 @@ import { IRON, dark } from '../houseparts.js';
 import { plate } from './cut.js';
 import { gable } from './gable.js';
 import { stick } from './stick.js';
-import { crown, perch } from './cats.js';
 import { mix, tone } from './colour.js';
 
 const SH = 2.85; // a storey
@@ -69,8 +68,6 @@ const bones = {
       B.skin.edge(B, { x, y, w, d });
       gable(B, { x, y, span: w, len: d - (stepped ? 0.5 : 0), h, over: stepped || n > 1 ? 0.12 : 0.5 });
       top = Math.max(top, y + h + 0.7);
-      crown(B, x, y + h + (stepped ? 0.7 : 0), d / 2 - (stepped ? 0.1 : 0.4), stepped ? w * 0.075 : 0.5, 1);
-      perch(B, x + (stepped ? w * 0.36 : 0.1), y + (stepped ? (h + 0.75) / 5 + 0.1 : h), d / 2 - (stepped ? 0.1 : 1.6));
       for (const [z, ry] of [
         [d / 2 - 0.05, 0],
         [-d / 2 + 0.05, Math.PI],
@@ -124,8 +121,6 @@ const bones = {
         { y, h, gable: true, great: true, w, d },
       );
     }
-    crown(B, 0, y + h + 0.7, d / 2 - 0.1, w * 0.055, 1.5);
-    for (const s of [-1, 1]) perch(B, s * w * 0.32, y + ((h + 0.75) / 7) * 2 + 0.1, d / 2 - 0.1);
     // the tower stands astride the roof
     const tw = Math.min(4.4, w * 0.4),
       ty = y + h * 0.35,

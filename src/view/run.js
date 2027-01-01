@@ -65,7 +65,6 @@ import { homesAt, inWall } from './homestead.js';
 import { forgetCrowds, moveCrowds } from './crowd.js';
 import { animateActors, forgetActors, shiftActors } from './actors.js';
 import { updateSound } from './sound.js';
-import { catFrame } from './catpov.js';
 import { updateFx } from './fx.js';
 import { moteFrame } from './motes.js';
 import { flickerPools } from './pools.js';
@@ -195,9 +194,7 @@ function enter(state) {
 }
 const randomSeed = () => 10000 + Math.floor(Math.random() * 90000),
   start = (seed, set) => {
-    const s = R.newGame(seed, {}, set);
-    if (set && set.feline) R.setTheme(s, 'feline'); // commission 9: chosen on the new world screen
-    enter(s);
+    enter(R.newGame(seed, {}, set));
     openCreate(false);
   };
 // After anything that might move the player into another area, rebuild the scene for where they are now.
@@ -597,7 +594,6 @@ function finishFrame() {
   animateActors(frameDt, P.x, P.z, still);
   moveCrowds(frameDt, P.x, P.z, still);
   guard('motes', () => moteFrame(frameDt, performance.now() / 1000, still)); // breath, dust, sparks (commission 16)
-  guard('the cat', () => catFrame(frameDt, still)); // C9: whiskers, paw prints (catpov.js)
   if (!V.bench) guard('sound', () => updateSound(frameDt));
   updateFx(frameDt, nightNow, still);
   if (!still) flickerPools(performance.now() / 1000), updateLevels(performance.now() / 1000);

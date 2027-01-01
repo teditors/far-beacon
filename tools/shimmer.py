@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WHO = sys.argv[1:] or ['burghers', 'daykeepers', 'afronauts', 'domes', 'curves', 'finders']
 JS = r"""async (who) => { const g = window.__g, out = [], wait = (ms) => new Promise((r) => setTimeout(r, ms)); g.setQuality('high'); g.autoQuality(false);
  for (const work of [''].concat(Object.keys(Rules.C.works).filter((k) => Rules.C.works[k].of === who))) {
-  g.newWorld(24, { folk: who, land: 'temperate', palette: 'earth', work }); const S = g.S; Rules.setTheme(S, null); Rules.setGodMode(S, true); Rules.jumpTo(S, 'town:town'); g.refresh();
+  g.newWorld(24, { folk: who, land: 'temperate', palette: 'earth', work }); const S = g.S; Rules.setGodMode(S, true); Rules.jumpTo(S, 'town:town'); g.refresh();
   const E = Rules.buildingsOf(S, 'town').find((b) => b.great && (work ? b.great === work : b.kind === 'elder')); if (!E) { out.push(work + ': none'); continue; }
   S.player.x = E.door.ox; S.player.y = E.door.oy; g.refresh(); Rules.move(S, E.door.x - E.door.ox, E.door.y - E.door.oy); g.refresh(); g.settle && g.settle(); await wait(400); g.scene.updateMatrixWorld(true);
   const T = 0.5, grid = new Map(), cx = g.P.x, cz = g.P.z;

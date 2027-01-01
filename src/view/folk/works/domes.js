@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { P, raw } from '../../kit.js';
 import { loft, sculpt, tube } from '../../shape.js';
-import { crown, perch } from '../cats.js';
 import { mix, tone } from '../colour.js';
 import { leaves, pale, shade, tuft } from '../domes.js';
 import { stick } from '../stick.js';
@@ -115,7 +114,6 @@ const seedhouse = {
       );
     }
     B.skin.finial(B, 0, y1 + h - 0.1, 0, 0.9);
-    crown(B, 0, y1 + h, 0.3, 1.2, 1.4);
     return y1 + h + 1;
   },
   deep(B, G) {
@@ -223,7 +221,6 @@ const waterhouse = {
     // and on top a drop, about to fall up
     B.put(B.K.panes, loft([{ y: 1.7, r: 0.02 }, { y: 1.2, r: 0.2 }, { y: 0.75, r: 0.5 }, { y: 0.35, r: 0.62 }, { y: 0, r: 0.4 }], { seg: 14 }), '#7ac4cc', 0, y1 + 3.8, 0, null, { edge: 0 }); // prettier-ignore
     B.put(B.K.plain, raw(new THREE.TorusGeometry(0.46, 0.09, 6, 18)).rotateX(Math.PI / 2), pale(B), 0, y1 + 3.88, 0, null, soft);
-    perch(B, 3.7, y1 + 0.2, 3.7);
     return y1 + 5.8;
   },
   within(B, G) {
@@ -318,7 +315,6 @@ const butterflies = {
     });
     const a = B.face(0, 5.3, 0);
     wingedSign(B, a, 0, y1 + 1.35, 0.7, 1);
-    crown(B, 0, y1 + 6.9, 0, 1, 1.4);
     return y1 + 7.6;
   },
   within(B, G) {

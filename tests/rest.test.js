@@ -58,22 +58,17 @@ const beds = [0, 1, 2].map((g) => ({ k: 'bed', g })).concat({ k: 'cot' }),
   },
   folks = [null, ...R.C.folk.cultures.map((b) => b.id)],
   palette = R.C.folk.palettes[0];
-for (const [body, cat] of folks
-  .map((f) => [f, 0])
-  .concat([
-    [null, 1],
-    ['afronauts', 1],
-  ]))
+for (const body of folks)
   for (const [i, what] of [undefined, undefined, 'child', 'old', 'elder', 'inn', 'watch'].entries()) {
     const seed = 101 + i * 977,
       { look } = dressOf(0x6a6a5a, 0, seed, null, what, 'bed', body && { body, palette }),
-      geometry = personModel(cat ? Object.assign(look, { cat: { fur: 0xd88a3a, eye: 0x80c040 } }) : look),
+      geometry = personModel(look),
       k = what === 'child' ? 0.6 + (seed % 5) * 0.035 : 1,
       mesh = { geometry, scale: { x: 1.03 * k, y: k, z: 1.03 * k } },
       bone = geometry.attributes.bone.array,
       rest = geometry.attributes.position.array,
-      head = cat ? 5 : 13;
-    for (const t of body && !cat ? beds.concat({ k: 'bed', g: 1, own: madeOf(body) }) : beds)
+      head = 13;
+    for (const t of body ? beds.concat({ k: 'bed', g: 1, own: madeOf(body) }) : beds)
       for (const x of t.k === 'cot' || !t.g ? [0] : [0, 0.235, -0.235]) {
         const bed = t.own ? modelGeo('bed', 0, false, t, t.own) : geoOf(s, 'overworld', Object.assign({ x: 0, y: 0 }, t)),
           top = topOf(bed),
@@ -81,7 +76,6 @@ for (const [body, cat] of folks
           p = posed(geometry, l),
           cover = heights(l.over.attributes.position.array, null, 9),
           name =
-            (cat ? 'cats, ' : '') +
             (body || 'nobody') +
             ' ' +
             (what || 'grown') +

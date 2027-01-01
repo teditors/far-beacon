@@ -61,7 +61,7 @@ makes a contact sheet of a set.
 The meter (Menu, Settings, "Show the performance meter") names the look's layers wherever you stand, for example
 "look: Steel blue, Hard blue, Gold dusk (turned 12°)".
 
-**Commission 9: Super Feline Mode** (`feline/`, `python3 tools/look.py feline medium`: the same game with the mode on)
+**Commission 9: Super Feline Mode** (`feline/`: the same game with the mode on; the mode was taken out in commission 18, and these are what is left of it)
 
 | Picture | What it shows |
 | --- | --- |

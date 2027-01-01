@@ -1,0 +1,914 @@
+{
+ "save-v9-v29-feline.json": {
+  "land": 1872564523,
+  "regions": 35,
+  "towns": [
+   [
+    "town",
+    "Stonestead",
+    "town",
+    "daykeepers",
+    11,
+    2132240810,
+    2201769676,
+    3123173493
+   ],
+   [
+    "t_r0_3",
+    "Saltby",
+    "village",
+    "daykeepers",
+    12,
+    271001214,
+    47761851,
+    2807761784
+   ],
+   [
+    "t_r0_2",
+    "Millby",
+    "hamlet",
+    "domes",
+    9,
+    841418749,
+    4004056538,
+    842536001
+   ],
+   [
+    "t_r1_3",
+    "Tsatenmo",
+    "town",
+    "daykeepers",
+    13,
+    2969838584,
+    2939640288,
+    1436148371
+   ],
+   [
+    "t_r1_4",
+    "Ashby",
+    "town",
+    "domes",
+    15,
+    2504868787,
+    4050721083,
+    1311250064
+   ],
+   [
+    "t_o1:r2_3",
+    "Dunford",
+    "hamlet",
+    "afronauts",
+    9,
+    3772692833,
+    2706115941,
+    1287471303
+   ],
+   [
+    "t_o2:r2_2",
+    "Saltford",
+    "village",
+    "daykeepers",
+    11,
+    2786637305,
+    1434095830,
+    2064356498
+   ],
+   [
+    "t_r3_3",
+    "Littleing",
+    "hamlet",
+    "daykeepers",
+    8,
+    3930917253,
+    3286284552,
+    4262094071
+   ],
+   [
+    "t_r3_1",
+    "Oldstead",
+    "hamlet",
+    "domes",
+    8,
+    2201996339,
+    3108814688,
+    2879143816
+   ],
+   [
+    "t_r0_1",
+    "Coldhithe",
+    "hamlet",
+    "daykeepers",
+    8,
+    3328732271,
+    3696209765,
+    438076772
+   ],
+   [
+    "t_r2_3",
+    "Oldcroft",
+    "hamlet",
+    "daykeepers",
+    8,
+    1015434067,
+    861193415,
+    3265004300
+   ]
+  ],
+  "species": 354589754,
+  "pack": [
+   "Plain Waterskin",
+   "Plain Waterskin",
+   "Plain Staff",
+   "Plain Waterskin",
+   "Shell"
+  ],
+  "who": [
+   null,
+   null,
+   null,
+   18,
+   21,
+   "town",
+   750
+  ],
+  "homes": 1971289136,
+  "shelf": [
+   [
+    {
+     "item": {
+      "id": 90001,
+      "base": "th_cup",
+      "known": true,
+      "thing": {
+       "k": "cup"
+      }
+     },
+     "day": 1,
+     "from": "overworld"
+    }
+   ]
+  ],
+  "log": 2845202834
+ },
+ "save-v9-v29-feline-rolled.json": {
+  "land": 3194074870,
+  "regions": 23,
+  "towns": [
+   [
+    "town",
+    "Millby",
+    "hamlet",
+    "burghers",
+    9,
+    1474863982,
+    2303490696,
+    3598119558
+   ],
+   [
+    "t_r1_4",
+    "Ashford",
+    "town",
+    "daykeepers",
+    13,
+    200976145,
+    3386737736,
+    3214704777
+   ],
+   [
+    "t_r1_2",
+    "Elmholt",
+    "village",
+    "finders",
+    12,
+    2637744357,
+    2494199343,
+    505450630
+   ],
+   [
+    "t_r1_3",
+    "Ashholt",
+    "city",
+    "finders",
+    21,
+    1057132446,
+    2689293667,
+    3378953429
+   ],
+   [
+    "t_r3_1",
+    "Elmwall",
+    "city",
+    "finders",
+    21,
+    4248899573,
+    2773346309,
+    1117220115
+   ],
+   [
+    "t_r4_6",
+    "Greywall",
+    "village",
+    "daykeepers",
+    12,
+    2105766806,
+    2928025477,
+    4233039924
+   ],
+   [
+    "t_r3_4",
+    "Farhithe",
+    "hamlet",
+    "burghers",
+    9,
+    608558538,
+    1913082657,
+    3601745135
+   ],
+   [
+    "t_r2_2",
+    "Littlecot",
+    "hamlet",
+    "daykeepers",
+    9,
+    549158163,
+    1769578078,
+    1997665714
+   ]
+  ],
+  "species": 2611466115,
+  "pack": [
+   "Plain Waterskin",
+   "Plain Waterskin",
+   "Plain Boots",
+   "Plain Spyglass",
+   "Plain Waterskin",
+   "Shell"
+  ],
+  "who": [
+   null,
+   null,
+   null,
+   18,
+   21,
+   "town",
+   780
+  ],
+  "homes": 2484983185,
+  "shelf": [
+   [
+    {
+     "item": {
+      "id": 90001,
+      "base": "th_cup",
+      "known": true,
+      "thing": {
+       "k": "cup"
+      }
+     },
+     "day": 1,
+     "from": "overworld"
+    }
+   ]
+  ],
+  "log": 2412738378
+ },
+ "save-v9-v29-feline-refused.json": {
+  "land": 2518010732,
+  "regions": 27,
+  "towns": [
+   [
+    "town",
+    "Thericos",
+    "village",
+    "domes",
+    10,
+    2983838217,
+    4089975515,
+    752753750
+   ],
+   [
+    "t_r2_3",
+    "Millwall",
+    "hamlet",
+    "afronauts",
+    9,
+    854199593,
+    3257661200,
+    612726832
+   ],
+   [
+    "t_r3_0",
+    "Melanae",
+    "village",
+    "afronauts",
+    10,
+    3959923454,
+    164541467,
+    3724948948
+   ],
+   [
+    "t_r3_4",
+    "Marrowford",
+    "village",
+    "domes",
+    12,
+    1405112494,
+    2905436771,
+    405758814
+   ],
+   [
+    "t_r4_3",
+    "Marrowby",
+    "village",
+    "domes",
+    11,
+    1776976136,
+    1581706603,
+    71785523
+   ],
+   [
+    "t_r1_2",
+    "Ashgate",
+    "town",
+    "afronauts",
+    16,
+    1658851340,
+    2332946971,
+    1172448518
+   ],
+   [
+    "t_r3_3",
+    "Colding",
+    "hamlet",
+    "domes",
+    9,
+    4176357458,
+    2996802869,
+    2100391586
+   ],
+   [
+    "t_r4_1",
+    "Lowing",
+    "hamlet",
+    "domes",
+    8,
+    1357178363,
+    3378239623,
+    3287350064
+   ],
+   [
+    "t_r3_2",
+    "Littlehope",
+    "hamlet",
+    "afronauts",
+    8,
+    149266151,
+    410956713,
+    2145281132
+   ],
+   [
+    "t_r3_1",
+    "Oldhithe",
+    "hamlet",
+    "domes",
+    8,
+    1425748991,
+    531701545,
+    1553333234
+   ]
+  ],
+  "species": 2813838311,
+  "pack": [
+   "Plain Waterskin",
+   "Plain Waterskin",
+   "Plain Staff",
+   "Plain Waterskin"
+  ],
+  "who": [
+   null,
+   null,
+   null,
+   17,
+   17,
+   "overworld",
+   30
+  ],
+  "homes": 5862883,
+  "shelf": [],
+  "log": 2188029297
+ },
+ "save-v9-v29-tour.json": {
+  "land": 1820069341,
+  "regions": 46,
+  "towns": [
+   [
+    "town",
+    "Elmholt",
+    "city",
+    "afronauts",
+    16,
+    3179507817,
+    1834236933,
+    3278163920
+   ],
+   [
+    "t_r4_2",
+    "Windford",
+    "village",
+    "afronauts",
+    12,
+    4203105178,
+    1278436799,
+    831402093
+   ],
+   [
+    "t_r0_2",
+    "Dunholt",
+    "village",
+    "afronauts",
+    10,
+    3773101037,
+    1895587752,
+    3441856418
+   ],
+   [
+    "t_r1_2",
+    "Marrowstead",
+    "city",
+    "burghers",
+    21,
+    2200102545,
+    1060232422,
+    447655793
+   ],
+   [
+    "t_r0_3",
+    "Marrowford",
+    "hamlet",
+    "burghers",
+    8,
+    4186544211,
+    1806118161,
+    4057887144
+   ],
+   [
+    "t_r4_3",
+    "Elmwick",
+    "village",
+    "burghers",
+    11,
+    3488942297,
+    2235678264,
+    2046892724
+   ],
+   [
+    "t_r3_3",
+    "Marrowgate",
+    "city",
+    "curves",
+    21,
+    3088003765,
+    601060122,
+    3379860563
+   ],
+   [
+    "t_r2_4",
+    "Stoneby",
+    "village",
+    "curves",
+    11,
+    2135579871,
+    766919173,
+    3190958398
+   ],
+   [
+    "t_r3_4",
+    "Crowford",
+    "village",
+    "curves",
+    11,
+    405264693,
+    1448029627,
+    1838864794
+   ],
+   [
+    "t_r4_4",
+    "Ashwall",
+    "city",
+    "finders",
+    21,
+    1903002199,
+    1445150754,
+    1522699281
+   ],
+   [
+    "t_r1_4",
+    "Windstead",
+    "city",
+    "finders",
+    21,
+    3987644342,
+    984490323,
+    2945839342
+   ],
+   [
+    "t_r1_0",
+    "Crowwall",
+    "village",
+    "finders*daykeepers",
+    12,
+    3867060033,
+    2552491406,
+    3255852065
+   ],
+   [
+    "t_r0_0",
+    "Marrowby",
+    "city",
+    "daykeepers",
+    15,
+    2097646977,
+    4021043735,
+    3914793230
+   ],
+   [
+    "t_r3_0",
+    "Greyholt",
+    "town",
+    "daykeepers",
+    16,
+    1762886264,
+    1679955820,
+    467304908
+   ],
+   [
+    "t_r2_0",
+    "Elmford",
+    "village",
+    "daykeepers",
+    10,
+    696158023,
+    2409452342,
+    352604914
+   ],
+   [
+    "t_r3_1",
+    "Saltholt",
+    "city",
+    "domes",
+    21,
+    261367256,
+    3812684290,
+    1223670152
+   ],
+   [
+    "t_r0_1",
+    "Greystead",
+    "hamlet",
+    "finders",
+    8,
+    2215273556,
+    1832331440,
+    1748223171
+   ],
+   [
+    "t_r1_3",
+    "Highfold",
+    "hamlet",
+    "burghers",
+    8,
+    3492486035,
+    167260370,
+    1933229468
+   ],
+   [
+    "t_r4_1",
+    "Oldwell",
+    "hamlet",
+    "domes",
+    8,
+    25189103,
+    724312408,
+    555798644
+   ],
+   [
+    "t_r0_4",
+    "Littlecroft",
+    "hamlet",
+    "burghers",
+    8,
+    1142768842,
+    2177558921,
+    3303260640
+   ],
+   [
+    "t_r4_0",
+    "Highwell",
+    "hamlet",
+    "burghers",
+    8,
+    344383796,
+    1162465126,
+    138572377
+   ]
+  ],
+  "species": 2758479731,
+  "pack": [
+   "Plain Waterskin",
+   "Plain Waterskin",
+   "Plain Sword",
+   "Plain Leather Armor",
+   "Plain Boots"
+  ],
+  "who": [
+   null,
+   null,
+   null,
+   17,
+   18,
+   "overworld",
+   30
+  ],
+  "homes": 5862883,
+  "shelf": [],
+  "log": 4005667815
+ },
+ "save-v9-v29-village.json": {
+  "land": 2247285244,
+  "regions": 18,
+  "towns": [
+   [
+    "town",
+    "Elmmere",
+    "hamlet",
+    "finders",
+    8,
+    1974019934,
+    3950109958,
+    3325537615
+   ],
+   [
+    "t_r3_2",
+    "Greyby",
+    "village",
+    "finders",
+    11,
+    3961544869,
+    2380214605,
+    3010433530
+   ],
+   [
+    "t_r0_2",
+    "Millgate",
+    "village",
+    "curves",
+    12,
+    3561708459,
+    2372322964,
+    68355742
+   ],
+   [
+    "t_r2_0",
+    "Crowgate",
+    "hamlet",
+    "finders",
+    9,
+    2095802015,
+    866997900,
+    985740679
+   ],
+   [
+    "t_r2_2",
+    "Coldstead",
+    "hamlet",
+    "daykeepers",
+    8,
+    1740083635,
+    3706709387,
+    412383796
+   ],
+   [
+    "t_r0_0",
+    "Oldstead",
+    "hamlet",
+    "burghers",
+    8,
+    1161156445,
+    1071793017,
+    1297736158
+   ]
+  ],
+  "species": 510748510,
+  "pack": [
+   "Plain Waterskin",
+   "Plain Waterskin",
+   "Plain Staff",
+   "Warming Draught"
+  ],
+  "who": [
+   null,
+   null,
+   null,
+   18,
+   35,
+   "t_r3_2",
+   0
+  ],
+  "homes": 5862883,
+  "shelf": [],
+  "log": 2135715108
+ },
+ "save-v9-v29-town.json": {
+  "land": 1510140701,
+  "regions": 12,
+  "towns": [
+   [
+    "town",
+    "Marrowholt",
+    "town",
+    "finders",
+    16,
+    2972136678,
+    177772281,
+    4065649979
+   ],
+   [
+    "t_r2_1",
+    "Saltwick",
+    "hamlet",
+    "burghers",
+    8,
+    3067994637,
+    2474923820,
+    2243769237
+   ],
+   [
+    "t_r0_1",
+    "Elmmere",
+    "city",
+    "finders",
+    20,
+    2324343064,
+    1579256219,
+    3186193678
+   ]
+  ],
+  "species": 1186599911,
+  "pack": [
+   "Plain Waterskin",
+   "Plain Waterskin",
+   "Plain Staff",
+   "Healing Salve",
+   "Healing Salve",
+   "Plain Waterskin"
+  ],
+  "who": [
+   null,
+   null,
+   null,
+   18,
+   35,
+   "town",
+   0
+  ],
+  "homes": 5862883,
+  "shelf": [],
+  "log": 2756453058
+ },
+ "save-v9-v29-city.json": {
+  "land": 2322725984,
+  "regions": 32,
+  "towns": [
+   [
+    "town",
+    "Elmmere",
+    "village",
+    "curves",
+    10,
+    728362983,
+    2918492519,
+    3158874305
+   ],
+   [
+    "t_r3_3",
+    "Marrowgate",
+    "hamlet",
+    "afronauts",
+    8,
+    3917380911,
+    2472790904,
+    2015911297
+   ],
+   [
+    "t_r3_0",
+    "Windby",
+    "hamlet",
+    "curves",
+    8,
+    1636075790,
+    3468627094,
+    1841042219
+   ],
+   [
+    "t_r4_3",
+    "Stoneby",
+    "town",
+    "curves",
+    15,
+    2574581275,
+    335564702,
+    2646850467
+   ],
+   [
+    "t_r1_4",
+    "Elmford",
+    "hamlet",
+    "afronauts",
+    9,
+    4117366243,
+    428657560,
+    1417234610
+   ],
+   [
+    "t_r0_1",
+    "Ashford",
+    "city",
+    "afronauts",
+    21,
+    1900784415,
+    3597545080,
+    21069931
+   ],
+   [
+    "t_r1_2",
+    "Farcot",
+    "hamlet",
+    "curves",
+    9,
+    4208130010,
+    2030340058,
+    1767093081
+   ],
+   [
+    "t_r4_0",
+    "Oldhithe",
+    "hamlet",
+    "afronauts",
+    8,
+    1999816439,
+    2051279944,
+    4018444225
+   ],
+   [
+    "t_r2_1",
+    "Olding",
+    "hamlet",
+    "afronauts",
+    8,
+    3912392231,
+    2416435581,
+    1221674743
+   ],
+   [
+    "t_r2_0",
+    "Highwell",
+    "hamlet",
+    "curves",
+    8,
+    2991608211,
+    1855454547,
+    173040577
+   ],
+   [
+    "t_r2_4",
+    "Oldcroft",
+    "hamlet",
+    "curves",
+    8,
+    96282141,
+    2814932815,
+    1761190604
+   ]
+  ],
+  "species": 4039080298,
+  "pack": [
+   "Plain Waterskin",
+   "Plain Waterskin",
+   "Plain Sword",
+   "Plain Leather Armor",
+   "Plain Boots"
+  ],
+  "who": [
+   null,
+   null,
+   null,
+   18,
+   35,
+   "t_r0_1",
+   0
+  ],
+  "homes": 5862883,
+  "shelf": [],
+  "log": 554685497
+ }
+}

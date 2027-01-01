@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import { P, V } from './ctx.js';
 import { Q } from './quality.js';
 import { camera, scene } from './scene.js';
-import { feline } from './themeflag.js';
 
 /* box: half the width of the box of air they fall in; vel: metres a second; long and wide: the card, in metres; n: how many, for each one of Q.weather; sway: how far it
    rocks as it falls; draw: its shape (below); a, b: its light and its dark colour; look: how much it shows */
@@ -34,10 +33,6 @@ const TRUE = {
   },
   hail: { box: 10, vel: [2, -14, 1], long: 0.021, wide: 0.021, n: 1.1, sway: 0, draw: 1, a: 0xffffff, b: 0xb6c6d8, look: 1 },
   snow: { box: 12, vel: [2.6, -1.7, 1], long: 0.03, wide: 0.03, n: 2, sway: 0.5, draw: 1, a: 0xffffff, b: 0xcfdbea, look: 1 },
-};
-const CAT = {
-  rain: { box: 13, vel: [1, -9, 0.4], long: 0.13, wide: 0.13, n: 0.5, sway: 0.1, draw: 3, a: 0xa08a78, b: 0x5e4c40, look: 1 }, // a hairball shower
-  hail: { box: 12, vel: [2, -15, 1], long: 0.12, wide: 0.12, n: 0.6, sway: 0, draw: 1, a: 0xc98a4a, b: 0x7a4a24, look: 1 }, // of kibble
 };
 let fall = null,
   splash = null,
@@ -195,16 +190,16 @@ const drop = (m) => {
 };
 /* Every frame out of doors. kind: what falls ('' for nothing); light: the colour of the light it falls through. */
 function updateFall(kind, light, dt) {
-  const f = (feline() && CAT[kind]) || (!Q.lite && TRUE[kind]) || FALL[kind],
+  const f = (!Q.lite && TRUE[kind]) || FALL[kind],
     n = f ? Math.round(Q.weather * f.n) : 0,
-    k = n ? kind + n + (feline() ? 'c' : '') : '';
+    k = n ? kind + n : '';
   if (k !== key) {
     fall = drop(fall);
     splash = drop(splash);
     key = k;
     if (k) {
       fall = makeFall(f, n);
-      if (!Q.lite && ((kind === 'rain' && !feline()) || kind === 'hail')) splash = makeSplash(Math.round(n / 6));
+      if (!Q.lite && (kind === 'rain' || kind === 'hail')) splash = makeSplash(Math.round(n / 6));
     }
   }
   if (!fall) return;

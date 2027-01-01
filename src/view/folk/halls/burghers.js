@@ -6,7 +6,6 @@ import { IRON } from '../../houseparts.js';
 import { R } from '../../ctx.js';
 import { loft, sculpt, tube } from '../../shape.js';
 import { banner, clock, steps } from '../burghers.js';
-import { crown, perch } from '../cats.js';
 import { mix, tone } from '../colour.js';
 import { gable } from '../gable.js';
 import { stick } from '../stick.js';
@@ -716,8 +715,6 @@ function outside(B, G) {
       );
     }
   }
-  crown(B, 0, y2 + RISE + 0.75, d / 2 - 0.1, w * 0.045, 1.5);
-  for (const s of [-1, 1]) perch(B, s * w * 0.32, y2 + 2 * sh + 0.1, d / 2 - 0.1);
   for (const s of [-1, 1]) banner(B, B.face(s * 5.6, d / 2 + 0.6, 0), 0, 7.2, C.cloth[(s + 1) / 2], 1.0, 3.1);
   return tower(B, G, y2);
 }

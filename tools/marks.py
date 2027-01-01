@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASK = sys.argv[1].split(','); QUAL = sys.argv[2] if len(sys.argv) > 2 else 'high'
 OUT = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, 'build', 'marks.jpg')
 W, H = map(int, os.environ.get('CELL', '700x500').split('x'))
-JS = """async ([seed, id, far, hour, round, q]) => { const g = window.__g, wait = (ms) => new Promise((r) => setTimeout(r, ms)); g.setQuality(q); g.autoQuality(false); g.newWorld(seed, {}); Rules.setTheme(g.S, null); g.refresh(); const S = g.S, w = S.world;
+JS = """async ([seed, id, far, hour, round, q]) => { const g = window.__g, wait = (ms) => new Promise((r) => setTimeout(r, ms)); g.setQuality(q); g.autoQuality(false); g.newWorld(seed, {}); g.refresh(); const S = g.S, w = S.world;
   let f = null; for (let cy = 0; cy < w.rows && !f; cy++) for (let cx = 0; cx < w.cols && !f; cx++) { const a = Rules.regionId(S, cx, cy); Rules.ensureRegion(S, cx, cy); const M = Rules.marksOf(S, a); for (const k in M) if (M[k].id === id) { f = { a, k: +k, m: M[k] }; break; } }
   if (!f) return 'none';
   const x = f.k % 36, y = Math.floor(f.k / 36), a = f.m.ry + round, cx = (x + 0.5) * 28 - 504, cz = (y + 0.5) * 28 - 504, px = cx + Math.sin(a) * far, pz = cz + Math.cos(a) * far, t = (v) => Math.max(0, Math.min(35, Math.floor((v + 504) / 28)));

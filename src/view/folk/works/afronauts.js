@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { P, raw } from '../../kit.js';
 import { grid, loft, sculpt, tube } from '../../shape.js';
 import { chrome, stripes } from '../afronauts.js';
-import { crown, perch } from '../cats.js';
 import { mix, tone } from '../colour.js';
 import { slab, starPts } from '../cut.js';
 import { stick } from '../stick.js';
@@ -59,7 +58,6 @@ const records = {
     B.put(K.chrome, tube([[3.9, top + 1.3, -3.9, 0.13], [3.9, top + 1.35, -0.4, 0.12], [2.9, top + 0.9, 1.4, 0.11], [2.4, top + 0.5, 1.9, 0.1]], { seg: 8, smooth: 3 }), chrome(B), 0, 0, 0, null, soft); // prettier-ignore
     B.put(K.plain, P.box(0.5, 0.26, 0.85), cs[1], 2.3, top + 0.34, 2.05, { ry: -0.65, rx: 0.1 }, soft);
     B.put(K.glow, P.ball(0.24, 10, 8), B.C.light, 3.9, top + 1.6, -3.9, null, flat);
-    crown(B, -1.5, top, 0.5, 1.6, 1.4);
     return top + 2;
   },
   within(B, G) {
@@ -234,7 +232,6 @@ const barber = {
       B.put(K.chrome, P.box(0.12, 0.12, 0.5), chrome(B), x, 3.1 + SILL, z - 0.3, null, soft);
       G.turning.push({ at: [x, 1.08 + SILL, z], axis: 'y', speed: 1.4, make: (q) => pole(q, 1.95, 0.22, cs) });
     }
-    perch(B, -4.4, y1 + 1, 4.4);
     return y1 + 5.2;
   },
   within(B, G) {
@@ -396,7 +393,6 @@ const planetarium = {
       { edge: 0, double: true, ink: 0.6 },
     );
     B.skin.finial(B, 0, y1 + 5, 0, 0.8);
-    crown(B, 0, y1 + 5, 0.4, 1, 1.4);
     return y1 + 6.5;
   },
   within(B, G) {
@@ -520,7 +516,6 @@ const luthier = {
     );
     for (let i = 0; i < 3; i++)
       B.put(K.plain, P.cyl(0.2, 0.2, 0.3, 12), cs[i], -0.9 + i * 0.5, y1 + 3.95 - Math.abs(i - 1) * 0.12, -2.8, null, soft);
-    perch(B, 4.6, y1 + 0.35, 4.4);
     return y1 + 5.2;
   },
   within(B, G) {

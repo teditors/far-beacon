@@ -13,11 +13,9 @@ import { BAR, beatOn, beats } from './folk/beat.js';
 import { kit, linesOn } from './kit.js';
 import { celMat, patch } from './cel.js';
 import { addOutline, outlineMat, outlineOn } from './outline.js';
-import { feline } from './themeflag.js';
 import { Q } from './quality.js';
 import { creatureInto, finish } from './creatures.js';
-import { eyeOf, furOf } from './catkit.js';
-import { catCreature } from './catfoes.js';
+import { HOUSE } from './housebeasts.js';
 import { restOf } from './heights.js';
 import { FACE, FACE_AT, dressOf, faceOf, living, personModel, shoulderOf } from './people.js';
 import { TOIL, act, carryHeld, holdIn, gait, isPerson, pairUp } from './life.js';
@@ -284,13 +282,12 @@ ${
 const MODELS = store('creatures', 90);
 const kept = (g) => ((g.dispose = () => {}), (g.kept = true), g);
 /* The creatures' models (creatures.js), one for each form, colour, eyes and cut. The eyes carry the temper's colour, so
-   they are made per colour too. */
-function creatureModel(form, color, eye, cut, cat) {
-  const key = ['c', form, cat ? '' : color, eye, cut, cat ? 'cat' : '', Q.label].join();
+   they are made per colour too. house: a town's own dog or cat (housebeasts.js). */
+function creatureModel(form, color, eye, cut, house) {
+  const key = ['c', form, house ? '' : color, eye, cut, house ? 'house' : '', Q.label].join();
   if (MODELS.has(key)) return MODELS.get(key);
   const k = kit();
-  if (cat)
-    catCreature(k, form, eye, cut); // C9: what a cat fears (catfoes.js)
+  if (house) HOUSE[form](k, eye, cut);
   else creatureInto(k, form, color, eye, cut);
   const g = kept(finish(k.build()));
   MODELS.set(key, g);
@@ -303,11 +300,7 @@ function creatureModel(form, color, eye, cut, cat) {
 function personActor(cloth, hat, seed, outfit, what, climate, folk, hair) {
   const s = Math.abs(seed | 0),
     { look, r } = dressOf(cloth, hat, s, outfit, what, climate, folk, hair);
-  if (feline()) look.cat = { fur: furOf(s), eye: eyeOf(s) };
-  const mesh = new THREE.Mesh(
-    personModel(look),
-    actorMat(null, { bend: true, person: true, face: !look.cat }, look.cat ? null : faceOf(look, r)),
-  );
+  const mesh = new THREE.Mesh(personModel(look), actorMat(null, { bend: true, person: true, face: true }, faceOf(look, r)));
   const tall = living() ? (look.bust ? 0.95 : 1) * (0.93 + r(57) * 0.14) : (look.bust ? 0.94 : 1) * (0.96 + r(40) * 0.09);
   mesh.scale.set(tall * 1.03, tall, tall * 1.03);
   mesh.userData.actor = {
@@ -324,11 +317,8 @@ function personActor(cloth, hat, seed, outfit, what, climate, folk, hair) {
 }
 // A creature of a form, in its land's colour, with its temper's eyes; seed (its species' name) gives its own cut.
 function creatureActor(form, color, eye, rare, seed, cut) {
-  const cat = feline(),
-    n = cut !== undefined ? cut : Math.abs(seed | 0);
-  if (cat) {
-    if (rare === 'docile') form = 'dustbunny'; // C9: the docile ones are dust bunnies
-  } else if (rare !== 'gilded') {
+  const n = cut !== undefined ? cut : Math.abs(seed | 0);
+  if (rare !== 'gilded') {
     // each species a little lighter or darker, warmer or cooler, than the land's colour for its creatures
     const c = new THREE.Color(color).multiplyScalar(1.15 + (((n >> 4) % 5) - 1) * 0.12);
     c.offsetHSL((((n >> 7) % 5) - 2) * 0.012, 0.03, 0.02);
@@ -336,8 +326,8 @@ function creatureActor(form, color, eye, rare, seed, cut) {
     color = c.getHex();
   }
   const mesh = new THREE.Mesh(
-    creatureModel(form, color, eye, n % 4, cat),
-    actorMat(null, { bend: !cat && !['wight', 'serpent', 'bird', 'hill'].includes(form), coat: cat ? '' : coatFor(form) }),
+    creatureModel(form, color, eye, n % 4),
+    actorMat(null, { bend: !['wight', 'serpent', 'bird', 'hill'].includes(form), coat: coatFor(form) }),
   );
   mesh.userData.actor = { kind: form };
   outlineActor(mesh);
@@ -484,7 +474,7 @@ function forgetActors() {
 function settleActors(group) {
   const now = new Set(live.map((a) => a.key));
   for (const a of prev) {
-    if (!a.key || now.has(a.key) || a.key.startsWith('site:') || /^(cat:)?p:/.test(a.key)) continue;
+    if (!a.key || now.has(a.key) || a.key.startsWith('site:') || a.key.startsWith('p:')) continue;
     if (group) {
       // the old group, put back for a moment (its model is kept; its material is remade)
       if (a.g.parent) a.g.parent.remove(a.g);
@@ -498,7 +488,7 @@ function settleActors(group) {
 // A creature's id, told by the rules' 'killed' event (see scene.js), so its going is a fall.
 const markKilled = (id) => killed.add('c:' + id);
 // The frame of the scene moved by (dx, dz): move what is remembered with it.
-// others that keep things in the frame of the scene and must move with it (C9: the paw prints)
+// others that keep things in the frame of the scene and must move with it
 const SHIFTS = [];
 function shiftActors(dx, dz, dy) {
   dy = dy || 0;

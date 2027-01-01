@@ -7,7 +7,6 @@ import { P, raw } from '../kit.js';
 import { Q } from '../quality.js';
 import { grid, loft, sculpt, tube } from '../shape.js';
 import { comb } from './broken.js';
-import { crown, perch } from './cats.js';
 import { mix, tone } from './colour.js';
 import { stick } from './stick.js';
 import { oddHas } from './oddlook.js';
@@ -175,7 +174,6 @@ const bones = {
       for (let i = 0; i < c; i++)
         helmet(B, (((i + 0.5) / c) * 2 - 1) * w * 0.32, y, (i % 2 ? 1 : -1) * d * 0.2, 0.8 + r() * 0.35, i);
       B.smoke(((0.5 / c) * 2 - 1) * w * 0.32, y + 2.6, -d * 0.2);
-      crown(B, 0, y, 0, 1.2, 1.5);
       return y + 2.4;
     }
     if (shape === 1) {
@@ -191,7 +189,6 @@ const bones = {
       B.skin.finial(B, tx, y0 + h + 2.2 + T * 1.65, tz, 0.55, 1);
       helmet(B, -tx * 0.7, y0 + h + Math.min(w, d) * 0.3, -d * 0.12, 0.85, 1);
       B.smoke(-tx * 0.7, y0 + h + Math.min(w, d) * 0.3 + 2, -d * 0.12);
-      crown(B, 0, top - 0.7, 0, 1.2, 1.4);
       return top + 1.5;
     }
     // two or three round towers grown together, under caps like mushrooms
@@ -212,7 +209,6 @@ const bones = {
       B.skin.finial(B, x, t, z, 0.5, i);
       top = Math.max(top, t);
     });
-    crown(B, 0, y0 + 0.2, d * 0.3, 1, 1.5);
     return top + 1;
   },
   great(B) {
@@ -253,8 +249,6 @@ const bones = {
       put(B.K.glass, raw(new THREE.CircleGeometry(0.34, 8)).scale(1, 0.62, 1), ['#ffc266', '#ffe0a8', '#ff9a5c'][i % 3], Math.cos(a) * 0.95, y + 1.75 + Math.sin(a) * 0.95, 0.12, { rz: a }, flat); // prettier-ignore
     }
     put(B.K.plain, raw(new THREE.TorusGeometry(1.42, 0.17, 7, 22)), tone(stone(B), 0.86), 0, y + 1.75, 0.08, null, soft);
-    crown(B, 0, y1 + 0.2, d * 0.36, 1.4, 2.6);
-    for (const k of [-1, 1]) perch(B, k * w * 0.4, y1 + 0.3, d * 0.45);
     return top + 1;
   },
 };

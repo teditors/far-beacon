@@ -15,7 +15,6 @@ import { nearSpots } from './neighbours.js';
 import { cartParts } from './homeyard.js';
 import { figure } from './residents.js';
 import { graveMesh } from './folk/customs.js';
-import { feline } from './themeflag.js';
 import { Q } from './quality.js';
 
 const T = { trail: [], mule: null, ride: null, pet: null, px: 0, pz: 0, v: 0, still: 0 };
@@ -79,10 +78,7 @@ function drawFollowing(group, ground) {
   };
   if (m) {
     const coat = [0x8a7a6c, 0x6e5a4a, 0xa89684, 0x5c5450][m.name.length % 4];
-    T.mule = feline()
-      ? creatureActor('hound', 0xffffff, 0x6a4a2a, null, 1, 1)
-      : creatureActor('mule', coat, 0x2a1c14, null, 1, r ? 1 : 0);
-    T.mule = put(T.mule, 'p:mule', 4.4, 0.9, 2.6);
+    T.mule = put(creatureActor('mule', coat, 0x2a1c14, null, 1, r ? 1 : 0), 'p:mule', 4.4, 0.9, 2.6);
     T.mule.far = 4.4;
   }
   if (r && r.pulls) {

@@ -16,7 +16,7 @@ const steps = [
   ['plots', 'node', ['tests/plots.test.js']],
   ['c4', 'node', ['tests/c4.test.js']],
   ['explore', 'node', ['tests/explore.js']],
-  ['theme', 'node', ['tests/theme.test.js']],
+  ['plain', 'node', ['tests/plain.test.js']],
   ['script', 'node', ['tests/script.test.js']],
   ['residents', 'node', ['tests/residents.test.js']],
   ['rest', 'node', ['tests/rest.test.js']],

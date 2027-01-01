@@ -346,7 +346,6 @@ async function whyHeld(h) {
 async function fly(scene, enter, secs, say) {
   const t0 = performance.now(),
     s = R.newGame(scene.seed, {}, scene.set);
-  R.setTheme(s, null);
   s.weather.storm = false;
   s.weather.changeAt = 1e9;
   R.setGodMode(s, true);
@@ -573,7 +572,7 @@ async function runBenchmark(hooks, long) {
     label = el('span', { text: 'Benchmark' }),
     stop = el('button', { type: 'button', text: 'Stop' }),
     bar = el('div', null, [label, stop]),
-    veil = el('div', { id: 'bench-veil', 'data-notheme': '1' }, [bar]);
+    veil = el('div', { id: 'bench-veil' }, [bar]);
   veil.style.cssText = CSS;
   bar.style.cssText =
     'display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1d2430e8;color:#eef;border-radius:10px;padding:8px 12px;font:13px/1.4 system-ui,sans-serif';

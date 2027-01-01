@@ -26,7 +26,7 @@ STILL = """(() => { let t = 1000, q = []; const at = Date.UTC(2026, 0, 1);
 GO = """async ([seed, set, js]) => {
   const g = window.__g, wait = async (ms) => { await new Promise((r) => setTimeout(r, 20)); window.__run(Math.min(ms, 900)); };
   window.__dice(); g.newWorld(seed, set); document.querySelectorAll('#modal-close').forEach((b) => b.click());
-  const S = g.S; Rules.setTheme(S, null); g.refresh(); for (const c of document.querySelectorAll('#catsplash')) c.remove();
+  const S = g.S; if (Rules.setTheme) Rules.setTheme(S, null); g.refresh(); /* (pages up to v0.29) */ for (const c of document.querySelectorAll('#catsplash')) c.remove();
   S.weather.storm = false; S.weather.changeAt = 1e9; Rules.setGodMode(S, true); S.creatures.forEach((c) => (c.cool = 999));
   const r = await (new Function('g', 'S', 'wait', 'return (async () => {' + js + '})()'))(g, S, wait);
   document.getElementById('modal').hidden = true;

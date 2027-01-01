@@ -19,7 +19,6 @@ for (const how of P.seals) need(P.ends[how], 'no words for people who have ' + h
 for (const w of ['beast', 'person'])
   for (const q of G.wants[w]) need(q.tale && q.see && q.last && q.no && (q.times < 2 || q.yes), 'words missing: ' + q.id);
 
-const OFF = { felineroll: true };
 const strong = (s) => {
   const p = s.player;
   p.hp = p.hpMax = 500;
@@ -54,7 +53,7 @@ function grant(s, c) {
 }
 const kinds = {};
 for (let seed = 1; seed <= 60; seed++) {
-  const s = R.newGame(seed, OFF);
+  const s = R.newGame(seed);
   s.godMode = true;
   // every trouble's great one, where it is: give it what it wants, and the trouble moves on
   for (const p of R.plotsOf(s)) {
@@ -107,7 +106,7 @@ need(tally.traced > 3 && tally.watched > 3, 'watching and tracing hardly ever of
 // the beast that has the key leaves it behind
 let keys = 0;
 for (let seed = 1; seed <= 60 && keys < 6; seed++) {
-  const s = R.newGame(seed, OFF);
+  const s = R.newGame(seed);
   if (s.quest.key !== 'beast') continue;
   const b = R.beastOf(s);
   s.godMode = true;
@@ -126,7 +125,7 @@ need(keys > 2, 'no beast with a key tried');
   let joined = 0,
     opened = 0;
   for (let seed = 1; seed <= 200 && (!joined || !opened); seed++) {
-    const s = R.newGame(seed, OFF);
+    const s = R.newGame(seed);
     s.godMode = true;
     const p = R.plotsOf(s).find((q) => q.kind === 'captive');
     if (!p) continue;
